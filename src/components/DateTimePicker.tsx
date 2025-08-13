@@ -1,0 +1,446 @@
+
+"use client";
+
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { format, isToday, setHours, setMinutes, parse } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { useCart } from '@/context/CartContext';
+import type { Product, Complement, ProductCategory } from '@/lib/product-data';
+import { Checkbox } from './ui/checkbox';
+import Image from 'next/image';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { Card, CardContent } from './ui/card';
+import { Badge } from './ui/badge';
+import { ToastAction } from '@/components/ui/toast';
+import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
+import { Skeleton } from './ui/skeleton';
+import { ComplementQuickView } from './ComplementQuickView';
+import { ComplementCategoryModal } from './ComplementCategoryModal';
+
+type DeliveryTimeSlot = {
+    label: string;
+    endHour: number; // 24-hour format
+};
+
+const deliveryTimes: DeliveryTimeSlot[] = [
+    { label: '9 AM - 1 PM', endHour: 13 },
+    { label: '12 PM - 5 PM', endHour: 17 },
+    { label: '3 PM - 8 PM', endHour: 20 },
+];
+
+interface DateTimePickerProps {
+  product: Product;
+  onProductAdded?: () => void; // Callback to close modal
+}
+
+const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
+  const [date, setDate] = useState<Date | undefined>();
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [selectedTime, setSelectedTime] = useState<string | undefined>();
+  const [selectedComplements, setSelectedComplements] = useState<Product[]>([]);
+  const { toast } = useToast();
+  const { cart, addToCart, editCartItem, setCartOpen } = useCart();
+  const { apiFetch } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const editCartItemId = searchParams.get('edit');
+  const [isNotifying, setIsNotifying] = useState(false);
+  const [complements, setComplements] = useState<Product[]>([]);
+  const [complementCategories, setComplementCategories] = useState<ProductCategory[]>([]);
+  const [isLoadingComplements, setIsLoadingComplements] = useState(true);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const [selectedComplement, setSelectedComplement] = useState<Product | null>(null);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [activeComplementCategory, setActiveComplementCategory] = useState<string | null>(null);
+
+  const fetchComplementsAndCategories = useCallback(async () => {
+    setIsLoadingComplements(true);
+    try {
+        const [complementsRes, categoriesRes] = await Promise.all([
+            apiFetch('/api/products?is_secondary=true&limit=4'),
+            apiFetch('/api/categories?is_primary=false')
+        ]);
+
+        if (!complementsRes.ok) throw new Error('No se pudieron cargar los complementos.');
+        if (!categoriesRes.ok) throw new Error('No se pudieron cargar las categorías de complementos.');
+        
+        const complementsData = await complementsRes.json();
+        const categoriesData = await categoriesRes.json();
+        
+        // Exclude the current product from the complements list
+        const filteredComplements = complementsData.filter((c: Product) => c.id !== product.id);
+
+        setComplements(filteredComplements);
+        setComplementCategories(categoriesData);
+
+    } catch (error) {
+        toast({
+            title: 'Error al cargar complementos',
+            description: error instanceof Error ? error.message : 'No se pudo conectar con el servidor.',
+            variant: 'destructive',
+        })
+        console.error("Error fetching complements:", error);
+    } finally {
+        setIsLoadingComplements(false);
+    }
+  }, [apiFetch, toast, product.id]);
+
+  useEffect(() => {
+    fetchComplementsAndCategories();
+  }, [fetchComplementsAndCategories]);
+
+  const {
+    name,
+    price = 0,
+    sale_price: salePrice,
+    stock
+  } = product;
+  
+  const currentPrice = salePrice || price;
+
+  useEffect(() => {
+    if (editCartItemId) {
+      const itemToEdit = cart.find(item => item.cartItemId === editCartItemId);
+      if (itemToEdit && itemToEdit.deliveryDate && itemToEdit.deliveryTime) {
+        // The date from the cart is already in 'yyyy-MM-dd' format.
+        // We need to parse it correctly, considering timezone issues.
+        const dateParts = itemToEdit.deliveryDate.split('-').map(Number);
+        const utcDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
+        setDate(utcDate);
+
+        setSelectedTime(itemToEdit.deliveryTime);
+
+        const associatedComplements = cart.filter(item => 
+          item.category.slug === 'complemento' && item.cartItemId.endsWith(`-${editCartItemId}`)
+        );
+        const complementIds = associatedComplements.map(comp => comp.id);
+        
+        if (complements.length > 0) {
+            setSelectedComplements(complements.filter(comp => complementIds.includes(comp.id)));
+        }
+      }
+    }
+  }, [editCartItemId, cart, complements]);
+
+
+  const totalComplementsPrice = useMemo(() => {
+    return selectedComplements.reduce((total, comp) => total + (comp.sale_price || comp.price), 0);
+  }, [selectedComplements]);
+
+  const finalPrice = currentPrice + totalComplementsPrice;
+  const originalPrice = price + totalComplementsPrice;
+  
+  const handleAction = () => {
+    if (!date || !selectedTime) {
+      toast({
+        title: '¡Un momento!',
+        description: 'Por favor, selecciona una fecha y un horario de entrega para poder continuar.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    const actionParams = {
+      product: product,
+      // Always store the date in a DB-friendly format
+      deliveryDate: format(date, 'yyyy-MM-dd'),
+      deliveryTime: selectedTime,
+      complements: selectedComplements,
+    };
+    
+    if (editCartItemId && editCartItem) {
+      editCartItem(editCartItemId, actionParams);
+       toast({
+        title: '¡Producto Actualizado!',
+        description: `${product.name} ha sido actualizado en tu carrito.`,
+        action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
+      });
+      router.push(`/products/${product.slug}`);
+    } else {
+      addToCart(actionParams);
+       toast({
+        title: '¡Agregado al carrito!',
+        description: `${product.name} ha sido agregado a tu carrito.`,
+        action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
+      });
+    }
+
+    if (setCartOpen) {
+      setCartOpen(true);
+    }
+     if (onProductAdded) {
+      onProductAdded();
+    }
+  };
+  
+  const handleNotifyStock = async () => {
+    setIsNotifying(true);
+    try {
+        const response = await apiFetch(`/api/products/notify-stock`, {
+            method: 'POST',
+            body: JSON.stringify({ productId: product.id })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.message || 'Error al registrar la notificación');
+        }
+        toast({
+            title: '¡Notificación Registrada!',
+            description: data.message,
+        });
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'No se pudo registrar tu solicitud.';
+        if (message.includes('Debes iniciar sesión')) {
+            router.push(`/login?redirect=/products/${product.slug}`);
+        }
+        toast({ title: 'Error', description: message, variant: 'destructive' });
+    } finally {
+        setIsNotifying(false);
+    }
+  };
+  
+  const handleDateSelect = (selectedDate: Date | undefined) => {
+    setDate(selectedDate);
+    setSelectedTime(undefined); 
+    if (selectedDate) {
+      setIsCalendarOpen(false);
+    }
+  }
+  
+  const isTimeSlotDisabled = (slot: DeliveryTimeSlot): boolean => {
+    if (!date || !isToday(date)) {
+        return false;
+    }
+    const now = new Date();
+    const cutoffTime = setMinutes(setHours(new Date(), slot.endHour), 0);
+    cutoffTime.setHours(cutoffTime.getHours() - 4);
+    
+    return now > cutoffTime;
+  }
+  
+  const handleComplementToggle = (complement: Product) => {
+    setSelectedComplements(prev => {
+        const isSelected = prev.find(c => c.id === complement.id);
+        if(isSelected) {
+            return prev.filter(c => c.id !== complement.id);
+        } else {
+            return [...prev, complement];
+        }
+    });
+  }
+  
+  const handleComplementClick = (complement: Product) => {
+    setSelectedComplement(complement);
+    setIsQuickViewOpen(true);
+  }
+
+  const isComplementSelected = (complementId: number) => {
+    return !!selectedComplements.find(c => c.id === complementId);
+  }
+  
+  return (
+    <>
+      <div className="space-y-3">
+        <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">
+          {name}
+        </h1>
+         {stock <= 0 && (
+            <Badge variant="destructive" className="text-base">Sin existencias</Badge>
+        )}
+        <div className="flex items-baseline gap-4">
+            <p className="text-4xl font-bold text-primary">
+                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}
+            </p>
+            {salePrice && (
+                <p className="text-2xl font-semibold text-muted-foreground line-through">
+                    {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}
+                </p>
+            )}
+        </div>
+      </div>
+      <div className="space-y-6">
+        <div>
+          <Label className="text-base font-semibold">
+            1. Elige la fecha de envío
+          </Label>
+          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant={'outline'}
+                disabled={stock <= 0}
+                className={cn(
+                  'w-full justify-start text-left font-normal mt-2 h-12 text-base',
+                  !date && 'text-muted-foreground'
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {date ? (
+                  format(date, 'PPP', { locale: es })
+                ) : (
+                  <span>Selecciona una fecha</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0 z-50">
+               <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={handleDateSelect}
+                  disabled={{ before: new Date() }}
+                  initialFocus
+                  locale={es}
+                  numberOfMonths={1}
+                />
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <div>
+          <Label className="text-base font-semibold">
+            2. Selecciona el horario de entrega
+          </Label>
+          <RadioGroup
+            value={selectedTime}
+            onValueChange={setSelectedTime}
+            className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-4"
+            disabled={stock <= 0}
+          >
+            {deliveryTimes.map((time) => {
+                const isDisabled = isTimeSlotDisabled(time);
+                return (
+                  <div key={time.label}>
+                    <RadioGroupItem 
+                        value={time.label} 
+                        id={time.label} 
+                        className="sr-only" 
+                        disabled={isDisabled || stock <= 0}
+                    />
+                    <Label
+                      htmlFor={time.label}
+                      className={cn(
+                        'flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 transition-colors',
+                        !isDisabled && stock > 0 && 'cursor-pointer hover:bg-accent hover:text-accent-foreground',
+                        selectedTime === time.label && 'border-primary bg-primary text-primary-foreground',
+                        (isDisabled || stock <= 0) && 'opacity-50 cursor-not-allowed'
+                      )}
+                    >
+                      <Clock className="mb-3 h-6 w-6" />
+                      {time.label}
+                    </Label>
+                  </div>
+                )
+            })}
+          </RadioGroup>
+        </div>
+        
+        <div>
+            <div className="flex justify-between items-center mb-2">
+                <Label className="text-base font-semibold">
+                    3. Complementar pedido (opcional)
+                </Label>
+            </div>
+             {isLoadingComplements ? (
+                <div className="space-y-2">
+                    <Skeleton className="h-24 w-full" />
+                </div>
+            ) : (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {complements.slice(0, 3).map(complement => (
+                        <Card
+                            key={complement.id}
+                            className={cn(
+                                "relative group overflow-hidden h-full flex flex-col",
+                                stock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60"
+                            )}
+                            onClick={() => stock > 0 && handleComplementClick(complement)}
+                        >
+                             <CardContent className="p-0 flex-grow">
+                                <Image
+                                    src={complement.image || 'https://placehold.co/150x150.png'}
+                                    alt={complement.name}
+                                    width={150}
+                                    height={150}
+                                    className="w-full h-auto object-cover aspect-square"
+                                />
+                                <div className="p-2 text-center bg-background">
+                                    <p className="text-sm truncate font-medium">{complement.name}</p>
+                                    <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
+                                </div>
+                                <div className="absolute top-2 right-2">
+                                    <Checkbox
+                                        checked={isComplementSelected(complement.id)}
+                                        className="h-6 w-6 border-2 bg-white pointer-events-none"
+                                        disabled={stock <= 0}
+                                    />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))}
+                    <Card
+                        className="relative group overflow-hidden h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer"
+                        onClick={() => setIsCategoryModalOpen(true)}
+                    >
+                        <CardContent className="text-center p-4">
+                            <Gift className="mx-auto h-8 w-8 text-primary" />
+                            <p className="mt-2 text-sm font-semibold">Ver todos</p>
+                        </CardContent>
+                    </Card>
+                </div>
+            )}
+        </div>
+      </div>
+      {stock <= 0 ? (
+          <Button onClick={handleNotifyStock} size="lg" className="w-full mt-8 text-lg" loading={isNotifying}>
+            Avísame cuando esté disponible
+          </Button>
+      ) : editCartItemId ? (
+          <Button onClick={handleAction} size="lg" className="w-full mt-8 text-lg">
+            <Edit className='mr-2'/>
+            Actualizar Producto
+          </Button>
+      ) : (
+          <Button onClick={handleAction} size="lg" className="w-full mt-8 text-lg">
+            Agregar al Carrito
+          </Button>
+      )}
+      {selectedComplement && (
+        <ComplementQuickView
+            isOpen={isQuickViewOpen}
+            onOpenChange={setIsQuickViewOpen}
+            complement={selectedComplement}
+            isSelected={isComplementSelected(selectedComplement.id)}
+            onToggleComplement={() => handleComplementToggle(selectedComplement)}
+        />
+      )}
+      <ComplementCategoryModal
+        isOpen={isCategoryModalOpen}
+        onOpenChange={setIsCategoryModalOpen}
+        complementCategories={complementCategories}
+        selectedComplements={selectedComplements}
+        onConfirm={(newSelection) => setSelectedComplements(newSelection)}
+      />
+    </>
+  );
+};
+
+export default DateTimePicker;

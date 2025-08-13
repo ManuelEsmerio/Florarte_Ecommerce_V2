@@ -1,0 +1,307 @@
+
+'use client';
+
+import { ColumnDef } from '@tanstack/react-table';
+import { MoreHorizontal, ArrowUpDown, Eye } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
+import { Product, ProductStatus } from '@/lib/product-data';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import Image from 'next/image';
+import { Switch } from '@/components/ui/switch';
+import React, { useState } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
+
+const statusStyles: { [key in ProductStatus]: string } = {
+  publicado: 'border-transparent bg-green-500 text-primary-foreground hover:bg-green-500/80',
+  oculto: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
+  borrador: 'border-transparent bg-yellow-500 text-primary-foreground hover:bg-yellow-500/80',
+};
+
+
+type ProductColumnsProps = {
+  onEdit: (product: Product) => void;
+  onDelete: (slug: string) => void;
+  onToggleStatus: (product: Product) => void;
+  onViewDetails: (product: Product) => void;
+};
+
+const ToggleStatusCell = ({ product, onToggleStatus }: { product: Product, onToggleStatus: (product: Product) => void }) => {
+    const isPublished = product.status === 'publicado';
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+
+    const handleConfirmToggle = () => {
+        onToggleStatus(product);
+        setIsAlertOpen(false);
+    }
+    
+    const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+        e.stopPropagation();
+        e.preventDefault();
+        setIsAlertOpen(true);
+    };
+
+    return (
+        <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+            <div onClick={handleClick} className="inline-block">
+                <Switch
+                    id={`status-switch-${product.slug}`}
+                    checked={isPublished}
+                    aria-readonly
+                    className="cursor-pointer"
+                />
+            </div>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>¿Confirmar cambio de estado?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Estás a punto de {isPublished ? 'ocultar' : 'publicar'} el producto <span className="font-medium">{product.name}</span>.
+                        {isPublished
+                            ? ' El producto ya no será visible en la tienda.'
+                            : ' El producto será visible para todos los clientes en la tienda.'
+                        }
+                        ¿Deseas continuar?
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleConfirmToggle}>
+                        Sí, confirmar
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+};
+
+
+export const columns = ({
+  onEdit,
+  onDelete,
+  onToggleStatus,
+  onViewDetails,
+}: ProductColumnsProps): ColumnDef<Product>[] => [
+   {
+    id: "select",
+    header: ({ table }) => (
+      <Checkbox
+        checked={
+          table.getIsAllPageRowsSelected() ||
+          (table.getIsSomePageRowsSelected() && "indeterminate")
+        }
+        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+        aria-label="Select all"
+      />
+    ),
+    cell: ({ row }) => (
+      <Checkbox
+        checked={row.getIsSelected()}
+        onCheckedChange={(value) => row.toggleSelected(!!value)}
+        aria-label="Select row"
+      />
+    ),
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: 'image',
+    header: '',
+    cell: ({ row }) => {
+      const imageUrl = row.original.image;
+      const name = row.original.name;
+      return (
+        <Image
+          src={imageUrl}
+          alt={name}
+          width={40}
+          height={40}
+          className="rounded-md object-cover"
+        />
+      );
+    },
+    enableSorting: false,
+  },
+  {
+    accessorKey: 'name',
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+      >
+        Nombre
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    ),
+    cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
+  },
+   {
+    accessorKey: 'code',
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+      >
+        Código
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    ),
+    cell: ({ row }) => <div className="font-mono">{row.getValue('code')}</div>,
+  },
+  {
+    accessorKey: 'category.name',
+    id: 'category',
+    header: 'Categoría',
+    cell: ({ row }) => {
+        const product = row.original;
+        return <span className="capitalize">{product.category.name}</span>
+    },
+    filterFn: (row, id, value) => {
+      const categoryName = (row.original as any).category.name;
+      return value.includes(categoryName);
+    },
+  },
+  {
+    accessorKey: 'price',
+    header: 'Precio',
+    cell: ({ row }) => {
+      const price = parseFloat(row.getValue('price'));
+      const formatted = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+      }).format(price);
+      return <span>{formatted}</span>;
+    },
+  },
+  {
+    accessorKey: 'stock',
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+      >
+        Existencia
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    ),
+    cell: ({ row }) => {
+      const stock = parseInt(row.getValue('stock') as string, 10);
+      let variant: 'success' | 'warning' | 'destructive' = 'success';
+      if (stock <= 0) {
+        variant = 'destructive';
+      } else if (stock <= 10) {
+        variant = 'warning';
+      }
+      return (
+        <div className="text-center">
+          <Badge variant={variant} className="w-12 justify-center">
+            {stock}
+          </Badge>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: 'status',
+    header: 'Estado',
+    cell: ({ row }) => {
+      const status = row.getValue('status') as ProductStatus;
+      return (
+        <Badge
+          className={`capitalize ${statusStyles[status]}`}
+        >
+          {status}
+        </Badge>
+      );
+    },
+    filterFn: (row, id, value) => {
+      return value.includes(row.getValue(id));
+    },
+  },
+  {
+    id: 'toggleStatus',
+    header: 'Publicado',
+    cell: ({ row }) => {
+      const product = row.original;
+      return <ToggleStatusCell product={product} onToggleStatus={onToggleStatus} />;
+    },
+  },
+  {
+    id: 'actions',
+    cell: ({ row }) => {
+      const product = row.original;
+
+      return (
+        <div className="text-right">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Abrir menú</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+               <DropdownMenuItem onSelect={() => onViewDetails(product)}>
+                <Eye className="mr-2 h-4 w-4" />
+                Ver Detalle
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onEdit(product)}>
+                Editar
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <DropdownMenuItem
+                    className="text-destructive focus:bg-destructive/90 focus:text-destructive-foreground"
+                    onSelect={(e) => e.preventDefault()}
+                  >
+                    Eliminar
+                  </DropdownMenuItem>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      ¿Estás seguro de que quieres eliminar este producto?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Esta acción es reversible (borrado lógico). El producto{' '}
+                      <span className="font-medium">{product.name}</span>{' '}
+                      será ocultado de la vista pública y de la administración.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-destructive hover:bg-destructive/90"
+                      onClick={() => onDelete(product.slug)}
+                    >
+                      Sí, eliminar
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      );
+    },
+  },
+];

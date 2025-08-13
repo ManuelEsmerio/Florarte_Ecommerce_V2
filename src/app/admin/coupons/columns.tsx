@@ -1,0 +1,229 @@
+
+'use client';
+
+import { ColumnDef } from '@tanstack/react-table';
+import { MoreHorizontal, ArrowUpDown, Send, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
+import { Coupon, CouponStatus } from '@/lib/coupon-data';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import React from 'react';
+import type { User } from '@/lib/definitions';
+
+
+const statusStyles: { [key in CouponStatus]: string } = {
+  vigente: 'border-transparent bg-green-500 text-primary-foreground hover:bg-green-500/80',
+  vencido: 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
+  utilizado: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
+};
+
+type CouponColumnsProps = {
+  onEdit: (coupon: Coupon) => void;
+  onDelete: (id: number) => void;
+  onSendCoupon: (coupon: Coupon) => void;
+  isSendingCouponId: number | null;
+};
+
+export const columns = ({
+  onEdit,
+  onDelete,
+  onSendCoupon,
+  isSendingCouponId,
+}: CouponColumnsProps): ColumnDef<Coupon>[] => [
+  {
+    id: "select",
+    header: ({ table }) => (
+      <Checkbox
+        checked={
+          table.getIsAllPageRowsSelected() ||
+          (table.getIsSomePageRowsSelected() && "indeterminate")
+        }
+        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+        aria-label="Select all"
+      />
+    ),
+    cell: ({ row }) => (
+      <Checkbox
+        checked={row.getIsSelected()}
+        onCheckedChange={(value) => row.toggleSelected(!!value)}
+        aria-label="Select row"
+      />
+    ),
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: 'code',
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+      >
+        Código
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    ),
+    cell: ({ row }) => <div className="font-mono font-bold">{row.getValue('code')}</div>,
+  },
+  {
+    accessorKey: 'description',
+    header: 'Descripción',
+  },
+  {
+    accessorKey: 'discount_value',
+    header: 'Descuento',
+    cell: ({ row }) => {
+      const coupon = row.original;
+      if (coupon.discount_type === 'percentage') {
+        return <span>{coupon.discount_value}%</span>;
+      }
+      return <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(coupon.discount_value)}</span>;
+    },
+  },
+   {
+    id: 'usage',
+    header: 'Uso',
+    cell: ({ row }) => {
+      const uses = row.original.uses_count || 0;
+      const maxUses = row.original.max_uses;
+      return <span>{uses} / {maxUses || '∞'}</span>;
+    },
+  },
+   {
+    accessorKey: 'scope',
+    header: 'Ámbito',
+    cell: ({ row }) => {
+      const scope = row.getValue('scope') as string;
+      const customerName = row.original.customerName;
+      return (
+        <div>
+            <p className="capitalize">{scope}</p>
+            {scope === 'specific' && customerName && (
+                <p className="text-xs text-muted-foreground">{customerName}</p>
+            )}
+        </div>
+      );
+    },
+    filterFn: (row, id, value) => {
+      return value.includes(row.getValue(id));
+    },
+  },
+  {
+    accessorKey: 'valid_until',
+    header: 'Vence',
+    cell: ({ row }) => {
+      const validUntil = new Date(row.original.valid_until);
+      return (
+        <div>
+          <p>{format(validUntil, 'P', { locale: es })}</p>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: 'status',
+    header: 'Estado',
+    cell: ({ row }) => {
+      const status = row.getValue('status') as CouponStatus;
+      return (
+        <Badge
+          className={`capitalize ${statusStyles[status]}`}
+        >
+          {status}
+        </Badge>
+      );
+    },
+    filterFn: (row, id, value) => {
+      return value.includes(row.getValue(id));
+    },
+  },
+  {
+    id: 'actions',
+    cell: ({ row }) => {
+      const coupon = row.original;
+      const isSending = isSendingCouponId === coupon.id;
+      
+      return (
+        <div className="text-right">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Abrir menú</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => onEdit(coupon)}>
+                Editar
+              </DropdownMenuItem>
+              {coupon.scope === 'specific' && coupon.customerName && (
+                <DropdownMenuItem onSelect={() => onSendCoupon(coupon)} disabled={isSending}>
+                  {isSending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="mr-2 h-4 w-4" />
+                  )}
+                  {isSending ? 'Enviando...' : 'Enviar por Correo'}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <DropdownMenuItem
+                    className="text-destructive focus:bg-destructive focus:text-destructive-foreground"
+                    onSelect={(e) => e.preventDefault()}
+                  >
+                    Eliminar
+                  </DropdownMenuItem>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      ¿Estás seguro de que quieres eliminar este cupón?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Esta acción no se puede deshacer. El cupón{' '}
+                      <span className="font-mono font-bold">{coupon.code}</span>{' '}
+                      será eliminado permanentemente.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-destructive hover:bg-destructive/90"
+                      onClick={() => onDelete(coupon.id)}
+                    >
+                      Sí, eliminar
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      );
+    },
+  },
+];

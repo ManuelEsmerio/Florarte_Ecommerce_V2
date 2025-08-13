@@ -1,0 +1,304 @@
+
+'use client';
+
+import { useCart } from '@/context/CartContext';
+import Header from '@/components/Header';
+import { Footer } from '@/components/Footer';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import Image from 'next/image';
+import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Edit } from 'lucide-react';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import Link from 'next/link';
+import { CartItem } from '@/lib/product-data';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { useEffect, useState } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const CartSkeleton = () => (
+  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+    <div className="lg:col-span-2 space-y-4">
+      <Skeleton className="h-48 w-full rounded-lg" />
+      <Skeleton className="h-24 w-full rounded-lg" />
+    </div>
+    <div className="lg:col-span-1">
+      <Skeleton className="h-72 w-full rounded-lg" />
+    </div>
+  </div>
+);
+
+
+export default function CartPage() {
+  const { cart, updateQuantity, removeFromCart, getCartTotal } = useCart();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+
+  const renderCartItem = (item: CartItem) => {
+    const isComplement = item.category.slug === 'complemento';
+    const itemTotal = item.price * item.quantity;
+    
+    const editHref = isComplement ? '#' : `/products/${item.slug}?edit=${item.cartItemId}`;
+
+    return (
+        <div
+            key={item.cartItemId}
+            className="relative flex flex-col md:flex-row items-start md:items-center p-4 space-y-4 md:space-y-0 border-b last:border-b-0"
+        >
+            <div className="flex items-center space-x-4 w-full md:w-5/12 pr-12 md:pr-0">
+                <Link href={editHref} className={isComplement ? 'pointer-events-none' : ''}>
+                    <Image
+                    src={item.image}
+                    alt={item.name}
+                    width={80}
+                    height={80}
+                    className="rounded-md object-cover"
+                    />
+                </Link>
+                <div className="flex-grow">
+                <Link href={editHref} className={`font-semibold hover:text-primary ${isComplement ? 'pointer-events-none' : ''}`}>
+                    {item.name}
+                </Link>
+                {!isComplement && (
+                    <>
+                    <p className="text-sm text-muted-foreground">
+                        Entrega: {item.deliveryDate}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                        Horario: {item.deliveryTime}
+                    </p>
+                    </>
+                )}
+                </div>
+            </div>
+
+            {/* Desktop price */}
+            <div className="hidden md:block w-full md:w-2/12 text-left md:text-center">
+                <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</span>
+            </div>
+            
+            {/* Desktop quantity */}
+             <div className="hidden w-full md:w-3/12 md:flex justify-start md:justify-center items-center">
+                {isComplement ? (
+                    <div className="text-center">{item.quantity}</div>
+                ) : (
+                    <div className="flex items-center space-x-2">
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}
+                        >
+                            <Minus className="h-4 w-4" />
+                        </Button>
+                        <Input
+                            readOnly
+                            value={item.quantity}
+                            className="w-12 h-8 text-center"
+                        />
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}
+                        >
+                            <Plus className="h-4 w-4" />
+                        </Button>
+                    </div>
+                )}
+            </div>
+
+            {/* Mobile price, total and quantity */}
+            <div className="w-full flex justify-between items-center md:hidden">
+                <div className="space-y-1">
+                    <div>
+                        <span className='font-semibold'>Precio: </span>
+                        <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</span>
+                    </div>
+                    <div>
+                        <span className='font-semibold'>Total: </span>
+                        <span className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</span>
+                    </div>
+                </div>
+                 <div className="flex justify-start items-center">
+                    {isComplement ? (
+                        <div className="text-center font-semibold">Cant: {item.quantity}</div>
+                    ) : (
+                        <div className="flex items-center space-x-2">
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}
+                            >
+                                <Minus className="h-4 w-4" />
+                            </Button>
+                            <Input
+                                readOnly
+                                value={item.quantity}
+                                className="w-12 h-8 text-center"
+                            />
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}
+                            >
+                                <Plus className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Desktop total */}
+            <div className="hidden md:block w-full md:w-1/12 text-left md:text-right">
+                <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
+            </div>
+            
+            <div className="absolute top-4 right-4 flex flex-row md:relative md:top-auto md:right-auto md:w-1/12 md:text-right">
+                {!isComplement && (
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
+                        asChild
+                    >
+                        <Link href={editHref}>
+                            <Edit className="h-5 w-5" />
+                        </Link>
+                    </Button>
+                )}
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
+                    onClick={() => removeFromCart(item.cartItemId)}
+                >
+                    <Trash2 className="h-5 w-5" />
+                </Button>
+            </div>
+        </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <Header />
+      <main className="flex-grow bg-secondary py-8">
+        <div className="container mx-auto px-4 md:px-6">
+          <Breadcrumb className="mb-6">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink href="/">Inicio</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Carrito de Compras</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+          <h1 className="text-3xl font-bold font-headline mb-8">
+            Carrito de Compras
+          </h1>
+          {!isClient ? (
+            <CartSkeleton />
+          ) : cart.length > 0 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+              <div className="lg:col-span-2 space-y-6">
+                <div className="bg-background rounded-lg shadow-sm">
+                  <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
+                     <div className="w-5/12">Producto</div>
+                     <div className="w-2/12 text-center">Precio</div>
+                     <div className="w-3/12 text-center">Cantidad</div>
+                     <div className="w-1/12 text-right">Total</div>
+                     <div className="w-1/12 text-right"></div>
+                  </div>
+                  {cart.map(item => renderCartItem(item))}
+                </div>
+
+                <div className="bg-background rounded-lg shadow-sm p-4">
+                  <Accordion type="single" collapsible>
+                    <AccordionItem value="item-1">
+                      <AccordionTrigger className="text-base font-semibold">
+                         <div className='flex items-center gap-3'>
+                              <ShieldCheck className="w-6 h-6 text-primary" />
+                              <h3>Garantía Florarte</h3>
+                         </div>
+                      </AccordionTrigger>
+                      <AccordionContent className="pt-4 text-muted-foreground text-sm space-y-3">
+                         <p>En Florarte entendemos que cada entrega representa un momento especial, por eso nos comprometemos a realizar tu envío en la fecha y horario seleccionados.</p>
+                         <p>Si al llegar no se encuentra el destinatario, intentaremos contactarte o contactar al destinatario para encontrar la mejor solución.</p>
+                         <p>En caso de no obtener respuesta, el arreglo será entregado a una persona de confianza cercana, como un vecino, recepcionista o compañero de trabajo (si aplica).</p>
+                         <p>Si nadie puede recibir el pedido, nos comunicaremos contigo para reprogramar la entrega en el menor tiempo posible.</p>
+                         <p>📩 **Importante:** Todas las actualizaciones de tu pedido serán enviadas al correo electrónico que registraste al realizar la compra.</p>
+                         <p className="font-semibold text-foreground/80">Gracias por confiar en Florarte, donde cada flor habla por ti. 💐</p>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+                </div>
+
+              </div>
+              <div className="lg:col-span-1">
+                 <div className="bg-background rounded-lg shadow-sm p-6 space-y-6 sticky top-24">
+                  <div>
+                    <h3 className="font-semibold text-lg mb-4">Resumen de pedido</h3>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span>Subtotal:</span>
+                        <span>{getCartTotal()}</span>
+                      </div>
+                      <Separator className="my-2" />
+                      <div className="flex justify-between font-bold text-xl">
+                        <span>Total (antes de envío):</span>
+                         <span>{getCartTotal()}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <Button size="lg" className="w-full text-lg" asChild>
+                      <Link href="/checkout">Continuar al pago</Link>
+                    </Button>
+                    <Button variant="outline" size="lg" className="w-full text-lg" asChild>
+                      <Link href="/products/all">Seguir comprando</Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-20 bg-background rounded-lg shadow-sm">
+              <ShoppingBag className="mx-auto h-16 w-16 text-muted-foreground/50" />
+              <h2 className="mt-6 text-2xl font-semibold">
+                Tu carrito de compras está vacío
+              </h2>
+              <p className="mt-2 text-muted-foreground">
+                ¡Añade flores y regalos para alegrar el día de alguien!
+              </p>
+              <Button asChild className="mt-8">
+                <Link href="/products/all">Ir a la tienda</Link>
+              </Button>
+            </div>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}

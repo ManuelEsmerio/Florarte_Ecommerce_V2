@@ -1,0 +1,120 @@
+
+'use client';
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import { Product } from '@/lib/product-data';
+import { Badge } from '@/components/ui/badge';
+import Image from 'next/image';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
+import { Separator } from '@/components/ui/separator';
+
+interface ProductDetailModalProps {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  product: Product;
+}
+
+const formatCurrency = (amount: number | null | undefined) => {
+    if (amount === null || amount === undefined) return 'N/A';
+    return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
+}
+
+const DetailRow = ({ label, value }: { label: string; value: React.ReactNode }) => {
+    if (!value) return null;
+    return (
+        <div className="flex justify-between items-start text-sm">
+            <dt className="text-muted-foreground font-medium">{label}</dt>
+            <dd className="text-foreground text-right">{value}</dd>
+        </div>
+    )
+};
+
+
+export function ProductDetailModal({
+  isOpen,
+  onOpenChange,
+  product,
+}: ProductDetailModalProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="font-headline text-2xl">{product.name}</DialogTitle>
+          <DialogDescription>
+            Detalles completos del producto <span className="font-mono">{product.code}</span>
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-grow overflow-y-auto pr-4 -mr-4">
+            {/* Left Column - Image & Description */}
+            <div className="space-y-4">
+                <Carousel className="w-full">
+                    <CarouselContent>
+                        {product.images?.map((image, index) => (
+                        <CarouselItem key={index}>
+                            <div className="aspect-square relative rounded-lg overflow-hidden">
+                            <Image
+                                src={image.src}
+                                alt={image.alt}
+                                fill
+                                className="object-cover"
+                            />
+                            </div>
+                        </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2"/>
+                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2"/>
+                </Carousel>
+                <div>
+                    <h4 className="font-semibold text-foreground mb-1">Descripción</h4>
+                    <p className="text-sm text-muted-foreground">{product.description || 'N/A'}</p>
+                </div>
+                 <div>
+                    <h4 className="font-semibold text-foreground mb-1">Incluye</h4>
+                    <p className="text-sm text-muted-foreground">{product.includes || 'N/A'}</p>
+                </div>
+                 <div>
+                    <h4 className="font-semibold text-foreground mb-1">Cuidados</h4>
+                    <p className="text-sm text-muted-foreground">{product.care || 'N/A'}</p>
+                </div>
+            </div>
+
+            {/* Right Column - Details */}
+            <div className="space-y-4">
+                <dl className="space-y-2">
+                    <DetailRow label="Precio" value={formatCurrency(product.price)} />
+                    <DetailRow label="Precio de Oferta" value={formatCurrency(product.sale_price)} />
+                    <DetailRow label="Stock" value={product.stock} />
+                    <DetailRow label="Estado" value={<Badge className="capitalize">{product.status}</Badge>} />
+                    <DetailRow label="Categoría" value={product.category?.name} />
+                </dl>
+                <Separator />
+                <dl className="space-y-2">
+                    <DetailRow label="Dimensiones" value={product.dimensions} />
+                    <DetailRow label="Desc. Cantidad" value={product.quantity_description} />
+                    <DetailRow label="Desc. Color" value={product.color_description} />
+                    <DetailRow label="Slug" value={<span className="font-mono text-xs">{product.slug}</span>} />
+                    <DetailRow label="Etiquetas" value={product.tags && product.tags.length > 0 ? (
+                        <div className="flex flex-wrap gap-1 justify-end">
+                            {product.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                        </div>
+                    ) : 'N/A'} />
+                </dl>
+            </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
