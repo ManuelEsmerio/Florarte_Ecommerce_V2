@@ -37,7 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Product, ProductCategory, Occasion } from '@/lib/definitions';
 import { DollarSign, X } from 'lucide-react';
 import Image from 'next/image';
-import { Stepper, Step, useStepper } from '@/components/ui/stepper';
+import { Stepper, Step, useStepper, StepperFooter } from '@/components/ui/stepper';
 import {
   Command,
   CommandEmpty,
@@ -266,9 +266,9 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Existencia</FormLabel><FormControl><Input type="number" step="1" min="0" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                      <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel>Código (SKU)</FormLabel><FormControl><Input placeholder="Opcional" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel>Código (SKU)</FormLabel><FormControl><Input placeholder="Opcional" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                       </div>
-                      <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Ej: 50cm de alto x 30cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Ej: 50cm de alto x 30cm de ancho" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   </div>
                   <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
                   </Card>
@@ -418,47 +418,47 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
             <div className="flex-grow overflow-y-auto px-6">
                 <Stepper initialStep={0} steps={steps} className="pb-4">
                     <StepperForm categories={categories} occasions={occasions} />
+                    <DialogFooter className="sticky bottom-0 bg-background border-t p-4 z-10">
+                        <StepperFooter>
+                        {({ isLastStep, isFirstStep, prevStep, nextStep, activeStep }) => {
+                            const handleNext = async () => {
+                                let fieldsToValidate: (keyof ProductFormValues)[] = [];
+                                if (activeStep === 0) {
+                                    fieldsToValidate = ['name', 'category_id', 'status'];
+                                    if (!form.getValues('has_variants')) {
+                                        fieldsToValidate.push('price', 'stock');
+                                    }
+                                } else if (form.getValues('has_variants') && activeStep === 1) {
+                                    fieldsToValidate.push('variants');
+                                }
+                                
+                                const isValid = await trigger(fieldsToValidate);
+                                if (isValid) {
+                                    nextStep();
+                                }
+                            };
+
+                            return (
+                                <div className="flex w-full items-center justify-between">
+                                    <div>
+                                        {!isFirstStep && (
+                                            <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+                                        )}
+                                    </div>
+                                    <div className='flex items-center gap-2'>
+                                        <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                                        {isLastStep ? 
+                                        <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
+                                        <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
+                                        }
+                                    </div>
+                                </div>
+                            );
+                        }}
+                        </StepperFooter>
+                    </DialogFooter>
                 </Stepper>
             </div>
-            <DialogFooter className="sticky bottom-0 bg-background border-t p-4 z-10">
-                <StepperFooter>
-                  {({ isLastStep, isFirstStep, prevStep, nextStep, activeStep }) => {
-                      const handleNext = async () => {
-                          let fieldsToValidate: (keyof ProductFormValues)[] = [];
-                          if (activeStep === 0) {
-                              fieldsToValidate = ['name', 'category_id', 'status'];
-                              if (!form.getValues('has_variants')) {
-                                  fieldsToValidate.push('price', 'stock');
-                              }
-                          } else if (form.getValues('has_variants') && activeStep === 1) {
-                              fieldsToValidate.push('variants');
-                          }
-                          
-                          const isValid = await trigger(fieldsToValidate);
-                          if (isValid) {
-                              nextStep();
-                          }
-                      };
-
-                      return (
-                          <div className="flex w-full items-center justify-between">
-                              <div>
-                                  {!isFirstStep && (
-                                      <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
-                                  )}
-                              </div>
-                              <div className='flex items-center gap-2'>
-                                  <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-                                  {isLastStep ? 
-                                    <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
-                                    <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
-                                  }
-                              </div>
-                          </div>
-                      );
-                  }}
-                </StepperFooter>
-            </DialogFooter>
           </form>
         </FormProvider>
       </DialogContent>
