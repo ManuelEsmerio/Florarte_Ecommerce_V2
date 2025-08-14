@@ -25,7 +25,6 @@ import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
 import { adData } from '@/lib/ad-data';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ChevronDown } from 'lucide-react';
 
 interface CategoryPageClientProps {
   initialCategory?: ProductCategory | null;
@@ -73,39 +72,53 @@ export function CategoryPageClient({
     setPriceRange([maxPrice]);
   }, [maxPrice]);
   
-  const handleCategoryChange = (categoryId: string, parentId?: number | null) => {
+  const handleCategoryChange = (slug: string, isParent: boolean) => {
     setSelectedCategories(prev => {
         let newSelection = [...prev];
-        const subcategories = categories.filter(c => c.parent_id === parentId);
-        
-        if (newSelection.includes(categoryId)) { // Unchecking
-            newSelection = newSelection.filter(c => c !== categoryId);
-            // If unchecking a parent, uncheck all its children
-            if (parentId === null) {
-                const childrenIds = subcategories.map(s => s.slug);
-                newSelection = newSelection.filter(c => !childrenIds.includes(c));
+        const isCurrentlySelected = newSelection.includes(slug);
+        const parentCategory = categories.find(c => c.slug === slug && isParent);
+        const subcategories = parentCategory ? categories.filter(c => c.parent_id === parentCategory.id) : [];
+
+        if (isCurrentlySelected) {
+            // Uncheck
+            newSelection = newSelection.filter(s => s !== slug);
+            if (isParent && parentCategory) {
+                // Uncheck all children
+                const childrenSlugs = subcategories.map(s => s.slug);
+                newSelection = newSelection.filter(s => !childrenSlugs.includes(s));
             }
-        } else { // Checking
-            newSelection.push(categoryId);
-            // If checking a parent, check all its children
-            if (parentId === null) {
-                const childrenIds = subcategories.map(s => s.slug);
-                newSelection = [...newSelection, ...childrenIds];
-            }
-        }
-        
-        // If unchecking the last child of a parent, uncheck the parent
-        if(parentId) {
-            const parentSlug = categories.find(c => c.id === parentId)?.slug;
-            const anyChildChecked = subcategories.some(s => newSelection.includes(s.slug));
-            if (!anyChildChecked && parentSlug) {
-                newSelection = newSelection.filter(s => s !== parentSlug);
+        } else {
+            // Check
+            newSelection.push(slug);
+            if (isParent && parentCategory) {
+                // Check all children
+                const childrenSlugs = subcategories.map(s => s.slug);
+                newSelection.push(...childrenSlugs);
             }
         }
         
-        return [...new Set(newSelection)]; // Remove duplicates
+        // Parent check/uncheck logic based on children
+        categories.filter(c => !c.parent_id).forEach(parent => {
+            const parentSubs = categories.filter(s => s.parent_id === parent.id);
+            if (parentSubs.length > 0) {
+                const allChildrenSelected = parentSubs.every(s => newSelection.includes(s.slug));
+                if (allChildrenSelected && !newSelection.includes(parent.slug)) {
+                    newSelection.push(parent.slug);
+                } else if (!allChildrenSelected && newSelection.includes(parent.slug)) {
+                     // This condition is tricky, only uncheck parent if it was UNCHECKED directly
+                    // Or if all children are now unchecked
+                    const anyChildSelected = parentSubs.some(s => newSelection.includes(s.slug));
+                    if (!anyChildSelected) {
+                       newSelection = newSelection.filter(s => s !== parent.slug);
+                    }
+                }
+            }
+        });
+        
+        return [...new Set(newSelection)]; // Ensure uniqueness
     });
   };
+
 
   const filteredProducts = useMemo(() => {
     return products.filter(product => {
@@ -200,20 +213,23 @@ export function CategoryPageClient({
                        <Accordion type="multiple" className="w-full">
                          {mainCategories.map(cat => {
                            const subcategories = getSubcategories(cat.id);
-                           const isParentChecked = selectedCategories.includes(cat.slug);
-                           const areSomeChildrenChecked = subcategories.some(s => selectedCategories.includes(s.slug));
+                           const allChildrenSelected = subcategories.length > 0 && subcategories.every(s => selectedCategories.includes(s.slug));
+                           const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
 
                            return (
                             <AccordionItem value={cat.slug} key={cat.id}>
-                                <div className="flex items-center space-x-2">
-                                  <Checkbox
-                                    id={cat.slug}
-                                    checked={isParentChecked || areSomeChildrenChecked}
-                                    onCheckedChange={() => handleCategoryChange(cat.slug, null)}
-                                  />
-                                  <AccordionTrigger className="flex-1 py-2 hover:no-underline">
+                                <div className="flex items-center space-x-2 hover:bg-accent/50 rounded-md pr-2">
+                                  <div className="flex items-center space-x-2 p-2 flex-1">
+                                      <Checkbox
+                                        id={cat.slug}
+                                        checked={isParentSelected}
+                                        onCheckedChange={() => handleCategoryChange(cat.slug, true)}
+                                      />
                                       <Label htmlFor={cat.slug} className="font-normal cursor-pointer flex-1">{cat.name}</Label>
-                                  </AccordionTrigger>
+                                  </div>
+                                  {subcategories.length > 0 && (
+                                    <AccordionTrigger className="p-2 [&[data-state=open]>svg]:rotate-180" />
+                                  )}
                                 </div>
                                {subcategories.length > 0 && (
                                    <AccordionContent>
@@ -223,7 +239,7 @@ export function CategoryPageClient({
                                             <Checkbox
                                                 id={sub.slug}
                                                 checked={selectedCategories.includes(sub.slug)}
-                                                onCheckedChange={() => handleCategoryChange(sub.slug, sub.parent_id)}
+                                                onCheckedChange={() => handleCategoryChange(sub.slug, false)}
                                             />
                                             <Label htmlFor={sub.slug} className="font-normal">
                                                 {sub.name}
@@ -295,3 +311,4 @@ export function CategoryPageClient({
     </>
   );
 }
+
