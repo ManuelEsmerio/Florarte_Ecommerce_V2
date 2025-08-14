@@ -33,7 +33,10 @@ export default function ProductsPage() {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  const pagination = useMemo<PaginationState>(
+    () => ({ pageIndex: 0, pageSize: 10 }),
+    []
+  );
   const [totalRows, setTotalRows] = useState(0);
 
   const table = useReactTable({
@@ -47,20 +50,25 @@ export default function ProductsPage() {
     pageCount: Math.ceil(totalRows / pagination.pageSize),
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
+    manualPagination: true,
+    manualFiltering: true,
+    manualSorting: true,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: setPagination,
+    onPaginationChange: (updater) => {
+        const newState = typeof updater === 'function' ? updater(pagination) : updater;
+        table.setPagination(newState);
+    },
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
   });
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     await new Promise(resolve => setTimeout(resolve, 300));
     
+    const { pageIndex, pageSize } = table.getState().pagination;
     const nameFilter = (table.getColumn('name')?.getFilterValue() as string) || '';
     const categoryFilter = (table.getColumn('category')?.getFilterValue() as string[]) || [];
 
@@ -70,12 +78,12 @@ export default function ProductsPage() {
       return nameMatch && categoryMatch;
     });
 
-    setProducts(filteredData.slice(pagination.pageIndex * pagination.pageSize, (pagination.pageIndex + 1) * pagination.pageSize));
+    setProducts(filteredData.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
     setTotalRows(filteredData.length);
     setCategories(productCategories);
     setOccasions(allOccasions);
     setIsLoading(false);
-  }, [table, pagination]);
+  }, [table]);
 
   useEffect(() => {
     fetchData();

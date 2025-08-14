@@ -16,6 +16,7 @@ import {
   ColumnFiltersState,
   SortingState,
   VisibilityState,
+  PaginationState,
 } from '@tanstack/react-table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -42,10 +43,12 @@ export default function OrdersPage() {
   const { toast } = useToast();
   
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
+  const pagination = useMemo<PaginationState>(
+    () => ({ pageIndex: 0, pageSize: 10 }),
+    []
+  );
   const [totalRows, setTotalRows] = useState(0);
   const [isSendingUpdateFor, setIsSendingUpdateFor] = useState<number | null>(null);
   
@@ -55,13 +58,14 @@ export default function OrdersPage() {
     setIsLoading(true);
     await new Promise(resolve => setTimeout(resolve, 500));
     
+    const { pageIndex, pageSize } = pagination;
     const filtered = allOrders.filter(order => {
         const customerMatch = filters.customerName === '' || order.customerName.toLowerCase().includes(filters.customerName.toLowerCase());
         const statusMatch = filters.status.length === 0 || filters.status.includes(order.status);
         return customerMatch && statusMatch;
     });
 
-    setOrders(filtered.slice(pagination.pageIndex * pagination.pageSize, (pagination.pageIndex + 1) * pagination.pageSize));
+    setOrders(filtered.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
     setTotalRows(filtered.length);
     setDeliveryDrivers(allUsers.filter(u => u.role === 'delivery'));
     
@@ -121,10 +125,16 @@ export default function OrdersPage() {
     data: orders,
     columns: tableColumns,
     pageCount: Math.ceil(totalRows / pagination.pageSize),
-    onPaginationChange: setPagination,
+    onPaginationChange: (updater) => {
+      const newState = typeof updater === 'function' ? updater(pagination) : updater;
+      table.setPagination(newState);
+    },
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+    manualFiltering: true,
+    manualSorting: true,
     state: {
       pagination,
       sorting,

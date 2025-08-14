@@ -62,7 +62,12 @@ export default function CouponsPage() {
 
   const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  
+  const pagination = useMemo<PaginationState>(
+    () => ({ pageIndex: 0, pageSize: 10 }),
+    []
+  );
+
   const [totalRows, setTotalRows] = useState(0);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
@@ -75,34 +80,40 @@ export default function CouponsPage() {
     setIsSendingCouponId(null);
   }, [toast]);
 
-  const handleDeleteCoupon = async (id: number) => {
+  const handleDeleteCoupon = useCallback(async (id: number) => {
     const index = allCoupons.findIndex(c => c.id === id);
     if(index > -1) {
         allCoupons.splice(index, 1);
         toast({ title: '¡Cupón Eliminado!', description: 'El cupón ha sido eliminado correctamente.' });
-        await fetchData();
+        setCoupons(prev => prev.filter(c => c.id !== id));
+        setTotalRows(prev => prev - 1);
     } else {
         toast({ title: 'Error', description: 'Cupón no encontrado', variant: 'destructive'});
     }
-  }
+  }, [toast]);
 
   const tableColumns = useMemo(() => columns({
-    onEdit: handleEditCoupon,
+    onEdit: (coupon: Coupon) => handleEditCoupon(coupon),
     onDelete: handleDeleteCoupon,
     onSendCoupon: handleSendCoupon,
     isSendingCouponId,
   }), [handleSendCoupon, isSendingCouponId, handleDeleteCoupon]);
 
-
   const table = useReactTable({
     data: coupons,
     columns: tableColumns,
     pageCount: Math.ceil(totalRows / pagination.pageSize),
-    onPaginationChange: setPagination,
+    onPaginationChange: (updater) => {
+      const newState = typeof updater === 'function' ? updater(table.getState().pagination) : updater;
+      table.setPagination(newState);
+    },
     onSortingChange: setSorting,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+    manualFiltering: true,
+    manualSorting: true,
     state: {
       pagination,
       sorting,
@@ -115,6 +126,8 @@ export default function CouponsPage() {
     setIsLoading(true);
     await new Promise(resolve => setTimeout(resolve, 500));
     
+    const { pageIndex, pageSize } = table.getState().pagination;
+
     const filtered = allCoupons.map(c => ({ ...c, status: getCouponStatus(c) }))
         .filter(c => {
             const searchMatch = filters.search === '' || c.code.toLowerCase().includes(filters.search.toLowerCase()) || c.description.toLowerCase().includes(filters.search.toLowerCase());
@@ -122,10 +135,10 @@ export default function CouponsPage() {
             return searchMatch && statusMatch;
         });
 
-    setCoupons(filtered.slice(pagination.pageIndex * pagination.pageSize, (pagination.pageIndex + 1) * pagination.pageSize));
+    setCoupons(filtered.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
     setTotalRows(filtered.length);
     setIsLoading(false);
-  }, [pagination, filters]);
+  }, [table, filters]);
   
   const fetchCustomers = useCallback(async () => {
      setCustomers(allUsers.filter((u: any) => u.role === 'customer'));
@@ -166,7 +179,6 @@ export default function CouponsPage() {
 
     const initialLength = allCoupons.length;
     const couponsAfterDelete = allCoupons.filter(c => !selectedIds.includes(c.id));
-    // Not a perfect assignment, but for mock this is okay
     allCoupons.length = 0;
     allCoupons.push(...couponsAfterDelete);
     

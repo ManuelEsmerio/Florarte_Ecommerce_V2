@@ -41,7 +41,12 @@ export default function CustomersPage() {
   const [isSendingCredentialsFor, setIsSendingCredentialsFor] = useState<number | null>(null);
   
   const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  
+  const pagination = useMemo<PaginationState>(
+    () => ({ pageIndex: 0, pageSize: 10 }),
+    []
+  );
+
   const [totalRows, setTotalRows] = useState(0);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -55,6 +60,7 @@ export default function CustomersPage() {
     await new Promise(resolve => setTimeout(resolve, 300));
 
     const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
+    const { pageIndex, pageSize } = pagination;
     
     const filtered = allUsers.filter(u => {
         const statusMatch = statusFilter === 'all' || (statusFilter === 'active' && !u.is_deleted) || (statusFilter === 'deleted' && u.is_deleted);
@@ -62,11 +68,11 @@ export default function CustomersPage() {
         return statusMatch && searchMatch;
     });
 
-    setUsers(filtered.slice(pagination.pageIndex * pagination.pageSize, (pagination.pageIndex + 1) * pagination.pageSize));
+    setUsers(filtered.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
     setTotalRows(filtered.length);
 
     setIsLoading(false);
-  }, [pagination, sorting, searchTerm, columnFilters]);
+  }, [pagination, searchTerm, columnFilters]);
 
   useEffect(() => {
     fetchUsers();
@@ -118,12 +124,18 @@ export default function CustomersPage() {
     data: users,
     columns: tableColumns,
     pageCount: Math.ceil(totalRows / pagination.pageSize),
-    onPaginationChange: setPagination,
+    onPaginationChange: (updater) => {
+      const newState = typeof updater === 'function' ? updater(table.getState().pagination) : updater;
+      table.setPagination(newState);
+    },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+    manualFiltering: true,
+    manualSorting: true,
     state: {
       pagination,
       sorting,
