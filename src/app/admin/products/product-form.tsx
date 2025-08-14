@@ -166,7 +166,6 @@ const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { catego
       const currentImages = getValues('images') || [];
       const updatedImages = [...currentImages, ...newImagesPayload];
 
-      // Automatically set the first image as primary if none is
       if (updatedImages.length > 0 && !updatedImages.some(img => img.is_primary)) {
           updatedImages[0].is_primary = true;
       }
@@ -428,10 +427,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     }}>
       <DialogContent 
           className="sm:max-w-3xl"
-          onInteractOutside={(e) => {
-            // Prevent closing modal by clicking outside
-            e.preventDefault();
-          }}
+          onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
