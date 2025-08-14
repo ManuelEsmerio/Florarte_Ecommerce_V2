@@ -12,7 +12,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -38,7 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Product, ProductCategory, Occasion } from '@/lib/definitions';
 import { DollarSign, X } from 'lucide-react';
 import Image from 'next/image';
-import { Stepper, Step, StepperFooter, useStepper } from '@/components/ui/stepper';
+import { Stepper, Step, useStepper } from '@/components/ui/stepper';
 import {
   Command,
   CommandEmpty,
@@ -98,14 +97,14 @@ const productSchema = z.object({
             });
         }
     } else {
-        if (data.price === undefined || data.price === null) {
+        if (data.price === undefined || data.price === null || data.price === '') {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: 'El precio es requerido para productos sin variantes.',
                 path: ['price'],
             });
         }
-         if (data.stock === undefined || data.stock === null) {
+         if (data.stock === undefined || data.stock === null || data.stock === '') {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: 'La existencia es requerida para productos sin variantes.',
@@ -128,8 +127,8 @@ interface ProductFormProps {
   isSaving: boolean;
 }
 
-const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductCategory[]; occasions: Occasion[]; isSaving: boolean; }) => {
-  const { isLastStep } = useStepper();
+const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { categories: ProductCategory[]; occasions: Occasion[]; isSaving: boolean; onOpenChange: (isOpen: boolean) => void; }) => {
+  const { isLastStep, prevStep, nextStep } = useStepper();
   const form = useFormContext<ProductFormValues>();
   const { control, getValues, watch, setValue, trigger } = form;
   const hasVariants = watch('has_variants');
@@ -167,6 +166,7 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
       const currentImages = getValues('images') || [];
       const updatedImages = [...currentImages, ...newImagesPayload];
 
+      // Automatically set the first image as primary if none is
       if (updatedImages.length > 0 && !updatedImages.some(img => img.is_primary)) {
           updatedImages[0].is_primary = true;
       }
@@ -183,6 +183,7 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
         
         let movedImages = arrayMove(images, oldIndex, newIndex);
         
+        // The first image in the array is always the primary one.
         movedImages = movedImages.map((img, index) => ({
             ...img,
             is_primary: index === 0
@@ -202,15 +203,15 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
   const getSubcategories = (parentId: number) => {
     return categories.filter(c => c.parent_id === parentId);
   }
-  
-  const { nextStep, prevStep } = useStepper();
 
   const handleNext = async () => {
-    const fieldsToValidate = hasVariants
-      ? ["name", "description", "category_id", "status"]
-      : ["name", "description", "category_id", "status", "price", "stock"];
+    const stepFields = {
+      0: ["name", "description", "category_id", "status", "has_variants", "price", "sale_price", "stock"],
+      1: ["variants"],
+    }[form.control._formState.isSubmitting ? 2 : control._options.context?.activeStep || 0] || [];
     
-    const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+    // Trigger validation for the fields of the current step.
+    const isValid = await trigger(stepFields as any, { shouldFocus: true });
     
     if (isValid) {
       nextStep();
@@ -340,8 +341,11 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
         </div>
         </Stepper.Step>
          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={prevStep}>Atrás</Button>
-            {isLastStep ? <Button type="submit" loading={isSaving}>Guardar Producto</Button> : <Button type="button" onClick={handleNext}>Siguiente</Button>}
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+            <div className='flex gap-2'>
+              <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+              {isLastStep ? <Button type="submit" loading={isSaving}>Guardar Producto</Button> : <Button type="button" onClick={handleNext}>Siguiente</Button>}
+            </div>
         </DialogFooter>
     </>
   );
@@ -419,7 +423,13 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent 
+          className="sm:max-w-3xl"
+          onInteractOutside={(e) => {
+              // Prevent closing on backdrop click
+              e.preventDefault();
+          }}
+      >
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
           <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
@@ -427,7 +437,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
         <FormProvider {...form}>
           <form onSubmit={handleSubmit(onSubmit)}>
             <Stepper initialStep={0} steps={steps}>
-              <StepperForm categories={categories} occasions={occasions} isSaving={isSaving} />
+              <StepperForm categories={categories} occasions={occasions} isSaving={isSaving} onOpenChange={onOpenChange} />
             </Stepper>
           </form>
         </FormProvider>
