@@ -97,14 +97,14 @@ const productSchema = z.object({
             });
         }
     } else {
-        if (data.price === undefined || data.price === null || data.price === '') {
+        if (data.price === undefined || data.price === null) {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: 'El precio es requerido para productos sin variantes.',
                 path: ['price'],
             });
         }
-         if (data.stock === undefined || data.stock === null || data.stock === '') {
+         if (data.stock === undefined || data.stock === null) {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: 'La existencia es requerida para productos sin variantes.',
@@ -128,7 +128,7 @@ interface ProductFormProps {
 }
 
 const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { categories: ProductCategory[]; occasions: Occasion[]; isSaving: boolean; onOpenChange: (isOpen: boolean) => void; }) => {
-  const { isLastStep, prevStep, nextStep } = useStepper();
+  const { isLastStep, isFirstStep, prevStep, nextStep } = useStepper();
   const form = useFormContext<ProductFormValues>();
   const { control, getValues, watch, setValue, trigger } = form;
   const hasVariants = watch('has_variants');
@@ -205,13 +205,11 @@ const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { catego
   }
 
   const handleNext = async () => {
-    const stepFields = {
-      0: ["name", "description", "category_id", "status", "has_variants", "price", "sale_price", "stock"],
-      1: ["variants"],
-    }[form.control._formState.isSubmitting ? 2 : control._options.context?.activeStep || 0] || [];
-    
-    // Trigger validation for the fields of the current step.
-    const isValid = await trigger(stepFields as any, { shouldFocus: true });
+    const stepFields: (keyof ProductFormValues)[] = hasVariants
+        ? [ "name", "description", "category_id", "status", "has_variants"]
+        : [ "name", "description", "category_id", "status", "has_variants", "price", "stock" ];
+
+    const isValid = await trigger(stepFields, { shouldFocus: true });
     
     if (isValid) {
       nextStep();
@@ -343,7 +341,9 @@ const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { catego
          <DialogFooter>
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
             <div className='flex gap-2'>
-              <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+              {!isFirstStep && (
+                  <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+              )}
               {isLastStep ? <Button type="submit" loading={isSaving}>Guardar Producto</Button> : <Button type="button" onClick={handleNext}>Siguiente</Button>}
             </div>
         </DialogFooter>
@@ -359,9 +359,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
       name: '',
       status: 'borrador',
       has_variants: false,
-      price: '',
-      sale_price: '',
-      stock: '',
+      price: undefined,
+      sale_price: undefined,
+      stock: undefined,
       variants: [],
       occasion_ids: [],
       images: [],
@@ -389,10 +389,10 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           category_id: product.category?.id,
           status: product.status,
           has_variants: product.has_variants,
-          price: product.price ?? '',
-          sale_price: product.sale_price ?? '',
-          stock: product.stock ?? '',
-          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? '', code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
+          price: product.price ?? undefined,
+          sale_price: product.sale_price ?? undefined,
+          stock: product.stock ?? undefined,
+          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? undefined, code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
           occasion_ids: product.occasions?.map(o => o.id) || [],
           images: product.images?.map(img => ({ ...img, file: undefined, alt: img.alt || '' })) || [],
         });
@@ -406,9 +406,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           category_id: undefined,
           status: 'borrador',
           has_variants: false,
-          price: '',
-          sale_price: '',
-          stock: '',
+          price: undefined,
+          sale_price: undefined,
+          stock: undefined,
           variants: [],
           occasion_ids: [],
           images: [],
@@ -422,13 +422,10 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isSaving) onOpenChange(false); }}>
       <DialogContent 
           className="sm:max-w-3xl"
-          onInteractOutside={(e) => {
-              // Prevent closing on backdrop click
-              e.preventDefault();
-          }}
+          onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
@@ -445,3 +442,4 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     </Dialog>
   );
 }
+
