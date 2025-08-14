@@ -1,5 +1,5 @@
 
-import type { Address, Product, ProductCategory } from "./definitions";
+import type { Address, Product, ProductCategory, ProductVariant } from "./definitions";
 
 export interface CartItem extends Product {
   cartItemId: string;
@@ -17,4 +17,4 @@ export interface Complement {
 }
 
 // TODO: This can be removed if the types are imported from definitions
-export type { Address, Product, ProductCategory };
+export type { Address, Product, ProductCategory, ProductVariant };

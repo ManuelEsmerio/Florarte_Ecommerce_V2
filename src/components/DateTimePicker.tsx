@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
-import type { Product } from '@/lib/data/product-data';
+import type { Product, ProductVariant } from '@/lib/product-data';
 import { Checkbox } from './ui/checkbox';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -62,36 +62,45 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedComplement, setSelectedComplement] = useState<Product | null>(null);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
+    product.has_variants && product.variants && product.variants.length > 0 ? product.variants[0].id : null
+  );
   
   const complements = allComplements;
   const complementCategories = allComplementCategories;
   const isLoadingComplements = false; // Data is now local
 
-  // --- FIX START: Logic to determine the correct price and stock to display ---
-  const {
-    name
-  } = product;
+  const selectedVariant = useMemo(() => {
+    if (!product.has_variants || !selectedVariantId) {
+      return null;
+    }
+    return product.variants?.find(v => v.id === selectedVariantId) || null;
+  }, [product, selectedVariantId]);
+
+
+  const { name } = product;
   
-  let displayPrice: number;
-  let displaySalePrice: number | null = null;
-  let displayStock: number;
-  let pricePrefix = '';
+  const displayPrice = useMemo(() => {
+    if (selectedVariant) return selectedVariant.price;
+    return product.price;
+  }, [product.price, selectedVariant]);
 
-  if (product.has_variants && product.variants && product.variants.length > 0) {
-    const firstVariant = product.variants[0];
-    displayPrice = firstVariant.price;
-    displaySalePrice = firstVariant.sale_price ?? null;
-    displayStock = firstVariant.stock;
-    pricePrefix = 'Desde ';
-  } else {
-    displayPrice = product.price;
-    displaySalePrice = product.sale_price ?? null;
-    displayStock = product.stock;
-  }
+  const displaySalePrice = useMemo(() => {
+    if (selectedVariant) return selectedVariant.sale_price ?? null;
+    return product.sale_price ?? null;
+  }, [product.sale_price, selectedVariant]);
 
+  const displayStock = useMemo(() => {
+    if (selectedVariant) return selectedVariant.stock;
+    return product.stock;
+  }, [product.stock, selectedVariant]);
+  
+  const displayCode = useMemo(() => {
+    return selectedVariant?.code || product.code;
+  }, [product.code, selectedVariant]);
+
+  const pricePrefix = product.has_variants ? '' : ''; // No longer need 'Desde'
   const currentPrice = displaySalePrice ?? displayPrice;
-  // --- FIX END ---
-  
   const originalPriceWithPrefix = displaySalePrice ? displayPrice : 0;
 
   useEffect(() => {
@@ -105,6 +114,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
         setDate(utcDate);
 
         setSelectedTime(itemToEdit.deliveryTime);
+        setSelectedVariantId(itemToEdit.variants?.[0]?.id || null);
 
         const associatedComplements = cart.filter(item => 
           item.category.slug === 'complemento' && item.cartItemId.endsWith(`-${editCartItemId}`)
@@ -135,10 +145,29 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
       });
       return;
     }
+    
+    if (product.has_variants && !selectedVariant) {
+       toast({
+        title: '¡Selecciona una opción!',
+        description: 'Por favor, elige una de las variantes del producto.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    const productForCart = {
+      ...product,
+      name: selectedVariant ? `${product.name} - ${selectedVariant.name}` : product.name,
+      price: currentPrice,
+      sale_price: displaySalePrice,
+      code: displayCode,
+      stock: displayStock,
+      variants: selectedVariant ? [selectedVariant] : undefined,
+    };
+
 
     const actionParams = {
-      product: product,
-      // Always store the date in a DB-friendly format
+      product: productForCart,
       deliveryDate: format(date, 'yyyy-MM-dd'),
       deliveryTime: selectedTime,
       complements: selectedComplements,
@@ -148,7 +177,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
       editCartItem(editCartItemId, actionParams);
        toast({
         title: '¡Producto Actualizado!',
-        description: `${product.name} ha sido actualizado en tu carrito.`,
+        description: `${productForCart.name} ha sido actualizado en tu carrito.`,
         action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
       });
       router.push(`/products/${product.slug}`);
@@ -156,7 +185,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
       addToCart(actionParams);
        toast({
         title: '¡Agregado al carrito!',
-        description: `${product.name} ha sido agregado a tu carrito.`,
+        description: `${productForCart.name} ha sido agregado a tu carrito.`,
         action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
       });
     }
@@ -181,7 +210,6 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
     }
     
     setIsNotifying(true);
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     console.log(`User ${user.email} subscribed to stock notifications for product ${product.id}`);
     
@@ -237,6 +265,11 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">
           {name}
         </h1>
+        {selectedVariant && (
+          <p className="text-sm text-muted-foreground font-mono -mt-2">
+            {selectedVariant.name}
+          </p>
+        )}
          {displayStock <= 0 && (
             <Badge variant="destructive" className="text-base">Sin existencias</Badge>
         )}
@@ -252,6 +285,41 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
         </div>
       </div>
       <div className="space-y-6">
+        {product.has_variants && product.variants && (
+          <div>
+            <Label className="text-base font-semibold">
+              Elige una opción
+            </Label>
+            <RadioGroup
+              value={selectedVariantId?.toString()}
+              onValueChange={(val) => setSelectedVariantId(Number(val))}
+              className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
+              {product.variants.map((variant) => (
+                <div key={variant.id}>
+                  <RadioGroupItem 
+                    value={String(variant.id)}
+                    id={`variant-${variant.id}`}
+                    className="sr-only"
+                    disabled={variant.stock <= 0}
+                  />
+                  <Label
+                    htmlFor={`variant-${variant.id}`}
+                    className={cn(
+                        'flex items-center justify-between rounded-md border-2 border-muted bg-popover p-4 transition-colors',
+                        variant.stock > 0 ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground' : 'opacity-50 cursor-not-allowed',
+                        selectedVariantId === variant.id && 'border-primary'
+                    )}
+                  >
+                    <span>{variant.name}</span>
+                    <span className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(variant.price)}</span>
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+        )}
+
         <div>
           <Label className="text-base font-semibold">
             1. Elige la fecha de envío

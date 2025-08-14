@@ -97,7 +97,7 @@ export const allProducts: Product[] = [
     variants: [
       { id: 1, name: '50 Rosas', price: 2500, sale_price: 2300, stock: 10, code: 'RAM001-50', dimensions: 'Aprox. 70cm de alto' },
       { id: 2, name: '100 Rosas', price: 4800, sale_price: null, stock: 5, code: 'RAM001-100', dimensions: 'Aprox. 80cm de alto' },
-      { id: 3, name: '200 Rosas', price: 9000, sale_price: null, stock: 2, code: 'RAM001-200', dimensions: 'Aprox. 90cm de alto' },
+      { id: 3, name: '200 Rosas', price: 9000, sale_price: null, stock: 0, code: 'RAM001-200', dimensions: 'Aprox. 90cm de alto' },
     ]
   },
   // ... more products
@@ -220,4 +220,4 @@ export interface Complement {
 }
 
 // TODO: This can be removed if the types are imported from definitions
-export type { Address, Product, ProductCategory };
+export type { Address, Product, ProductCategory, ProductVariant };
