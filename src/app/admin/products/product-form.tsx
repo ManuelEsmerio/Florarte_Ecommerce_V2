@@ -37,10 +37,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { Product, ProductCategory, Occasion } from '@/lib/definitions';
 import { DollarSign, X } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { useAuth } from '@/context/AuthContext';
-import { Stepper, useStepper } from '@/components/ui/stepper';
+import { Stepper } from '@/components/ui/stepper';
 import {
   Command,
   CommandEmpty,
@@ -51,10 +49,11 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, sortableKeyboardCoordinates } from '@dnd-kit/core';
 import { arrayMove, SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import { SortableItem } from '@/components/SortableItem';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 const variantSchema = z.object({
   id: z.number().optional(),
@@ -74,13 +73,46 @@ const productSchema = z.object({
   care: z.string().optional(),
   category_id: z.coerce.number({ required_error: 'Debes seleccionar una categoría.' }).positive('Debes seleccionar una categoría.'),
   status: z.enum(['publicado', 'oculto', 'borrador'], { required_error: 'Debes seleccionar un estado.' }),
-  variants: z.array(variantSchema).min(1, 'Se requiere al menos una variante.'),
+  
+  has_variants: z.boolean(),
+  price: z.coerce.number().optional(),
+  sale_price: z.coerce.number().optional().nullable(),
+  stock: z.coerce.number().optional(),
+
+  variants: z.array(variantSchema).optional(),
   occasion_ids: z.array(z.number()).optional(),
   images: z.array(z.object({
     src: z.string(),
     is_primary: z.boolean(),
+    file: z.instanceof(File).optional(),
   })).optional(),
+}).superRefine((data, ctx) => {
+    if (data.has_variants) {
+        if (!data.variants || data.variants.length === 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'Se requiere al menos una variante si la opción está activada.',
+                path: ['variants'],
+            });
+        }
+    } else {
+        if (data.price === undefined || data.price === null) {
+             ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'El precio es requerido para productos sin variantes.',
+                path: ['price'],
+            });
+        }
+         if (data.stock === undefined || data.stock === null) {
+             ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'La existencia es requerida para productos sin variantes.',
+                path: ['stock'],
+            });
+        }
+    }
 });
+
 
 type ProductFormValues = z.infer<typeof productSchema>;
 
@@ -96,7 +128,8 @@ interface ProductFormProps {
 
 const StepperForm = ({ categories, occasions }: { categories: ProductCategory[]; occasions: Occasion[] }) => {
   const form = useFormContext<ProductFormValues>();
-  const { control, getValues } = form;
+  const { control, getValues, watch, setValue } = form;
+  const hasVariants = watch('has_variants');
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -108,47 +141,85 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
 
   useEffect(() => {
     if (product && product.images) {
-      const sortedImages = product.images.sort((a: any, b: any) => a.is_primary ? -1 : b.is_primary ? 1 : 0);
+      const sortedImages = [...product.images].sort((a: any, b: any) => a.is_primary ? -1 : (b.is_primary ? 1 : 0));
       setImagePreviews(sortedImages.map((img: any) => img.src));
+      setValue('images', sortedImages);
     }
-  }, [product]);
+  }, [product, setValue]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
-      const newPreviews = files.map(file => URL.createObjectURL(file));
+      const newPreviews: string[] = [];
+      const newImagesPayload: any[] = [];
+      
+      files.forEach(file => {
+          const url = URL.createObjectURL(file);
+          newPreviews.push(url);
+          newImagesPayload.push({
+            src: url,
+            is_primary: false,
+            file: file
+          });
+      });
+
       setImagePreviews(prev => [...prev, ...newPreviews]);
       
       const currentImages = getValues('images') || [];
-      const newImages = files.map((file, index) => ({
-        src: newPreviews[index],
-        file: file,
-        is_primary: (currentImages.length + index) === 0,
-      }));
+      const updatedImages = [...currentImages, ...newImagesPayload];
 
-      // This part is tricky. We need to manage files and previews.
-      // Let's assume onSave will handle the upload and get final URLs.
-      // For now, let's just update the form with blob URLs.
-      const updatedImages = [...(currentImages.filter(img => !img.src.startsWith('blob:'))), ...newImages.map(f => ({src: f.src, is_primary: f.is_primary}))];
-      form.setValue('images', updatedImages);
+      // Ensure only one is primary
+      if (updatedImages.length > 0 && !updatedImages.some(img => img.is_primary)) {
+          updatedImages[0].is_primary = true;
+      }
+      
+      setValue('images', updatedImages);
     }
   };
+  
+  const setPrimaryImage = (index: number) => {
+    const currentImages = getValues('images') || [];
+    const updatedImages = currentImages.map((img, i) => ({
+      ...img,
+      is_primary: i === index,
+    }));
+    setValue('images', updatedImages);
+
+    // Reorder previews to show primary first
+    setImagePreviews(prev => {
+        const newPreviews = [...prev];
+        const itemToMove = newPreviews.splice(index, 1)[0];
+        newPreviews.unshift(itemToMove);
+        return newPreviews;
+    });
+  }
 
   const handleRemoveImage = (index: number) => {
+    const images = getValues('images') || [];
+    const imageToRemove = images[index];
+    const wasPrimary = imageToRemove.is_primary;
+
+    const updatedImages = images.filter((_, i) => i !== index);
+
+    if (wasPrimary && updatedImages.length > 0) {
+        updatedImages[0].is_primary = true;
+    }
+    
+    setValue('images', updatedImages);
     setImagePreviews(previews => previews.filter((_, i) => i !== index));
-    const currentImages = getValues('images') || [];
-    const updatedImages = currentImages.filter((_, i) => i !== index);
-    form.setValue('images', updatedImages);
   };
   
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-        setImagePreviews((items) => {
-            const oldIndex = items.findIndex((item) => item === active.id);
-            const newIndex = items.findIndex((item) => item === over.id);
-            return arrayMove(items, oldIndex, newIndex);
-        });
+      const oldIndex = imagePreviews.findIndex((item) => item === active.id);
+      const newIndex = imagePreviews.findIndex((item) => item === over.id);
+      
+      setImagePreviews((items) => arrayMove(items, oldIndex, newIndex));
+      
+      const images = getValues('images') || [];
+      const movedImages = arrayMove(images, oldIndex, newIndex);
+      setValue('images', movedImages);
     }
   };
 
@@ -159,10 +230,16 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
 
   const primaryCategories = categories.filter(c => c.is_primary);
   const secondaryCategories = categories.filter(c => !c.is_primary);
+  
+  const steps = [
+    { label: "Detalles" },
+    ...(hasVariants ? [{ label: "Variantes" }] : []),
+    { label: "Imágenes" },
+  ];
 
   return (
-    <>
-      <Stepper.Step label="Detalles">
+    <Stepper initialStep={0} steps={steps}>
+        <Stepper.Step label="Detalles">
         <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto px-2">
             <FormField control={control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto</FormLabel><FormControl><Input placeholder="Ramo de Rosas" {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea placeholder="Descripción detallada del producto..." {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -190,33 +267,54 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
                 </FormItem>
               )} />
             </div>
-            <FormField control={control} name="care" render={({ field }) => (<FormItem><FormLabel>Cuidados</FormLabel><FormControl><Textarea placeholder="Ej: Flores frescas de la más alta calidad..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={control} name="tags" render={({ field }) => (<FormItem><FormLabel>Etiquetas</FormLabel><FormControl><Input placeholder="Más vendido, Nuevo, Popular" {...field} value={field.value ?? ''} /></FormControl><p className="text-xs text-muted-foreground">Separa las etiquetas con comas.</p><FormMessage /></FormItem>)} />
+            <FormField
+              control={control}
+              name="has_variants"
+              render={({ field }) => (
+                <FormItem className="flex items-center space-x-2 pt-2">
+                  <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                  <FormLabel className="!mt-0">Este producto tiene múltiples variantes (ej. tamaños, colores)</FormLabel>
+                </FormItem>
+              )}
+            />
+            {!hasVariants && (
+              <Card className="p-4 bg-muted/50 mt-4 space-y-4">
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField control={control} name="price" render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
+                  <FormField control={control} name="sale_price" render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
+                </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={control} name="stock" render={({ field }) => (<FormItem><FormLabel>Existencia</FormLabel><FormControl><Input type="number" step="1" min="0" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                </div>
+              </Card>
+            )}
         </div>
       </Stepper.Step>
-      <Stepper.Step label="Variantes">
-        <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto px-2">
-          {fields.map((field, index) => (
-            <Card key={field.id} className="p-4 relative bg-muted/50">
-              <div className="space-y-4">
-                <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Nombre Variante</FormLabel><FormControl><Input placeholder="Ej: Chico, Mediano, Grande" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
-                  <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
+      {hasVariants && (
+        <Stepper.Step label="Variantes">
+            <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto px-2">
+            {fields.map((field, index) => (
+                <Card key={field.id} className="p-4 relative bg-muted/50">
+                <div className="space-y-4">
+                    <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Nombre Variante</FormLabel><FormControl><Input placeholder="Ej: Chico, Mediano, Grande" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
+                    <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Existencia</FormLabel><FormControl><Input type="number" step="1" min="0" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel>Código (SKU)</FormLabel><FormControl><Input placeholder="Opcional" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    </div>
+                    <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Ej: 50cm de alto x 30cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Existencia</FormLabel><FormControl><Input type="number" step="1" min="0" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                  <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel>Código (SKU)</FormLabel><FormControl><Input placeholder="Opcional" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                </div>
-                <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Ej: 50cm de alto x 30cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
-              </div>
-              <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
-            </Card>
-          ))}
-          <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, stock: 0 })}>Agregar Variante</Button>
-        </div>
-      </Stepper.Step>
-      <Stepper.Step label="Ocasiones e Imágenes">
+                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
+                </Card>
+            ))}
+            <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: null, stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
+            </div>
+        </Stepper.Step>
+      )}
+      <Stepper.Step label="Imágenes">
         <div className="space-y-6 py-4 max-h-[60vh] overflow-y-auto px-2">
             <FormField control={control} name="occasion_ids" render={({ field }) => (
                 <FormItem>
@@ -233,7 +331,7 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
             <div className="space-y-2">
                 <FormLabel htmlFor="images">Imágenes del Producto</FormLabel>
                 <FormControl><Input id="images" type="file" multiple onChange={handleImageChange} accept="image/png, image/jpeg, image/webp" /></FormControl>
-                <FormDescription>La primera imagen será la principal. Puedes arrastrar y soltar para reordenarlas.</FormDescription>
+                <FormDescription>La primera imagen será la principal. Puedes arrastrar para reordenar.</FormDescription>
             </div>
             {imagePreviews.length > 0 && (
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -243,8 +341,11 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
                                 <SortableItem key={preview} id={preview}>
                                     <div className="relative w-full aspect-square group">
                                         <Image src={preview} alt={`Previsualización ${index + 1}`} fill style={{ objectFit: 'cover' }} className="rounded-md" />
-                                        {index === 0 && (<Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>)}
-                                        <Button type="button" variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleRemoveImage(index)}><X className="h-4 w-4" /></Button>
+                                        {(getValues('images')?.[index]?.is_primary) && (<Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>)}
+                                        <div className="absolute top-1 right-1 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <Button type="button" variant="secondary" size="icon" className="h-6 w-6" onClick={() => setPrimaryImage(index)}><X className="h-4 w-4" /></Button>
+                                            <Button type="button" variant="destructive" size="icon" className="h-6 w-6" onClick={() => handleRemoveImage(index)}><X className="h-4 w-4" /></Button>
+                                        </div>
                                     </div>
                                 </SortableItem>
                             ))}
@@ -254,7 +355,7 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
             )}
         </div>
       </Stepper.Step>
-    </>
+    </Stepper>
   );
 };
 
@@ -264,7 +365,11 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     defaultValues: {
       name: '',
       status: 'borrador',
-      variants: [{ name: 'Estándar', price: 0, sale_price: undefined, stock: 0, code: '', dimensions: '' }],
+      has_variants: false,
+      price: 0,
+      sale_price: undefined,
+      stock: 0,
+      variants: [],
       occasion_ids: [],
       images: [],
     }
@@ -283,9 +388,13 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           care: product.care || '',
           category_id: product.category?.id,
           status: product.status,
+          has_variants: product.has_variants,
+          price: product.price ?? 0,
+          sale_price: product.sale_price ?? undefined,
+          stock: product.stock ?? 0,
           variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? undefined })) || [],
           occasion_ids: product.occasions?.map(o => o.id) || [],
-          images: product.images?.map(img => ({ src: img.src, is_primary: img.is_primary })) || [],
+          images: product.images?.map(img => ({ ...img, file: undefined })) || [],
         });
       } else {
         reset({
@@ -296,7 +405,11 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           care: '',
           category_id: undefined,
           status: 'borrador',
-          variants: [{ name: 'Estándar', price: 0, sale_price: undefined, stock: 0, code: '', dimensions: '' }],
+          has_variants: false,
+          price: 0,
+          sale_price: undefined,
+          stock: 0,
+          variants: [],
           occasion_ids: [],
           images: [],
         });
@@ -317,17 +430,10 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
         </DialogHeader>
         <FormProvider {...form}>
           <form onSubmit={handleSubmit(onSubmit)}>
-            <Stepper initialStep={0} steps={[{ label: "Detalles" }, { label: "Variantes" }, { label: "Imágenes" }]}>
-              <StepperForm categories={categories} occasions={occasions} />
-              <DialogFooter className="pt-4">
-                <DialogClose asChild><Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button></DialogClose>
-                <Button type="submit" loading={isSaving}>Guardar Producto</Button>
-              </DialogFooter>
-            </Stepper>
+            <StepperForm categories={categories} occasions={occasions} />
           </form>
         </FormProvider>
       </DialogContent>
     </Dialog>
   );
 }
-    

@@ -35,6 +35,29 @@ async function getProductImages(connection: any, productIds: number[]): Promise<
 }
 
 /**
+ * Fetches variants for a list of product IDs.
+ * @param connection The database connection.
+ * @param productIds An array of product IDs.
+ * @returns A map of product ID to an array of its variants.
+ */
+async function getProductVariants(connection: any, productIds: number[]): Promise<Map<number, any[]>> {
+    if (productIds.length === 0) return new Map();
+    const [variantsResult] = await connection.query(
+        'SELECT * FROM product_variants WHERE product_id IN (?) ORDER BY price ASC',
+        [productIds]
+    );
+    const variantsMap = new Map<number, any[]>();
+    for (const variant of (variantsResult as any[])) {
+        if (!variantsMap.has(variant.product_id)) {
+            variantsMap.set(variant.product_id, []);
+        }
+        variantsMap.get(variant.product_id)!.push(variant);
+    }
+    return variantsMap;
+}
+
+
+/**
  * Fetches tags for a list of product IDs.
  * @param connection - The database connection.
  * @param productIds - An array of product IDs.
@@ -66,10 +89,12 @@ async function getProductTags(connection: any, productIds: number[]): Promise<Ma
  * @param tagsMap - A map of product tags.
  * @returns An array of formatted Product objects.
  */
-function mapRowsToProducts(rows: any[], imagesMap: Map<number, any[]>, tagsMap: Map<number, string[]>): Product[] {
+function mapRowsToProducts(rows: any[], imagesMap: Map<number, any[]>, tagsMap: Map<number, string[]>, variantsMap: Map<number, any[]>): Product[] {
     return rows.map((row: any) => {
         const images = imagesMap.get(row.id) || [];
         const primaryImage = images.find(img => img.is_primary)?.src || images[0]?.src || PLACEHOLDER_IMAGE;
+        const variants = variantsMap.get(row.id) || [];
+
         return {
             ...row,
             price: parseFloat(row.price),
@@ -77,6 +102,11 @@ function mapRowsToProducts(rows: any[], imagesMap: Map<number, any[]>, tagsMap: 
             image: primaryImage,
             images: images.map(img => ({...img, is_primary: !!img.is_primary })),
             tags: tagsMap.get(row.id) || [],
+            variants: variants.map(v => ({
+                ...v,
+                price: parseFloat(v.price),
+                sale_price: v.sale_price ? parseFloat(v.sale_price) : null
+            })),
             category: {
               id: row.category_id,
               name: row.category_name,
@@ -150,12 +180,13 @@ export const productService = {
         const products = rows as any[];
         const productIds = products.map(p => p.id);
         
-        const [imagesMap, tagsMap] = await Promise.all([
+        const [imagesMap, tagsMap, variantsMap] = await Promise.all([
             getProductImages(connection, productIds),
-            getProductTags(connection, productIds)
+            getProductTags(connection, productIds),
+            getProductVariants(connection, productIds)
         ]);
         
-        return mapRowsToProducts(products, imagesMap, tagsMap);
+        return mapRowsToProducts(products, imagesMap, tagsMap, variantsMap);
     } finally {
         connection.release();
     }
@@ -178,12 +209,13 @@ export const productService = {
         const products = rows as any[];
         const productIds = products.map(p => p.id);
         
-        const [imagesMap, tagsMap] = await Promise.all([
+        const [imagesMap, tagsMap, variantsMap] = await Promise.all([
             getProductImages(connection, productIds),
-            getProductTags(connection, productIds)
+            getProductTags(connection, productIds),
+            getProductVariants(connection, productIds),
         ]);
 
-        return mapRowsToProducts(products, imagesMap, tagsMap);
+        return mapRowsToProducts(products, imagesMap, tagsMap, variantsMap);
     } finally {
         connection.release();
     }
@@ -214,12 +246,13 @@ export const productService = {
         if ((rows as any[]).length === 0) return null;
         
         const product = (rows as any)[0];
-        const [imagesMap, tagsMap] = await Promise.all([
+        const [imagesMap, tagsMap, variantsMap] = await Promise.all([
             getProductImages(connection, [product.id]),
-            getProductTags(connection, [product.id])
+            getProductTags(connection, [product.id]),
+            getProductVariants(connection, [product.id]),
         ]);
 
-        return mapRowsToProducts([product], imagesMap, tagsMap)[0];
+        return mapRowsToProducts([product], imagesMap, tagsMap, variantsMap)[0];
     } finally {
         connection.release();
     }
@@ -251,43 +284,31 @@ export const productService = {
     const connection = await db.getConnection();
     await connection.beginTransaction();
     try {
-      const { tags, images, ...productData } = data;
+      const { tags, images, variants, ...productData } = data;
       
-      const [result] = await connection.query('CALL CreateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+      const [result] = await connection.query('CALL CreateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
         productData.name,
         productData.code || null,
         productData.slug,
         productData.description,
+        productData.has_variants,
         productData.price,
-        productData.sale_price || null,
+        productData.sale_price,
         productData.stock,
         productData.category_id,
         productData.status,
-        productData.dimensions,
-        productData.includes,
         productData.care,
-        productData.color_description,
-        actorId
+        actorId,
+        JSON.stringify(tags || []),
+        JSON.stringify(variants || []),
+        JSON.stringify(images || [])
       ]);
       
       const procedureResult = (result as any[])[0];
-      const productId = procedureResult[0].id;
       const productSlug = procedureResult[0].slug;
 
-      if (!productId || !productSlug) {
-        throw new Error('El procedimiento CreateProduct no devolvió el ID o el slug.');
-      }
-      
-      // Associate tags if they exist
-      if (tags && tags.length > 0) {
-        await connection.query('CALL AssignTagsToProduct(?, ?)', [productId, tags.join(',')]);
-      }
-      // Associate images if they exist
-      if (images && images.length > 0) {
-        for (const image of images) {
-            await connection.query('INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)', 
-            [productId, image.src, image.alt, image.is_primary]);
-        }
+      if (!productSlug) {
+        throw new Error('El procedimiento CreateProduct no devolvió el slug.');
       }
       
       await connection.commit();
@@ -312,7 +333,7 @@ export const productService = {
     const connection = await db.getConnection();
     await connection.beginTransaction();
     try {
-        const { tags, images, ...productData } = data;
+        const { tags, images, variants, ...productData } = data;
         
         const [currentProductRows] = await connection.query('SELECT * FROM products WHERE slug = ? AND is_deleted = 0', [originalSlug]);
         const currentProduct = (currentProductRows as any)[0];
@@ -329,36 +350,22 @@ export const productService = {
             productData.code ?? currentProduct.code,
             productData.slug ?? originalSlug,
             productData.description ?? currentProduct.description,
+            productData.has_variants ?? currentProduct.has_variants,
             productData.price ?? currentProduct.price,
             productData.sale_price === '' ? null : (productData.sale_price ?? currentProduct.sale_price),
             productData.stock ?? currentProduct.stock,
             productData.status ?? currentProduct.status,
             productData.category_id ?? currentProduct.category_id,
-            productData.dimensions ?? currentProduct.dimensions,
-            productData.includes ?? currentProduct.includes,
             productData.care ?? currentProduct.care,
-            productData.color_description ?? currentProduct.color_description,
-            productData.quantity_description ?? currentProduct.quantity_description,
-            actorId
+            actorId,
+            JSON.stringify(tags || []),
+            JSON.stringify(variants || []),
+            JSON.stringify(images || [])
         ];
         
         const [updateResult] = await connection.query('CALL UpdateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', params);
         
-        // The procedure returns the final slug, which may have been changed to ensure uniqueness
         const newSlug = (updateResult as any)[0][0].slug;
-        
-        // Update tags if provided
-        if (tags) {
-            await connection.query('CALL AssignTagsToProduct(?, ?)', [productId, tags.join(',')]);
-        }
-        // Update images if provided (replace all)
-        if (images && images.length > 0) {
-            await connection.query('DELETE FROM product_images WHERE product_id = ?', [productId]);
-            for (const image of images) {
-                await connection.query('INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)', 
-                [productId, image.src, image.alt, image.is_primary]);
-            }
-        }
       
         await connection.commit();
 
