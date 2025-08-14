@@ -7,7 +7,7 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
+  :root, .theme-default {
     --background: 336 60% 99%; /* #fde4ec */
     --foreground: 20 14.3% 4.1%;
     --card: 336 60% 99%;
@@ -46,7 +46,7 @@
     --sidebar-ring: 336 80% 68%;
   }
 
-  .dark {
+  .dark:root, .dark .theme-default {
     --background: 240 5% 12%;
     --foreground: 0 0% 98%;
     --card: 240 5% 12%;
@@ -77,6 +77,48 @@
     --sidebar-accent-foreground: hsl(var(--primary));
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 336 70% 60%;
+  }
+
+  /* Stone Theme */
+  .theme-stone {
+    --primary: 240 4.8% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5.9% 90%;
+    --accent: 240 4.8% 50%;
+  }
+  .dark .theme-stone {
+    --primary: 240 4.8% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 3.7% 20%;
+    --accent: 240 4.8% 60%;
+  }
+
+  /* Forest Theme */
+  .theme-forest {
+    --primary: 142.1 76.2% 36.3%;
+    --primary-foreground: 142.1 76.2% 98%;
+    --secondary: 150 40% 96%;
+    --accent: 142.1 76.2% 36.3%;
+  }
+  .dark .theme-forest {
+    --primary: 142.1 70.2% 46.3%;
+    --primary-foreground: 142.1 76.2% 98%;
+    --secondary: 150 10% 15.9%;
+    --accent: 142.1 70.2% 46.3%;
+  }
+
+  /* Ocean Theme */
+  .theme-ocean {
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --accent: 217.2 91.2% 59.8%;
+  }
+  .dark .theme-ocean {
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 222.2 47.4% 14%;
+    --accent: 217.2 91.2% 59.8%;
   }
 }
 

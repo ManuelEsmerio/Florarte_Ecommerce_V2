@@ -249,9 +249,12 @@ const AdminLayout = ({
   useEffect(() => {
     // This logic ensures the color theme class is applied from localStorage on mount.
     const savedTheme = localStorage.getItem('admin-color-theme') || 'theme-default';
-    if (document.body.className.split(' ').every(c => !c.startsWith('theme-'))) {
-      document.body.classList.add(savedTheme);
-    }
+    document.body.className.split(' ').forEach(c => {
+      if(c.startsWith('theme-')) {
+        document.body.classList.remove(c);
+      }
+    });
+    document.body.classList.add(savedTheme);
   }, []);
 
   return (
