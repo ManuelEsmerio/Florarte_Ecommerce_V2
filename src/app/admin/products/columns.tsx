@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { Product, ProductStatus } from '@/lib/product-data';
+import { Product, ProductStatus } from '@/lib/definitions';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -136,7 +136,7 @@ export const columns = ({
       const name = row.original.name;
       return (
         <Image
-          src={imageUrl}
+          src={imageUrl || 'https://placehold.co/40x40.png'}
           alt={name}
           width={40}
           height={40}
