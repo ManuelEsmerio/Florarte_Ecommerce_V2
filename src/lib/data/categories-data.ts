@@ -1,5 +1,5 @@
 // src/lib/data/categories-data.ts
-import type { ProductCategory } from './product-data';
+import type { ProductCategory } from '../definitions';
 
 export const productCategories: ProductCategory[] = [
   {
@@ -9,7 +9,6 @@ export const productCategories: ProductCategory[] = [
     prefix: 'ARR',
     description: 'Diseños únicos para toda ocasión, elaborados con las flores más frescas.',
     image_url: '/assets/categories/arreglos.webp',
-    is_primary: true,
     parent_id: null,
   },
   {
@@ -19,7 +18,6 @@ export const productCategories: ProductCategory[] = [
     prefix: 'RAM',
     description: 'Impresionantes ramos que nunca pasan desapercibidos, perfectos para grandes gestos.',
     image_url: '/assets/categories/ramos.webp',
-    is_primary: true,
     parent_id: 1, // Subcategoría de Arreglos Florales
   },
   {
@@ -29,7 +27,6 @@ export const productCategories: ProductCategory[] = [
     prefix: 'PLA',
     description: 'Un regalo que perdura. Encuentra orquídeas, suculentas y más plantas de interior.',
     image_url: '/assets/categories/plantas.webp',
-    is_primary: true,
     parent_id: null,
   },
   {
@@ -39,7 +36,6 @@ export const productCategories: ProductCategory[] = [
     prefix: 'PAQ',
     description: 'Combina flores con globos, chocolates o peluches para crear el regalo perfecto.',
     image_url: '/assets/categories/paquetes.webp',
-    is_primary: true,
     parent_id: null,
   },
   {
@@ -49,8 +45,7 @@ export const productCategories: ProductCategory[] = [
     prefix: 'GLO',
     description: 'Añade un toque de celebración a tu regalo con nuestra selección de globos.',
     image_url: '/assets/categories/globos.webp',
-    is_primary: false,
-    parent_id: null,
+    parent_id: 4, // Subcategoría de Paquetes y Regalos
   },
   {
     id: 6,
@@ -59,8 +54,7 @@ export const productCategories: ProductCategory[] = [
     prefix: 'CHO',
     description: 'Endulza su día con nuestra variedad de chocolates y dulces gourmet.',
     image_url: '/assets/categories/chocolates.webp',
-    is_primary: false,
-    parent_id: null,
+    parent_id: 4, // Subcategoría de Paquetes y Regalos
   },
   {
     id: 7,
@@ -69,8 +63,7 @@ export const productCategories: ProductCategory[] = [
     prefix: 'PEL',
     description: 'Un compañero suave y tierno para acompañar tus flores.',
     image_url: '/assets/categories/peluches.webp',
-    is_primary: false,
-    parent_id: null,
+    parent_id: 4, // Subcategoría de Paquetes y Regalos
   },
   {
     id: 8,
@@ -79,8 +72,7 @@ export const productCategories: ProductCategory[] = [
     prefix: 'PAS',
     description: 'Celebra con un delicioso pastel para complementar tu arreglo floral.',
     image_url: 'https://placehold.co/400x300.png',
-    is_primary: false,
-    parent_id: null,
+    parent_id: 4, // Subcategoría de Paquetes y Regalos
   },
   {
     id: 9,
@@ -89,7 +81,6 @@ export const productCategories: ProductCategory[] = [
     prefix: 'COM',
     description: 'Categoría interna para complementos. No mostrar en la UI principal.',
     image_url: 'https://placehold.co/400x300.png',
-    is_primary: false,
     parent_id: null,
   },
   {
@@ -99,7 +90,6 @@ export const productCategories: ProductCategory[] = [
     prefix: 'EXO',
     description: 'Descubre arreglos únicos con flores exóticas y poco comunes.',
     image_url: 'https://placehold.co/400x300.png',
-    is_primary: true,
     parent_id: 1, // Subcategoría de Arreglos Florales
   },
 ];

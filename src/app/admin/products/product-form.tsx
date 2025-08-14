@@ -229,8 +229,11 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const primaryCategories = categories.filter(c => c.is_primary);
-  const secondaryCategories = categories.filter(c => !c.is_primary);
+  const mainCategories = categories.filter(c => !c.parent_id);
+
+  const getSubcategories = (parentId: number) => {
+    return categories.filter(c => c.parent_id === parentId);
+  }
   
   const steps = [
     { label: "Detalles" },
@@ -261,8 +264,18 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
                         <Select onValueChange={(value) => field.onChange(Number(value))} value={field.value ? String(field.value) : ''}>
                             <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
                             <SelectContent>
-                                {primaryCategories.length > 0 && <SelectGroup><SelectLabel>Principales</SelectLabel>{primaryCategories.map(cat => (<SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>))}</SelectGroup>}
-                                {secondaryCategories.length > 0 && <SelectGroup><SelectLabel>Secundarias</SelectLabel>{secondaryCategories.map(cat => (<SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>))}</SelectGroup>}
+                                {mainCategories.map(cat => {
+                                    const subcategories = getSubcategories(cat.id);
+                                    return (
+                                        <SelectGroup key={cat.id}>
+                                            <SelectLabel>{cat.name}</SelectLabel>
+                                            <SelectItem value={String(cat.id)}>{cat.name} (Principal)</SelectItem>
+                                            {subcategories.map(sub => (
+                                                <SelectItem key={sub.id} value={String(sub.id)} className="pl-8">{sub.name}</SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    );
+                                })}
                             </SelectContent>
                         </Select>
                         <FormMessage />

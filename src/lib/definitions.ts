@@ -99,7 +99,6 @@ export interface ProductCategory {
   prefix: string;
   description: string;
   image_url: string;
-  is_primary: boolean;
   parent_id?: number | null;
 }
 

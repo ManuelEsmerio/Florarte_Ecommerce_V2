@@ -3,15 +3,16 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, RowSelectionState, PaginationState, SortingState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
-import { ProductCategory, allProducts } from '@/lib/data/product-data';
+import { allProducts } from '@/lib/data/product-data';
 import { productCategories } from '@/lib/data/categories-data';
 import { columns } from './columns';
 import { CategoryForm } from './category-form';
+import type { ProductCategory } from '@/lib/definitions';
 
 export default function CategoriesPage() {
   const { toast } = useToast();
@@ -29,7 +30,15 @@ export default function CategoriesPage() {
     setIsLoading(true);
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 300));
-    setCategories(productCategories);
+    // Sort categories to show main categories first, then subcategories indented
+    const mainCategories = productCategories.filter(c => !c.parent_id);
+    const sortedCategories: ProductCategory[] = [];
+    mainCategories.forEach(mainCat => {
+        sortedCategories.push(mainCat);
+        const subCategories = productCategories.filter(c => c.parent_id === mainCat.id);
+        sortedCategories.push(...subCategories);
+    });
+    setCategories(sortedCategories);
     setIsLoading(false);
   }, []);
 
@@ -53,6 +62,11 @@ export default function CategoriesPage() {
         toast({ title: 'Error al eliminar', description: 'No se puede eliminar la categoría porque tiene productos asociados.', variant: 'destructive' });
         return;
     }
+    const subcategories = productCategories.filter(c => c.parent_id === id);
+    if(subcategories.length > 0) {
+        toast({ title: 'Error al eliminar', description: 'No se puede eliminar la categoría porque tiene subcategorías asociadas.', variant: 'destructive' });
+        return;
+    }
 
     const categoryIndex = productCategories.findIndex(c => c.id === id);
     if(categoryIndex > -1) {
@@ -68,7 +82,6 @@ export default function CategoriesPage() {
     setIsSaving(true);
     await new Promise(resolve => setTimeout(resolve, 500));
     
-    // This is a simulation, file upload is not actually handled
     let imageUrl = data.image_url || selectedCategory?.image_url || 'https://placehold.co/400x300.png';
     if(imageFile) {
         imageUrl = URL.createObjectURL(imageFile);
@@ -104,7 +117,7 @@ export default function CategoriesPage() {
     setIsSaving(false);
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete }), [handleDelete]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, allCategories: productCategories }), [handleDelete]);
 
   const table = useReactTable({
     data: categories,
@@ -147,6 +160,7 @@ export default function CategoriesPage() {
         onOpenChange={setIsFormOpen}
         onSave={handleSave}
         category={selectedCategory}
+        allCategories={productCategories}
         isSaving={isSaving}
       />
       <DataTable table={table} columns={tableColumns} data={categories} isLoading={isLoading} />

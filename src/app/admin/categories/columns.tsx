@@ -6,7 +6,7 @@ import { MoreHorizontal, ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { ProductCategory } from '@/lib/product-data';
+import type { ProductCategory } from '@/lib/definitions';
 import React from 'react';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
@@ -14,9 +14,10 @@ import { Badge } from '@/components/ui/badge';
 type ColumnsProps = {
   onEdit: (category: ProductCategory) => void;
   onDelete: (id: number) => void;
+  allCategories: ProductCategory[];
 };
 
-export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ProductCategory>[] => [
+export const columns = ({ onEdit, onDelete, allCategories }: ColumnsProps): ColumnDef<ProductCategory>[] => [
   {
     accessorKey: 'image_url',
     header: 'Imagen',
@@ -43,11 +44,28 @@ export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ProductCa
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
+    cell: ({ row }) => {
+        const category = row.original;
+        const isSubcategory = !!category.parent_id;
+        return (
+            <div className={isSubcategory ? 'pl-4' : ''}>
+                {isSubcategory && <span className="text-muted-foreground mr-1">↳</span>}
+                <span className="font-medium">{category.name}</span>
+            </div>
+        )
+    }
   },
   {
-    accessorKey: 'prefix',
-    header: 'Prefijo',
-    cell: ({ row }) => <div className="font-mono uppercase">{row.getValue('prefix')}</div>,
+    accessorKey: 'parent_id',
+    header: 'Categoría Padre',
+    cell: ({ row }) => {
+      const parentId = row.getValue('parent_id') as number | undefined;
+      if (!parentId) {
+        return <Badge variant="secondary">Principal</Badge>;
+      }
+      const parentCategory = allCategories.find(c => c.id === parentId);
+      return parentCategory ? parentCategory.name : 'N/A';
+    },
   },
   {
     accessorKey: 'slug',
@@ -58,23 +76,6 @@ export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ProductCa
     accessorKey: 'description',
     header: 'Descripción',
     cell: ({ row }) => <div className="truncate max-w-xs">{row.getValue('description')}</div>,
-  },
-  {
-    accessorKey: 'is_primary',
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
-        Tipo
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
-    cell: ({ row }) => {
-      const isPrimary = row.getValue('is_primary');
-      return (
-        <Badge variant={isPrimary ? 'default' : 'secondary'} className={isPrimary ? "bg-green-500 hover:bg-green-500/80" : ""}>
-          {isPrimary ? 'Principal' : 'Secundaria'}
-        </Badge>
-      );
-    },
   },
   {
     id: 'actions',
@@ -106,7 +107,7 @@ export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ProductCa
                     <AlertDialogDescription>
                       Esta acción no se puede deshacer. La categoría <span className="font-medium">{category.name}</span> será eliminada permanentemente.
                        <br/><br/>
-                      <span className="font-bold text-destructive">Nota:</span> Solo podrás eliminarla si no tiene productos asociados.
+                      <span className="font-bold text-destructive">Nota:</span> Solo podrás eliminarla si no tiene productos o subcategorías asociadas.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

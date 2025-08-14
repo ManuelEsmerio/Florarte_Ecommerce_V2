@@ -4,7 +4,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { ProductCard } from '@/components/ProductCard';
-import type { Product, ProductCategory } from '@/lib/product-data';
+import type { Product, ProductCategory } from '@/lib/definitions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
@@ -156,7 +156,7 @@ export function CategoryPageClient({
     }
   }
 
-  const mainCategories = useMemo(() => categories.filter(c => c.is_primary && !c.parent_id && c.slug !== 'complementos'), [categories]);
+  const mainCategories = useMemo(() => categories.filter(c => !c.parent_id && c.slug !== 'complemento'), [categories]);
   const getSubcategories = (parentId: number) => categories.filter(c => c.parent_id === parentId);
 
   const getTitle = () => {

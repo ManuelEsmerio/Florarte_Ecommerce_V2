@@ -8,18 +8,12 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { SlidersHorizontal, ChevronDown, CheckCircle, EyeOff } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useDebounce } from "@/hooks/use-debounce"
-import type { ProductStatus } from "@/lib/product-data"
-
-interface Category {
-    id: number;
-    name: string;
-    slug: string;
-    is_primary: boolean;
-}
+import type { ProductStatus } from "@/lib/definitions"
+import type { ProductCategory } from "@/lib/definitions"
 
 interface ProductTableToolbarProps<TData> {
   table: Table<TData>
-  categories: Category[]
+  categories: ProductCategory[]
   onBulkUpdate: (status: ProductStatus) => void;
 }
 
@@ -50,8 +44,7 @@ export function ProductTableToolbar<TData>({
   const selectedCategories = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
   const selectedRowsCount = table.getFilteredSelectedRowModel().rows.length;
 
-  const primaryCategories = categories.filter(c => c.is_primary);
-  const secondaryCategories = categories.filter(c => !c.is_primary);
+  const mainCategories = categories.filter(c => !c.parent_id);
 
   return (
     <div className="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -73,22 +66,7 @@ export function ProductTableToolbar<TData>({
             <DropdownMenuLabel>Filtrar por categoría</DropdownMenuLabel>
             <DropdownMenuSeparator />
             
-            {primaryCategories.length > 0 && <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground px-2">Principales</DropdownMenuLabel>}
-            {primaryCategories.map(category => (
-                <DropdownMenuCheckboxItem
-                    key={category.id}
-                    className="capitalize"
-                    checked={selectedCategories.includes(category.name)}
-                    onCheckedChange={() => handleCategoryFilterChange(category.name)}
-                >
-                    {category.name}
-                </DropdownMenuCheckboxItem>
-            ))}
-
-            {primaryCategories.length > 0 && secondaryCategories.length > 0 && <DropdownMenuSeparator />}
-            
-            {secondaryCategories.length > 0 && <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground px-2">Secundarias</DropdownMenuLabel>}
-            {secondaryCategories.map(category => (
+            {mainCategories.map(category => (
                 <DropdownMenuCheckboxItem
                     key={category.id}
                     className="capitalize"

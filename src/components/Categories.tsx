@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
-import type { ProductCategory } from '@/lib/product-data';
+import type { ProductCategory } from '@/lib/definitions';
 import { Skeleton } from './ui/skeleton';
 import {
   Carousel,
@@ -34,9 +34,9 @@ export function Categories({
       setIsLoading(true);
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 300));
-      const primaryCategories = productCategories.filter(c => c.is_primary);
-      const desiredOrder = ["arreglos", "ramos", "plantas", "paquetes", "complemento"];
-      const sortedData = primaryCategories.sort((a, b) => {
+      const mainCategories = productCategories.filter(c => !c.parent_id);
+      const desiredOrder = ["arreglos", "plantas", "paquetes"];
+      const sortedData = mainCategories.sort((a, b) => {
         const indexA = desiredOrder.indexOf(a.slug);
         const indexB = desiredOrder.indexOf(b.slug);
         
@@ -46,7 +46,7 @@ export function Categories({
         return indexA - indexB;
       });
 
-      setCategories(sortedData);
+      setCategories(sortedData.filter(c => c.slug !== 'complemento'));
       setIsLoading(false);
     };
     fetchCategories();

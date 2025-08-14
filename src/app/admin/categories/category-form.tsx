@@ -6,20 +6,20 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ProductCategory } from '@/lib/product-data';
-import { Checkbox } from '@/components/ui/checkbox';
+import type { ProductCategory } from '@/lib/definitions';
 import Image from 'next/image';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const categorySchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
   prefix: z.string().optional(),
   description: z.string().min(10, 'La descripción es muy corta.'),
   image_url: z.string().optional(),
-  is_primary: z.boolean().optional(),
+  parent_id: z.coerce.number().optional().nullable(),
 });
 
 type CategoryFormValues = z.infer<typeof categorySchema>;
@@ -29,15 +29,13 @@ interface CategoryFormProps {
   onOpenChange: (isOpen: boolean) => void;
   onSave: (data: CategoryFormValues, imageFile: File | null, id?: number) => void;
   category: ProductCategory | null;
+  allCategories: ProductCategory[];
   isSaving: boolean;
 }
 
-export function CategoryForm({ isOpen, onOpenChange, onSave, category, isSaving }: CategoryFormProps) {
+export function CategoryForm({ isOpen, onOpenChange, onSave, category, allCategories, isSaving }: CategoryFormProps) {
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
-    defaultValues: {
-      is_primary: false,
-    }
   });
   
   const { watch, setValue } = form;
@@ -63,11 +61,11 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, isSaving 
                 prefix: category.prefix,
                 description: category.description,
                 image_url: category.image_url,
-                is_primary: category.is_primary,
+                parent_id: category.parent_id,
             });
             setImagePreview(category.image_url);
         } else {
-            form.reset({ name: '', prefix: '', description: '', image_url: '', is_primary: false });
+            form.reset({ name: '', prefix: '', description: '', image_url: '', parent_id: null });
             setImagePreview(null);
         }
         setImageFile(null);
@@ -92,6 +90,8 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, isSaving 
   const onSubmit = (data: CategoryFormValues) => {
     onSave(data, imageFile, category?.id);
   };
+  
+  const parentCategories = allCategories.filter(c => !c.parent_id && c.id !== category?.id);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -143,6 +143,29 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, isSaving 
                 </FormItem>
               )}
             />
+             <FormField
+              control={form.control}
+              name="parent_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Categoría Padre (para crear subcategoría)</FormLabel>
+                  <Select onValueChange={(value) => field.onChange(value ? Number(value) : null)} value={String(field.value || '')}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Ninguna (es categoría principal)" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="">Ninguna (es categoría principal)</SelectItem>
+                      {parentCategories.map(cat => (
+                        <SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <div className="space-y-2">
               <FormLabel htmlFor="image">Imagen de la Categoría</FormLabel>
               {imagePreview && (
@@ -161,29 +184,6 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, isSaving 
               </FormControl>
               <FormMessage />
             </div>
-
-            <FormField
-              control={form.control}
-              name="is_primary"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>
-                      Categoría Principal
-                    </FormLabel>
-                    <FormDescription>
-                      Marcar si esta categoría debe aparecer en la sección principal de la página de inicio.
-                    </FormDescription>
-                  </div>
-                </FormItem>
-              )}
-            />
             <DialogFooter className="pt-4 sticky bottom-0 bg-background py-3 -mx-2 px-2">
               <DialogClose asChild>
                 <Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button>
