@@ -97,14 +97,14 @@ const productSchema = z.object({
             });
         }
     } else {
-        if (data.price === undefined || data.price === null) {
+        if (data.price === undefined || data.price === null || isNaN(data.price)) {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: 'El precio es requerido para productos sin variantes.',
                 path: ['price'],
             });
         }
-         if (data.stock === undefined || data.stock === null) {
+         if (data.stock === undefined || data.stock === null || isNaN(data.stock)) {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: 'La existencia es requerida para productos sin variantes.',
@@ -183,7 +183,6 @@ const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { catego
         
         let movedImages = arrayMove(images, oldIndex, newIndex);
         
-        // The first image in the array is always the primary one.
         movedImages = movedImages.map((img, index) => ({
             ...img,
             is_primary: index === 0
@@ -359,9 +358,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
       name: '',
       status: 'borrador',
       has_variants: false,
-      price: undefined,
-      sale_price: undefined,
-      stock: undefined,
+      price: '',
+      sale_price: '',
+      stock: '',
       variants: [],
       occasion_ids: [],
       images: [],
@@ -389,10 +388,10 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           category_id: product.category?.id,
           status: product.status,
           has_variants: product.has_variants,
-          price: product.price ?? undefined,
-          sale_price: product.sale_price ?? undefined,
-          stock: product.stock ?? undefined,
-          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? undefined, code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
+          price: product.price ?? '',
+          sale_price: product.sale_price ?? '',
+          stock: product.stock ?? '',
+          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? '', code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
           occasion_ids: product.occasions?.map(o => o.id) || [],
           images: product.images?.map(img => ({ ...img, file: undefined, alt: img.alt || '' })) || [],
         });
@@ -406,9 +405,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           category_id: undefined,
           status: 'borrador',
           has_variants: false,
-          price: undefined,
-          sale_price: undefined,
-          stock: undefined,
+          price: '',
+          sale_price: '',
+          stock: '',
           variants: [],
           occasion_ids: [],
           images: [],
@@ -422,10 +421,17 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isSaving) onOpenChange(false); }}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        if (!open && !isSaving) {
+            onOpenChange(false);
+        }
+    }}>
       <DialogContent 
           className="sm:max-w-3xl"
-          onInteractOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            // Prevent closing modal by clicking outside
+            e.preventDefault();
+          }}
       >
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
@@ -442,4 +448,3 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     </Dialog>
   );
 }
-
