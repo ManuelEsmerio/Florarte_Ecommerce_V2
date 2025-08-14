@@ -74,9 +74,9 @@ const productSchema = z.object({
   status: z.enum(['publicado', 'oculto', 'borrador'], { required_error: 'Debes seleccionar un estado.' }),
   
   has_variants: z.boolean(),
-  price: z.coerce.number().optional(),
-  sale_price: z.coerce.number().optional().nullable(),
-  stock: z.coerce.number().optional(),
+  price: z.union([z.coerce.number().positive('El precio debe ser positivo.'), z.literal('')]).optional(),
+  sale_price: z.union([z.coerce.number().positive(), z.literal('')]).optional().nullable(),
+  stock: z.union([z.coerce.number().int().min(0, 'El stock no puede ser negativo.'), z.literal('')]).optional(),
 
   variants: z.array(variantSchema).optional(),
   occasion_ids: z.array(z.number()).optional(),
@@ -97,14 +97,14 @@ const productSchema = z.object({
             });
         }
     } else {
-        if (data.price === undefined || data.price === null || isNaN(data.price)) {
+        if (data.price === undefined || data.price === null || data.price === '') {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: 'El precio es requerido para productos sin variantes.',
                 path: ['price'],
             });
         }
-         if (data.stock === undefined || data.stock === null || isNaN(data.stock)) {
+         if (data.stock === undefined || data.stock === null || data.stock === '') {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: 'La existencia es requerida para productos sin variantes.',
@@ -128,9 +128,8 @@ interface ProductFormProps {
 }
 
 const StepperForm = ({ categories, occasions }: { categories: ProductCategory[]; occasions: Occasion[]; }) => {
-  const { isLastStep, isFirstStep, prevStep, nextStep } = useStepper();
   const form = useFormContext<ProductFormValues>();
-  const { control, getValues, watch, setValue, trigger } = form;
+  const { control, getValues, watch, setValue } = form;
   const hasVariants = watch('has_variants');
 
   const { fields, append, remove } = useFieldArray({
@@ -139,14 +138,6 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
   });
   
   const images = watch('images', []);
-  const product = getValues('id') ? getValues() as any : null;
-
-  useEffect(() => {
-    if (product && product.images) {
-      const sortedImages = [...product.images].sort((a: any, b: any) => (a.is_primary ? -1 : b.is_primary ? 1 : 0));
-      setValue('images', sortedImages);
-    }
-  }, [product, setValue]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -165,15 +156,22 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
 
       const currentImages = getValues('images') || [];
       const updatedImages = [...currentImages, ...newImagesPayload];
-
-      if (updatedImages.length > 0 && !updatedImages.some(img => img.is_primary)) {
-          updatedImages[0].is_primary = true;
-      }
       
       setValue('images', updatedImages);
     }
   };
-  
+
+  const removeImage = (indexToRemove: number) => {
+    const currentImages = getValues('images') || [];
+    const updatedImages = currentImages.filter((_, index) => index !== indexToRemove);
+    setValue('images', updatedImages, { shouldDirty: true });
+  }
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
@@ -182,25 +180,12 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
         
         let movedImages = arrayMove(images, oldIndex, newIndex);
         
-        movedImages = movedImages.map((img, index) => ({
-            ...img,
-            is_primary: index === 0
-        }));
-
         setValue('images', movedImages, { shouldDirty: true });
     }
   };
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-
   const mainCategories = categories.filter(c => !c.parent_id);
-
-  const getSubcategories = (parentId: number) => {
-    return categories.filter(c => c.parent_id === parentId);
-  }
+  const getSubcategories = (parentId: number) => categories.filter(c => c.parent_id === parentId);
 
   return (
     <>
@@ -284,7 +269,7 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
                 <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
                 </Card>
             ))}
-            <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: '', stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
+            <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: undefined, stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
             </div>
         </Stepper.Step>
         <Stepper.Step index={2}>
@@ -314,7 +299,10 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
                                 <SortableItem key={image.src} id={image.src}>
                                     <div className="relative w-full aspect-square group">
                                         <Image src={image.src} alt={`Previsualización ${index + 1}`} fill style={{ objectFit: 'cover' }} className="rounded-md" />
-                                        {(image.is_primary) && (<Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>)}
+                                        {index === 0 && (<Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>)}
+                                         <Button type="button" variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => removeImage(index)}>
+                                            <X className="h-4 w-4" />
+                                         </Button>
                                     </div>
                                 </SortableItem>
                             ))}
@@ -395,19 +383,25 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
   }, [product, isOpen, reset]);
 
   const onSubmit = (data: ProductFormValues) => {
-    onSave(data, product?.slug);
+    const finalData = {
+        ...data,
+        images: data.images?.map((img, index) => ({ ...img, is_primary: index === 0 })),
+    };
+    onSave(finalData, product?.slug);
   };
   
-  const StepperFooterButtons = () => {
-    const { isLastStep, isFirstStep, prevStep, nextStep } = useStepper();
+  const StepperFooterButtons = ({ onFormSubmit }: { onFormSubmit: () => void }) => {
+    const { isLastStep, isFirstStep, prevStep, nextStep, activeStep } = useStepper();
     
     const handleNext = async () => {
-      let fieldsToValidate: (keyof ProductFormValues)[] = ['name', 'category_id', 'status'];
-      if (!form.getValues('has_variants')) {
-        fieldsToValidate = [...fieldsToValidate, 'price', 'stock'];
-      }
-       if (form.getValues('has_variants') && isLastStep) {
-        fieldsToValidate = [...fieldsToValidate, 'variants'];
+      let fieldsToValidate: (keyof ProductFormValues)[] = [];
+      if (activeStep === 0) {
+        fieldsToValidate = ['name', 'category_id', 'status'];
+        if (!form.getValues('has_variants')) {
+            fieldsToValidate.push('price', 'stock');
+        }
+      } else if (form.getValues('has_variants') && activeStep === 1) {
+         fieldsToValidate.push('variants');
       }
       
       const isValid = await trigger(fieldsToValidate);
@@ -424,7 +418,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
                   <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
               )}
               {isLastStep ? 
-                <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
+                <Button type="button" onClick={onFormSubmit} loading={isSaving}>Guardar Producto</Button> : 
                 <Button type="button" onClick={handleNext}>Siguiente</Button>
               }
             </div>
@@ -448,14 +442,16 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-          <form onSubmit={handleSubmit(onSubmit)}>
             <Stepper initialStep={0} steps={steps}>
-              <StepperForm categories={categories} occasions={occasions} />
-              <StepperFooterButtons/>
+              <form>
+                <StepperForm categories={categories} occasions={occasions} />
+              </form>
+              <StepperFooterButtons onFormSubmit={handleSubmit(onSubmit)} />
             </Stepper>
-          </form>
         </FormProvider>
       </DialogContent>
     </Dialog>
   );
 }
+
+    
