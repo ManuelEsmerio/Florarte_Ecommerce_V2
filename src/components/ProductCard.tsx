@@ -37,19 +37,16 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
 
   const isCompact = variant === 'compact';
 
-  // --- FIX START: Logic to determine the correct price to display ---
   let displayPrice: number;
   let displaySalePrice: number | null = null;
   let pricePrefix = '';
 
   if (product.has_variants && product.variants && product.variants.length > 0) {
-    // If it has variants, use the price of the first variant as the base display price
     const firstVariant = product.variants[0];
     displayPrice = firstVariant.price;
     displaySalePrice = firstVariant.sale_price ?? null;
     pricePrefix = 'Desde ';
   } else {
-    // Otherwise, use the product's own price
     displayPrice = product.price;
     displaySalePrice = product.sale_price ?? null;
   }
@@ -57,7 +54,6 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
   const priceAsNumber = parseFloat(displayPrice as any);
   const salePriceAsNumber = displaySalePrice ? parseFloat(displaySalePrice as any) : null;
   const hasSale = salePriceAsNumber !== null && salePriceAsNumber < priceAsNumber;
-  // --- FIX END ---
 
   const handleWishlistToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -76,9 +72,8 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
     onQuickViewOpen?.(product);
   }
 
-  // On mobile, a long press (500ms) will trigger the quick view.
   const handlePressStart = (e: React.TouchEvent | React.MouseEvent) => {
-    if ('touches' in e) { // Touch event
+    if ('touches' in e) { 
         pressTimer.current = setTimeout(() => {
             onQuickViewOpen?.(product);
         }, 500);
