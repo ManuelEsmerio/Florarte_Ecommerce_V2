@@ -211,15 +211,17 @@ export const columns = ({
     cell: ({ row }) => {
       const stock = parseInt(row.getValue('stock') as string, 10);
       let variant: 'success' | 'warning' | 'destructive' = 'success';
-      if (stock <= 0) {
+      
+      if (isNaN(stock) || stock <= 0) {
         variant = 'destructive';
       } else if (stock <= 10) {
         variant = 'warning';
       }
+
       return (
         <div className="text-center">
           <Badge variant={variant} className="w-12 justify-center">
-            {stock}
+            {isNaN(stock) ? 'N/A' : stock}
           </Badge>
         </div>
       );
