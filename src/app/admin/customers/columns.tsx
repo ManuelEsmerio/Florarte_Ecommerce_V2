@@ -37,6 +37,82 @@ type ColumnsProps = {
   isSendingCredentialsFor: number | null;
 }
 
+const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendingCredentialsFor }: { row: any } & Omit<ColumnsProps, 'onDelete'> & { onDelete: (id: number) => void }) => {
+    const user = row.original as User;
+    const { toast } = useToast();
+    const isSending = isSendingCredentialsFor === user.id;
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+            </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+            <DropdownMenuItem 
+                onSelect={() => onEdit(user)} 
+                disabled={user.is_deleted}>
+                Editar
+            </DropdownMenuItem>
+                <DropdownMenuItem
+                onSelect={() => {
+                navigator.clipboard.writeText(user.email);
+                toast({ title: "¡Correo copiado al portapapeles!" });
+                }}
+            >
+                Copiar Email
+            </DropdownMenuItem>
+                <DropdownMenuItem 
+                onSelect={() => onSendCredentials(user)} 
+                disabled={user.is_deleted || isSending}>
+                {isSending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <Send className="mr-2 h-4 w-4" />
+                )}
+                {isSending ? 'Enviando...' : 'Enviar Credenciales'}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+                <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <DropdownMenuItem
+                    className="text-destructive focus:bg-destructive/90 focus:text-destructive-foreground"
+                    onSelect={(e) => e.preventDefault()}
+                        disabled={user.is_deleted}
+                    >
+                    Eliminar
+                    </DropdownMenuItem>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>
+                        ¿Estás seguro de que quieres eliminar este usuario?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Esta acción no se puede deshacer. El usuario{' '}
+                        <span className="font-medium">{user.name}</span>{' '}
+                        será eliminado permanentemente.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                        className="bg-destructive hover:bg-destructive/90"
+                        onClick={() => onDelete(user.id)}
+                    >
+                        Sí, eliminar
+                    </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+                </AlertDialog>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    )
+}
+
 export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredentialsFor }: ColumnsProps): ColumnDef<User>[] => [
   {
     id: "select",
@@ -111,80 +187,12 @@ export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredenti
   },
   {
     id: "actions",
-    cell: ({ row }) => {
-      const user = row.original
-      const { toast } = useToast()
-      const isSending = isSendingCredentialsFor === user.id;
-
-      return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-            <DropdownMenuItem 
-                onSelect={() => onEdit(user)} 
-                disabled={user.is_deleted}>
-              Editar
-            </DropdownMenuItem>
-             <DropdownMenuItem
-              onSelect={() => {
-                navigator.clipboard.writeText(user.email);
-                toast({ title: "¡Correo copiado al portapapeles!" });
-              }}
-            >
-              Copiar Email
-            </DropdownMenuItem>
-             <DropdownMenuItem 
-                onSelect={() => onSendCredentials(user)} 
-                disabled={user.is_deleted || isSending}>
-                {isSending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                    <Send className="mr-2 h-4 w-4" />
-                )}
-              {isSending ? 'Enviando...' : 'Enviar Credenciales'}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-             <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <DropdownMenuItem
-                    className="text-destructive focus:bg-destructive/90 focus:text-destructive-foreground"
-                    onSelect={(e) => e.preventDefault()}
-                     disabled={user.is_deleted}
-                  >
-                    Eliminar
-                  </DropdownMenuItem>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      ¿Estás seguro de que quieres eliminar este usuario?
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Esta acción no se puede deshacer. El usuario{' '}
-                      <span className="font-medium">{user.name}</span>{' '}
-                      será eliminado permanentemente.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <AlertDialogAction
-                      className="bg-destructive hover:bg-destructive/90"
-                      onClick={() => onDelete(user.id)}
-                    >
-                      Sí, eliminar
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )
-    },
+    cell: ({ row }) => <CustomerActionsCell 
+        row={row} 
+        onEdit={onEdit} 
+        onDelete={onDelete} 
+        onSendCredentials={onSendCredentials} 
+        isSendingCredentialsFor={isSendingCredentialsFor} 
+    />,
   },
 ]
