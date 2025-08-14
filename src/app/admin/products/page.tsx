@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Product, ProductCategory, ProductStatus, allProducts } from '@/lib/product-data';
 import { productCategories } from '@/lib/data/categories-data';
@@ -11,32 +11,76 @@ import { PlusCircle } from 'lucide-react';
 import { columns } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { ProductTableToolbar } from './product-table-toolbar';
-import { useReactTable, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, SortingState, ColumnFiltersState, VisibilityState, RowSelectionState } from '@tanstack/react-table';
+import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, SortingState, ColumnFiltersState, VisibilityState, RowSelectionState, PaginationState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { ProductDetailModal } from './product-detail-modal';
+import { occasions as allOccasions } from '@/lib/data/occasions-data';
+import type { Occasion } from '@/lib/definitions';
 
 
 export default function ProductsPage() {
   const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  const fetchProductsAndCategories = useCallback(async () => {
+  const [rowSelection, setRowSelection] = useState({})
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+  const [sorting, setSorting] = useState<SortingState>([])
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  const [totalRows, setTotalRows] = useState(0);
+
+  const table = useReactTable({
+    data: products,
+    columns: columns({
+      onEdit: handleEditProduct,
+      onDelete: handleDeleteProduct,
+      onToggleStatus: handleToggleStatus,
+      onViewDetails: handleViewDetails,
+    }),
+    pageCount: Math.ceil(totalRows / pagination.pageSize),
+    state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
+    enableRowSelection: true,
+    onRowSelectionChange: setRowSelection,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+  });
+
+  const fetchData = useCallback(async () => {
     setIsLoading(true);
     await new Promise(resolve => setTimeout(resolve, 300));
-    setProducts(allProducts);
+    
+    const nameFilter = (table.getColumn('name')?.getFilterValue() as string) || '';
+    const categoryFilter = (table.getColumn('category')?.getFilterValue() as string[]) || [];
+
+    const filteredData = allProducts.filter(product => {
+      const nameMatch = nameFilter ? product.name.toLowerCase().includes(nameFilter.toLowerCase()) || product.code.toLowerCase().includes(nameFilter.toLowerCase()) : true;
+      const categoryMatch = categoryFilter.length > 0 ? categoryFilter.includes(product.category.name) : true;
+      return nameMatch && categoryMatch;
+    });
+
+    setProducts(filteredData.slice(pagination.pageIndex * pagination.pageSize, (pagination.pageIndex + 1) * pagination.pageSize));
+    setTotalRows(filteredData.length);
     setCategories(productCategories);
+    setOccasions(allOccasions);
     setIsLoading(false);
-  }, []);
+  }, [table, pagination]);
 
   useEffect(() => {
-    fetchProductsAndCategories();
-  }, [fetchProductsAndCategories]);
+    fetchData();
+  }, [fetchData]);
+
 
   const handleAddProduct = () => {
     setSelectedProduct(null);
@@ -45,7 +89,7 @@ export default function ProductsPage() {
     }, 100);
   };
 
-  const handleEditProduct = (product: Product) => {
+  function handleEditProduct(product: Product) {
     setSelectedProduct(product);
     setTimeout(() => {
         setIsFormOpen(true);
@@ -62,7 +106,7 @@ export default function ProductsPage() {
     if (productIndex > -1) {
         allProducts.splice(productIndex, 1);
         toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
-        await fetchProductsAndCategories();
+        await fetchData();
     } else {
         toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
     }
@@ -86,7 +130,7 @@ export default function ProductsPage() {
         allProducts.push(newProduct);
     }
 
-    await fetchProductsAndCategories();
+    await fetchData();
     toast({
       title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
       description: `El producto "${productData.name}" se ha guardado exitosamente.`,
@@ -103,7 +147,7 @@ export default function ProductsPage() {
     const productIndex = allProducts.findIndex(p => p.slug === slug);
     if(productIndex > -1) {
         allProducts[productIndex].status = newStatus;
-        await fetchProductsAndCategories();
+        await fetchData();
         toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
     } else {
          toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
@@ -121,7 +165,7 @@ export default function ProductsPage() {
         }
     });
     
-    await fetchProductsAndCategories();
+    await fetchData();
     table.resetRowSelection();
     toast({
       title: '¡Productos Actualizados!',
@@ -129,38 +173,7 @@ export default function ProductsPage() {
     });
   }
 
-  
-  const [rowSelection, setRowSelection] = useState({})
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const [sorting, setSorting] = useState<SortingState>([])
-
-  const table = useReactTable({
-    data: products,
-    columns: columns({
-      onEdit: handleEditProduct,
-      onDelete: handleDeleteProduct,
-      onToggleStatus: handleToggleStatus,
-      onViewDetails: handleViewDetails,
-    }),
-    state: {
-      sorting,
-      columnVisibility,
-      rowSelection,
-      columnFilters,
-    },
-    enableRowSelection: true,
-    onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-  });
-
-  if (isLoading) {
+  if (isLoading && products.length === 0) {
     return (
        <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">
@@ -195,7 +208,7 @@ export default function ProductsPage() {
         product={selectedProduct}
         isSaving={isSaving}
         categories={categories}
-        occasions={[]}
+        occasions={occasions}
       />
       {selectedProduct && (
         <ProductDetailModal
@@ -204,7 +217,13 @@ export default function ProductsPage() {
             product={selectedProduct}
         />
       )}
-      <DataTable table={table} columns={columns({onEdit: handleEditProduct, onDelete: handleDeleteProduct, onToggleStatus: handleToggleStatus, onViewDetails: handleViewDetails,})} data={products} toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} />
+      <DataTable 
+        table={table} 
+        columns={columns({onEdit: handleEditProduct, onDelete: handleDeleteProduct, onToggleStatus: handleToggleStatus, onViewDetails: handleViewDetails,})} 
+        data={products} 
+        toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} 
+        isLoading={isLoading}
+      />
     </div>
   );
 }
