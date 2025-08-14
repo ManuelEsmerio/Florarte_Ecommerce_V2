@@ -256,6 +256,9 @@ export function CategoryPageClient({
                         <span>${priceRange[0]}</span>
                     </div>
                   </div>
+                   <Button variant="outline" onClick={clearFilters} className="w-full">
+                        Limpiar Filtros
+                    </Button>
                 </CardContent>
               </Card>
             </aside>
