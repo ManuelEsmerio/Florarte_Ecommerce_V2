@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
-import type { Product, ProductVariant } from '@/lib/product-data';
+import type { Product, ProductVariant } from '@/lib/data/product-data';
 import { Checkbox } from './ui/checkbox';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
