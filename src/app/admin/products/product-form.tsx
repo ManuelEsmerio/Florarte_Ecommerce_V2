@@ -129,7 +129,7 @@ interface ProductFormProps {
 }
 
 const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductCategory[]; occasions: Occasion[]; isSaving: boolean; }) => {
-  const { prevStep, isLastStep } = useStepper();
+  const { isLastStep } = useStepper();
   const form = useFormContext<ProductFormValues>();
   const { control, getValues, watch, setValue, trigger } = form;
   const hasVariants = watch('has_variants');
@@ -203,21 +203,19 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
     return categories.filter(c => c.parent_id === parentId);
   }
   
-  const steps = [
-    { label: "Detalles" },
-    ...(hasVariants ? [{ label: "Variantes" }] : []),
-    { label: "Imágenes y Ocasiones" },
-  ];
-  
-  const { nextStep } = useStepper();
+  const { nextStep, prevStep } = useStepper();
 
   const handleNext = async () => {
-    const fieldsToValidate = hasVariants ? ["name", "description", "category_id", "status"] : ["name", "description", "category_id", "status", "price", "stock"];
-    const isValid = await trigger(fieldsToValidate as any);
-    if(isValid) {
+    const fieldsToValidate = hasVariants
+      ? ["name", "description", "category_id", "status"]
+      : ["name", "description", "category_id", "status", "price", "stock"];
+    
+    const isValid = await trigger(fieldsToValidate as any, { shouldFocus: true });
+    
+    if (isValid) {
       nextStep();
     }
-  }
+  };
 
   return (
     <>
@@ -390,7 +388,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           price: product.price ?? undefined,
           sale_price: product.sale_price ?? undefined,
           stock: product.stock ?? undefined,
-          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? '', code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
+          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? null, code: v.code ?? null, dimensions: v.dimensions ?? null })) || [],
           occasion_ids: product.occasions?.map(o => o.id) || [],
           images: product.images?.map(img => ({ ...img, file: undefined, alt: img.alt || '' })) || [],
         });
@@ -437,4 +435,3 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     </Dialog>
   );
 }
-
