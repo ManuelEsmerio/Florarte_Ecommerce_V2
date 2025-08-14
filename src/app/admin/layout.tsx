@@ -28,6 +28,7 @@ import {
   LayoutList,
   MessageSquare,
   LayoutDashboard,
+  CalendarHeart,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -87,6 +88,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/admin/testimonials', label: 'Testimonios', icon: MessageSquare },
     { href: '/admin/shipping', label: 'Zonas de Envío', icon: MapPin },
     { href: '/admin/categories', label: 'Categorías', icon: LayoutList },
+    { href: '/admin/occasions', label: 'Ocasiones', icon: CalendarHeart },
   ];
 
   const adminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
