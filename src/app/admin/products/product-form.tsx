@@ -269,7 +269,7 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
                 <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
                 </Card>
             ))}
-            <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: undefined, stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
+            <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: '', stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
             </div>
         </Stepper.Step>
         <Stepper.Step index={2}>
@@ -412,15 +412,19 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
 
     return (
         <DialogFooter>
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-            <div className='flex gap-2'>
-              {!isFirstStep && (
-                  <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
-              )}
-              {isLastStep ? 
-                <Button type="button" onClick={onFormSubmit} loading={isSaving}>Guardar Producto</Button> : 
-                <Button type="button" onClick={handleNext}>Siguiente</Button>
-              }
+            <div className='flex w-full justify-between'>
+                {isFirstStep ? (
+                     <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                ) : (
+                    <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+                )}
+                
+                <div className='flex gap-2'>
+                  {isLastStep ? 
+                    <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
+                    <Button type="button" onClick={handleNext}>Siguiente</Button>
+                  }
+                </div>
             </div>
         </DialogFooter>
     );
@@ -442,16 +446,18 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-            <Stepper initialStep={0} steps={steps}>
-              <form>
-                <StepperForm categories={categories} occasions={occasions} />
-              </form>
-              <StepperFooterButtons onFormSubmit={handleSubmit(onSubmit)} />
-            </Stepper>
+            <form onSubmit={handleSubmit(onSubmit)}>
+                <Stepper initialStep={0} steps={steps}>
+                    <StepperForm categories={categories} occasions={occasions} />
+                    <StepperFooterButtons onFormSubmit={handleSubmit(onSubmit)} />
+                </Stepper>
+            </form>
         </FormProvider>
       </DialogContent>
     </Dialog>
   );
 }
+
+    
 
     
