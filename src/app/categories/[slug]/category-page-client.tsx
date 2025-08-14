@@ -24,7 +24,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
 import { adData } from '@/lib/ad-data';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Search } from 'lucide-react';
 
 interface CategoryPageClientProps {
@@ -209,49 +208,39 @@ export function CategoryPageClient({
                   {(pageType === 'all' || pageType === 'secondary') && (
                     <div className="space-y-4">
                       <h3 className="font-semibold -mb-2">Categoría</h3>
-                       <Accordion type="multiple" className="w-full">
-                         {mainCategories.map(cat => {
-                           const subcategories = getSubcategories(cat.id);
-                           const allChildrenSelected = subcategories.length > 0 && subcategories.every(s => selectedCategories.includes(s.slug));
-                           const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
-
-                           return (
-                            <AccordionItem value={cat.slug} key={cat.id}>
-                                <div className="flex items-center space-x-2 rounded-md transition-colors hover:bg-accent/50 pr-1">
-                                  <div className="flex items-center space-x-2 p-2 flex-1 cursor-pointer" onClick={() => handleCategoryChange(cat.slug)}>
-                                      <Checkbox
-                                        id={cat.slug}
-                                        checked={isParentSelected}
-                                        aria-labelledby={`label-${cat.slug}`}
-                                      />
-                                      <Label id={`label-${cat.slug}`} className="font-normal cursor-pointer flex-1">{cat.name}</Label>
-                                  </div>
-                                  {subcategories.length > 0 && (
-                                    <AccordionTrigger className="p-2 [&[data-state=open]>svg]:rotate-180" />
-                                  )}
-                                </div>
-                               {subcategories.length > 0 && (
-                                   <AccordionContent>
-                                     <div className="pl-8 pt-2 space-y-2">
-                                       {subcategories.map(sub => (
-                                         <div key={sub.id} className="flex items-center space-x-2" onClick={() => handleCategoryChange(sub.slug)}>
+                        <div className="space-y-2">
+                           {mainCategories.map(cat => {
+                                const subcategories = getSubcategories(cat.id);
+                                const allChildrenSelected = subcategories.length > 0 && subcategories.every(s => selectedCategories.includes(s.slug));
+                                const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
+                                return (
+                                    <div key={cat.id}>
+                                        <div className="flex items-center space-x-2">
                                             <Checkbox
-                                                id={sub.slug}
-                                                checked={selectedCategories.includes(sub.slug)}
-                                                aria-labelledby={`label-${sub.slug}`}
+                                                id={cat.slug}
+                                                checked={isParentSelected}
+                                                onCheckedChange={() => handleCategoryChange(cat.slug)}
                                             />
-                                            <Label id={`label-${sub.slug}`} htmlFor={sub.slug} className="font-normal cursor-pointer">
-                                                {sub.name}
-                                            </Label>
-                                          </div>
-                                       ))}
-                                     </div>
-                                   </AccordionContent>
-                               )}
-                            </AccordionItem>
-                           )
-                         })}
-                       </Accordion>
+                                            <Label htmlFor={cat.slug} className="font-semibold">{cat.name}</Label>
+                                        </div>
+                                        {subcategories.length > 0 && (
+                                            <div className="pl-6 mt-2 space-y-2">
+                                                {subcategories.map(sub => (
+                                                    <div key={sub.id} className="flex items-center space-x-2">
+                                                        <Checkbox
+                                                            id={sub.slug}
+                                                            checked={selectedCategories.includes(sub.slug)}
+                                                            onCheckedChange={() => handleCategoryChange(sub.slug)}
+                                                        />
+                                                        <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )
+                           })}
+                        </div>
                     </div>
                   )}
                   <div>
