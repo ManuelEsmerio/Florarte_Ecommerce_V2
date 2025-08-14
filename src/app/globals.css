@@ -79,46 +79,46 @@
     --sidebar-ring: 336 70% 60%;
   }
 
-  /* Stone Theme */
-  .theme-stone {
-    --primary: 240 4.8% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 5.9% 90%;
-    --accent: 240 4.8% 50%;
+  /* Lavender Theme */
+  .theme-lavender {
+    --primary: 255 60% 80%;
+    --primary-foreground: 255 20% 15%;
+    --secondary: 255 60% 97%;
+    --accent: 255 60% 80%;
   }
-  .dark .theme-stone {
-    --primary: 240 4.8% 60%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 3.7% 20%;
-    --accent: 240 4.8% 60%;
-  }
-
-  /* Forest Theme */
-  .theme-forest {
-    --primary: 142.1 76.2% 36.3%;
-    --primary-foreground: 142.1 76.2% 98%;
-    --secondary: 150 40% 96%;
-    --accent: 142.1 76.2% 36.3%;
-  }
-  .dark .theme-forest {
-    --primary: 142.1 70.2% 46.3%;
-    --primary-foreground: 142.1 76.2% 98%;
-    --secondary: 150 10% 15.9%;
-    --accent: 142.1 70.2% 46.3%;
+  .dark .theme-lavender {
+    --primary: 255 50% 70%;
+    --primary-foreground: 255 10% 10%;
+    --secondary: 255 10% 20%;
+    --accent: 255 50% 70%;
   }
 
-  /* Ocean Theme */
-  .theme-ocean {
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --accent: 217.2 91.2% 59.8%;
+  /* Mint Theme */
+  .theme-mint {
+    --primary: 150 55% 75%;
+    --primary-foreground: 150 25% 15%;
+    --secondary: 150 55% 96%;
+    --accent: 150 55% 75%;
   }
-  .dark .theme-ocean {
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 222.2 47.4% 14%;
-    --accent: 217.2 91.2% 59.8%;
+  .dark .theme-mint {
+    --primary: 150 50% 65%;
+    --primary-foreground: 150 15% 10%;
+    --secondary: 150 15% 20%;
+    --accent: 150 50% 65%;
+  }
+
+  /* Peach Theme */
+  .theme-peach {
+    --primary: 28 100% 82%;
+    --primary-foreground: 28 30% 15%;
+    --secondary: 28 100% 97%;
+    --accent: 28 100% 82%;
+  }
+  .dark .theme-peach {
+    --primary: 28 90% 75%;
+    --primary-foreground: 28 20% 10%;
+    --secondary: 28 20% 20%;
+    --accent: 28 90% 75%;
   }
 }
 
@@ -214,3 +214,4 @@
     animation: fade-in-up 0.6s ease-out forwards;
   }
 }
+

@@ -12,38 +12,46 @@ import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { useTheme } from "next-themes"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { useEffect, useState } from "react"
 
 const themes = [
-  { name: 'theme-default', label: 'Original', color: 'bg-primary' },
-  { name: 'theme-stone', label: 'Stone', color: 'bg-slate-500' },
-  { name: 'theme-forest', label: 'Forest', color: 'bg-green-500' },
-  { name: 'theme-ocean', label: 'Ocean', color: 'bg-blue-500' },
+  { name: 'theme-default', label: 'Sakura', color: 'bg-pink-300' },
+  { name: 'theme-lavender', label: 'Lavanda', color: 'bg-purple-300' },
+  { name: 'theme-mint', label: 'Menta', color: 'bg-green-300' },
+  { name: 'theme-peach', label: 'Durazno', color: 'bg-orange-300' },
 ];
 
 export function ThemeCustomizer() {
   const { theme, setTheme, resolvedTheme } = useTheme()
+  const [currentThemeName, setCurrentThemeName] = useState('theme-default');
+
+  // Ensure component is mounted before accessing localStorage
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('admin-color-theme') || 'theme-default';
+    setCurrentThemeName(savedTheme);
+  }, []);
 
   const handleModeChange = (mode: string) => {
     setTheme(mode);
   }
   
   const handleThemeChange = (newThemeName: string) => {
-    const currentMainTheme = document.body.className.split(' ').find(c => c.startsWith('theme-')) || 'theme-default';
-    document.body.classList.remove(currentMainTheme);
+    document.body.classList.forEach(className => {
+      if (className.startsWith('theme-')) {
+        document.body.classList.remove(className);
+      }
+    });
     document.body.classList.add(newThemeName);
     localStorage.setItem('admin-color-theme', newThemeName);
+    setCurrentThemeName(newThemeName);
   }
-
-  const currentThemeName = typeof window !== 'undefined' 
-    ? localStorage.getItem('admin-color-theme') || 'theme-default'
-    : 'theme-default';
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon">
           <Paintbrush className="h-5 w-5" />
-          <span className="sr-only">Customize Theme</span>
+          <span className="sr-only">Personalizar Tema</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-64">
