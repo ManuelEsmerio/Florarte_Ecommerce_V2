@@ -15,6 +15,7 @@ interface StepperProps extends React.HTMLAttributes<HTMLDivElement> {
     description?: string
     icon?: React.ReactNode
   }[]
+  children: React.ReactNode;
 }
 
 type StepperContextValue = {
@@ -174,17 +175,28 @@ const StepperStep = React.forwardRef<
 })
 StepperStep.displayName = "StepperStep"
 
+type StepperFooterRenderProps = {
+  isLastStep: boolean;
+  isFirstStep: boolean;
+  nextStep: () => void;
+  prevStep: () => void;
+  activeStep: number;
+};
+
 const StepperFooter = React.forwardRef<
-    HTMLDivElement,
-    React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
-    return (
-        <div
-        ref={ref}
-        className={cn("flex items-center justify-end gap-2", className)}
-        {...props}
-        />
-    )
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement> & { children: (props: StepperFooterRenderProps) => React.ReactNode }
+>(({ className, children, ...props }, ref) => {
+  const stepperContext = useStepper();
+  return (
+    <div
+      ref={ref}
+      className={cn("flex items-center justify-end gap-2", className)}
+      {...props}
+    >
+      {children(stepperContext)}
+    </div>
+  )
 })
 StepperFooter.displayName = "StepperFooter"
 
