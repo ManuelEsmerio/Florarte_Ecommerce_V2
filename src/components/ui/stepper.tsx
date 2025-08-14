@@ -61,6 +61,11 @@ const Stepper = React.forwardRef<
   const setStep = (step: number) => {
     setActiveStep(Math.max(0, Math.min(step, steps.length - 1)))
   }
+  
+  // Update activeStep if steps length changes
+  React.useEffect(() => {
+    setActiveStep((prev) => Math.min(prev, steps.length - 1));
+  }, [steps.length]);
 
   return (
     <StepperContext.Provider
