@@ -1,10 +1,10 @@
 
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { columns } from './columns';
-import { Order, OrderStatus } from '@/lib/order-data';
+import { Order, OrderStatus, allOrders } from '@/lib/order-data';
+import { allUsers } from '@/lib/data/user-data';
 import type { User as DeliveryUser } from '../customers/columns';
 import { 
   useReactTable, 
@@ -31,7 +31,6 @@ import { SlidersHorizontal } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableHead } from '@/components/ui/table';
 import { DataTablePagination } from '@/components/ui/data-table/data-table-pagination';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
@@ -41,7 +40,6 @@ export default function OrdersPage() {
   const [deliveryDrivers, setDeliveryDrivers] = useState<DeliveryUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  const { apiFetch } = useAuth();
   
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -54,124 +52,61 @@ export default function OrdersPage() {
   const [filters, setFilters] = useState({ customerName: '', status: [] as string[] });
 
   const fetchOrders = useCallback(async () => {
-    // This function will now be wrapped by another that also fetches drivers
     setIsLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: (pagination.pageIndex + 1).toString(),
-        limit: pagination.pageSize.toString(),
-        sortBy: sorting[0]?.id || 'created_at',
-        sortOrder: sorting[0]?.desc ? 'desc' : 'asc',
-        customerName: filters.customerName,
-      });
-      filters.status.forEach(s => params.append('status', s));
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    const filtered = allOrders.filter(order => {
+        const customerMatch = filters.customerName === '' || order.customerName.toLowerCase().includes(filters.customerName.toLowerCase());
+        const statusMatch = filters.status.length === 0 || filters.status.includes(order.status);
+        return customerMatch && statusMatch;
+    });
 
-      const response = await apiFetch(`/api/orders?${params.toString()}`);
-      if (!response.ok) throw new Error('No se pudieron obtener los pedidos del servidor.');
-      
-      const data = await response.json();
-      setOrders(data.orders);
-      setTotalRows(data.total);
-
-    } catch (error) {
-      toast({
-        title: 'Error al cargar pedidos',
-        description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiFetch, toast, pagination, sorting, filters]);
-
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const [_, driversResponse] = await Promise.all([
-        fetchOrders(),
-        apiFetch('/api/users?role=delivery')
-      ]);
-
-      if (driversResponse.ok) {
-        const driversData = await driversResponse.json();
-        setDeliveryDrivers(driversData.users || []);
-      } else {
-         toast({
-            title: 'Error al cargar repartidores',
-            description: 'No se pudo obtener la lista de repartidores.',
-            variant: 'destructive',
-          });
-      }
-
-    } catch (error) {
-       console.error("Failed to fetch initial data", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [fetchOrders, apiFetch, toast]);
-
+    setOrders(filtered.slice(pagination.pageIndex * pagination.pageSize, (pagination.pageIndex + 1) * pagination.pageSize));
+    setTotalRows(filtered.length);
+    setDeliveryDrivers(allUsers.filter(u => u.role === 'delivery'));
+    
+    setIsLoading(false);
+  }, [pagination, filters]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    fetchOrders();
+  }, [fetchOrders]);
 
   const handleUpdateStatus = useCallback(async (orderId: number, newStatus: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }) => {
-    try {
-      const response = await apiFetch(`/api/orders/${orderId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ 
-            status: newStatus, 
-            delivery_driver_id: payload.deliveryDriverId,
-            delivery_notes: payload.deliveryNotes 
-        }),
-      });
-
-      if (!response.ok) throw new Error('No se pudo cambiar el estado del pedido.');
-      
-      await fetchOrders();
-      
-      toast({
-        title: '¡Estado Actualizado!',
-        description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
-      });
-    } catch (error) {
-      toast({
-        title: 'Error al actualizar',
-        description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-        variant: 'destructive',
-      });
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const orderIndex = allOrders.findIndex(o => o.id === orderId);
+    if(orderIndex > -1) {
+        allOrders[orderIndex].status = newStatus;
+        allOrders[orderIndex].delivery_driver_id = payload.deliveryDriverId;
+        allOrders[orderIndex].delivery_notes = payload.deliveryNotes;
+        allOrders[orderIndex].deliveryDriverName = payload.deliveryDriverId ? allUsers.find(u => u.id === payload.deliveryDriverId)?.name : undefined;
     }
-  }, [apiFetch, fetchOrders, toast]);
+    
+    await fetchOrders();
+    toast({
+      title: '¡Estado Actualizado!',
+      description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
+    });
+  }, [fetchOrders, toast]);
 
   const handleCancelOrder = useCallback(async (orderId: number) => {
-    try {
-      const response = await apiFetch(`/api/orders/${orderId}/cancel`, {
-        method: 'POST',
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Error al cancelar');
-
-      toast({ title: 'Pedido Cancelado', description: result.message });
-      await fetchOrders();
-
-    } catch (error) {
-       toast({ title: 'Error', description: error instanceof Error ? error.message : 'No se pudo cancelar el pedido.', variant: 'destructive' });
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const orderIndex = allOrders.findIndex(o => o.id === orderId);
+     if(orderIndex > -1) {
+        allOrders[orderIndex].status = 'cancelled';
+        toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.' });
+        await fetchOrders();
+    } else {
+        toast({ title: 'Error', description: 'No se pudo encontrar el pedido.', variant: 'destructive' });
     }
-  }, [apiFetch, fetchOrders, toast]);
+  }, [fetchOrders, toast]);
 
   const handleSendUpdate = useCallback(async (order: Order) => {
     setIsSendingUpdateFor(order.id);
-    try {
-        const response = await apiFetch(`/api/orders/${order.id}`, { method: 'POST' });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message);
-        toast({ title: 'Correo enviado', description: `Se ha reenviado la actualización de estado a ${order.customerEmail}` });
-    } catch (error) {
-         toast({ title: 'Error', description: `No se pudo enviar el correo: ${error instanceof Error ? error.message : ''}`, variant: 'destructive' });
-    } finally {
-        setIsSendingUpdateFor(null);
-    }
-  }, [apiFetch, toast]);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    toast({ title: 'Correo enviado (Simulación)', description: `Se ha reenviado la actualización de estado a ${order.customerEmail}` });
+    setIsSendingUpdateFor(null);
+  }, [toast]);
   
   const tableColumns = useMemo(() => columns({ 
     onUpdateStatus: handleUpdateStatus, 
@@ -185,9 +120,6 @@ export default function OrdersPage() {
   const table = useReactTable({
     data: orders,
     columns: tableColumns,
-    manualPagination: true,
-    manualSorting: true,
-    manualFiltering: true,
     pageCount: Math.ceil(totalRows / pagination.pageSize),
     onPaginationChange: setPagination,
     onSortingChange: setSorting,

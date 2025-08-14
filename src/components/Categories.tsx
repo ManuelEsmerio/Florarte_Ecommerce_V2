@@ -15,52 +15,42 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { productCategories } from '@/lib/data/categories-data';
 
 interface CategoriesProps {
-  initialCategories?: ProductCategory[];
   title?: string;
   subtitle?: string;
 }
 
 export function Categories({ 
-  initialCategories,
   title = "Explora Nuestras Colecciones",
   subtitle = "Encuentra el detalle perfecto para cada momento especial."
 }: CategoriesProps) {
-  const [categories, setCategories] = useState<ProductCategory[]>(initialCategories || []);
-  const [isLoading, setIsLoading] = useState(!initialCategories);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (initialCategories) return;
-
     const fetchCategories = async () => {
-      try {
-        const response = await fetch('/api/categories?is_primary=true');
-        if (!response.ok) {
-          throw new Error('Failed to fetch categories');
-        }
-        const data: ProductCategory[] = await response.json();
+      setIsLoading(true);
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const primaryCategories = productCategories.filter(c => c.is_primary);
+      const desiredOrder = ["arreglos", "ramos", "plantas", "paquetes", "complemento"];
+      const sortedData = primaryCategories.sort((a, b) => {
+        const indexA = desiredOrder.indexOf(a.slug);
+        const indexB = desiredOrder.indexOf(b.slug);
         
-        const desiredOrder = ["arreglos", "ramos", "plantas", "paquetes", "complemento"];
-        const sortedData = data.sort((a, b) => {
-          const indexA = desiredOrder.indexOf(a.slug);
-          const indexB = desiredOrder.indexOf(b.slug);
-          
-          if (indexA === -1 && indexB === -1) return 0;
-          if (indexA === -1) return 1;
-          if (indexB === -1) return -1;
-          return indexA - indexB;
-        });
+        if (indexA === -1 && indexB === -1) return 0;
+        if (indexA === -1) return 1;
+        if (indexB === -1) return -1;
+        return indexA - indexB;
+      });
 
-        setCategories(sortedData);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setIsLoading(false);
-      }
+      setCategories(sortedData);
+      setIsLoading(false);
     };
     fetchCategories();
-  }, [initialCategories]);
+  }, []);
 
   return (
     <section className="py-16 bg-secondary">

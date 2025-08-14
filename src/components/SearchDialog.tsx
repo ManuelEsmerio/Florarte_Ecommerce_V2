@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -11,7 +12,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Loader2 } from 'lucide-react';
-import { Product } from '@/lib/product-data';
+import { Product } from '@/lib/definitions';
+import { allProducts } from '@/lib/data/product-data';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from './ui/badge';
@@ -38,15 +40,16 @@ export function SearchDialog() {
       return;
     }
     setIsLoading(true);
-    try {
-      const response = await fetch(`/api/products?name=${term}`);
-      const data = await response.json();
-      setResults(data);
-    } catch (error) {
-      console.error('Search error:', error);
-    } finally {
-      setIsLoading(false);
-    }
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 300));
+    const lowercasedTerm = term.toLowerCase();
+    const filtered = allProducts.filter(p => 
+      p.name.toLowerCase().includes(lowercasedTerm) || 
+      p.code.toLowerCase().includes(lowercasedTerm) ||
+      p.tags?.some(t => t.toLowerCase().includes(lowercasedTerm))
+    );
+    setResults(filtered);
+    setIsLoading(false);
   }, []);
 
   useEffect(() => {

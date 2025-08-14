@@ -2,7 +2,7 @@
 
 import type { ShippingZone } from '../definitions';
 
-export const shippingZones: ShippingZone[] = [
+export const allShippingZones: ShippingZone[] = [
   { id: 1, postal_code: '46400', locality: 'Tequila Centro', shipping_cost: 0 },
   { id: 2, postal_code: '46403', locality: 'Santo Toribio', shipping_cost: 50 },
   { id: 3, postal_code: '46404', locality: 'El Medineño', shipping_cost: 60 },

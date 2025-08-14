@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { User, columns } from './columns';
@@ -27,10 +26,11 @@ import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleto
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
+import { allUsers } from '@/lib/data/user-data';
 
 
 export default function CustomersPage() {
-  const { apiFetch, user: currentUser } = useAuth();
+  const { user: currentUser } = useAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -52,39 +52,24 @@ export default function CustomersPage() {
 
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
-    try {
-      const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-      const params = new URLSearchParams({
-        page: (pagination.pageIndex + 1).toString(),
-        limit: pagination.pageSize.toString(),
-        sortBy: sorting[0]?.id || 'id',
-        sortOrder: sorting[0]?.desc ? 'desc' : 'asc',
-        search: searchTerm,
-        status: statusFilter as string,
-      });
+    await new Promise(resolve => setTimeout(resolve, 300));
 
-      const response = await apiFetch(`/api/users?${params.toString()}`);
-      if (!response.ok) throw new Error('No se pudieron obtener los usuarios.');
-      const data = await response.json();
-      setUsers(data.users);
-      setTotalRows(data.total);
-    } catch (error) {
-      toast({
-        title: 'Error al cargar usuarios',
-        description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiFetch, toast, pagination, sorting, searchTerm, columnFilters]);
+    const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
+    
+    const filtered = allUsers.filter(u => {
+        const statusMatch = statusFilter === 'all' || (statusFilter === 'active' && !u.is_deleted) || (statusFilter === 'deleted' && u.is_deleted);
+        const searchMatch = searchTerm === '' || u.name.toLowerCase().includes(searchTerm.toLowerCase()) || u.email.toLowerCase().includes(searchTerm.toLowerCase());
+        return statusMatch && searchMatch;
+    });
+
+    setUsers(filtered.slice(pagination.pageIndex * pagination.pageSize, (pagination.pageIndex + 1) * pagination.pageSize));
+    setTotalRows(filtered.length);
+
+    setIsLoading(false);
+  }, [pagination, sorting, searchTerm, columnFilters]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchUsers();
-    }, 300); // Debounce search requests
-
-    return () => clearTimeout(timer);
+    fetchUsers();
   }, [fetchUsers]);
 
   const handleAddUser = () => {
@@ -102,50 +87,24 @@ export default function CustomersPage() {
   };
 
   const handleDeleteUser = async (id: number) => {
-    if (!id) return;
-    
-    try {
-      const response = await apiFetch(`/api/users/${id}`, {
-        method: 'DELETE',
-      });
-      if (!response.ok) throw new Error('No se pudo eliminar al usuario.');
-      toast({
-        title: '¡Usuario Eliminado!',
-        description: 'El usuario ha sido eliminado correctamente.',
-      });
-      await fetchUsers();
-    } catch (error) {
-      toast({
-        title: 'Error al eliminar',
-        description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-        variant: 'destructive'
-      });
+    const userIndex = allUsers.findIndex(u => u.id === id);
+    if (userIndex > -1) {
+        allUsers[userIndex].is_deleted = true;
+        toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente.' });
+        await fetchUsers();
+    } else {
+        toast({ title: 'Error', description: 'Usuario no encontrado', variant: 'destructive'});
     }
   };
   
   const handleSendCredentials = async (user: User) => {
     setIsSendingCredentialsFor(user.id);
-     try {
-        const response = await apiFetch('/api/users/forgot-password', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: user.email }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message);
-        toast({
-            title: '¡Enlace Enviado!',
-            description: `Se ha enviado un correo para restablecer la contraseña a ${user.email}.`
-        });
-    } catch (error) {
-        toast({
-            title: 'Error al enviar credenciales',
-            description: error instanceof Error ? error.message : 'No se pudo completar la solicitud.',
-            variant: 'destructive'
-        });
-    } finally {
-        setIsSendingCredentialsFor(null);
-    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    toast({
+        title: '¡Enlace Enviado! (Simulación)',
+        description: `Se ha enviado un correo para restablecer la contraseña a ${user.email}.`
+    });
+    setIsSendingCredentialsFor(null);
   }
 
   const tableColumns = useMemo(() => columns({
@@ -158,9 +117,6 @@ export default function CustomersPage() {
   const table = useReactTable({
     data: users,
     columns: tableColumns,
-    manualPagination: true,
-    manualSorting: true,
-    manualFiltering: true,
     pageCount: Math.ceil(totalRows / pagination.pageSize),
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -179,87 +135,57 @@ export default function CustomersPage() {
 
   const handleBulkDelete = async () => {
     setIsDeleting(true);
+    await new Promise(resolve => setTimeout(resolve, 1000));
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     const selectedIds = selectedRows.map(row => row.original.id);
-
-    if (selectedRows.some(row => row.original.id === currentUser?.id)) {
-       toast({
-        title: 'Acción no permitida',
-        description: 'No puedes eliminar tu propia cuenta en una operación en lote.',
-        variant: 'destructive',
-      });
-      setIsDeleting(false);
-      return;
-    }
-
-    if (selectedIds.length === 0) {
-      setIsDeleting(false);
-      return;
-    }
     
-    const idsToDelete = selectedIds.filter(id => id !== currentUser?.id);
+    let deletedCount = 0;
+    selectedIds.forEach(id => {
+        if (id === currentUser?.id) return;
+        const index = allUsers.findIndex(u => u.id === id);
+        if (index > -1) {
+            allUsers[index].is_deleted = true;
+            deletedCount++;
+        }
+    });
 
-    try {
-      const response = await apiFetch('/api/users', {
-        method: 'DELETE',
-        body: JSON.stringify({ ids: idsToDelete }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message || 'No se pudieron eliminar los usuarios seleccionados.');
-      }
-      toast({
-        title: '¡Usuarios Eliminados!',
-        description: `${result.deletedCount} usuarios han sido eliminados.`,
-      });
-      table.resetRowSelection();
-      await fetchUsers();
-    } catch (error) {
-      toast({
-        title: 'Error al eliminar en lote',
-        description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsDeleting(false);
-    }
+    toast({ title: '¡Usuarios Eliminados!', description: `${deletedCount} usuarios han sido eliminados.` });
+    table.resetRowSelection();
+    await fetchUsers();
+    setIsDeleting(false);
   };
 
 
   const handleSaveUser = async (userData: Partial<User & { password?: string }>) => {
     setIsSaving(true);
+    await new Promise(resolve => setTimeout(resolve, 1000));
     
     const isEditing = !!selectedUser;
-    const url = isEditing ? `/api/users/${selectedUser.id}` : '/api/users/admin';
-    const method = isEditing ? 'PUT' : 'POST';
 
-    try {
-       const response = await apiFetch(url, {
-            method: method,
-            body: JSON.stringify(userData),
-        });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'No se pudo guardar el usuario');
-      }
-
-      await fetchUsers();
-      toast({
-        title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
-        description: `El usuario ${userData.name} ha sido guardado.`,
-      });
-      setIsFormOpen(false);
-      setSelectedUser(null);
-    } catch (error) {
-       toast({
-        title: 'Error al guardar',
-        description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-        variant: 'destructive',
-      });
-    } finally {
-        setIsSaving(false);
+    if (isEditing) {
+        const index = allUsers.findIndex(u => u.id === selectedUser.id);
+        if (index > -1) {
+            allUsers[index] = { ...allUsers[index], ...userData };
+        }
+    } else {
+        const newUser: User = {
+            id: Math.max(...allUsers.map(u => u.id)) + 1,
+            name: userData.name!,
+            email: userData.email!,
+            password: userData.password!,
+            role: userData.role || 'customer',
+        };
+        allUsers.push(newUser);
     }
+    
+    await fetchUsers();
+    toast({
+      title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
+      description: `El usuario ${userData.name} ha sido guardado.`,
+    });
+    setIsFormOpen(false);
+    setSelectedUser(null);
+    setIsSaving(false);
   };
   
   if (isLoading && users.length === 0) {

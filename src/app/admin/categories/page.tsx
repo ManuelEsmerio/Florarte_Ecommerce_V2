@@ -5,17 +5,16 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, RowSelectionState, PaginationState, SortingState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
-import { ProductCategory } from '@/lib/product-data';
+import { ProductCategory, allProducts } from '@/lib/product-data';
+import { productCategories } from '@/lib/data/categories-data';
 import { columns } from './columns';
 import { CategoryForm } from './category-form';
 
 export default function CategoriesPage() {
   const { toast } = useToast();
-  const { apiFetch } = useAuth();
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -28,21 +27,11 @@ export default function CategoriesPage() {
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
-    try {
-      const response = await apiFetch('/api/categories');
-      if (!response.ok) throw new Error('No se pudieron obtener las categorías.');
-      const data = await response.json();
-      setCategories(data);
-    } catch (error) {
-      toast({
-        title: 'Error al cargar datos',
-        description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiFetch, toast]);
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 300));
+    setCategories(productCategories);
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
     fetchData();
@@ -59,76 +48,60 @@ export default function CategoriesPage() {
   };
 
   const handleDelete = async (id: number) => {
-    try {
-      const response = await apiFetch(`/api/categories/admin/${id}`, { method: 'DELETE' });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'No se pudo eliminar la categoría.');
-      }
-      toast({ title: '¡Categoría Eliminada!', description: 'La categoría ha sido eliminada.' });
-      await fetchData();
-    } catch (error) {
-      toast({ title: 'Error al eliminar', description: error instanceof Error ? error.message : 'Ocurrió un error.', variant: 'destructive' });
+    const productsInCategory = allProducts.filter(p => p.category.id === id);
+    if (productsInCategory.length > 0) {
+        toast({ title: 'Error al eliminar', description: 'No se puede eliminar la categoría porque tiene productos asociados.', variant: 'destructive' });
+        return;
+    }
+
+    const categoryIndex = productCategories.findIndex(c => c.id === id);
+    if(categoryIndex > -1) {
+        productCategories.splice(categoryIndex, 1);
+        toast({ title: '¡Categoría Eliminada!', description: 'La categoría ha sido eliminada.' });
+        await fetchData();
+    } else {
+         toast({ title: 'Error al eliminar', description: 'Categoría no encontrada.', variant: 'destructive' });
     }
   };
   
   const handleSave = async (data: Omit<ProductCategory, 'id' | 'slug' | 'image_url'> & { image_url?: string }, imageFile: File | null, id?: number) => {
     setIsSaving(true);
-    let imageUrl = data.image_url || selectedCategory?.image_url;
-
-    try {
-      if (imageFile) {
-        const formData = new FormData();
-        formData.append('image', imageFile);
-        formData.append('categoryName', data.name);
-        
-        const uploadResponse = await apiFetch('/api/categories/upload', {
-          method: 'POST',
-          body: formData,
-        });
-
-        const uploadResult = await uploadResponse.json();
-        if (!uploadResponse.ok) {
-          throw new Error(uploadResult.message || 'Error al subir la imagen.');
-        }
-        imageUrl = uploadResult.url;
-      }
-      
-      if (!imageUrl) {
-        throw new Error('La imagen de la categoría es requerida.');
-      }
-
-      const isEditing = !!id;
-      const url = isEditing ? `/api/categories/admin/${id}` : '/api/categories/admin';
-      const method = isEditing ? 'PUT' : 'POST';
-
-      const payload = {
-        name: data.name,
-        prefix: data.prefix,
-        description: data.description,
-        is_primary: data.is_primary || false, // Ensure boolean value
-        image_url: imageUrl,
-      };
-
-      const response = await apiFetch(url, {
-          method: method,
-          body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || 'No se pudo guardar la categoría.');
-      }
-      
-      await fetchData();
-      toast({ title: isEditing ? '¡Categoría Actualizada!' : '¡Categoría Creada!', description: 'La categoría ha sido guardada.'});
-      setIsFormOpen(false);
-      
-    } catch (error) {
-        toast({ title: 'Error al guardar', description: error instanceof Error ? error.message : 'Ocurrió un error.', variant: 'destructive' });
-    } finally {
-        setIsSaving(false);
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    // This is a simulation, file upload is not actually handled
+    let imageUrl = data.image_url || selectedCategory?.image_url || 'https://placehold.co/400x300.png';
+    if(imageFile) {
+        imageUrl = URL.createObjectURL(imageFile);
     }
+    
+    if (!imageUrl) {
+      toast({ title: 'Error', description: 'La imagen es requerida', variant: 'destructive' });
+      setIsSaving(false);
+      return;
+    }
+
+    const isEditing = !!id;
+    const slug = data.name.toLowerCase().replace(/\s+/g, '-');
+
+    if (isEditing) {
+        const index = productCategories.findIndex(c => c.id === id);
+        if(index > -1) {
+            productCategories[index] = { ...productCategories[index], ...data, slug, image_url: imageUrl };
+        }
+    } else {
+        const newCategory: ProductCategory = {
+            id: Math.max(...productCategories.map(c => c.id)) + 1,
+            ...data,
+            slug,
+            image_url: imageUrl,
+        };
+        productCategories.push(newCategory);
+    }
+      
+    await fetchData();
+    toast({ title: isEditing ? '¡Categoría Actualizada!' : '¡Categoría Creada!', description: 'La categoría ha sido guardada.'});
+    setIsFormOpen(false);
+    setIsSaving(false);
   };
 
   const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete }), [handleDelete]);

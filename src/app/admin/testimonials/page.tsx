@@ -3,68 +3,51 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, getFilteredRowModel } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { columns } from './columns';
 import type { Testimonial } from '@/lib/definitions';
+import { testimonials as allTestimonials } from '@/lib/data/testimonials-data';
 import type { TestimonialStatus } from './columns';
 
 export default function TestimonialsPage() {
   const { toast } = useToast();
-  const { apiFetch } = useAuth();
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
-    try {
-      const response = await apiFetch('/api/testimonials/admin');
-      if (!response.ok) throw new Error('No se pudieron obtener los testimonios.');
-      const data = await response.json();
-      setTestimonials(data);
-    } catch (error) {
-      toast({
-        title: 'Error al cargar datos',
-        description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiFetch, toast]);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    setTestimonials(allTestimonials);
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
   
   const handleUpdateStatus = useCallback(async (id: number, status: TestimonialStatus) => {
-    try {
-        const response = await apiFetch(`/api/testimonials/admin/${id}`, {
-            method: 'PUT',
-            body: JSON.stringify({ status }),
-        });
-        if(!response.ok) throw new Error('No se pudo actualizar el estado.');
+    const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
+    if (testimonialIndex > -1) {
+        allTestimonials[testimonialIndex].status = status;
         toast({ title: '¡Estado Actualizado!', description: `El testimonio ha sido ${status === 'approved' ? 'aprobado' : 'rechazado'}.`});
         await fetchData();
-    } catch(error) {
-        toast({ title: 'Error', description: error instanceof Error ? error.message : 'No se pudo actualizar', variant: 'destructive'});
+    } else {
+        toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
     }
-  }, [apiFetch, toast, fetchData]);
+  }, [fetchData, toast]);
   
   const handleDelete = useCallback(async (id: number) => {
-     try {
-        const response = await apiFetch(`/api/testimonials/admin/${id}`, {
-            method: 'DELETE',
-        });
-        if(!response.ok) throw new Error('No se pudo eliminar el testimonio.');
-        toast({ title: '¡Eliminado!', description: 'El testimonio ha sido eliminado.'});
-        await fetchData();
-    } catch(error) {
-        toast({ title: 'Error', description: error instanceof Error ? error.message : 'No se pudo eliminar', variant: 'destructive'});
-    }
-  }, [apiFetch, toast, fetchData]);
+     const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
+     if (testimonialIndex > -1) {
+         allTestimonials.splice(testimonialIndex, 1);
+         toast({ title: '¡Eliminado!', description: 'El testimonio ha sido eliminado.'});
+         await fetchData();
+     } else {
+        toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
+     }
+  }, [fetchData, toast]);
 
 
   const tableColumns = useMemo(() => columns({ onUpdateStatus: handleUpdateStatus, onDelete: handleDelete }), [handleUpdateStatus, handleDelete]);

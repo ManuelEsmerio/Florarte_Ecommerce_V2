@@ -4,7 +4,9 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback } from 'react';
 import type { CartItem, Coupon, Complement, Product } from '@/lib/product-data';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from './AuthContext';
+import { allCoupons } from '@/lib/data/coupon-data';
+import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
+import { allProducts } from '@/lib/data/product-data';
 
 interface AddToCartParams {
   product: Product;
@@ -36,7 +38,6 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
-  const { apiFetch } = useAuth();
   
   const [cart, setCart] = useState<CartItem[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -198,7 +199,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const subtotal = useMemo(() => {
     return cart.reduce((total, item) => {
       const price = typeof item.price === 'string'
-        ? parseFloat(item.price.replace(/[$,]/g, ''))
+        ? parseFloat(item.price.replace(/[^\\d.]/g, ''))
         : item.price;
       return total + (price * item.quantity);
     }, 0);
@@ -215,22 +216,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const applyCoupon = async (code: string) => {
-    try {
-      const response = await apiFetch('/api/coupons/validate', {
-        method: 'POST',
-        body: JSON.stringify({ code })
-      });
-      const result = await response.json();
+    const coupon = allCoupons.find(c => c.code.toLowerCase() === code.toLowerCase());
 
-      if (!response.ok) {
-        throw new Error(result.message || 'Error al validar el cupón.');
-      }
-      
-      setAppliedCoupon(result.coupon);
-      toast({ title: "¡Cupón aplicado!", description: `Has obtenido un descuento.` });
-
-    } catch (error) {
-      toast({ title: error instanceof Error ? error.message : "Cupón no válido", variant: "destructive" });
+    if(coupon && getCouponStatus(coupon) === 'vigente') {
+        setAppliedCoupon(coupon);
+        toast({ title: "¡Cupón aplicado!", description: `Has obtenido un descuento.` });
+    } else {
+        toast({ title: "Cupón no válido", description: "El código del cupón no es válido o ha expirado.", variant: "destructive" });
     }
   };
 
@@ -242,7 +234,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const cleanNumber = (val: number | string | null | undefined): number => {
     if (typeof val === 'number') return val;
     if (typeof val === 'string') {
-      const cleaned = val.replace(/[$,]/g, '');
+      const cleaned = val.replace(/[^\\d.]/g, '');
       const parsed = parseFloat(cleaned);
       return isNaN(parsed) ? 0 : parsed;
     }
@@ -267,25 +259,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   
   const verifyStock = useCallback(async (): Promise<number[]> => {
     if (cart.length === 0) return [];
-    try {
-      const response = await apiFetch(`/api/checkout/verify-stock`, {
-        method: 'POST',
-        body: JSON.stringify({ items: cart.map(item => ({ id: item.id, quantity: item.quantity })) })
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        return []; 
-      }
-      const outOfStockItems = data.outOfStockItems as {id: number, name: string}[];
-      if (outOfStockItems.length > 0) {
-        return outOfStockItems.map(item => item.id);
-      }
-      return [];
-    } catch (error) {
-      console.error("Stock verification failed:", error);
-      return [];
-    }
-  }, [cart, apiFetch]);
+    
+    const outOfStockItems: number[] = [];
+    cart.forEach(item => {
+        const product = allProducts.find(p => p.id === item.id);
+        if(!product || product.stock < item.quantity) {
+            outOfStockItems.push(item.id);
+        }
+    })
+    return outOfStockItems;
+  }, [cart]);
 
   const cartItemCount = cart.reduce((count, item) => count + item.quantity, 0);
 

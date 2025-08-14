@@ -1,7 +1,8 @@
 // src/lib/data/product-data.ts
 
-import type { Address, Product, ProductCategory, Occasion } from "./definitions";
+import type { Address, Product, ProductCategory, Occasion } from "../definitions";
 import { productCategories } from "./categories-data";
+import { occasions } from "./occasions-data";
 
 
 // This is the main source of truth for ALL products in the application now.
@@ -14,20 +15,22 @@ export const allProducts: Product[] = [
     code: 'ARR001',
     description: 'Un clásico que nunca falla. Doce rosas rojas de tallo largo, cuidadosamente seleccionadas y arregladas para expresar amor y pasión.',
     price: 850,
+    sale_price: null,
     stock: 20,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'arreglos')!,
+    occasions: [occasions.find(o => o.slug === 'aniversario')!, occasions.find(o => o.slug === 'amor')!],
     image: '/assets/products/ramo-rosas-rojas.webp',
     images: [
-      { src: '/assets/products/ramo-rosas-rojas.webp', alt: 'Ramo clásico de 12 rosas rojas', hint: 'red roses bouquet' },
-      { src: '/assets/products/ramo-rosas-rojas-2.webp', alt: 'Vista superior del ramo de rosas', hint: 'red roses overhead' },
+      { src: '/assets/products/ramo-rosas-rojas.webp', alt: 'Ramo clásico de 12 rosas rojas', is_primary: true },
+      { src: '/assets/products/ramo-rosas-rojas-2.webp', alt: 'Vista superior del ramo de rosas', is_primary: false },
     ],
     tags: ['más vendido', 'amor', 'aniversario'],
     care: 'Mantener en agua fresca y cortar los tallos cada dos días.',
     includes: '12 rosas rojas, follaje de eucalipto, envoltura premium y listón de seda.',
     dimensions: 'Aprox. 60cm de alto x 40cm de ancho.',
   },
-  // ... more products
   {
     id: 2,
     name: 'Arreglo de Girasoles "Sol de Tequila"',
@@ -35,12 +38,15 @@ export const allProducts: Product[] = [
     code: 'ARR002',
     description: 'Ilumina su día con la alegría de los girasoles. Un arreglo vibrante y lleno de energía positiva, perfecto para celebrar la vida.',
     price: 750,
+    sale_price: null,
     stock: 15,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'arreglos')!,
+    occasions: [occasions.find(o => o.slug === 'cumpleanos')!, occasions.find(o => o.slug === 'gracias')!],
     image: '/assets/products/arreglo-girasoles.webp',
     images: [
-        { src: '/assets/products/arreglo-girasoles.webp', alt: 'Arreglo de girasoles en base de cerámica', hint: 'sunflower arrangement ceramic' },
+        { src: '/assets/products/arreglo-girasoles.webp', alt: 'Arreglo de girasoles en base de cerámica', is_primary: true },
     ],
     tags: ['girasoles', 'alegría', 'cumpleaños'],
     care: 'Cambiar el agua diariamente. Evitar la luz solar directa.',
@@ -54,12 +60,15 @@ export const allProducts: Product[] = [
     code: 'ARR003',
     description: 'Elegancia y sofisticación en una caja. Combinación de rosas suaves y tulipanes coloridos, presentados en una elegante caja redonda.',
     price: 1200,
+    sale_price: 1050,
     stock: 10,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'arreglos')!,
+    occasions: [occasions.find(o => o.slug === 'amor')!, occasions.find(o => o.slug === 'aniversario')!],
     image: '/assets/products/caja-rosas-tulipanes.webp',
     images: [
-        { src: '/assets/products/caja-rosas-tulipanes.webp', alt: 'Caja redonda con rosas y tulipanes', hint: 'box roses tulips' },
+        { src: '/assets/products/caja-rosas-tulipanes.webp', alt: 'Caja redonda con rosas y tulipanes', is_primary: true },
     ],
     tags: ['lujo', 'moderno', 'declaración'],
     care: 'Las flores vienen en espuma floral. Añadir un poco de agua cada dos días.',
@@ -69,19 +78,27 @@ export const allProducts: Product[] = [
   // --- RAMOS ---
   {
     id: 4,
-    name: 'Ramo Buchón de 50 Rosas',
-    slug: 'ramo-buchon-50-rosas',
+    name: 'Ramo Buchón de Rosas',
+    slug: 'ramo-buchon-rosas',
     code: 'RAM001',
-    description: 'Para un impacto inolvidable. Cincuenta rosas premium envueltas en un estilo "buchón" que roba todas las miradas.',
-    price: 2500,
-    stock: 8,
+    description: 'Para un impacto inolvidable. Rosas premium envueltas en un estilo "buchón" que roba todas las miradas.',
+    price: 0,
+    sale_price: null,
+    stock: 0,
+    has_variants: true,
     status: 'publicado',
     category: productCategories.find(c => c.slug === 'ramos')!,
+    occasions: [occasions.find(o => o.slug === 'aniversario')!, occasions.find(o => o.slug === 'amor')!],
     image: '/assets/products/ramo-buchon-50.webp',
      images: [
-        { src: '/assets/products/ramo-buchon-50.webp', alt: 'Ramo buchón de 50 rosas', hint: 'large bouquet roses' },
+        { src: '/assets/products/ramo-buchon-50.webp', alt: 'Ramo buchón de 50 rosas', is_primary: true },
     ],
     tags: ['buchón', 'lujo', 'impresionante'],
+    variants: [
+      { id: 1, name: '50 Rosas', price: 2500, sale_price: 2300, stock: 10, code: 'RAM001-50', dimensions: 'Aprox. 70cm de alto' },
+      { id: 2, name: '100 Rosas', price: 4800, sale_price: null, stock: 5, code: 'RAM001-100', dimensions: 'Aprox. 80cm de alto' },
+      { id: 3, name: '200 Rosas', price: 9000, sale_price: null, stock: 2, code: 'RAM001-200', dimensions: 'Aprox. 90cm de alto' },
+    ]
   },
   // ... more products
   // --- PLANTAS ---
@@ -92,12 +109,15 @@ export const allProducts: Product[] = [
     code: 'PLA001',
     description: 'Un regalo elegante y duradero. La orquídea Phalaenopsis es conocida por su belleza y facilidad de cuidado relativo.',
     price: 950,
+    sale_price: null,
     stock: 12,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'plantas')!,
+    occasions: [occasions.find(o => o.slug === 'gracias')!, occasions.find(o => o.slug === 'inauguracion')!],
     image: '/assets/products/orquidea-blanca.webp',
      images: [
-        { src: '/assets/products/orquidea-blanca.webp', alt: 'Orquídea Phalaenopsis en maceta', hint: 'orchid white pot' },
+        { src: '/assets/products/orquidea-blanca.webp', alt: 'Orquídea Phalaenopsis en maceta', is_primary: true },
     ],
     tags: ['planta', 'elegante', 'duradero'],
   },
@@ -109,12 +129,15 @@ export const allProducts: Product[] = [
     code: 'PAQ001',
     description: 'El kit completo para celebrar. Incluye un vibrante arreglo floral, un globo de cumpleaños y deliciosos chocolates.',
     price: 1350,
+    sale_price: null,
     stock: 10,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'paquetes')!,
+    occasions: [occasions.find(o => o.slug === 'cumpleanos')!],
     image: 'https://placehold.co/600x600.png',
      images: [
-        { src: 'https://placehold.co/600x600.png', alt: 'Paquete de cumpleaños con flores y regalos', hint: 'birthday package flowers' },
+        { src: 'https://placehold.co/600x600.png', alt: 'Paquete de cumpleaños con flores y regalos', is_primary: true },
     ],
     tags: ['paquete', 'cumpleaños', 'completo'],
   },
@@ -132,6 +155,7 @@ export const allComplements: Product[] = [
     price: 150,
     stock: 50,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'globos')!,
     image: '/assets/complements/globo-cumpleanos.webp',
   },
@@ -144,6 +168,7 @@ export const allComplements: Product[] = [
     price: 250,
     stock: 30,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'chocolates')!,
     image: '/assets/complements/chocolates-ferrero.webp',
   },
@@ -156,6 +181,7 @@ export const allComplements: Product[] = [
     price: 350,
     stock: 25,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'peluches')!,
     image: '/assets/complements/oso-peluche.webp',
   },
@@ -168,6 +194,7 @@ export const allComplements: Product[] = [
     price: 180,
     stock: 15,
     status: 'publicado',
+    has_variants: false,
     category: productCategories.find(c => c.slug === 'pastel')!,
     image: '/assets/complements/pastel-chocolate.webp',
   },

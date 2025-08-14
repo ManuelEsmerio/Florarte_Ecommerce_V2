@@ -23,9 +23,9 @@ const USE_FAKE_AUTH = process.env.NEXT_PUBLIC_USE_FAKE_AUTH === 'true';
  * @param req - The NextRequest object.
  * @returns The decoded token payload if valid, otherwise null.
  */
-export const getDecodedToken = async (
+export const getDecodedToken = (
   req: NextRequest
-): Promise<DecodedToken | null> => {
+): DecodedToken | null => {
   if (USE_FAKE_AUTH) {
     const fakeUserHeader = req.headers.get('X-Fake-Auth-User');
     if (fakeUserHeader) {
@@ -64,15 +64,15 @@ export const getDecodedToken = async (
 /**
  * Middleware simulated to protect routes that require authentication.
  */
-export const isAuthenticated = async (req: NextRequest): Promise<boolean> => {
-  const decodedToken = await getDecodedToken(req);
+export const isAuthenticated = (req: NextRequest): boolean => {
+  const decodedToken = getDecodedToken(req);
   return !!decodedToken && !!decodedToken.dbId;
 };
 
 /**
  * Middleware simulated to protect routes that require an admin role.
  */
-export const isAdmin = async (req: NextRequest): Promise<boolean> => {
-    const decodedToken = await getDecodedToken(req);
+export const isAdmin = (req: NextRequest): boolean => {
+    const decodedToken = getDecodedToken(req);
     return !!decodedToken && decodedToken.role === 'admin';
 };

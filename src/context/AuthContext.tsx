@@ -4,23 +4,14 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { Order } from '@/lib/order-data';
-import { Coupon } from '@/lib/coupon-data';
-import { Product, Address } from '@/lib/product-data';
+import { Order, allOrders } from '@/lib/data/order-data';
+import { Coupon, allCoupons } from '@/lib/coupon-data';
+import { Product, Address, allProducts } from '@/lib/data/product-data';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
-import type { ShippingZone } from '@/lib/definitions';
+import { ShippingZone, allShippingZones } from '@/lib/data/shipping-zones';
+import { User, allUsers } from '@/lib/data/user-data';
+import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 
-
-interface User {
-  id: number;
-  dbId: number;
-  name: string;
-  email: string;
-  role: 'customer' | 'admin' | 'delivery';
-  phone?: string;
-  profilePic?: string;
-  addresses?: Address[];
-}
 
 interface AuthResult {
   success: boolean;
@@ -29,7 +20,6 @@ interface AuthResult {
   data?: any;
 }
 
-const USE_FAKE_AUTH = process.env.NEXT_PUBLIC_USE_FAKE_AUTH === 'true';
 const FAKE_AUTH_KEY = 'fake_auth_user';
 
 interface AuthContextType {
@@ -49,7 +39,6 @@ interface AuthContextType {
   getOrders: () => Promise<Order[]>;
   getCoupons: () => Promise<Coupon[]>;
   toggleWishlist: (productId: number, product: Product) => Promise<void>;
-  apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -62,127 +51,81 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const router = useRouter();
 
-  const apiFetch = useCallback(async (url: string, options: RequestInit = {}): Promise<Response> => {
-    const headers = new Headers(options.headers);
-
-    if (USE_FAKE_AUTH) {
-        const fakeUserJson = localStorage.getItem(FAKE_AUTH_KEY);
-        if (fakeUserJson) {
-            headers.set('X-Fake-Auth-User', fakeUserJson);
-        }
-    }
-
-    if (!(options.body instanceof FormData)) {
-        if (!headers.has('Content-Type')) {
-            headers.set('Content-Type', 'application/json');
-        }
-    }
-
-    options.headers = headers;
-    
-    return fetch(url, options);
-  }, []);
-  
-  const fetchAppData = useCallback(async () => {
-    try {
-        const [wishlistRes, shippingRes] = await Promise.all([
-            apiFetch('/api/wishlist'),
-            apiFetch('/api/shipping')
-        ]);
-        
-        if (wishlistRes.ok) {
-            const data = await wishlistRes.json();
-            setWishlist(data.wishlistItems || []);
-        }
-
-        if (shippingRes.ok) {
-            const data = await shippingRes.json();
-            setShippingZones(data || []);
-        }
-
-    } catch (error) {
-        console.error("Failed to fetch app data:", error);
-    }
-  }, [apiFetch]);
-
   const clearSession = useCallback(() => {
     setUser(null);
     setWishlist([]);
     setShippingZones([]);
-    if (USE_FAKE_AUTH) {
-      localStorage.removeItem(FAKE_AUTH_KEY);
-    }
+    localStorage.removeItem(FAKE_AUTH_KEY);
+  }, []);
+
+  const fetchAppData = useCallback(async (currentUser: User) => {
+    // Simulate fetching wishlist and shipping zones
+    await new Promise(resolve => setTimeout(resolve, 150));
+    setWishlist(allProducts.slice(0, 2)); // Mock wishlist
+    setShippingZones(allShippingZones);
   }, []);
   
   useEffect(() => {
     const syncUser = async () => {
         setLoading(true);
-        if (USE_FAKE_AUTH) {
-            const fakeUserJson = localStorage.getItem(FAKE_AUTH_KEY);
-            if (fakeUserJson) {
-                try {
-                    const response = await apiFetch('/api/users/me');
-                    if (response.ok) {
-                        const freshUser = await response.json();
-                        setUser(freshUser);
-                        localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(freshUser));
-                        await fetchAppData();
-                    } else {
-                        clearSession();
-                    }
-                } catch (e) {
-                    console.error("Error syncing user, clearing session.", e);
-                    clearSession();
+        const fakeUserJson = localStorage.getItem(FAKE_AUTH_KEY);
+        if (fakeUserJson) {
+            try {
+                const storedUser = JSON.parse(fakeUserJson);
+                const freshUser = allUsers.find(u => u.id === storedUser.id);
+                if (freshUser) {
+                  setUser(freshUser);
+                  await fetchAppData(freshUser);
+                } else {
+                  clearSession();
                 }
+            } catch (e) {
+                console.error("Error syncing user, clearing session.", e);
+                clearSession();
             }
         }
         setLoading(false);
     };
 
     syncUser();
-  }, [apiFetch, clearSession, fetchAppData]);
+  }, [clearSession, fetchAppData]);
 
   const login = async (email: string, pass: string): Promise<AuthResult> => {
-      try {
-        const response = await fetch('/api/dev-login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password: pass }),
-        });
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.message || 'Error en el inicio de sesión local.');
-        }
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const foundUser = allUsers.find(u => u.email === email && u.password === pass);
 
-        // Role validation
-        if (data.role === 'delivery') {
-            return { success: false, message: 'No tienes permisos para iniciar sesión en esta plataforma.' };
-        }
-
-        setUser(data);
-        localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(data));
-        await fetchAppData();
-        return { success: true, message: 'Inicio de sesión local exitoso.', data };
-      } catch (error: any) {
-        return { success: false, message: error.message };
+      if (!foundUser) {
+        return { success: false, message: 'Correo o contraseña incorrectos.' };
       }
+      
+      if (foundUser.role === 'delivery') {
+        return { success: false, message: 'No tienes permisos para iniciar sesión en esta plataforma.' };
+      }
+
+      setUser(foundUser);
+      localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(foundUser));
+      await fetchAppData(foundUser);
+      return { success: true, message: 'Inicio de sesión exitoso.', data: foundUser };
   }
 
   const register = async (name: string, email: string, pass: string): Promise<AuthResult> => {
-        try {
-            const response = await fetch('/api/users/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email, password: pass }),
-            });
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.message || 'Error en el registro local.');
-            }
-            return await login(email, pass);
-        } catch (error: any) {
-            return { success: false, message: error.message, errorCode: 'fake-register-failed' };
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const existingUser = allUsers.find(u => u.email === email);
+        if(existingUser) {
+            return { success: false, message: 'El correo electrónico ya está en uso.', errorCode: 'auth/email-already-in-use'};
         }
+        
+        const newUser: User = {
+            id: Math.max(...allUsers.map(u => u.id)) + 1,
+            name,
+            email,
+            password: pass,
+            role: 'customer',
+            addresses: [],
+        };
+        allUsers.push(newUser);
+        
+        return await login(email, pass);
   };
   
   const logout = useCallback(async () => {
@@ -194,151 +137,109 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado.'};
     
-    try {
-      const response = await apiFetch(`/api/users/${user.dbId}`, {
-        method: 'PUT',
-        body: JSON.stringify(updatedUserData)
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Error al actualizar el perfil');
+    const userIndex = allUsers.findIndex(u => u.id === user.id);
+    if(userIndex === -1) return { success: false, message: 'Usuario no encontrado.'};
 
-      if (USE_FAKE_AUTH) {
-        localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(data));
-      }
-      setUser(data);
-      return { success: true, message: 'Perfil actualizado.', data };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
-      toast({ title: 'Error al actualizar', description: message, variant: 'destructive'});
-      return { success: false, message };
-    }
-  }, [user, toast, apiFetch]);
+    const updatedUser = { ...allUsers[userIndex], ...updatedUserData };
+    allUsers[userIndex] = updatedUser;
+    
+    setUser(updatedUser);
+    localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(updatedUser));
+    return { success: true, message: 'Perfil actualizado.', data: updatedUser };
+  }, [user]);
 
   const deleteAccount = useCallback(async (): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado.' };
     
-    try {
-      const response = await apiFetch(`/api/users/${user.dbId}`, { method: 'DELETE' });
-      if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || "No se pudo eliminar el usuario del sistema.");
-      }
-
-      clearSession();
-      toast({ title: "Cuenta eliminada" });
-      router.push('/');
-      return { success: true, message: "Cuenta eliminada" };
-    } catch(error: any) {
-        const message = error.message;
-        toast({ title: 'Error al eliminar', description: message, variant: 'destructive' });
-        return { success: false, message };
+    const userIndex = allUsers.findIndex(u => u.id === user.id);
+    if(userIndex > -1) {
+        allUsers.splice(userIndex, 1);
     }
-  }, [user, toast, router, clearSession, apiFetch]);
+    
+    clearSession();
+    return { success: true, message: "Cuenta eliminada" };
+  }, [user, clearSession]);
   
   const changePassword = async (currentPass: string, newPass: string): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado.' };
-
-    try {
-        const response = await apiFetch('/api/users/change-password', {
-            method: 'POST',
-            body: JSON.stringify({ currentPassword: currentPass, newPassword: newPass }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message);
-        toast({ title: 'Contraseña cambiada' });
-        return { success: true, message: 'Contraseña cambiada con éxito.'};
-    } catch (error) {
-        const message = error instanceof Error ? error.message : 'Error al cambiar contraseña';
-        toast({ title: 'Error', description: message, variant: 'destructive' });
-        return { success: false, message };
+    
+    const userIndex = allUsers.findIndex(u => u.id === user.id);
+    const currentUser = allUsers[userIndex];
+    
+    if(currentUser.password !== currentPass) {
+        return { success: false, message: "La contraseña actual es incorrecta." };
     }
+    
+    allUsers[userIndex].password = newPass;
+    setUser(allUsers[userIndex]);
+    localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(allUsers[userIndex]));
+
+    return { success: true, message: 'Contraseña cambiada con éxito.'};
   };
 
   const getOrders = async (): Promise<Order[]> => {
-    try {
-      const response = await apiFetch('/api/orders');
-      if (!response.ok) throw new Error('Failed to fetch orders');
-      const data = await response.json();
-      return data.orders || [];
-    } catch (error) {
-      toast({ title: 'Error al cargar pedidos', description: error instanceof Error ? error.message : 'Error desconocido', variant: 'destructive' });
-      return [];
-    }
+    if (!user) return [];
+    await new Promise(resolve => setTimeout(resolve, 300));
+    return allOrders.filter(o => o.user_id === user.id);
   };
 
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
-     try {
-      const response = await apiFetch('/api/coupons');
-      if (!response.ok) throw new Error('Failed to fetch coupons');
-      return await response.json();
-    } catch (error) {
-      toast({ title: 'Error al cargar cupones', description: error instanceof Error ? error.message : 'Error desconocido', variant: 'destructive' });
-      return [];
-    }
-  }, [apiFetch, toast]);
+     if (!user) return [];
+     await new Promise(resolve => setTimeout(resolve, 300));
+     const userCoupons = allCoupons.filter(c => c.user_id === user.id || c.scope === 'global');
+     return userCoupons.map(c => ({...c, status: getCouponStatus(c)}));
+  }, [user]);
   
   const addAddress = useCallback(async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.'};
 
-    try {
-      const response = await apiFetch(`/api/users/${user.dbId}/addresses`, {
-        method: 'POST',
-        body: JSON.stringify(address),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Error al agregar dirección.');
-      
-      setUser(data);
-      if (USE_FAKE_AUTH) localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(data));
-      return { success: true, message: "Dirección agregada.", data };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Error en el servidor.';
-      toast({ title: 'Error', description: message, variant: 'destructive' });
-      return { success: false, message };
-    }
-  }, [user, toast, apiFetch]);
+    const userIndex = allUsers.findIndex(u => u.id === user.id);
+    if (userIndex === -1) return { success: false, message: 'Usuario no encontrado' };
+
+    const newAddress: Address = {
+        id: Math.floor(Math.random() * 10000),
+        ...address
+    };
+    
+    if(!allUsers[userIndex].addresses) allUsers[userIndex].addresses = [];
+    allUsers[userIndex].addresses!.push(newAddress);
+    
+    setUser(allUsers[userIndex]);
+    localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(allUsers[userIndex]));
+
+    return { success: true, message: "Dirección agregada.", data: allUsers[userIndex] };
+  }, [user]);
 
   const updateAddress = useCallback(async (addressToUpdate: Address): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.'};
+    
+    const userIndex = allUsers.findIndex(u => u.id === user.id);
+    if (userIndex === -1) return { success: false, message: 'Usuario no encontrado' };
 
-    try {
-      const response = await apiFetch(`/api/users/${user.dbId}/addresses`, {
-        method: 'PUT',
-        body: JSON.stringify(addressToUpdate),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Error al actualizar dirección.');
+    const addressIndex = allUsers[userIndex].addresses?.findIndex(a => a.id === addressToUpdate.id);
+    if(addressIndex === -1 || addressIndex === undefined) return { success: false, message: 'Dirección no encontrada' };
 
-      setUser(data);
-       if (USE_FAKE_AUTH) localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(data));
-      return { success: true, message: 'Dirección actualizada.', data };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Error en el servidor.';
-      toast({ title: 'Error', description: message, variant: 'destructive' });
-      return { success: false, message };
-    }
-  }, [user, toast, apiFetch]);
+    allUsers[userIndex].addresses![addressIndex] = addressToUpdate;
+
+    setUser(allUsers[userIndex]);
+    localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(allUsers[userIndex]));
+
+    return { success: true, message: 'Dirección actualizada.', data: allUsers[userIndex] };
+  }, [user]);
 
   const deleteAddress = useCallback(async (addressId: number): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.'};
     
-    try {
-      const response = await apiFetch(`/api/users/${user.dbId}/addresses`, {
-        method: 'DELETE',
-        body: JSON.stringify({ addressId }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Error al eliminar dirección.');
+    const userIndex = allUsers.findIndex(u => u.id === user.id);
+    if (userIndex === -1) return { success: false, message: 'Usuario no encontrado' };
 
-      setUser(data);
-       if (USE_FAKE_AUTH) localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(data));
-      return { success: true, message: 'Dirección eliminada.' };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Error en el servidor.';
-      toast({ title: 'Error', description: message, variant: 'destructive' });
-      return { success: false, message };
-    }
-  }, [user, toast, apiFetch]);
+    allUsers[userIndex].addresses = allUsers[userIndex].addresses?.filter(a => a.id !== addressId);
+    
+    setUser(allUsers[userIndex]);
+    localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(allUsers[userIndex]));
+
+    return { success: true, message: 'Dirección eliminada.' };
+  }, [user]);
   
   const toggleWishlist = useCallback(async (productId: number, product: Product) => {
     if (!user) {
@@ -347,29 +248,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const previousWishlist = [...wishlist];
-    const isCurrentlyInWishlist = previousWishlist.some(item => item.id === productId);
-
-    setWishlist(prev => 
-      isCurrentlyInWishlist 
-        ? prev.filter(item => item.id !== productId) 
-        : [...prev, product]
-    );
-
-    try {
-      const response = await apiFetch('/api/wishlist', {
-        method: isCurrentlyInWishlist ? 'DELETE' : 'POST',
-        body: JSON.stringify({ productId }),
-      });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || 'Error al actualizar la lista de deseos');
-      }
-    } catch (error) {
-      setWishlist(previousWishlist);
-      toast({ title: 'Error', description: error instanceof Error ? error.message : 'No se pudo actualizar la lista', variant: 'destructive' });
-    }
-  }, [user, wishlist, router, toast, apiFetch]);
+    setWishlist(prev => {
+        const isCurrentlyInWishlist = prev.some(item => item.id === productId);
+        return isCurrentlyInWishlist ? prev.filter(item => item.id !== productId) : [...prev, product];
+    });
+  }, [user, router, toast]);
 
   const contextValue = { 
       user,
@@ -388,7 +271,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       getOrders,
       getCoupons,
       toggleWishlist,
-      apiFetch,
   };
 
   return (

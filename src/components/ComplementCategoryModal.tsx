@@ -20,12 +20,12 @@ import { Button } from './ui/button';
 import type { ProductCategory, Product } from '@/lib/product-data';
 import { Gift, Heart, Loader2, Wind, CakeSlice } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Card, CardContent } from './ui/card';
 import { Checkbox } from './ui/checkbox';
 import { cn } from '@/lib/utils';
+import { allComplements, allComplementCategories } from '@/lib/data/product-data';
 
 
 interface ComplementCategoryModalProps {
@@ -51,7 +51,6 @@ export function ComplementCategoryModal({
   onConfirm,
 }: ComplementCategoryModalProps) {
   
-  const { apiFetch } = useAuth();
   const { toast } = useToast();
   const [internalSelection, setInternalSelection] = useState<Product[]>(initialSelectedComplements);
   const [categoryProducts, setCategoryProducts] = useState<Record<string, Product[]>>({});
@@ -68,16 +67,16 @@ export function ComplementCategoryModal({
     
     setLoadingCategories(prev => ({ ...prev, [categorySlug]: true }));
     try {
-        const res = await apiFetch(`/api/products?category=${categorySlug}&is_complement=true`);
-        if (!res.ok) throw new Error('No se pudieron cargar los complementos de la categoría.');
-        const data = await res.json();
-        setCategoryProducts(prev => ({...prev, [categorySlug]: data}));
+        // Simulate API call
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const complements = allComplements.filter(c => c.category.slug === categorySlug);
+        setCategoryProducts(prev => ({...prev, [categorySlug]: complements}));
     } catch (error) {
         toast({ title: 'Error', description: 'No se pudieron cargar los complementos', variant: 'destructive'});
     } finally {
         setLoadingCategories(prev => ({ ...prev, [categorySlug]: false }));
     }
-  }, [apiFetch, toast, categoryProducts]);
+  }, [toast, categoryProducts]);
   
   const handleToggleComplement = (complement: Product) => {
     setInternalSelection(prev => {

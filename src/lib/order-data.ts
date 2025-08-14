@@ -1,6 +1,8 @@
 
 
+
 import type { Testimonial } from './definitions';
+import { allProducts } from './data/product-data';
 
 export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 
@@ -45,3 +47,6 @@ export type Order = {
     hasReview?: boolean;
     testimonial?: Pick<Testimonial, 'id' | 'rating' | 'comment' | 'status'> | null;
 };
+
+
+export const allOrders: Order[] = [];

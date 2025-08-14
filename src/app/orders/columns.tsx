@@ -30,13 +30,12 @@ import { Order, OrderStatus } from '@/lib/order-data';
 import Link from 'next/link';
 import { CheckCircle, Package, PhoneCall, Truck, ArrowUpDown, XCircle, Ban, Star, MessageSquarePlus, Clock, CreditCard, Gift, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/AuthContext';
 import { useState, useEffect } from 'react';
 import { getCancellationInfo } from '@/lib/business-logic/order-logic';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Testimonial } from '@/lib/definitions';
-
+import { allOrders } from '@/lib/data/order-data';
 
 const statusStyles: { [key in OrderStatus]: string } = {
   pending: 'border-transparent bg-gray-500 text-primary-foreground hover:bg-gray-500/80',
@@ -70,7 +69,6 @@ const formatCurrency = (amount: number | undefined) => {
 
 
 const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { orderId: number, onReviewSubmit: () => void, onCancel: () => void, existingReview?: Testimonial | null }) => {
-    const { apiFetch } = useAuth();
     const { toast } = useToast();
     const [rating, setRating] = useState(existingReview?.rating || 0);
     const [comment, setComment] = useState(existingReview?.comment || '');
@@ -91,24 +89,14 @@ const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { ord
         }
 
         setIsSubmitting(true);
-        try {
-            const url = isEditing ? `/api/testimonials/${existingReview.id}` : '/api/testimonials';
-            const method = isEditing ? 'PUT' : 'POST';
-
-            const response = await apiFetch(url, {
-                method: method,
-                body: JSON.stringify({ orderId, rating, comment }),
-            });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.message || 'Error al enviar la reseña.');
-            
-            toast({ title: isEditing ? '¡Reseña Actualizada!' : '¡Reseña Enviada!', description: 'Gracias por tus comentarios. Tu reseña está pendiente de aprobación.'});
-            onReviewSubmit();
-        } catch (error) {
-            toast({ title: 'Error', description: error instanceof Error ? error.message : 'No se pudo enviar la reseña.', variant: 'destructive'});
-        } finally {
-            setIsSubmitting(false);
-        }
+        // Simulate API call
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        console.log(`Simulating review submission for order ${orderId}`, { rating, comment, isEditing });
+        
+        toast({ title: isEditing ? '¡Reseña Actualizada!' : '¡Reseña Enviada!', description: 'Gracias por tus comentarios. Tu reseña está pendiente de aprobación.'});
+        onReviewSubmit();
+        setIsSubmitting(false);
     };
 
     return (
@@ -149,28 +137,22 @@ const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { ord
 
 const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) => {
     const { toast } = useToast();
-    const { apiFetch } = useAuth();
     const [isCancelling, setIsCancelling] = useState(false);
     const { canCancel, message: cancelMessage } = getCancellationInfo(row);
     const [view, setView] = useState<'details' | 'review'>('details');
 
     const handleCancelOrder = async () => {
         setIsCancelling(true);
-        try {
-            const response = await apiFetch(`/api/orders/${row.id}/cancel`, {
-                method: 'POST',
-            });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.message || 'Error al cancelar');
-            
-            toast({ title: 'Pedido Cancelado', description: result.message });
-            window.location.reload();
-
-        } catch (error) {
-            toast({ title: 'Error', description: error instanceof Error ? error.message : 'No se pudo cancelar el pedido.', variant: 'destructive' });
-        } finally {
-            setIsCancelling(false);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        const orderIndex = allOrders.findIndex(o => o.id === row.id);
+        if (orderIndex > -1) {
+            allOrders[orderIndex].status = 'cancelled';
         }
+
+        toast({ title: 'Pedido Cancelado', description: 'Tu pedido ha sido cancelado exitosamente (simulación).' });
+        window.location.reload();
+        setIsCancelling(false);
     };
     
     const onReviewSubmit = () => {
