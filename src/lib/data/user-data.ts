@@ -10,6 +10,7 @@ export const allUsers: User[] = [
     role: 'admin',
     profilePic: 'https://i.pravatar.cc/150?img=10',
     created_at: '2024-01-10T10:00:00Z',
+    loyalty_points: 0,
   },
   {
     id: 2,
@@ -20,6 +21,7 @@ export const allUsers: User[] = [
     role: 'customer',
     profilePic: 'https://i.pravatar.cc/150?img=11',
     created_at: '2024-06-15T11:30:00Z',
+    loyalty_points: 150,
     addresses: [
       {
         id: 1,
@@ -61,6 +63,7 @@ export const allUsers: User[] = [
     phone: '3322334455',
     profilePic: 'https://i.pravatar.cc/150?img=12',
     created_at: '2024-07-01T15:00:00Z',
+    loyalty_points: 325,
     addresses: [
       {
         id: 3,

@@ -16,7 +16,7 @@ import { useForm, useForm as usePasswordForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Gem } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import type { User } from '@/lib/definitions';
 
@@ -244,6 +244,27 @@ export default function ProfilePage() {
               </Form>
             </CardContent>
           </Card>
+
+          {user.role === 'customer' && (
+             <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Gem className="w-6 h-6 text-blue-500" />
+                    Lealtad Florarte
+                  </CardTitle>
+                  <CardDescription>Tus puntos acumulados por tus compras.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className='flex flex-col items-center justify-center text-center p-6 bg-muted/50 rounded-lg'>
+                      <p className='text-muted-foreground'>Tu Saldo</p>
+                      <p className="text-5xl font-bold text-blue-500 my-2">{user.loyalty_points || 0}</p>
+                      <p className='font-semibold'>Puntos</p>
+                       <p className="text-xs text-muted-foreground mt-4">Cada punto equivale a $1 MXN de descuento en tu próxima compra.</p>
+                    </div>
+                </CardContent>
+             </Card>
+          )}
+
            <Card>
               <CardHeader>
                   <CardTitle>Privacidad y Seguridad</CardTitle>

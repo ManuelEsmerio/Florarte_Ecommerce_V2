@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Menu, User, LogOut, LayoutDashboard, Search, Heart, Ticket, UserCircle, ShoppingBag } from 'lucide-react';
+import { Menu, User, LogOut, LayoutDashboard, Search, Heart, Ticket, UserCircle, ShoppingBag, Gem } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import {
   DropdownMenu,
@@ -112,6 +112,15 @@ const Header = () => {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
+            {user.role === 'customer' && (
+              <>
+                 <DropdownMenuSeparator />
+                 <DropdownMenuItem disabled className="!opacity-100 !cursor-default focus:bg-transparent">
+                    <Gem className="mr-2 h-4 w-4 text-blue-500" />
+                    <span>{user.loyalty_points || 0} Puntos</span>
+                 </DropdownMenuItem>
+              </>
+            )}
             <DropdownMenuSeparator />
             {(user.role === 'admin' ? adminLinks : userLinks).map(link => (
               <DropdownMenuItem key={link.href} asChild>
@@ -216,6 +225,12 @@ const Header = () => {
                 {isClient && user && user.name && (
                     <nav className="flex flex-col space-y-4 border-b pb-6">
                         <p className="font-semibold text-muted-foreground">Hola, {user.name.split(' ')[0]}</p>
+                         {user.role === 'customer' && (
+                            <div className="flex items-center gap-3 text-lg font-medium text-foreground/80">
+                                <Gem className="w-5 h-5 text-blue-500" />
+                                <span>{user.loyalty_points || 0} Puntos</span>
+                            </div>
+                         )}
                         {(user.role === 'admin' ? adminLinks : userLinks).map((link) => (
                              <Link
                               key={link.href}

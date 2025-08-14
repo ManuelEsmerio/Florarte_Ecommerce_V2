@@ -114,6 +114,7 @@ export interface User {
   is_deleted?: boolean;
   addresses?: Address[];
   created_at?: string;
+  loyalty_points?: number;
 }
 
 // Este archivo centraliza las definiciones de tipos de datos para la aplicación.
