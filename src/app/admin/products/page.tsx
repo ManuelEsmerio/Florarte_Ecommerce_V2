@@ -34,20 +34,92 @@ export default function ProductsPage() {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])
+  
   const pagination = useMemo<PaginationState>(
     () => ({ pageIndex: 0, pageSize: 10 }),
     []
   );
   const [totalRows, setTotalRows] = useState(0);
 
-  const table = useReactTable({
-    data: products,
-    columns: columns({
+  const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    const { pageIndex, pageSize } = pagination;
+    const nameFilter = (columnFilters.find(f => f.id === 'name')?.value as string) || '';
+    const categoryFilter = (columnFilters.find(f => f.id === 'category')?.value as string[]) || [];
+
+    const filteredData = allProducts.filter(product => {
+      const nameMatch = nameFilter ? product.name.toLowerCase().includes(nameFilter.toLowerCase()) || product.code.toLowerCase().includes(nameFilter.toLowerCase()) : true;
+      const categoryMatch = categoryFilter.length > 0 ? categoryFilter.includes(product.category.name) : true;
+      return nameMatch && categoryMatch;
+    });
+
+    setProducts(filteredData.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
+    setTotalRows(filteredData.length);
+    setCategories(productCategories);
+    setOccasions(allOccasions);
+    setIsLoading(false);
+  }, [pagination, columnFilters]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleAddProduct = () => {
+    setSelectedProduct(null);
+    setTimeout(() => {
+        setIsFormOpen(true);
+    }, 100);
+  };
+
+  const handleEditProduct = (product: Product) => {
+    setSelectedProduct(product);
+    setTimeout(() => {
+        setIsFormOpen(true);
+    }, 100);
+  };
+
+  const handleViewDetails = (product: Product) => {
+    setSelectedProduct(product);
+    setIsDetailModalOpen(true);
+  };
+
+  const handleDeleteProduct = useCallback(async (slug: string) => {
+    const productIndex = allProducts.findIndex(p => p.slug === slug);
+    if (productIndex > -1) {
+        allProducts.splice(productIndex, 1);
+        toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
+        await fetchData();
+    } else {
+        toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
+    }
+  }, [fetchData, toast]);
+
+  const handleToggleStatus = useCallback(async (product: Product) => {
+    const { slug, status: currentStatus } = product;
+    const newStatus = currentStatus === 'publicado' ? 'oculto' : 'publicado';
+
+    const productIndex = allProducts.findIndex(p => p.slug === slug);
+    if(productIndex > -1) {
+        allProducts[productIndex].status = newStatus;
+        await fetchData();
+        toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
+    } else {
+         toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
+    }
+  }, [fetchData, toast]);
+
+  const tableColumns = useMemo(() => columns({
       onEdit: handleEditProduct,
       onDelete: handleDeleteProduct,
       onToggleStatus: handleToggleStatus,
       onViewDetails: handleViewDetails,
-    }),
+  }), [handleDeleteProduct, handleToggleStatus]);
+
+  const table = useReactTable({
+    data: products,
+    columns: tableColumns,
     pageCount: Math.ceil(totalRows / pagination.pageSize),
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
@@ -64,62 +136,6 @@ export default function ProductsPage() {
     },
     getCoreRowModel: getCoreRowModel(),
   });
-
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    const { pageIndex, pageSize } = table.getState().pagination;
-    const nameFilter = (table.getColumn('name')?.getFilterValue() as string) || '';
-    const categoryFilter = (table.getColumn('category')?.getFilterValue() as string[]) || [];
-
-    const filteredData = allProducts.filter(product => {
-      const nameMatch = nameFilter ? product.name.toLowerCase().includes(nameFilter.toLowerCase()) || product.code.toLowerCase().includes(nameFilter.toLowerCase()) : true;
-      const categoryMatch = categoryFilter.length > 0 ? categoryFilter.includes(product.category.name) : true;
-      return nameMatch && categoryMatch;
-    });
-
-    setProducts(filteredData.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
-    setTotalRows(filteredData.length);
-    setCategories(productCategories);
-    setOccasions(allOccasions);
-    setIsLoading(false);
-  }, [table]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-
-  const handleAddProduct = () => {
-    setSelectedProduct(null);
-    setTimeout(() => {
-        setIsFormOpen(true);
-    }, 100);
-  };
-
-  function handleEditProduct(product: Product) {
-    setSelectedProduct(product);
-    setTimeout(() => {
-        setIsFormOpen(true);
-    }, 100);
-  };
-
-  const handleViewDetails = (product: Product) => {
-    setSelectedProduct(product);
-    setIsDetailModalOpen(true);
-  };
-
-  const handleDeleteProduct = async (slug: string) => {
-    const productIndex = allProducts.findIndex(p => p.slug === slug);
-    if (productIndex > -1) {
-        allProducts.splice(productIndex, 1);
-        toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
-        await fetchData();
-    } else {
-        toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
-    }
-  };
 
   const handleSaveProduct = async (productData: Product, originalSlug?: string) => {
     const isEditing = !!originalSlug;
@@ -149,20 +165,6 @@ export default function ProductsPage() {
     setSelectedProduct(null);
   };
 
-  const handleToggleStatus = async (product: Product) => {
-    const { slug, status: currentStatus } = product;
-    const newStatus = currentStatus === 'publicado' ? 'oculto' : 'publicado';
-
-    const productIndex = allProducts.findIndex(p => p.slug === slug);
-    if(productIndex > -1) {
-        allProducts[productIndex].status = newStatus;
-        await fetchData();
-        toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
-    } else {
-         toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
-    }
-  };
-  
   const handleBulkUpdateStatus = async (newStatus: ProductStatus) => {
     const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
     if (selectedSlugs.length === 0) return;
@@ -228,7 +230,7 @@ export default function ProductsPage() {
       )}
       <DataTable 
         table={table} 
-        columns={columns({onEdit: handleEditProduct, onDelete: handleDeleteProduct, onToggleStatus: handleToggleStatus, onViewDetails: handleViewDetails,})} 
+        columns={tableColumns} 
         data={products} 
         toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} 
         isLoading={isLoading}
