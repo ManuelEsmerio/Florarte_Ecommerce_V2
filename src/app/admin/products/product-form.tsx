@@ -333,7 +333,7 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
                 <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
                 </Card>
             ))}
-            <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: null, stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
+            <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: '', stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
             </div>
         </Stepper.Step>
         <Stepper.Step index={2}>
@@ -426,7 +426,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           price: product.price ?? 0,
           sale_price: product.sale_price ?? undefined,
           stock: product.stock ?? 0,
-          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? undefined })) || [],
+          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? '', code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
           occasion_ids: product.occasions?.map(o => o.id) || [],
           images: product.images?.map(img => ({ ...img, file: undefined })) || [],
         });
@@ -473,3 +473,4 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     </Dialog>
   );
 }
+
