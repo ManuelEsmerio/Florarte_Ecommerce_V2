@@ -127,7 +127,7 @@ interface ProductFormProps {
   isSaving: boolean;
 }
 
-const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { categories: ProductCategory[]; occasions: Occasion[]; isSaving: boolean; onOpenChange: (isOpen: boolean) => void; }) => {
+const StepperForm = ({ categories, occasions }: { categories: ProductCategory[]; occasions: Occasion[]; }) => {
   const { isLastStep, isFirstStep, prevStep, nextStep } = useStepper();
   const form = useFormContext<ProductFormValues>();
   const { control, getValues, watch, setValue, trigger } = form;
@@ -201,18 +201,6 @@ const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { catego
   const getSubcategories = (parentId: number) => {
     return categories.filter(c => c.parent_id === parentId);
   }
-
-  const handleNext = async () => {
-    const stepFields: (keyof ProductFormValues)[] = hasVariants
-        ? [ "name", "description", "category_id", "status", "has_variants"]
-        : [ "name", "description", "category_id", "status", "has_variants", "price", "stock" ];
-
-    const isValid = await trigger(stepFields, { shouldFocus: true });
-    
-    if (isValid) {
-      nextStep();
-    }
-  };
 
   return (
     <>
@@ -336,15 +324,6 @@ const StepperForm = ({ categories, occasions, isSaving, onOpenChange }: { catego
             )}
         </div>
         </Stepper.Step>
-         <DialogFooter>
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-            <div className='flex gap-2'>
-              {!isFirstStep && (
-                  <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
-              )}
-              {isLastStep ? <Button type="submit" loading={isSaving}>Guardar Producto</Button> : <Button type="button" onClick={handleNext}>Siguiente</Button>}
-            </div>
-        </DialogFooter>
     </>
   );
 };
@@ -366,7 +345,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     }
   });
 
-  const { reset, handleSubmit, watch } = form;
+  const { reset, handleSubmit, watch, trigger } = form;
   const hasVariants = watch('has_variants');
 
   const steps = [
@@ -418,6 +397,41 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
   const onSubmit = (data: ProductFormValues) => {
     onSave(data, product?.slug);
   };
+  
+  const StepperFooterButtons = () => {
+    const { isLastStep, isFirstStep, prevStep, nextStep } = useStepper();
+    
+    const handleNext = async () => {
+      let fieldsToValidate: (keyof ProductFormValues)[] = ['name', 'category_id', 'status'];
+      if (!form.getValues('has_variants')) {
+        fieldsToValidate = [...fieldsToValidate, 'price', 'stock'];
+      }
+       if (form.getValues('has_variants') && isLastStep) {
+        fieldsToValidate = [...fieldsToValidate, 'variants'];
+      }
+      
+      const isValid = await trigger(fieldsToValidate);
+      if (isValid) {
+        nextStep();
+      }
+    };
+
+    return (
+        <DialogFooter>
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+            <div className='flex gap-2'>
+              {!isFirstStep && (
+                  <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+              )}
+              {isLastStep ? 
+                <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
+                <Button type="button" onClick={handleNext}>Siguiente</Button>
+              }
+            </div>
+        </DialogFooter>
+    );
+  };
+
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => {
@@ -436,7 +450,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
         <FormProvider {...form}>
           <form onSubmit={handleSubmit(onSubmit)}>
             <Stepper initialStep={0} steps={steps}>
-              <StepperForm categories={categories} occasions={occasions} isSaving={isSaving} onOpenChange={onOpenChange} />
+              <StepperForm categories={categories} occasions={occasions} />
+              <StepperFooterButtons/>
             </Stepper>
           </form>
         </FormProvider>
