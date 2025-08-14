@@ -1,4 +1,3 @@
-
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -68,14 +67,32 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
   const complementCategories = allComplementCategories;
   const isLoadingComplements = false; // Data is now local
 
+  // --- FIX START: Logic to determine the correct price and stock to display ---
   const {
-    name,
-    price = 0,
-    sale_price: salePrice,
-    stock
+    name
   } = product;
   
-  const currentPrice = salePrice || price;
+  let displayPrice: number;
+  let displaySalePrice: number | null = null;
+  let displayStock: number;
+  let pricePrefix = '';
+
+  if (product.has_variants && product.variants && product.variants.length > 0) {
+    const firstVariant = product.variants[0];
+    displayPrice = firstVariant.price;
+    displaySalePrice = firstVariant.sale_price ?? null;
+    displayStock = firstVariant.stock;
+    pricePrefix = 'Desde ';
+  } else {
+    displayPrice = product.price;
+    displaySalePrice = product.sale_price ?? null;
+    displayStock = product.stock;
+  }
+
+  const currentPrice = displaySalePrice ?? displayPrice;
+  // --- FIX END ---
+  
+  const originalPriceWithPrefix = displaySalePrice ? displayPrice : 0;
 
   useEffect(() => {
     if (editCartItemId) {
@@ -107,7 +124,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
   }, [selectedComplements]);
 
   const finalPrice = currentPrice + totalComplementsPrice;
-  const originalPrice = price + totalComplementsPrice;
+  const originalPrice = displayPrice + totalComplementsPrice;
   
   const handleAction = () => {
     if (!date || !selectedTime) {
@@ -220,14 +237,14 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">
           {name}
         </h1>
-         {stock <= 0 && (
+         {displayStock <= 0 && (
             <Badge variant="destructive" className="text-base">Sin existencias</Badge>
         )}
         <div className="flex items-baseline gap-4">
             <p className="text-4xl font-bold text-primary">
-                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}
+                {pricePrefix}{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}
             </p>
-            {salePrice && (
+            {displaySalePrice && (
                 <p className="text-2xl font-semibold text-muted-foreground line-through">
                     {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}
                 </p>
@@ -243,7 +260,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
             <PopoverTrigger asChild>
               <Button
                 variant={'outline'}
-                disabled={stock <= 0}
+                disabled={displayStock <= 0}
                 className={cn(
                   'w-full justify-start text-left font-normal mt-2 h-12 text-base',
                   !date && 'text-muted-foreground'
@@ -279,7 +296,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
             value={selectedTime}
             onValueChange={setSelectedTime}
             className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-4"
-            disabled={stock <= 0}
+            disabled={displayStock <= 0}
           >
             {deliveryTimes.map((time) => {
                 const isDisabled = isTimeSlotDisabled(time);
@@ -289,15 +306,15 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
                         value={time.label} 
                         id={time.label} 
                         className="sr-only" 
-                        disabled={isDisabled || stock <= 0}
+                        disabled={isDisabled || displayStock <= 0}
                     />
                     <Label
                       htmlFor={time.label}
                       className={cn(
                         'flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 transition-colors',
-                        !isDisabled && stock > 0 && 'cursor-pointer hover:bg-accent hover:text-accent-foreground',
+                        !isDisabled && displayStock > 0 && 'cursor-pointer hover:bg-accent hover:text-accent-foreground',
                         selectedTime === time.label && 'border-primary bg-primary text-primary-foreground',
-                        (isDisabled || stock <= 0) && 'opacity-50 cursor-not-allowed'
+                        (isDisabled || displayStock <= 0) && 'opacity-50 cursor-not-allowed'
                       )}
                     >
                       <Clock className="mb-3 h-6 w-6" />
@@ -326,9 +343,9 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
                             key={complement.id}
                             className={cn(
                                 "relative group overflow-hidden h-full flex flex-col",
-                                stock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60"
+                                displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60"
                             )}
-                            onClick={() => stock > 0 && handleComplementClick(complement)}
+                            onClick={() => displayStock > 0 && handleComplementClick(complement)}
                         >
                              <CardContent className="p-0 flex-grow">
                                 <Image
@@ -346,7 +363,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
                                     <Checkbox
                                         checked={isComplementSelected(complement.id)}
                                         className="h-6 w-6 border-2 bg-white pointer-events-none"
-                                        disabled={stock <= 0}
+                                        disabled={displayStock <= 0}
                                     />
                                 </div>
                             </CardContent>
@@ -365,7 +382,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
             )}
         </div>
       </div>
-      {stock <= 0 ? (
+      {displayStock <= 0 ? (
           <Button onClick={handleNotifyStock} size="lg" className="w-full mt-8 text-lg" loading={isNotifying}>
             Avísame cuando esté disponible
           </Button>
