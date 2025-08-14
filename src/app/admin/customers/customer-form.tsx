@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import * as z from 'zod';
 import {
   Dialog,
@@ -66,7 +66,7 @@ interface CustomerFormProps {
 }
 
 const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
-    const { control, watch, setValue } = useForm<z.infer<typeof customerSchema>>();
+    const { control, watch, setValue } = useFormContext<z.infer<typeof customerSchema>>();
     const generatePasswordFlag = watch('generatePassword');
     const [showPassword, setShowPassword] = useState(false);
 
@@ -151,7 +151,14 @@ export function CustomerForm({
   useEffect(() => {
     if (isOpen) {
         if (user) {
-            reset({ name: user.name, email: user.email, phone: user.phone || '', role: user.role, password: '', generatePassword: false });
+            reset({
+              name: user.name,
+              email: user.email,
+              phone: user.phone || '', // Ensure phone is a string
+              role: user.role,
+              password: '',
+              generatePassword: false,
+            });
         } else {
             const newPassword = generatePassword();
             reset({ name: '', email: '', phone: '', role: 'customer', password: newPassword, generatePassword: true });
@@ -190,11 +197,12 @@ export function CustomerForm({
 
     return (
         <DialogFooter>
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+            {isFirstStep ? (
+                <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+            ) : (
+                <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+            )}
             <div className='flex gap-2'>
-              {!isFirstStep && (
-                  <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
-              )}
               {isLastStep ? 
                 <Button type="submit" loading={isSaving}>Guardar</Button> : 
                 <Button type="button" onClick={handleNext}>Siguiente</Button>
