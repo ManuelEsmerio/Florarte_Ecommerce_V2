@@ -94,9 +94,9 @@ export function ProductDetailModal({
             {/* Right Column - Details */}
             <div className="space-y-4">
                 <dl className="space-y-2">
-                    <DetailRow label="Precio" value={formatCurrency(product.price)} />
-                    <DetailRow label="Precio de Oferta" value={formatCurrency(product.sale_price)} />
-                    <DetailRow label="Stock" value={product.stock} />
+                    {!product.has_variants && <DetailRow label="Precio" value={formatCurrency(product.price)} />}
+                    {!product.has_variants && <DetailRow label="Precio de Oferta" value={formatCurrency(product.sale_price)} />}
+                    {!product.has_variants && <DetailRow label="Stock" value={product.stock} />}
                     <DetailRow label="Estado" value={<Badge className="capitalize">{product.status}</Badge>} />
                     <DetailRow label="Categoría" value={product.category?.name} />
                 </dl>
@@ -111,7 +111,33 @@ export function ProductDetailModal({
                             {product.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
                         </div>
                     ) : 'N/A'} />
+                     <DetailRow label="Ocasiones" value={product.occasions && product.occasions.length > 0 ? (
+                        <div className="flex flex-wrap gap-1 justify-end">
+                            {product.occasions.map(occ => <Badge key={occ.id} variant="outline">{occ.name}</Badge>)}
+                        </div>
+                    ) : 'N/A'} />
                 </dl>
+
+                {product.has_variants && product.variants && product.variants.length > 0 && (
+                    <>
+                        <Separator />
+                         <div>
+                            <h4 className="font-semibold text-foreground mb-2">Variantes</h4>
+                            <div className="space-y-2">
+                                {product.variants.map(variant => (
+                                    <div key={variant.id} className="p-2 rounded-md border text-sm">
+                                        <p className="font-bold">{variant.name}</p>
+                                        <div className="flex justify-between items-center text-muted-foreground">
+                                            <span>Precio: {formatCurrency(variant.price)}</span>
+                                            {variant.sale_price && <span>Oferta: {formatCurrency(variant.sale_price)}</span>}
+                                            <span>Stock: {variant.stock}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                         </div>
+                    </>
+                )}
             </div>
         </div>
       </DialogContent>

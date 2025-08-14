@@ -82,9 +82,9 @@ export const allProducts: Product[] = [
     slug: 'ramo-buchon-rosas',
     code: 'RAM001',
     description: 'Para un impacto inolvidable. Rosas premium envueltas en un estilo "buchón" que roba todas las miradas.',
-    price: 0,
+    price: 0, // Price is defined in variants
     sale_price: null,
-    stock: 0,
+    stock: 0, // Stock is defined in variants
     has_variants: true,
     status: 'publicado',
     category: productCategories.find(c => c.slug === 'ramos')!,
