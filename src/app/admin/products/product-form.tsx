@@ -136,14 +136,13 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
     control,
     name: "variants",
   });
-
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  
+  const images = watch('images', []);
   const product = getValues('id') ? getValues() as any : null;
 
   useEffect(() => {
     if (product && product.images) {
-      const sortedImages = [...product.images].sort((a: any, b: any) => a.is_primary ? -1 : (b.is_primary ? 1 : 0));
-      setImagePreviews(sortedImages.map((img: any) => img.src));
+      const sortedImages = [...product.images].sort((a: any, b: any) => (a.is_primary ? -1 : b.is_primary ? 1 : 0));
       setValue('images', sortedImages);
     }
   }, [product, setValue]);
@@ -151,12 +150,10 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
-      const newPreviews: string[] = [];
       const newImagesPayload: any[] = [];
       
       files.forEach(file => {
           const url = URL.createObjectURL(file);
-          newPreviews.push(url);
           newImagesPayload.push({
             src: url,
             is_primary: false,
@@ -164,12 +161,9 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
           });
       });
 
-      setImagePreviews(prev => [...prev, ...newPreviews]);
-      
       const currentImages = getValues('images') || [];
       const updatedImages = [...currentImages, ...newImagesPayload];
 
-      // Ensure only one is primary
       if (updatedImages.length > 0 && !updatedImages.some(img => img.is_primary)) {
           updatedImages[0].is_primary = true;
       }
@@ -178,49 +172,20 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
     }
   };
   
-  const setPrimaryImage = (index: number) => {
-    const currentImages = getValues('images') || [];
-    const updatedImages = currentImages.map((img, i) => ({
-      ...img,
-      is_primary: i === index,
-    }));
-    setValue('images', updatedImages);
-
-    // Reorder previews to show primary first
-    setImagePreviews(prev => {
-        const newPreviews = [...prev];
-        const itemToMove = newPreviews.splice(index, 1)[0];
-        newPreviews.unshift(itemToMove);
-        return newPreviews;
-    });
-  }
-
-  const handleRemoveImage = (index: number) => {
-    const images = getValues('images') || [];
-    const imageToRemove = images[index];
-    const wasPrimary = imageToRemove.is_primary;
-
-    const updatedImages = images.filter((_, i) => i !== index);
-
-    if (wasPrimary && updatedImages.length > 0) {
-        updatedImages[0].is_primary = true;
-    }
-    
-    setValue('images', updatedImages);
-    setImagePreviews(previews => previews.filter((_, i) => i !== index));
-  };
-  
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      const oldIndex = imagePreviews.findIndex((item) => item === active.id);
-      const newIndex = imagePreviews.findIndex((item) => item === over.id);
-      
-      setImagePreviews((items) => arrayMove(items, oldIndex, newIndex));
-      
-      const images = getValues('images') || [];
-      const movedImages = arrayMove(images, oldIndex, newIndex);
-      setValue('images', movedImages);
+        const oldIndex = images.findIndex((item) => item.src === active.id);
+        const newIndex = images.findIndex((item) => item.src === over.id);
+        
+        let movedImages = arrayMove(images, oldIndex, newIndex);
+        
+        movedImages = movedImages.map((img, index) => ({
+            ...img,
+            is_primary: index === 0
+        }));
+
+        setValue('images', movedImages, { shouldDirty: true });
     }
   };
 
@@ -355,19 +320,15 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
                 <FormControl><Input id="images" type="file" multiple onChange={handleImageChange} accept="image/png, image/jpeg, image/webp" /></FormControl>
                 <FormDescription>La primera imagen será la principal. Puedes arrastrar para reordenar.</FormDescription>
             </div>
-            {imagePreviews.length > 0 && (
+            {images.length > 0 && (
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                    <SortableContext items={imagePreviews} strategy={rectSortingStrategy}>
+                    <SortableContext items={images.map(i => i.src)} strategy={rectSortingStrategy}>
                         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
-                            {imagePreviews.map((preview, index) => (
-                                <SortableItem key={preview} id={preview}>
+                            {images.map((image, index) => (
+                                <SortableItem key={image.src} id={image.src}>
                                     <div className="relative w-full aspect-square group">
-                                        <Image src={preview} alt={`Previsualización ${index + 1}`} fill style={{ objectFit: 'cover' }} className="rounded-md" />
-                                        {(getValues('images')?.[index]?.is_primary) && (<Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>)}
-                                        <div className="absolute top-1 right-1 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <Button type="button" variant="secondary" size="icon" className="h-6 w-6" onClick={() => setPrimaryImage(index)}><X className="h-4 w-4" /></Button>
-                                            <Button type="button" variant="destructive" size="icon" className="h-6 w-6" onClick={() => handleRemoveImage(index)}><X className="h-4 w-4" /></Button>
-                                        </div>
+                                        <Image src={image.src} alt={`Previsualización ${index + 1}`} fill style={{ objectFit: 'cover' }} className="rounded-md" />
+                                        {(image.is_primary) && (<Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>)}
                                     </div>
                                 </SortableItem>
                             ))}
@@ -473,4 +434,3 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     </Dialog>
   );
 }
-
