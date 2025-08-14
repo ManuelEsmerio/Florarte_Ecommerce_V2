@@ -15,11 +15,19 @@ import { es } from 'date-fns/locale';
 
 export type TestimonialStatus = 'pending' | 'approved' | 'rejected';
 
-const statusStyles: { [key in TestimonialStatus]: string } = {
-  approved: 'border-transparent bg-green-500 text-primary-foreground',
-  rejected: 'border-transparent bg-red-500 text-destructive-foreground',
-  pending: 'border-transparent bg-yellow-500 text-primary-foreground',
-};
+
+const getStatusVariant = (status: TestimonialStatus): 'success' | 'destructive' | 'secondary' => {
+  switch (status) {
+    case 'approved':
+      return 'success';
+    case 'rejected':
+      return 'destructive';
+    case 'pending':
+      return 'secondary';
+    default:
+      return 'secondary';
+  }
+}
 
 const statusIcons: { [key in TestimonialStatus]: React.ReactNode } = {
   approved: <CheckCircle className="mr-2 h-4 w-4" />,
@@ -112,7 +120,7 @@ export const columns = ({ onUpdateStatus, onDelete }: ColumnsProps): ColumnDef<T
     cell: ({ row }) => {
       const status = row.getValue('status') as TestimonialStatus;
       return (
-        <Badge className={`capitalize ${statusStyles[status]}`}>
+        <Badge variant={getStatusVariant(status)} className="capitalize">
           {statusIcons[status]}
           {status}
         </Badge>

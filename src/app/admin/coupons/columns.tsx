@@ -32,11 +32,19 @@ import React from 'react';
 import type { User } from '@/lib/definitions';
 
 
-const statusStyles: { [key in CouponStatus]: string } = {
-  vigente: 'border-transparent bg-green-500 text-primary-foreground hover:bg-green-500/80',
-  vencido: 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-  utilizado: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
+const getStatusVariant = (status: CouponStatus): 'success' | 'destructive' | 'secondary' => {
+  switch (status) {
+    case 'vigente':
+      return 'success';
+    case 'vencido':
+      return 'destructive';
+    case 'utilizado':
+      return 'secondary';
+    default:
+      return 'secondary';
+  }
 };
+
 
 type CouponColumnsProps = {
   onEdit: (coupon: Coupon) => void;
@@ -148,7 +156,8 @@ export const columns = ({
       const status = row.getValue('status') as CouponStatus;
       return (
         <Badge
-          className={`capitalize ${statusStyles[status]}`}
+          variant={getStatusVariant(status)}
+          className="capitalize"
         >
           {status}
         </Badge>

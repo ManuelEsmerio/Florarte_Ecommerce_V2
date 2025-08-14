@@ -30,11 +30,18 @@ import { Switch } from '@/components/ui/switch';
 import React, { useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 
-const statusStyles: { [key in ProductStatus]: string } = {
-  publicado: 'border-transparent bg-green-500 text-primary-foreground hover:bg-green-500/80',
-  oculto: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
-  borrador: 'border-transparent bg-yellow-500 text-primary-foreground hover:bg-yellow-500/80',
-};
+const getStatusVariant = (status: ProductStatus): 'success' | 'destructive' | 'secondary' => {
+  switch (status) {
+    case 'publicado':
+      return 'success';
+    case 'oculto':
+      return 'secondary';
+    case 'borrador':
+      return 'destructive';
+    default:
+      return 'secondary';
+  }
+}
 
 
 type ProductColumnsProps = {
@@ -225,7 +232,8 @@ export const columns = ({
       const status = row.getValue('status') as ProductStatus;
       return (
         <Badge
-          className={`capitalize ${statusStyles[status]}`}
+          variant={getStatusVariant(status)}
+          className="capitalize"
         >
           {status}
         </Badge>

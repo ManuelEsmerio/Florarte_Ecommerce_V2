@@ -67,12 +67,17 @@ declare module 'jspdf' {
   }
 }
 
-const statusStyles: { [key in OrderStatus]: string } = {
-  pending: 'border-transparent bg-gray-500 text-primary-foreground hover:bg-gray-500/80',
-  delivered: 'border-transparent bg-green-500 text-primary-foreground hover:bg-green-500/80',
-  shipped: 'border-transparent bg-blue-500 text-primary-foreground hover:bg-blue-500/80',
-  processing: 'border-transparent bg-yellow-500 text-primary-foreground hover:bg-yellow-500/80',
-  cancelled: 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
+const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
+  switch (status) {
+    case 'delivered':
+      return 'success';
+    case 'shipped':
+      return 'default';
+    case 'cancelled':
+      return 'destructive';
+    default:
+      return 'secondary';
+  }
 };
 
 
@@ -663,7 +668,7 @@ export const columns = ({ onUpdateStatus, onCancelOrder, deliveryDrivers, onSend
     cell: ({ row }) => {
       const status = row.getValue('status') as OrderStatus;
       return (
-        <Badge className={`capitalize ${statusStyles[status]}`}>
+        <Badge variant={getStatusVariant(status)} className="capitalize">
           {statusTranslations[status]}
         </Badge>
       );

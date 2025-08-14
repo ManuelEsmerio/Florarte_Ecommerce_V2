@@ -37,12 +37,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Testimonial } from '@/lib/definitions';
 import { allOrders } from '@/lib/data/order-data';
 
-const statusStyles: { [key in OrderStatus]: string } = {
-  pending: 'border-transparent bg-gray-500 text-primary-foreground hover:bg-gray-500/80',
-  delivered: 'border-transparent bg-green-500 text-primary-foreground hover:bg-green-500/80',
-  shipped: 'border-transparent bg-blue-500 text-primary-foreground hover:bg-blue-500/80',
-  processing: 'border-transparent bg-yellow-500 text-primary-foreground hover:bg-yellow-500/80',
-  cancelled: 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
+const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
+  switch (status) {
+    case 'delivered':
+      return 'success';
+    case 'shipped':
+      return 'default';
+    case 'cancelled':
+      return 'destructive';
+    default:
+      return 'secondary';
+  }
 };
 
 
@@ -219,7 +224,7 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
                                                 <p><strong>Dirección:</strong> {row.shippingAddress}</p>
                                                 <div className="flex items-center">
                                                     <strong>Estado:</strong>
-                                                    <Badge variant="default" className={`ml-2 capitalize ${statusStyles[row.status]}`}>
+                                                    <Badge variant={getStatusVariant(row.status)} className="ml-2 capitalize">
                                                         {statusIcons[row.status]}
                                                         {statusTranslations[row.status]}
                                                     </Badge>
@@ -370,8 +375,8 @@ export const columns: ColumnDef<Order>[] = [
       const status = row.getValue('status') as OrderStatus;
       const trigger = (
         <Badge
-            variant="default"
-            className={`capitalize ${statusStyles[status]}`}
+            variant={getStatusVariant(status)}
+            className="capitalize"
         >
             {statusIcons[status]}
             {statusTranslations[status]}
