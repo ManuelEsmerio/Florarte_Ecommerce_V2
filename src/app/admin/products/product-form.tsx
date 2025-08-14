@@ -82,7 +82,9 @@ const productSchema = z.object({
   variants: z.array(variantSchema).optional(),
   occasion_ids: z.array(z.number()).optional(),
   images: z.array(z.object({
+    id: z.number().optional(),
     src: z.string(),
+    alt: z.string(),
     is_primary: z.boolean(),
     file: z.instanceof(File).optional(),
   })).optional(),
@@ -156,6 +158,7 @@ const StepperForm = ({ categories, occasions, isSaving }: { categories: ProductC
           const url = URL.createObjectURL(file);
           newImagesPayload.push({
             src: url,
+            alt: file.name,
             is_primary: false,
             file: file
           });
@@ -354,9 +357,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
       name: '',
       status: 'borrador',
       has_variants: false,
-      price: 0,
+      price: undefined,
       sale_price: undefined,
-      stock: 0,
+      stock: undefined,
       variants: [],
       occasion_ids: [],
       images: [],
@@ -384,12 +387,12 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           category_id: product.category?.id,
           status: product.status,
           has_variants: product.has_variants,
-          price: product.price ?? 0,
+          price: product.price ?? undefined,
           sale_price: product.sale_price ?? undefined,
-          stock: product.stock ?? 0,
+          stock: product.stock ?? undefined,
           variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? '', code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
           occasion_ids: product.occasions?.map(o => o.id) || [],
-          images: product.images?.map(img => ({ ...img, file: undefined })) || [],
+          images: product.images?.map(img => ({ ...img, file: undefined, alt: img.alt || '' })) || [],
         });
       } else {
         reset({
@@ -401,9 +404,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           category_id: undefined,
           status: 'borrador',
           has_variants: false,
-          price: 0,
+          price: undefined,
           sale_price: undefined,
-          stock: 0,
+          stock: undefined,
           variants: [],
           occasion_ids: [],
           images: [],
@@ -434,3 +437,4 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     </Dialog>
   );
 }
+
