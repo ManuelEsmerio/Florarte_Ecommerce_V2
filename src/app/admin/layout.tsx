@@ -91,7 +91,9 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/admin/occasions', label: 'Ocasiones', icon: CalendarHeart },
   ];
 
-  const adminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
+  const allAdminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
+  
+  const adminLinks = allAdminLinks.filter(link => link.href !== pathname);
 
   const handleMobileLinkClick = () => {
     // This is a placeholder, mobile sheet management is handled by Sidebar component now
