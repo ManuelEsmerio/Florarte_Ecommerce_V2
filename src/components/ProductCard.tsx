@@ -1,3 +1,4 @@
+
 // src/components/ProductCard.tsx
 'use client';
 
@@ -36,13 +37,27 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
 
   const isCompact = variant === 'compact';
 
-  const priceAsNumber = parseFloat(product.price as any);
-  const salePriceAsNumber = product.sale_price ? parseFloat(product.sale_price as any) : null;
+  // --- FIX START: Logic to determine the correct price to display ---
+  let displayPrice: number;
+  let displaySalePrice: number | null = null;
+  let pricePrefix = '';
+
+  if (product.has_variants && product.variants && product.variants.length > 0) {
+    // If it has variants, use the price of the first variant as the base display price
+    const firstVariant = product.variants[0];
+    displayPrice = firstVariant.price;
+    displaySalePrice = firstVariant.sale_price ?? null;
+    pricePrefix = 'Desde ';
+  } else {
+    // Otherwise, use the product's own price
+    displayPrice = product.price;
+    displaySalePrice = product.sale_price ?? null;
+  }
+
+  const priceAsNumber = parseFloat(displayPrice as any);
+  const salePriceAsNumber = displaySalePrice ? parseFloat(displaySalePrice as any) : null;
   const hasSale = salePriceAsNumber !== null && salePriceAsNumber < priceAsNumber;
-  
-  const discountPercentage = hasSale
-    ? Math.round(((priceAsNumber - salePriceAsNumber!) / priceAsNumber) * 100)
-    : 0;
+  // --- FIX END ---
 
   const handleWishlistToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -175,7 +190,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             {hasSale && salePriceAsNumber ? (
                 <>
                 <p className={cn("font-bold text-primary", isCompact ? 'text-lg' : 'text-xl')}>
-                    ${salePriceAsNumber.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">MXN</span>
+                    {pricePrefix}${salePriceAsNumber.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">MXN</span>
                 </p>
                 <p className="text-sm line-through text-muted-foreground">
                     ${priceAsNumber.toFixed(2)}
@@ -183,7 +198,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
                 </>
             ) : (
                 <p className={cn("font-bold text-primary", isCompact ? 'text-lg' : 'text-xl')}>
-                    ${priceAsNumber.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">MXN</span>
+                    {pricePrefix}${priceAsNumber.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">MXN</span>
                 </p>
             )}
         </div>
