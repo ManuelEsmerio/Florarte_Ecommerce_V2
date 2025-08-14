@@ -137,20 +137,34 @@ export default function ProductsPage() {
     getCoreRowModel: getCoreRowModel(),
   });
 
-  const handleSaveProduct = async (productData: Product, originalSlug?: string) => {
+  const handleSaveProduct = async (productData: any, originalSlug?: string) => {
     const isEditing = !!originalSlug;
     setIsSaving(true);
     await new Promise(resolve => setTimeout(resolve, 1000));
+
+    const category = categories.find(c => c.id === productData.category_id);
+    if (!category) {
+      toast({ title: 'Error', description: 'Categoría no válida.', variant: 'destructive' });
+      setIsSaving(false);
+      return;
+    }
+
+    const completeProductData = {
+      ...productData,
+      category,
+      slug: productData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
+      code: productData.name.substring(0, 3).toUpperCase() + String(Math.floor(Math.random() * 1000)).padStart(3, '0'),
+    };
     
     if(isEditing) {
         const index = allProducts.findIndex(p => p.slug === originalSlug);
         if(index > -1) {
-            allProducts[index] = { ...allProducts[index], ...productData };
+            allProducts[index] = { ...allProducts[index], ...completeProductData };
         }
     } else {
         const newProduct: Product = {
             id: Math.max(...allProducts.map(p => p.id)) + 1,
-            ...productData
+            ...completeProductData
         };
         allProducts.push(newProduct);
     }
