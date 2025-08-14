@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, RowSelectionState, PaginationState, SortingState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
-import { ProductCategory, allProducts } from '@/lib/product-data';
+import { ProductCategory, allProducts } from '@/lib/data/product-data';
 import { productCategories } from '@/lib/data/categories-data';
 import { columns } from './columns';
 import { CategoryForm } from './category-form';

@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Product } from '@/lib/data/product-data';
+import { Product } from '@/lib/definitions';
 import { allProducts } from '@/lib/data/product-data';
 
 const MAX_RECENTLY_VIEWED = 5; // Total items to store (current + 4 previous)

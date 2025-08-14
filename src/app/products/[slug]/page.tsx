@@ -8,7 +8,7 @@ import ProductCarousel from '@/components/ProductCarousel';
 import RecentlyViewedProducts from '@/components/RecentlyViewedProducts';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import type { Product } from '@/lib/data/product-data';
+import type { Product } from '@/lib/definitions';
 import { allProducts, recommendedProducts as allRecommended } from '@/lib/data/product-data';
 import { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';

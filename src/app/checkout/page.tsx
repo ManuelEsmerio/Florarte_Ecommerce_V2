@@ -41,7 +41,7 @@ import { AddressModal } from '@/components/AddressModal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
-import type { Address } from '@/lib/data/product-data';
+import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';

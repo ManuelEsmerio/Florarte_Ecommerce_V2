@@ -3,7 +3,8 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Product, ProductCategory, ProductStatus, allProducts } from '@/lib/product-data';
+import { Product, ProductCategory, ProductStatus } from '@/lib/definitions';
+import { allProducts } from '@/lib/data/product-data';
 import { productCategories } from '@/lib/data/categories-data';
 import { ProductForm } from './product-form';
 import { useToast } from '@/hooks/use-toast';

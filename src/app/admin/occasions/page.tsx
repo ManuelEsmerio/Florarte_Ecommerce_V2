@@ -9,7 +9,7 @@ import { DataTable } from '@/components/ui/data-table/data-table';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, RowSelectionState, PaginationState, SortingState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { Occasion } from '@/lib/definitions';
-import { allProducts } from '@/lib/product-data';
+import { allProducts } from '@/lib/data/product-data';
 import { occasions as allOccasions } from '@/lib/data/occasions-data';
 import { columns } from './columns';
 import { OccasionForm } from './occasion-form';

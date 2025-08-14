@@ -174,12 +174,30 @@ const StepperStep = React.forwardRef<
 })
 StepperStep.displayName = "StepperStep"
 
+const StepperFooter = React.forwardRef<
+    HTMLDivElement,
+    React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => {
+    return (
+        <div
+        ref={ref}
+        className={cn("flex items-center justify-end gap-2", className)}
+        {...props}
+        />
+    )
+})
+StepperFooter.displayName = "StepperFooter"
+
+
+// Attach sub-components to the main Stepper component
+Stepper.Step = StepperStep;
+
 export {
   Stepper,
   Step,
+  StepperFooter,
   useStepper,
   StepperContent,
-  StepperStep as Stepper.Step,
 }
 
 interface StepProps extends React.HTMLAttributes<HTMLDivElement> {

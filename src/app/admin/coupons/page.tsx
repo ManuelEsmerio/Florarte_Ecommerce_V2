@@ -4,7 +4,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { columns } from './columns';
-import { Coupon, CouponStatus, allCoupons } from '@/lib/coupon-data';
+import { Coupon, CouponStatus } from '@/lib/coupon-data';
+import { allCoupons } from '@/lib/data/coupon-data';
 import { allUsers } from '@/lib/data/user-data';
 import { CouponForm } from './coupon-form';
 import { useToast } from '@/hooks/use-toast';
@@ -46,7 +47,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
 import type { User } from '@/lib/definitions';
-import { getCouponStatus } from '@/lib/data/coupon-logic';
+import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 
 
 export default function CouponsPage() {

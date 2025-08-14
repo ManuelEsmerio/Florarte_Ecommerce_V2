@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import type { Product, ProductCategory } from '@/lib/data/product-data';
+import type { ProductCategory } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { CategoryPageClient } from '@/app/categories/[slug]/category-page-client';
 import { useSearchParams } from 'next/navigation';
@@ -17,7 +17,7 @@ function AllProductsContent() {
   const searchParams = useSearchParams();
   const view = searchParams.get('view');
   
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   

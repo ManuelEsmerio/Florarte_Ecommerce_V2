@@ -3,7 +3,8 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { columns } from './columns';
-import { Order, OrderStatus, allOrders } from '@/lib/order-data';
+import { Order, OrderStatus } from '@/lib/order-data';
+import { allOrders } from '@/lib/data/order-data';
 import { allUsers } from '@/lib/data/user-data';
 import type { User as DeliveryUser } from '../customers/columns';
 import { 

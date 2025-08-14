@@ -2,7 +2,7 @@
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback } from 'react';
-import type { CartItem, Coupon, Complement, Product } from '@/lib/product-data';
+import type { CartItem, Coupon, Complement, Product } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { allCoupons } from '@/lib/data/coupon-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
