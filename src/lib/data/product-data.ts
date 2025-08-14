@@ -1,0 +1,196 @@
+// src/lib/data/product-data.ts
+
+import type { Address, Product, ProductCategory, Occasion } from "./definitions";
+import { productCategories } from "./categories-data";
+
+
+// This is the main source of truth for ALL products in the application now.
+export const allProducts: Product[] = [
+  // --- ARREGLOS ---
+  {
+    id: 1,
+    name: 'Ramo de 12 Rosas Rojas',
+    slug: 'ramo-12-rosas-rojas',
+    code: 'ARR001',
+    description: 'Un clásico que nunca falla. Doce rosas rojas de tallo largo, cuidadosamente seleccionadas y arregladas para expresar amor y pasión.',
+    price: 850,
+    stock: 20,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'arreglos')!,
+    image: '/assets/products/ramo-rosas-rojas.webp',
+    images: [
+      { src: '/assets/products/ramo-rosas-rojas.webp', alt: 'Ramo clásico de 12 rosas rojas', hint: 'red roses bouquet' },
+      { src: '/assets/products/ramo-rosas-rojas-2.webp', alt: 'Vista superior del ramo de rosas', hint: 'red roses overhead' },
+    ],
+    tags: ['más vendido', 'amor', 'aniversario'],
+    care: 'Mantener en agua fresca y cortar los tallos cada dos días.',
+    includes: '12 rosas rojas, follaje de eucalipto, envoltura premium y listón de seda.',
+    dimensions: 'Aprox. 60cm de alto x 40cm de ancho.',
+  },
+  // ... more products
+  {
+    id: 2,
+    name: 'Arreglo de Girasoles "Sol de Tequila"',
+    slug: 'arreglo-girasoles-sol-tequila',
+    code: 'ARR002',
+    description: 'Ilumina su día con la alegría de los girasoles. Un arreglo vibrante y lleno de energía positiva, perfecto para celebrar la vida.',
+    price: 750,
+    stock: 15,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'arreglos')!,
+    image: '/assets/products/arreglo-girasoles.webp',
+    images: [
+        { src: '/assets/products/arreglo-girasoles.webp', alt: 'Arreglo de girasoles en base de cerámica', hint: 'sunflower arrangement ceramic' },
+    ],
+    tags: ['girasoles', 'alegría', 'cumpleaños'],
+    care: 'Cambiar el agua diariamente. Evitar la luz solar directa.',
+    includes: '10 girasoles, solidago, y follaje variado en base de cerámica blanca.',
+    dimensions: 'Aprox. 50cm de alto x 35cm de ancho.',
+  },
+   {
+    id: 3,
+    name: 'Caja de Rosas y Tulipanes',
+    slug: 'caja-rosas-tulipanes',
+    code: 'ARR003',
+    description: 'Elegancia y sofisticación en una caja. Combinación de rosas suaves y tulipanes coloridos, presentados en una elegante caja redonda.',
+    price: 1200,
+    stock: 10,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'arreglos')!,
+    image: '/assets/products/caja-rosas-tulipanes.webp',
+    images: [
+        { src: '/assets/products/caja-rosas-tulipanes.webp', alt: 'Caja redonda con rosas y tulipanes', hint: 'box roses tulips' },
+    ],
+    tags: ['lujo', 'moderno', 'declaración'],
+    care: 'Las flores vienen en espuma floral. Añadir un poco de agua cada dos días.',
+    includes: 'Rosas, tulipanes y claveles en caja de lujo redonda.',
+    dimensions: 'Diámetro 30cm, Alto 25cm.',
+  },
+  // --- RAMOS ---
+  {
+    id: 4,
+    name: 'Ramo Buchón de 50 Rosas',
+    slug: 'ramo-buchon-50-rosas',
+    code: 'RAM001',
+    description: 'Para un impacto inolvidable. Cincuenta rosas premium envueltas en un estilo "buchón" que roba todas las miradas.',
+    price: 2500,
+    stock: 8,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'ramos')!,
+    image: '/assets/products/ramo-buchon-50.webp',
+     images: [
+        { src: '/assets/products/ramo-buchon-50.webp', alt: 'Ramo buchón de 50 rosas', hint: 'large bouquet roses' },
+    ],
+    tags: ['buchón', 'lujo', 'impresionante'],
+  },
+  // ... more products
+  // --- PLANTAS ---
+  {
+    id: 5,
+    name: 'Orquídea Phalaenopsis Blanca',
+    slug: 'orquidea-phalaenopsis-blanca',
+    code: 'PLA001',
+    description: 'Un regalo elegante y duradero. La orquídea Phalaenopsis es conocida por su belleza y facilidad de cuidado relativo.',
+    price: 950,
+    stock: 12,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'plantas')!,
+    image: '/assets/products/orquidea-blanca.webp',
+     images: [
+        { src: '/assets/products/orquidea-blanca.webp', alt: 'Orquídea Phalaenopsis en maceta', hint: 'orchid white pot' },
+    ],
+    tags: ['planta', 'elegante', 'duradero'],
+  },
+  // --- PAQUETES ---
+  {
+    id: 6,
+    name: 'Paquete Cumpleaños Feliz',
+    slug: 'paquete-cumpleanos-feliz',
+    code: 'PAQ001',
+    description: 'El kit completo para celebrar. Incluye un vibrante arreglo floral, un globo de cumpleaños y deliciosos chocolates.',
+    price: 1350,
+    stock: 10,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'paquetes')!,
+    image: 'https://placehold.co/600x600.png',
+     images: [
+        { src: 'https://placehold.co/600x600.png', alt: 'Paquete de cumpleaños con flores y regalos', hint: 'birthday package flowers' },
+    ],
+    tags: ['paquete', 'cumpleaños', 'completo'],
+  },
+];
+
+export const recommendedProducts = allProducts.filter(p => p.tags?.includes('más vendido') || p.id % 2 === 0).slice(0, 4);
+
+export const allComplements: Product[] = [
+  {
+    id: 101,
+    name: 'Globo "Feliz Cumpleaños"',
+    slug: 'globo-feliz-cumpleanos',
+    code: 'GLO001',
+    description: 'Globo metálico de 18 pulgadas con helio.',
+    price: 150,
+    stock: 50,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'globos')!,
+    image: '/assets/complements/globo-cumpleanos.webp',
+  },
+  {
+    id: 102,
+    name: 'Caja de Chocolates Ferrero Rocher (16 pz)',
+    slug: 'chocolates-ferrero-16',
+    code: 'CHO001',
+    description: 'Clásicos chocolates Ferrero Rocher en presentación de 16 piezas.',
+    price: 250,
+    stock: 30,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'chocolates')!,
+    image: '/assets/complements/chocolates-ferrero.webp',
+  },
+  {
+    id: 103,
+    name: 'Oso de Peluche Clásico',
+    slug: 'oso-peluche-clasico',
+    code: 'PEL001',
+    description: 'Tierno oso de peluche color café, 30cm de alto.',
+    price: 350,
+    stock: 25,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'peluches')!,
+    image: '/assets/complements/oso-peluche.webp',
+  },
+  {
+    id: 104,
+    name: 'Pastel de Chocolate Individual',
+    slug: 'pastel-chocolate-individual',
+    code: 'PAS001',
+    description: 'Deliciosa rebanada de pastel de chocolate para endulzar el momento.',
+    price: 180,
+    stock: 15,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'pastel')!,
+    image: '/assets/complements/pastel-chocolate.webp',
+  },
+];
+
+export const allComplementCategories: ProductCategory[] = productCategories.filter(
+  c => !c.is_primary && c.slug !== 'complemento'
+);
+
+export interface CartItem extends Product {
+  cartItemId: string;
+  quantity: number;
+  deliveryDate?: string;
+  deliveryTime?: string;
+}
+
+export interface Complement {
+  id: number;
+  name: string;
+  price: number;
+  image: string;
+  description?: string;
+}
+
+// TODO: This can be removed if the types are imported from definitions
+export type { Address, Product, ProductCategory };

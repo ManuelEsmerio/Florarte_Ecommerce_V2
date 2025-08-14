@@ -4,10 +4,12 @@
 import { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import type { Product, ProductCategory } from '@/lib/product-data';
+import type { Product, ProductCategory } from '@/lib/data/product-data';
 import { useToast } from '@/hooks/use-toast';
 import { CategoryPageClient } from '@/app/categories/[slug]/category-page-client';
 import { useSearchParams } from 'next/navigation';
+import { allProducts, allComplementCategories } from '@/lib/data/product-data';
+import { productCategories } from '@/lib/data/categories-data';
 
 
 function AllProductsContent() {
@@ -21,36 +23,20 @@ function AllProductsContent() {
   
   const fetchProductsAndCategories = useCallback(async () => {
     setIsLoading(true);
-    let productsUrl = '/api/products';
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    let filteredProducts = allProducts;
     if (view === 'secondary') {
-      productsUrl = '/api/products?is_secondary=true';
+        const secondarySlugs = allComplementCategories.map(c => c.slug);
+        filteredProducts = allProducts.filter(p => secondarySlugs.includes(p.category.slug));
     }
 
-    try {
-       const [productsResponse, categoriesResponse] = await Promise.all([
-        fetch(productsUrl),
-        fetch('/api/categories')
-      ]);
-
-      if (!productsResponse.ok) throw new Error('No se pudieron obtener los productos.');
-      if (!categoriesResponse.ok) throw new Error('No se pudieron obtener las categorías.');
-
-      const productsData = await productsResponse.json();
-      const categoriesData = await categoriesResponse.json();
-      
-      setProducts(productsData);
-      setCategories(categoriesData);
-      
-    } catch (error) {
-      toast({
-        title: 'Error al cargar datos',
-        description: 'No se pudieron cargar los productos o categorías. Intenta más tarde.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast, view]);
+    setProducts(filteredProducts);
+    setCategories(productCategories);
+    
+    setIsLoading(false);
+  }, [view]);
 
   useEffect(() => {
     fetchProductsAndCategories();

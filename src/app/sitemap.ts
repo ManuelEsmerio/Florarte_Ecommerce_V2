@@ -1,10 +1,9 @@
-
 import { MetadataRoute } from 'next';
-import { blogPosts } from '@/lib/blog-data';
-import { productService } from '@/lib/services/product.service';
-import { categoryService } from '@/lib/services/category.service';
+import { blogPosts } from '@/lib/data/blog-data';
+import { allProducts } from '@/lib/data/product-data';
+import { productCategories } from '@/lib/data/categories-data';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreriaflorarte.com';
   
   const staticPages: MetadataRoute.Sitemap = [
@@ -40,19 +39,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const [categories, products] = await Promise.all([
-    categoryService.getAll(),
-    productService.getAllPublic({})
-  ]);
-
-  const categoryPages: MetadataRoute.Sitemap = categories.map((category) => ({
+  const categoryPages: MetadataRoute.Sitemap = productCategories.map((category) => ({
     url: `${siteUrl}/categories/${category.slug}`,
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.7,
   }));
   
-  const productPages: MetadataRoute.Sitemap = products.map((product) => ({
+  const productPages: MetadataRoute.Sitemap = allProducts.map((product) => ({
       url: `${siteUrl}/products/${product.slug}`,
       lastModified: new Date(),
       changeFrequency: 'monthly',

@@ -19,10 +19,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useEffect, useState, useCallback } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import type { Order, OrderStatus } from '@/lib/order-data';
+import type { Order, OrderStatus } from '@/lib/data/order-data';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Activity } from '@/lib/definitions';
+import type { Activity, DashboardStats, RecentOrder } from '@/lib/definitions';
+import { getDashboardStats } from '@/lib/data/dashboard-data';
 
 
 // Lazy load chart components to improve initial page load performance
@@ -78,22 +79,6 @@ const activityText = (activity: Activity): React.ReactNode => {
 }
 
 
-interface RecentOrder {
-  id: number;
-  customer_name: string;
-  total: number;
-  status: OrderStatus;
-}
-interface DashboardStats {
-    totalSales: { current: number; change: number };
-    newCustomers: { current: number; change: number };
-    orders: { current: number; change: number };
-    salesData: { name: string; total: number }[];
-    categorySales: { name: string; total_sales: number }[];
-    recentOrders: RecentOrder[];
-    recentActivity: Activity[];
-}
-
 const StatCardSkeleton = () => (
     <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -109,23 +94,17 @@ const StatCardSkeleton = () => (
 
 
 export default function DashboardPage() {
-  const { apiFetch } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchStats = useCallback(async () => {
     setIsLoading(true);
-    try {
-        const response = await apiFetch('/api/admin/dashboard');
-        if (!response.ok) throw new Error('Failed to fetch stats');
-        const data = await response.json();
-        setStats(data);
-    } catch(error) {
-        console.error(error);
-    } finally {
-        setIsLoading(false);
-    }
-  }, [apiFetch]);
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const data = getDashboardStats();
+    setStats(data);
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
     fetchStats();

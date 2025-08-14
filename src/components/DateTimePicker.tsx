@@ -1,4 +1,5 @@
 
+// src/components/DateTimePicker.tsx
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -17,7 +18,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
-import type { Product, Complement, ProductCategory } from '@/lib/product-data';
+import type { Product } from '@/lib/data/product-data';
 import { Checkbox } from './ui/checkbox';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -26,16 +27,10 @@ import { Badge } from './ui/badge';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from '@/components/ui/carousel';
 import { Skeleton } from './ui/skeleton';
 import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
+import { allComplements, allComplementCategories } from '@/lib/data/product-data';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -60,54 +55,18 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
   const [selectedComplements, setSelectedComplements] = useState<Product[]>([]);
   const { toast } = useToast();
   const { cart, addToCart, editCartItem, setCartOpen } = useCart();
-  const { apiFetch } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editCartItemId = searchParams.get('edit');
   const [isNotifying, setIsNotifying] = useState(false);
-  const [complements, setComplements] = useState<Product[]>([]);
-  const [complementCategories, setComplementCategories] = useState<ProductCategory[]>([]);
-  const [isLoadingComplements, setIsLoadingComplements] = useState(true);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedComplement, setSelectedComplement] = useState<Product | null>(null);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-  const [activeComplementCategory, setActiveComplementCategory] = useState<string | null>(null);
-
-  const fetchComplementsAndCategories = useCallback(async () => {
-    setIsLoadingComplements(true);
-    try {
-        const [complementsRes, categoriesRes] = await Promise.all([
-            apiFetch('/api/products?is_secondary=true&limit=4'),
-            apiFetch('/api/categories?is_primary=false')
-        ]);
-
-        if (!complementsRes.ok) throw new Error('No se pudieron cargar los complementos.');
-        if (!categoriesRes.ok) throw new Error('No se pudieron cargar las categorías de complementos.');
-        
-        const complementsData = await complementsRes.json();
-        const categoriesData = await categoriesRes.json();
-        
-        // Exclude the current product from the complements list
-        const filteredComplements = complementsData.filter((c: Product) => c.id !== product.id);
-
-        setComplements(filteredComplements);
-        setComplementCategories(categoriesData);
-
-    } catch (error) {
-        toast({
-            title: 'Error al cargar complementos',
-            description: error instanceof Error ? error.message : 'No se pudo conectar con el servidor.',
-            variant: 'destructive',
-        })
-        console.error("Error fetching complements:", error);
-    } finally {
-        setIsLoadingComplements(false);
-    }
-  }, [apiFetch, toast, product.id]);
-
-  useEffect(() => {
-    fetchComplementsAndCategories();
-  }, [fetchComplementsAndCategories]);
+  
+  const complements = allComplements;
+  const complementCategories = allComplementCategories;
+  const isLoadingComplements = false; // Data is now local
 
   const {
     name,
@@ -194,29 +153,26 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
   };
   
   const handleNotifyStock = async () => {
-    setIsNotifying(true);
-    try {
-        const response = await apiFetch(`/api/products/notify-stock`, {
-            method: 'POST',
-            body: JSON.stringify({ productId: product.id })
-        });
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || 'Error al registrar la notificación');
-        }
+    if (!user) {
         toast({
-            title: '¡Notificación Registrada!',
-            description: data.message,
+            title: 'Inicia sesión para recibir notificaciones',
+            description: 'Debes iniciar sesión para registrarte y recibir un aviso cuando el producto esté disponible.',
+            variant: 'destructive',
+            action: <ToastAction altText="Iniciar Sesión" asChild><Link href={`/login?redirect=/products/${product.slug}`}>Iniciar Sesión</Link></ToastAction>
         });
-    } catch (error) {
-        const message = error instanceof Error ? error.message : 'No se pudo registrar tu solicitud.';
-        if (message.includes('Debes iniciar sesión')) {
-            router.push(`/login?redirect=/products/${product.slug}`);
-        }
-        toast({ title: 'Error', description: message, variant: 'destructive' });
-    } finally {
-        setIsNotifying(false);
+        return;
     }
+    
+    setIsNotifying(true);
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    console.log(`User ${user.email} subscribed to stock notifications for product ${product.id}`);
+    
+    toast({
+        title: '¡Notificación Registrada!',
+        description: 'Te avisaremos cuando este producto vuelva a estar disponible.',
+    });
+    setIsNotifying(false);
   };
   
   const handleDateSelect = (selectedDate: Date | undefined) => {

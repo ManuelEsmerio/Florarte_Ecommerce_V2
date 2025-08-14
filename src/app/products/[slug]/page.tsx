@@ -1,80 +1,73 @@
+// src/app/products/[slug]/page.tsx
+'use client';
 
-
-import { notFound } from 'next/navigation';
+import { notFound, usePathname } from 'next/navigation';
 import { Metadata } from 'next';
 import { ProductDetail } from '@/components/ProductDetail';
 import ProductCarousel from '@/components/ProductCarousel';
 import RecentlyViewedProducts from '@/components/RecentlyViewedProducts';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import type { Product } from '@/lib/product-data';
-import { cookies } from 'next/headers';
-import { productService } from '@/lib/services/product.service';
-import { categoryService } from '@/lib/services/category.service';
+import type { Product } from '@/lib/data/product-data';
+import { allProducts, recommendedProducts as allRecommended } from '@/lib/data/product-data';
+import { useEffect, useState } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
+const ProductPageSkeleton = () => (
+    <div className="container mx-auto px-4 py-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
+            <Skeleton className="w-full aspect-square rounded-lg" />
+            <div className="w-full space-y-6">
+                <Skeleton className="h-6 w-1/4" />
+                <Skeleton className="h-10 w-3/4" />
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-14 w-full" />
+            </div>
+        </div>
+    </div>
+);
 
-export async function generateStaticParams() {
-  const products = await productService.getAllPublic({});
- 
-  return products.map((product) => ({
-    slug: product.slug,
-  }));
-}
+export default function ProductPage() {
+  const pathname = usePathname();
+  const slug = pathname.split('/').pop();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-async function getProductData(slug: string): Promise<{ product: Product, recommendedProducts: Product[] }> {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002';
-    
-    // Pass cookies to the API request to handle authentication
-    const cookieStore = cookies();
-    const fakeAuthCookie = cookieStore.get('fake_auth_user');
-    const headers: HeadersInit = {};
-    if (fakeAuthCookie) {
-        headers['X-Fake-Auth-User'] = fakeAuthCookie.value;
-    }
-    
-    try {
-        const product = await productService.getBySlug(slug, false);
-
-        if (!product) {
-            // This will trigger the notFound() UI
-            throw new Error('Product not found');
+  useEffect(() => {
+    setIsLoading(true);
+    if (slug) {
+        const foundProduct = allProducts.find(p => p.slug === slug);
+        if (foundProduct) {
+            setProduct(foundProduct);
+            const recommended = allRecommended.filter(p => p.slug !== slug && p.category.slug === foundProduct.category.slug).slice(0, 4);
+            setRecommendedProducts(recommended);
+        } else {
+            setProduct(null); // Will trigger notFound()
         }
-        
-        // Fetch recommended products
-        let recommendedProducts: Product[] = [];
-        if (product.category) {
-             recommendedProducts = await productService.getAllPublic({ category: product.category.slug, limit: 5 });
-        }
-        
-        return { product, recommendedProducts };
-    } catch (error) {
-        // Any error in fetching, including the one thrown above, will lead to the notFound page
-        notFound();
     }
-}
+    // Simulate loading
+    setTimeout(() => setIsLoading(false), 200);
+  }, [slug]);
 
-export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
-  const { product } = await getProductData(params.slug);
-  return {
-    title: `${product.name} | Florarte`,
-    description: product.description,
-    openGraph: {
-      images: [product.image, ...(product.images?.map(img => img.src) || [])],
-    },
-  };
-}
+  if (isLoading) {
+    return (
+        <>
+            <Header />
+            <main>
+                <ProductPageSkeleton />
+            </main>
+            <Footer />
+        </>
+    );
+  }
 
-type ProductPageProps = {
-  params: {
-    slug: string;
-  };
-};
-
-export default async function ProductPage({ params }: ProductPageProps) {
-  const { slug } = params;
-  const { product, recommendedProducts } = await getProductData(slug);
-  
-  const filteredRecommended = recommendedProducts.filter(p => p.slug !== slug).slice(0, 4);
+  if (!product) {
+    notFound();
+  }
   
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -105,9 +98,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <ProductCarousel
           title="También te podría interesar"
           subtitle={`Otros productos en la categoría ${product.category.name}`}
-          products={filteredRecommended}
+          products={recommendedProducts}
         />
-        <RecentlyViewedProducts currentSlug={slug} />
+        <RecentlyViewedProducts currentSlug={slug!} />
       </main>
       <Footer />
     </>

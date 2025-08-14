@@ -1,4 +1,4 @@
-
+// src/components/ContactSection.tsx
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -32,32 +32,17 @@ const ContactSection = () => {
 
   const onSubmit = async (data: ContactFormValues) => {
     setIsSubmitting(true);
-    try {
-        const response = await fetch('/api/contact', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data),
-        });
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    console.log("Form data submitted (simulation):", data);
+    
+    toast({
+        title: '¡Mensaje Enviado! (Simulación)',
+        description: 'Gracias por contactarnos. Te responderemos pronto.',
+    });
+    reset({ name: '', email: '', subject: '', message: '' });
 
-        if (!response.ok) {
-            throw new Error('No se pudo enviar el mensaje.');
-        }
-
-        toast({
-            title: '¡Mensaje Enviado!',
-            description: 'Gracias por contactarnos. Te responderemos pronto.',
-        });
-        reset({ name: '', email: '', subject: '', message: '' });
-
-    } catch (error) {
-        toast({
-            title: 'Error',
-            description: error instanceof Error ? error.message : 'Ocurrió un error inesperado.',
-            variant: 'destructive',
-        });
-    } finally {
-        setIsSubmitting(false);
-    }
+    setIsSubmitting(false);
   }
 
   return (

@@ -1,56 +1,61 @@
-
+// src/app/categories/[slug]/page.tsx
+'use client'
 
 import { Footer } from '@/components/Footer';
 import Header from '@/components/Header';
-import { notFound } from 'next/navigation';
-import type { Product, ProductCategory } from '@/lib/product-data';
-import { productService } from '@/lib/services/product.service';
-import { categoryService } from '@/lib/services/category.service';
+import { notFound, usePathname } from 'next/navigation';
+import type { Product, ProductCategory } from '@/lib/data/product-data';
+import { allProducts } from '@/lib/data/product-data';
+import { productCategories } from '@/lib/data/categories-data';
 import { CategoryPageClient } from './category-page-client';
-import { Metadata } from 'next';
+import { useEffect, useState } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export async function generateStaticParams() {
-  const categories = await categoryService.getAll();
-  return categories.map((category) => ({
-    slug: category.slug,
-  }));
-}
-
-async function getProductData(slug: string): Promise<{ category: ProductCategory | null; products: Product[]; allCategories: ProductCategory[] }> {
-    const [category, products, allCategories] = await Promise.all([
-      categoryService.getBySlug(slug),
-      productService.getAllPublic({ category: slug }),
-      categoryService.getAll()
-    ]);
-
-    if (!category) {
-      return { category: null, products: [], allCategories: [] };
-    }
-    return { category, products, allCategories };
-}
-
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const category = await categoryService.getBySlug(params.slug);
-  if (!category) {
-    return {
-      title: 'Categoría no encontrada',
-    };
-  }
-  return {
-    title: `${category.name} | Florería Florarte`,
-    description: category.description,
-  };
-}
-
-// This is now a Server Component to fetch initial data
-export default async function CategoryPage({ params }: { params: { slug: string } }) {
-  const { slug } = params;
-  const { category, products, allCategories } = await getProductData(slug);
+export default function CategoryPage() {
+  const pathname = usePathname();
+  const slug = pathname.split('/').pop();
   
+  const [category, setCategory] = useState<ProductCategory | null | undefined>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    setIsLoading(true);
+    if (slug) {
+        const foundCategory = productCategories.find(c => c.slug === slug);
+        if (foundCategory) {
+            setCategory(foundCategory);
+            const categoryProducts = allProducts.filter(p => p.category.slug === slug && p.status === 'publicado');
+            setProducts(categoryProducts);
+        } else {
+            setCategory(null);
+        }
+    }
+    // Simulate loading delay
+    setTimeout(() => setIsLoading(false), 300);
+  }, [slug]);
+
+  if (isLoading) {
+    return (
+        <>
+            <Header />
+            <main className="flex-grow">
+                 <div className="container mx-auto px-4 py-8 md:px-6 md:py-12">
+                    <Skeleton className="h-6 w-48 mb-8" />
+                    <Skeleton className="h-10 w-3/4 mb-4" />
+                    <Skeleton className="h-6 w-full mb-12" />
+                    <CategoryPageClient initialProducts={[]} initialCategories={[]} isLoading={true} pageType="category" />
+                </div>
+            </main>
+            <Footer />
+        </>
+    );
+  }
+
   if (!category) {
     notFound();
   }
-  
+
   return (
     <>
       <Header />
@@ -58,7 +63,7 @@ export default async function CategoryPage({ params }: { params: { slug: string 
         <CategoryPageClient 
             initialCategory={category} 
             initialProducts={products}
-            initialCategories={allCategories} 
+            initialCategories={productCategories} 
             isLoading={false}
             pageType="category"
         />

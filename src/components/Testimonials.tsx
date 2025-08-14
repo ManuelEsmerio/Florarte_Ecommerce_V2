@@ -1,5 +1,4 @@
-
-
+// src/components/Testimonials.tsx
 'use client';
 
 import { useState, useEffect, useRef } from "react";
@@ -14,7 +13,7 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
-
+import { testimonials as mockTestimonials } from "@/lib/data/testimonials-data";
 
 const TestimonialSkeleton = () => (
     <Card className="border-border/50 shadow-sm bg-card">
@@ -42,16 +41,10 @@ export function Testimonials() {
   useEffect(() => {
     const fetchTestimonials = async () => {
         setIsLoading(true);
-        try {
-            const res = await fetch('/api/testimonials');
-            if (!res.ok) throw new Error("Failed to fetch testimonials");
-            const data = await res.json();
-            setTestimonials(data);
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setIsLoading(false);
-        }
+        // Simulate API call delay
+        await new Promise(resolve => setTimeout(resolve, 800));
+        setTestimonials(mockTestimonials.filter(t => t.status === 'approved'));
+        setIsLoading(false);
     }
     fetchTestimonials();
   }, []);

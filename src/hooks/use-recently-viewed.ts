@@ -1,8 +1,9 @@
-
+// src/hooks/use-recently-viewed.ts
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Product } from '@/lib/product-data';
+import { Product } from '@/lib/data/product-data';
+import { allProducts } from '@/lib/data/product-data';
 
 const MAX_RECENTLY_VIEWED = 5; // Total items to store (current + 4 previous)
 const LOCAL_STORAGE_KEY = 'recentlyViewed';
@@ -19,21 +20,15 @@ export const useRecentlyViewed = (currentSlug: string) => {
     }
     
     setIsLoading(true);
-    try {
-      const response = await fetch(`/api/products?slugs=${slugs.join(',')}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch recently viewed products');
-      }
-      const data = await response.json();
-      // Re-order the fetched products to match the order in slugs
-      const orderedData = slugs.map(slug => data.find((p: Product) => p.slug === slug)).filter(Boolean);
-      setRecentlyViewedProducts(orderedData);
-    } catch (error) {
-      console.error(error);
-      setRecentlyViewedProducts([]);
-    } finally {
-      setIsLoading(false);
-    }
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    const foundProducts = slugs
+        .map(slug => allProducts.find(p => p.slug === slug))
+        .filter((p): p is Product => !!p);
+        
+    setRecentlyViewedProducts(foundProducts);
+    setIsLoading(false);
   }, []);
 
   useEffect(() => {
