@@ -139,7 +139,7 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
   
   const images = watch('images', []);
   
-  const finalStepIndex = hasVariants ? 2 : 1;
+  const imagesStepIndex = hasVariants ? 2 : 1;
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -273,12 +273,12 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
                   <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
                   </Card>
               ))}
-              <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: '', stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
+              <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: null, stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
               </div>
           </Stepper.Step>
       )}
         
-      <Stepper.Step index={hasVariants ? 2 : 1}>
+      <Stepper.Step index={imagesStepIndex}>
         <div className="space-y-6">
             <FormField control={control} name="occasion_ids" render={({ field }) => (
                 <FormItem>
@@ -363,7 +363,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           price: product.price ?? '',
           sale_price: product.sale_price ?? '',
           stock: product.stock ?? '',
-          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? '', code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
+          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? null, code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
           occasion_ids: product.occasions?.map(o => o.id) || [],
           images: product.images?.map(img => ({ ...img, file: undefined, alt: img.alt || '' })) || [],
         });
@@ -414,10 +414,12 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)} className="flex-grow overflow-y-auto px-6">
-              <Stepper initialStep={0} steps={steps} className="pb-4">
-                  <StepperForm categories={categories} occasions={occasions} />
-              </Stepper>
+            <form onSubmit={handleSubmit(onSubmit)} className="flex-grow overflow-y-auto">
+              <div className="px-6">
+                <Stepper initialStep={0} steps={steps} className="pb-4">
+                    <StepperForm categories={categories} occasions={occasions} />
+                </Stepper>
+              </div>
             </form>
         </FormProvider>
         <DialogFooter className="sticky bottom-0 bg-background border-t p-4 z-10">
@@ -450,7 +452,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
                           <div className='flex items-center gap-2'>
                               <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
                               {isLastStep ? 
-                              <Button type="submit" form={form.getValues('id') ? `form-${form.getValues('id')}` : 'form-new'} loading={isSaving} onClick={handleSubmit(onSubmit)}>Guardar Producto</Button> : 
+                              <Button type="submit" loading={isSaving} onClick={handleSubmit(onSubmit)}>Guardar Producto</Button> : 
                               <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
                               }
                           </div>
