@@ -24,6 +24,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
 import { adData } from '@/lib/ad-data';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { ChevronDown } from 'lucide-react';
 
 interface CategoryPageClientProps {
   initialCategory?: ProductCategory | null;
@@ -47,7 +49,7 @@ export function CategoryPageClient({
   
   const [searchTerm, setSearchTerm] = useState('');
   const [priceRange, setPriceRange] = useState<[number]>([5000]);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(pageType === 'category' && initialCategory ? [initialCategory.slug] : []);
 
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -56,40 +58,64 @@ export function CategoryPageClient({
     setProducts(initialProducts);
     setCategory(initialCategory);
     setCategories(initialCategories || []);
-  }, [initialProducts, initialCategory, initialCategories]);
+    if (pageType === 'category' && initialCategory) {
+      setSelectedCategories([initialCategory.slug]);
+    }
+  }, [initialProducts, initialCategory, initialCategories, pageType]);
   
   const maxPrice = useMemo(() => {
     const allProducts = initialProducts || [];
     if (allProducts.length === 0) return 5000;
-    return Math.ceil(Math.max(...allProducts.map(p => p.price), 0) / 100) * 100;
+    return Math.ceil(Math.max(...allProducts.map(p => p.price || 0), 0) / 100) * 100;
   }, [initialProducts]);
 
   useEffect(() => {
     setPriceRange([maxPrice]);
   }, [maxPrice]);
   
-  const handleCategoryChange = (categoryId: string) => {
-    setSelectedCategories(prev =>
-      prev.includes(categoryId)
-        ? prev.filter(c => c !== categoryId)
-        : [...prev, categoryId]
-    );
+  const handleCategoryChange = (categoryId: string, parentId?: number | null) => {
+    setSelectedCategories(prev => {
+        let newSelection = [...prev];
+        const subcategories = categories.filter(c => c.parent_id === parentId);
+        
+        if (newSelection.includes(categoryId)) { // Unchecking
+            newSelection = newSelection.filter(c => c !== categoryId);
+            // If unchecking a parent, uncheck all its children
+            if (parentId === null) {
+                const childrenIds = subcategories.map(s => s.slug);
+                newSelection = newSelection.filter(c => !childrenIds.includes(c));
+            }
+        } else { // Checking
+            newSelection.push(categoryId);
+            // If checking a parent, check all its children
+            if (parentId === null) {
+                const childrenIds = subcategories.map(s => s.slug);
+                newSelection = [...newSelection, ...childrenIds];
+            }
+        }
+        
+        // If unchecking the last child of a parent, uncheck the parent
+        if(parentId) {
+            const parentSlug = categories.find(c => c.id === parentId)?.slug;
+            const anyChildChecked = subcategories.some(s => newSelection.includes(s.slug));
+            if (!anyChildChecked && parentSlug) {
+                newSelection = newSelection.filter(s => s !== parentSlug);
+            }
+        }
+        
+        return [...new Set(newSelection)]; // Remove duplicates
+    });
   };
 
   const filteredProducts = useMemo(() => {
     return products.filter(product => {
-        const isCorrectPageType = pageType === 'category' || product.category.slug === category?.slug;
-        const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.category.slug);
+        const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.category.slug) || (product.category.parent_id && selectedCategories.includes(categories.find(c=>c.id === product.category.parent_id)?.slug || ''));
         const searchMatch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.code.toLowerCase().includes(searchTerm.toLowerCase());
-        const priceMatch = product.price <= priceRange[0];
+        const priceMatch = (product.price || product.variants?.[0]?.price || 0) <= priceRange[0];
         
-        if (pageType === 'category') {
-             return isCorrectPageType && searchMatch && priceMatch;
-        }
-
         return categoryMatch && searchMatch && priceMatch;
     });
-  }, [products, selectedCategories, searchTerm, priceRange, pageType, category?.slug]);
+  }, [products, selectedCategories, searchTerm, priceRange, categories]);
 
 
   const itemsWithAds = useMemo(() => {
@@ -121,9 +147,9 @@ export function CategoryPageClient({
     }
   }
 
-  const primaryCategories = useMemo(() => categories.filter(c => c.is_primary && c.slug !== 'complementos'), [categories]);
-  const secondaryCategories = useMemo(() => categories.filter(c => !c.is_primary && c.slug !== 'complementos'), [categories]);
-  
+  const mainCategories = useMemo(() => categories.filter(c => c.is_primary && !c.parent_id && c.slug !== 'complementos'), [categories]);
+  const getSubcategories = (parentId: number) => categories.filter(c => c.parent_id === parentId);
+
   const getTitle = () => {
     if (pageType === 'all') return 'Todos los Productos';
     if (pageType === 'secondary') return 'Complementos';
@@ -171,40 +197,46 @@ export function CategoryPageClient({
                   {(pageType === 'all' || pageType === 'secondary') && (
                     <div className="space-y-4">
                       <h3 className="font-semibold -mb-2">Categoría</h3>
-                        {pageType === 'all' && primaryCategories.length > 0 && (
-                            <div className='space-y-2'>
-                                <Label className="text-sm text-muted-foreground">Principales</Label>
-                                {primaryCategories.map(cat => (
-                                    <div key={cat.id} className="flex items-center space-x-2">
-                                        <Checkbox
-                                        id={cat.slug}
-                                        checked={selectedCategories.includes(cat.slug)}
-                                        onCheckedChange={() => handleCategoryChange(cat.slug)}
-                                        />
-                                        <Label htmlFor={cat.slug} className="font-normal">
-                                        {cat.name}
-                                        </Label>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                        {pageType === 'secondary' && secondaryCategories.length > 0 && (
-                            <div className='space-y-2'>
-                                 <Label className="text-sm text-muted-foreground">Secundarias</Label>
-                                {secondaryCategories.map(cat => (
-                                    <div key={cat.id} className="flex items-center space-x-2">
-                                        <Checkbox
-                                        id={cat.slug}
-                                        checked={selectedCategories.includes(cat.slug)}
-                                        onCheckedChange={() => handleCategoryChange(cat.slug)}
-                                        />
-                                        <Label htmlFor={cat.slug} className="font-normal">
-                                        {cat.name}
-                                        </Label>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+                       <Accordion type="multiple" className="w-full">
+                         {mainCategories.map(cat => {
+                           const subcategories = getSubcategories(cat.id);
+                           const isParentChecked = selectedCategories.includes(cat.slug);
+                           const areSomeChildrenChecked = subcategories.some(s => selectedCategories.includes(s.slug));
+
+                           return (
+                            <AccordionItem value={cat.slug} key={cat.id}>
+                                <div className="flex items-center space-x-2">
+                                  <Checkbox
+                                    id={cat.slug}
+                                    checked={isParentChecked || areSomeChildrenChecked}
+                                    onCheckedChange={() => handleCategoryChange(cat.slug, null)}
+                                  />
+                                  <AccordionTrigger className="flex-1 py-2 hover:no-underline">
+                                      <Label htmlFor={cat.slug} className="font-normal cursor-pointer flex-1">{cat.name}</Label>
+                                  </AccordionTrigger>
+                                </div>
+                               {subcategories.length > 0 && (
+                                   <AccordionContent>
+                                     <div className="pl-8 pt-2 space-y-2">
+                                       {subcategories.map(sub => (
+                                         <div key={sub.id} className="flex items-center space-x-2">
+                                            <Checkbox
+                                                id={sub.slug}
+                                                checked={selectedCategories.includes(sub.slug)}
+                                                onCheckedChange={() => handleCategoryChange(sub.slug, sub.parent_id)}
+                                            />
+                                            <Label htmlFor={sub.slug} className="font-normal">
+                                                {sub.name}
+                                            </Label>
+                                          </div>
+                                       ))}
+                                     </div>
+                                   </AccordionContent>
+                               )}
+                            </AccordionItem>
+                           )
+                         })}
+                       </Accordion>
                     </div>
                   )}
                   <div>

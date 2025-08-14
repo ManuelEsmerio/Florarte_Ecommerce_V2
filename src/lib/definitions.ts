@@ -100,6 +100,7 @@ export interface ProductCategory {
   description: string;
   image_url: string;
   is_primary: boolean;
+  parent_id?: number | null;
 }
 
 export interface User {

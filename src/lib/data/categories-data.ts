@@ -10,6 +10,7 @@ export const productCategories: ProductCategory[] = [
     description: 'Diseños únicos para toda ocasión, elaborados con las flores más frescas.',
     image_url: '/assets/categories/arreglos.webp',
     is_primary: true,
+    parent_id: null,
   },
   {
     id: 2,
@@ -19,6 +20,7 @@ export const productCategories: ProductCategory[] = [
     description: 'Impresionantes ramos que nunca pasan desapercibidos, perfectos para grandes gestos.',
     image_url: '/assets/categories/ramos.webp',
     is_primary: true,
+    parent_id: 1, // Subcategoría de Arreglos Florales
   },
   {
     id: 3,
@@ -28,6 +30,7 @@ export const productCategories: ProductCategory[] = [
     description: 'Un regalo que perdura. Encuentra orquídeas, suculentas y más plantas de interior.',
     image_url: '/assets/categories/plantas.webp',
     is_primary: true,
+    parent_id: null,
   },
   {
     id: 4,
@@ -37,6 +40,7 @@ export const productCategories: ProductCategory[] = [
     description: 'Combina flores con globos, chocolates o peluches para crear el regalo perfecto.',
     image_url: '/assets/categories/paquetes.webp',
     is_primary: true,
+    parent_id: null,
   },
   {
     id: 5,
@@ -46,6 +50,7 @@ export const productCategories: ProductCategory[] = [
     description: 'Añade un toque de celebración a tu regalo con nuestra selección de globos.',
     image_url: '/assets/categories/globos.webp',
     is_primary: false,
+    parent_id: null,
   },
   {
     id: 6,
@@ -55,6 +60,7 @@ export const productCategories: ProductCategory[] = [
     description: 'Endulza su día con nuestra variedad de chocolates y dulces gourmet.',
     image_url: '/assets/categories/chocolates.webp',
     is_primary: false,
+    parent_id: null,
   },
   {
     id: 7,
@@ -64,6 +70,7 @@ export const productCategories: ProductCategory[] = [
     description: 'Un compañero suave y tierno para acompañar tus flores.',
     image_url: '/assets/categories/peluches.webp',
     is_primary: false,
+    parent_id: null,
   },
   {
     id: 8,
@@ -73,6 +80,7 @@ export const productCategories: ProductCategory[] = [
     description: 'Celebra con un delicioso pastel para complementar tu arreglo floral.',
     image_url: 'https://placehold.co/400x300.png',
     is_primary: false,
+    parent_id: null,
   },
   {
     id: 9,
@@ -82,5 +90,16 @@ export const productCategories: ProductCategory[] = [
     description: 'Categoría interna para complementos. No mostrar en la UI principal.',
     image_url: 'https://placehold.co/400x300.png',
     is_primary: false,
-  }
+    parent_id: null,
+  },
+  {
+    id: 10,
+    name: 'Flores Exóticas',
+    slug: 'flores-exoticas',
+    prefix: 'EXO',
+    description: 'Descubre arreglos únicos con flores exóticas y poco comunes.',
+    image_url: 'https://placehold.co/400x300.png',
+    is_primary: true,
+    parent_id: 1, // Subcategoría de Arreglos Florales
+  },
 ];
