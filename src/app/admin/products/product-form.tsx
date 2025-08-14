@@ -37,7 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Product, ProductCategory, Occasion } from '@/lib/definitions';
 import { DollarSign, X } from 'lucide-react';
 import Image from 'next/image';
-import { Stepper, Step, useStepper } from '@/components/ui/stepper';
+import { Stepper, Step, useStepper, StepperFooter } from '@/components/ui/stepper';
 import {
   Command,
   CommandEmpty,
@@ -278,7 +278,7 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
             </Stepper.Step>
         )}
         
-        <Stepper.Step index={hasVariants ? 2 : 1}>
+        <Stepper.Step index={finalStepIndex}>
         <div className="space-y-6 py-4 max-h-[60vh] overflow-y-auto px-2">
             <FormField control={control} name="occasion_ids" render={({ field }) => (
                 <FormItem>
@@ -436,7 +436,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
                             };
 
                             return (
-                                <>
+                                <DialogFooter>
                                     {!isFirstStep && (
                                         <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
                                     )}
@@ -446,7 +446,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
                                         <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
                                         <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
                                     }
-                                </>
+                                </DialogFooter>
                             );
                         }}
                     </StepperFooter>
