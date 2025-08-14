@@ -37,7 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Product, ProductCategory, Occasion } from '@/lib/definitions';
 import { DollarSign, X } from 'lucide-react';
 import Image from 'next/image';
-import { Stepper, Step, useStepper } from '@/components/ui/stepper';
+import { Stepper, Step, useStepper, StepperFooter } from '@/components/ui/stepper';
 import {
   Command,
   CommandEmpty,
@@ -191,95 +191,95 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
 
   return (
     <>
-        <Stepper.Step index={0}>
-            <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto px-2">
-                <FormField control={control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto</FormLabel><FormControl><Input placeholder="Ramo de Rosas" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                <FormField control={control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea placeholder="Descripción detallada del producto..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+      <Stepper.Step index={0}>
+        <div className="space-y-4">
+          <FormField control={control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto</FormLabel><FormControl><Input placeholder="Ramo de Rosas" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea placeholder="Descripción detallada del producto..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField control={control} name="category_id" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Categoría</FormLabel>
+                    <Select onValueChange={(value) => field.onChange(Number(value))} value={field.value ? String(field.value) : ''}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
+                        <SelectContent>
+                            {mainCategories.map(cat => {
+                                const subcategories = getSubcategories(cat.id);
+                                return (
+                                    <SelectGroup key={cat.id}>
+                                        <SelectLabel>{cat.name}</SelectLabel>
+                                        <SelectItem value={String(cat.id)}>{cat.name} (Principal)</SelectItem>
+                                        {subcategories.map(sub => (
+                                            <SelectItem key={sub.id} value={String(sub.id)} className="pl-8">{sub.name}</SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                );
+                            })}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={control} name="status" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Estado</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecciona un estado" /></SelectTrigger></FormControl>
+                        <SelectContent><SelectItem value="publicado">Publicado</SelectItem><SelectItem value="oculto">Oculto</SelectItem><SelectItem value="borrador">Borrador</SelectItem></SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )} />
+          </div>
+          <FormField
+            control={control}
+            name="has_variants"
+            render={({ field }) => (
+                <FormItem className="flex items-center space-x-2 pt-2">
+                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                <FormLabel className="!mt-0">Este producto tiene múltiples variantes (ej. tamaños, colores)</FormLabel>
+                </FormItem>
+            )}
+          />
+          {!hasVariants && (
+            <Card className="p-4 bg-muted/50 mt-4 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField control={control} name="category_id" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Categoría</FormLabel>
-                        <Select onValueChange={(value) => field.onChange(Number(value))} value={field.value ? String(field.value) : ''}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
-                            <SelectContent>
-                                {mainCategories.map(cat => {
-                                    const subcategories = getSubcategories(cat.id);
-                                    return (
-                                        <SelectGroup key={cat.id}>
-                                            <SelectLabel>{cat.name}</SelectLabel>
-                                            <SelectItem value={String(cat.id)}>{cat.name} (Principal)</SelectItem>
-                                            {subcategories.map(sub => (
-                                                <SelectItem key={sub.id} value={String(sub.id)} className="pl-8">{sub.name}</SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    );
-                                })}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                )} />
-                <FormField control={control} name="status" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Estado</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecciona un estado" /></SelectTrigger></FormControl>
-                            <SelectContent><SelectItem value="publicado">Publicado</SelectItem><SelectItem value="oculto">Oculto</SelectItem><SelectItem value="borrador">Borrador</SelectItem></SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                )} />
+                <FormField control={control} name="price" render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
+                <FormField control={control} name="sale_price" render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
                 </div>
-                <FormField
-                control={control}
-                name="has_variants"
-                render={({ field }) => (
-                    <FormItem className="flex items-center space-x-2 pt-2">
-                    <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                    <FormLabel className="!mt-0">Este producto tiene múltiples variantes (ej. tamaños, colores)</FormLabel>
-                    </FormItem>
-                )}
-                />
-                {!hasVariants && (
-                <Card className="p-4 bg-muted/50 mt-4 space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={control} name="price" render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
-                    <FormField control={control} name="sale_price" render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <FormField control={control} name="stock" render={({ field }) => (<FormItem><FormLabel>Existencia</FormLabel><FormControl><Input type="number" step="1" min="0" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    </div>
-                </Card>
-                )}
-            </div>
-        </Stepper.Step>
-        
-        {hasVariants && (
-            <Stepper.Step index={1}>
-                <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto px-2">
-                {fields.map((field, index) => (
-                    <Card key={field.id} className="p-4 relative bg-muted/50">
-                    <div className="space-y-4">
-                        <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Nombre Variante</FormLabel><FormControl><Input placeholder="Ej: Chico, Mediano, Grande" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
-                        <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Existencia</FormLabel><FormControl><Input type="number" step="1" min="0" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel>Código (SKU)</FormLabel><FormControl><Input placeholder="Opcional" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        </div>
-                        <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Ej: 50cm de alto x 30cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    </div>
-                    <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
-                    </Card>
-                ))}
-                <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: null, stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={control} name="stock" render={({ field }) => (<FormItem><FormLabel>Existencia</FormLabel><FormControl><Input type="number" step="1" min="0" {...field} /></FormControl><FormMessage /></FormItem>)} />
                 </div>
-            </Stepper.Step>
-        )}
+            </Card>
+          )}
+        </div>
+      </Stepper.Step>
         
-        <Stepper.Step index={finalStepIndex}>
-        <div className="space-y-6 py-4 max-h-[60vh] overflow-y-auto px-2">
+      {hasVariants && (
+          <Stepper.Step index={1}>
+              <div className="space-y-4">
+              {fields.map((field, index) => (
+                  <Card key={field.id} className="p-4 relative bg-muted/50">
+                  <div className="space-y-4">
+                      <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Nombre Variante</FormLabel><FormControl><Input placeholder="Ej: Chico, Mediano, Grande" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
+                      <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><div className="relative"><DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><FormControl><Input type="number" step="0.01" className="pl-8" {...field} /></FormControl></div><FormMessage /></FormItem>)} />
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Existencia</FormLabel><FormControl><Input type="number" step="1" min="0" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel>Código (SKU)</FormLabel><FormControl><Input placeholder="Opcional" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      </div>
+                      <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Ej: 50cm de alto x 30cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                  </div>
+                  <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2" onClick={() => remove(index)}><X className="h-4 w-4" /></Button>
+                  </Card>
+              ))}
+              <Button type="button" variant="outline" onClick={() => append({ name: '', price: 0, sale_price: '', stock: 0, code: '', dimensions: '' })}>Agregar Variante</Button>
+              </div>
+          </Stepper.Step>
+      )}
+        
+      <Stepper.Step index={finalStepIndex}>
+        <div className="space-y-6">
             <FormField control={control} name="occasion_ids" render={({ field }) => (
                 <FormItem>
                     <FormLabel>Ocasiones</FormLabel>
@@ -317,7 +317,7 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
                 </DndContext>
             )}
         </div>
-        </Stepper.Step>
+      </Stepper.Step>
     </>
   );
 };
@@ -363,7 +363,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           price: product.price ?? '',
           sale_price: product.sale_price ?? '',
           stock: product.stock ?? '',
-          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? null, code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
+          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price ?? '', code: v.code ?? '', dimensions: v.dimensions ?? '' })) || [],
           occasion_ids: product.occasions?.map(o => o.id) || [],
           images: product.images?.map(img => ({ ...img, file: undefined, alt: img.alt || '' })) || [],
         });
@@ -396,41 +396,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     onSave(finalData, product?.slug);
   };
   
-  const StepperFooterButtons = () => {
-    const { isLastStep, isFirstStep, prevStep, nextStep, activeStep } = useStepper();
-    
-    const handleNext = async () => {
-      let fieldsToValidate: (keyof ProductFormValues)[] = [];
-      if (activeStep === 0) {
-          fieldsToValidate = ['name', 'category_id', 'status'];
-          if (!form.getValues('has_variants')) {
-              fieldsToValidate.push('price', 'stock');
-          }
-      } else if (form.getValues('has_variants') && activeStep === 1) {
-          fieldsToValidate.push('variants');
-      }
-      
-      const isValid = await trigger(fieldsToValidate);
-      if (isValid) {
-          nextStep();
-      }
-    };
-
-    return (
-        <DialogFooter className="border-t pt-4 sticky bottom-0 bg-background -mx-6 px-6 pb-6">
-            {!isFirstStep && (
-                <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
-            )}
-            <div className='flex-grow' />
-            <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-            {isLastStep ? 
-              <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
-              <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
-            }
-        </DialogFooter>
-    );
-  };
-  
   return (
     <Dialog open={isOpen} onOpenChange={(open) => {
         if (!open && !isSaving) {
@@ -448,17 +413,52 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
           <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-grow overflow-hidden">
-                <div className="px-6 flex-grow overflow-y-auto">
-                    <Stepper initialStep={0} steps={steps}>
-                        <StepperForm categories={categories} occasions={occasions} />
-                    </Stepper>
-                </div>
-                <StepperFooterButtons />
-            </form>
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-grow overflow-hidden">
+            <div className="px-6 flex-grow overflow-y-auto">
+                <Stepper initialStep={0} steps={steps} className="pb-4">
+                    <StepperForm categories={categories} occasions={occasions} />
+                </Stepper>
+            </div>
+            <StepperFooter>
+                {({ isLastStep, isFirstStep, prevStep, nextStep, activeStep }) => {
+                    const handleNext = async () => {
+                        let fieldsToValidate: (keyof ProductFormValues)[] = [];
+                        if (activeStep === 0) {
+                            fieldsToValidate = ['name', 'category_id', 'status'];
+                            if (!form.getValues('has_variants')) {
+                                fieldsToValidate.push('price', 'stock');
+                            }
+                        } else if (form.getValues('has_variants') && activeStep === 1) {
+                            fieldsToValidate.push('variants');
+                        }
+                        
+                        const isValid = await trigger(fieldsToValidate);
+                        if (isValid) {
+                            nextStep();
+                        }
+                    };
+
+                    return (
+                        <div className="flex w-full items-center justify-between border-t p-4 bg-background">
+                            <div>
+                                {!isFirstStep && (
+                                    <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+                                )}
+                            </div>
+                            <div className='flex items-center gap-2'>
+                                <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                                {isLastStep ? 
+                                  <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
+                                  <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
+                                }
+                            </div>
+                        </div>
+                    );
+                }}
+            </StepperFooter>
+          </form>
         </FormProvider>
       </DialogContent>
     </Dialog>
   );
 }
-
