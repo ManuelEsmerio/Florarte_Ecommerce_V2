@@ -138,6 +138,7 @@ const StepperForm = ({ categories, occasions }: { categories: ProductCategory[];
   });
   
   const images = watch('images', []);
+  
   const finalStepIndex = hasVariants ? 2 : 1;
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -416,16 +417,17 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     };
 
     return (
-      <>
-        {!isFirstStep && (
-            <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
-        )}
-        <div className='flex-grow' />
-        {isLastStep ? 
-            <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
-            <Button type="button" onClick={handleNext}>Siguiente</Button>
-        }
-      </>
+        <DialogFooter>
+            {!isFirstStep && (
+                <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+            )}
+            <div className='flex-grow' />
+             <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+            {isLastStep ? 
+                <Button type="button" onClick={handleSubmit(onSubmit)} loading={isSaving}>Guardar Producto</Button> : 
+                <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
+            }
+        </DialogFooter>
     );
   };
 
@@ -438,22 +440,22 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isSaving, c
     }}>
       <DialogContent 
           className="sm:max-w-3xl"
-          onInteractOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            if(isSaving) e.preventDefault();
+          }}
       >
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
           <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)}>
+            <form onSubmit={(e) => e.preventDefault()}>
                 <Stepper initialStep={0} steps={steps} className="pb-4">
                     <StepperForm categories={categories} occasions={occasions} />
                 </Stepper>
-                <DialogFooter>
-                    <StepperFooterButtons />
-                </DialogFooter>
             </form>
         </FormProvider>
+         <StepperFooterButtons />
       </DialogContent>
     </Dialog>
   );

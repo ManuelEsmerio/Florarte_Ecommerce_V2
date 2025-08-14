@@ -47,9 +47,12 @@ const generatePassword = (length = 12) => {
 const customerSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
   email: z.string().email('Debe ser un correo electrónico válido.'),
-  phone: z.string().optional().or(z.literal('')).refine(val => !val || /^\d{10}$/.test(val), {
-      message: 'El teléfono debe ser un número de 10 dígitos.',
-  }),
+  phone: z.string()
+    .optional()
+    .or(z.literal(''))
+    .refine(val => !val || /^\d{10}$/.test(val), {
+        message: 'El teléfono debe ser un número de 10 dígitos.',
+    }),
   role: z.enum(['customer', 'admin', 'delivery'], {
     required_error: 'Debes seleccionar un rol.',
   }),
@@ -154,7 +157,7 @@ export function CustomerForm({
             reset({
               name: user.name,
               email: user.email,
-              phone: user.phone || '', // Ensure phone is a string
+              phone: user.phone || '',
               role: user.role,
               password: '',
               generatePassword: false,
@@ -197,24 +200,27 @@ export function CustomerForm({
 
     return (
         <DialogFooter>
-            {isFirstStep ? (
-                <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-            ) : (
-                <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+            {!isFirstStep && (
+                <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
             )}
-            <div className='flex gap-2'>
-              {isLastStep ? 
-                <Button type="submit" loading={isSaving}>Guardar</Button> : 
-                <Button type="button" onClick={handleNext}>Siguiente</Button>
-              }
-            </div>
+            <div className='flex-grow' />
+            <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+            {isLastStep ? 
+              <Button type="submit" loading={isSaving}>Guardar</Button> : 
+              <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
+            }
         </DialogFooter>
     );
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl" onInteractOutside={(e) => e.preventDefault()}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        if (!open && isSaving) return;
+        onOpenChange(open);
+    }}>
+      <DialogContent className="sm:max-w-xl" onInteractOutside={(e) => {
+        if (isSaving) e.preventDefault();
+      }}>
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">{isEditing ? 'Editar Usuario' : 'Crear Usuario'}</DialogTitle>
           <DialogDescription>{isEditing ? 'Modifica los detalles del usuario.' : 'Completa el formulario para crear un nuevo usuario.'}</DialogDescription>
@@ -223,10 +229,10 @@ export function CustomerForm({
             <form onSubmit={handleSubmit(onSubmit)}>
                 <Stepper initialStep={0} steps={steps}>
                     <StepperForm isEditing={isEditing} />
-                    <StepperFooterButtons />
                 </Stepper>
             </form>
         </FormProvider>
+        <StepperFooterButtons />
       </DialogContent>
     </Dialog>
   );
