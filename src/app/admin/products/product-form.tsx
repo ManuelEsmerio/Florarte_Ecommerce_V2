@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useForm, FormProvider, useFormContext, Controller } from 'react-hook-form';
+import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -21,7 +21,7 @@ import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { Stepper, useStepper } from '@/components/ui/stepper';
+import { Stepper } from '@/components/ui/stepper';
 import type { Product, ProductCategory, Occasion, ProductVariant } from '@/lib/definitions';
 
 
@@ -166,7 +166,7 @@ function VariantsField() {
                         <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} /></FormControl><FormMessage /></FormItem>)} />
                     </div>
-                     <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} className="mt-6 hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                     <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} className="mt-6 hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                 </div>
             ))}
             <Button type="button" variant="outline" size="sm" onClick={addVariant}>Agregar Variante</Button>
@@ -407,29 +407,35 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                 </DialogHeader>
                 <FormProvider {...form}>
                     <form onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
-                         <Stepper initialStep={0} steps={steps}>
-                            {({ activeStep, nextStep, prevStep, isFirstStep, isLastStep }) => (
+                        <Stepper initialStep={0} steps={steps}>
+                            {(stepperProps) => (
                                 <>
                                     <div className="px-6 pt-4 border-b">
                                         <Stepper.Navigation />
                                     </div>
                                     <div className="flex-1 overflow-y-auto p-6">
-                                        <Stepper.Step index={0}><Step1_Info categories={categories} occasions={occasions} /></Stepper.Step>
-                                        <Stepper.Step index={1}><Step2_PriceAndMedia imageObjects={imageObjects} setImageObjects={setImageObjects} isSaving={isSaving} /></Stepper.Step>
-                                        <Stepper.Step index={2}><Step3_Details /></Stepper.Step>
+                                        <Stepper.Step index={0}>
+                                            <Step1_Info categories={categories} occasions={occasions} />
+                                        </Stepper.Step>
+                                        <Stepper.Step index={1}>
+                                            <Step2_PriceAndMedia imageObjects={imageObjects} setImageObjects={setImageObjects} isSaving={isSaving} />
+                                        </Stepper.Step>
+                                        <Stepper.Step index={2}>
+                                            <Step3_Details />
+                                        </Stepper.Step>
                                     </div>
-                                     <DialogFooter className="p-6 mt-auto border-t">
+                                    <DialogFooter className="p-6 mt-auto border-t">
                                         <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
                                         <div className='flex-grow' />
-                                        {!isFirstStep && <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving}>Atrás</Button>}
-                                        {isLastStep ?
+                                        {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>}
+                                        {stepperProps.isLastStep ?
                                             <Button type="submit" loading={isSaving}>Guardar Producto</Button> :
                                             <Button type="button" onClick={async () => {
                                                 let fieldsToValidate: (keyof ProductFormValues)[] = [];
-                                                if (activeStep === 0) fieldsToValidate = ["name", "category_id"];
-                                                if (activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
+                                                if (stepperProps.activeStep === 0) fieldsToValidate = ["name", "category_id"];
+                                                if (stepperProps.activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
                                                 const isValid = await trigger(fieldsToValidate);
-                                                if (isValid) nextStep();
+                                                if (isValid) stepperProps.nextStep();
                                             }}>Siguiente</Button>
                                         }
                                     </DialogFooter>
