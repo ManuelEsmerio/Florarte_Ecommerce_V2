@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
 import * as z from 'zod';
 import {
   Dialog,
@@ -350,7 +350,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                     </SortableContext>
                   </DndContext>
                 )}
-            </form>
+          </form>
         </FormProvider>
         <DialogFooter className="p-6 pt-4 mt-auto sticky bottom-0 bg-background z-10 border-t">
             <DialogClose asChild><Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button></DialogClose>
