@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useEffect, useState, useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import * as z from 'zod';
 import {
   Dialog,
@@ -34,11 +34,10 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Product, ProductCategory, Occasion } from '@/lib/definitions';
 import { DollarSign, Trash2, PlusCircle, X } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Switch } from '@/components/ui/switch';
-import { Stepper, useStepper, Step } from '@/components/ui/stepper';
+import { Stepper, useStepper } from '@/components/ui/stepper';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -136,6 +135,18 @@ export function ProductForm({
   const [tagInput, setTagInput] = useState('');
   
   const [imageSources, setImageSources] = useState<(File | string)[]>([]);
+  
+  const steps = useMemo(() => {
+    const baseSteps = [{ label: "Detalles" }];
+    if (hasVariants) {
+      baseSteps.push({ label: "Variantes" });
+    }
+    baseSteps.push({ label: "Imágenes y Atributos" });
+    return baseSteps;
+  }, [hasVariants]);
+  
+  const { activeStep, nextStep, prevStep, isLastStep, isFirstStep, setStep } = useStepper({initialStep: 0, steps});
+
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -172,7 +183,7 @@ export function ProductForm({
           category_id: product.category.id,
           tags: product.tags || [],
           has_variants: product.has_variants,
-          variants: product.variants || [],
+          variants: product.variants?.map(v => ({ ...v, sale_price: v.sale_price || '' })) || [],
           occasion_ids: productOccasionIds,
           care: product.care || '',
           includes: product.includes || '',
@@ -199,32 +210,33 @@ export function ProductForm({
         setTagInput('');
         setImageSources([]);
       }
+      setStep(0);
     }
-  }, [product, isOpen, reset]);
+  }, [product, isOpen, reset, setStep]);
 
   const handleSave = (data: ProductFormValues) => {
     const imageFiles = imageSources.filter(source => source instanceof File) as File[];
     onSave(data, imageFiles, product?.id);
   };
   
-  const steps = useMemo(() => {
-    const baseSteps = [
-      { label: "Detalles", fields: ['name', 'category_id', 'price', 'stock', 'sale_price', 'description'] },
-    ];
-    if (hasVariants) {
-      baseSteps.push({ label: "Variantes", fields: ['variants'] });
-    }
-    baseSteps.push({ label: "Imágenes y Ocasiones", fields: [] });
-    return baseSteps;
-  }, [hasVariants]);
-  
-  const { activeStep, nextStep, prevStep, isLastStep, isFirstStep, setStep } = useStepper({initialStep: 0, steps});
-  
   const handleNext = async () => {
-    const fields = steps[activeStep].fields;
-    const isValid = await trigger(fields as (keyof ProductFormValues)[], { shouldFocus: true });
-    if(isValid) {
-      nextStep();
+    let fieldsToValidate: (keyof ProductFormValues)[] = [];
+    const currentStepConfig = steps[activeStep];
+    
+    if (currentStepConfig && currentStepConfig.label === "Detalles") {
+      fieldsToValidate = ['name', 'category_id'];
+      if (!getValues('has_variants')) {
+          fieldsToValidate.push('price', 'stock');
+      }
+    }
+    
+    if (currentStepConfig && currentStepConfig.label === "Variantes") {
+      fieldsToValidate.push('variants');
+    }
+
+    const isValid = await trigger(fieldsToValidate as any);
+    if (isValid) {
+        nextStep();
     }
   };
 
@@ -297,7 +309,7 @@ export function ProductForm({
                   )}
                   
                   {activeStep === 1 && hasVariants && (
-                     <ProductVariantsForm />
+                     <ProductVariantsForm control={control} />
                   )}
                   
                   {activeStep === (hasVariants ? 2 : 1) && (
@@ -309,8 +321,10 @@ export function ProductForm({
                         {imagePreviews.length > 0 && (
                           <DndContext sensors={useSensors(useSensor(PointerSensor))} onDragEnd={({active, over}) => {
                             if (over && active.id !== over.id) {
-                              const activeIndex = imageSources.findIndex(s => (typeof s === 'string' ? s : s.name) === active.id);
-                              const overIndex = imageSources.findIndex(s => (typeof s === 'string' ? s : s.name) === over.id);
+                              const activeId = String(active.id);
+                              const overId = String(over.id);
+                              const activeIndex = imageSources.findIndex(s => (typeof s === 'string' ? s : s.name) === activeId);
+                              const overIndex = imageSources.findIndex(s => (typeof s === 'string' ? s : s.name) === overId);
                               if(activeIndex !== -1 && overIndex !== -1) {
                                   setImageSources(prev => arrayMove(prev, activeIndex, overIndex));
                               }
@@ -390,7 +404,7 @@ export function ProductForm({
                     </div>
                   )}
               </div>
-            <DialogFooter className="mt-auto border-t pt-4 bg-background z-10 sticky bottom-0">
+            <DialogFooter className="mt-auto border-t pt-4">
                 <div className={cn("flex items-center justify-end gap-2 w-full")}>
                   <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>
                     Cancelar
@@ -420,8 +434,7 @@ export function ProductForm({
 }
 
 
-function ProductVariantsForm() {
-    const { control } = useFormContext<ProductFormValues>();
+function ProductVariantsForm({ control }: { control: any }) {
     const { fields, append, remove, move } = useFieldArray({
         control: control,
         name: "variants",
@@ -499,3 +512,4 @@ function ProductVariantsForm() {
         </div>
     );
 }
+    

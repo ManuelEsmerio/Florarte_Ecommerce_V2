@@ -3,10 +3,9 @@
 
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { Check, Loader2 } from "lucide-react"
+import { Check } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { Button } from "./button"
 
 interface UseStepperProps {
   initialStep?: number
@@ -40,6 +39,7 @@ function useStepper({ initialStep = 0, steps = [] }: UseStepperProps) {
 
   return {
     activeStep,
+    steps,
     isLastStep: activeStep === steps.length - 1,
     isFirstStep: activeStep === 0,
     nextStep,
@@ -148,3 +148,5 @@ interface StepProps extends React.HTMLAttributes<HTMLDivElement> {
   isClickable?: boolean
   setStep: (step: number) => void
 }
+
+    
