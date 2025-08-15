@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogClose,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -33,7 +34,7 @@ import { DollarSign, Trash2, PlusCircle, GripVertical } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
-import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { arrayMove, SortableContext, verticalListSortingStrategy, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { SortableItem } from '@/components/SortableItem';
 import { Badge } from '@/components/ui/badge';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -193,17 +194,23 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     }
   };
   
-  const removeImage = (indexToRemove: number) => {
-    setImagePreviews(previews => previews.filter((_, i) => i !== indexToRemove));
-    setImageFiles(files => files.filter((_, i) => i !== indexToRemove));
-  };
-  
-  function handleDragEnd(event: DragEndEvent) {
+  function handleVariantDragEnd(event: DragEndEvent) {
     const {active, over} = event;
     if (active.id !== over?.id) {
-        const oldIndex = fields.findIndex(item => item.id === active.id);
-        const newIndex = fields.findIndex(item => item.id === over!.id);
+        const oldIndex = fields.findIndex(item => `variant-${item.id}` === active.id);
+        const newIndex = fields.findIndex(item => `variant-${item.id}` === over!.id);
         move(oldIndex, newIndex);
+    }
+  }
+
+  function handleImageDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const oldIndex = imagePreviews.findIndex((preview) => preview === active.id);
+      const newIndex = imagePreviews.findIndex((preview) => preview === over.id);
+      
+      setImagePreviews((items) => arrayMove(items, oldIndex, newIndex));
+      setImageFiles((files) => arrayMove(files, oldIndex, newIndex));
     }
   }
 
@@ -218,12 +225,12 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
-        <DialogHeader className="p-6 pb-4">
+        <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
           <DialogDescription>Completa los detalles del producto. Los campos marcados con * son obligatorios.</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-6 space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-6 space-y-6 pt-6">
                 
                 {/* --- INFORMACIÓN BÁSICA --- */}
                 <SectionTitle>Información Básica</SectionTitle>
@@ -236,13 +243,13 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                 <Separator className="my-6" />
 
                 {/* --- PRECIOS E INVENTARIO --- */}
-                <SectionTitle>Precios e Inventario</SectionTitle>
+                 <SectionTitle>Precio e Inventario</SectionTitle>
                 <FormField control={form.control} name="has_variants" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">¿Este producto tiene múltiples variantes?</FormLabel><FormDescription>Activa esto si el producto tiene diferentes tamaños o precios (ej: 50, 100 rosas).</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
                 
                 {hasVariants ? (
                     <div className="space-y-4">
-                        <DndContext sensors={[]} onDragEnd={handleDragEnd} collisionDetection={closestCenter}>
-                            <SortableContext items={fields} strategy={verticalListSortingStrategy}>
+                        <DndContext sensors={[]} onDragEnd={handleVariantDragEnd} collisionDetection={closestCenter}>
+                            <SortableContext items={fields.map(f => `variant-${f.id}`)} strategy={verticalListSortingStrategy}>
                                 {fields.map((field, index) => (
                                     <VariantItem key={field.id} index={index} onRemove={remove} />
                                 ))}
@@ -308,17 +315,47 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                     <FormControl><Input id="images" type="file" multiple onChange={handleImageChange} accept="image/png,image/jpeg,image/webp" /></FormControl>
                 </div>
                 {(imagePreviews.length > 0) && (
-                  <div className="flex flex-wrap gap-4">{imagePreviews.map((p, i) => (<div key={i} className="relative w-24 h-24 group"><Image src={p} alt={`Preview ${i}`} fill className="rounded-md object-cover"/>{i === 0 && <Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>}<Button type="button" variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 z-10 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => removeImage(i)}><Trash2 className="h-4 w-4"/></Button></div>))}</div>
+                  <DndContext sensors={[]} onDragEnd={handleImageDragEnd} collisionDetection={closestCenter}>
+                    <SortableContext items={imagePreviews} strategy={horizontalListSortingStrategy}>
+                      <div className="flex flex-wrap gap-4">
+                        {imagePreviews.map((preview, index) => (
+                          <SortableItem key={preview} id={preview}>
+                            {(attributes, listeners) => (
+                              <div className="relative w-28 h-28 group">
+                                <Image
+                                  src={preview}
+                                  alt={`Preview ${index}`}
+                                  fill
+                                  className="rounded-md object-cover"
+                                />
+                                {index === 0 && (
+                                  <Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>
+                                )}
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  {...attributes}
+                                  {...listeners}
+                                  className="absolute bottom-1 left-1 h-7 w-7 z-10 opacity-70 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing bg-background/50 hover:bg-background"
+                                >
+                                  <GripVertical className="h-5 w-5" />
+                                </Button>
+                              </div>
+                            )}
+                          </SortableItem>
+                        ))}
+                      </div>
+                    </SortableContext>
+                  </DndContext>
                 )}
             </form>
         </FormProvider>
-        <DialogFooter className="p-6 pt-4 mt-auto">
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+        <DialogFooter className="p-6 pt-4 border-t">
+            <DialogClose asChild><Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button></DialogClose>
             <Button type="button" onClick={form.handleSubmit(onSubmit)} loading={isSaving}>Guardar Producto</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
-    
