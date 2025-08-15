@@ -16,6 +16,7 @@ import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleto
 import { ProductDetailModal } from './product-detail-modal';
 import { occasions as allOccasions } from '@/lib/data/occasions-data';
 import type { Occasion } from '@/lib/definitions';
+import { ProductForm } from './product-form';
 
 
 export default function ProductsPage() {
@@ -67,16 +68,12 @@ export default function ProductsPage() {
 
   const handleAddProduct = () => {
     setSelectedProduct(null);
-    setTimeout(() => {
-        setIsFormOpen(true);
-    }, 100);
+    setIsFormOpen(true);
   };
 
   const handleEditProduct = (product: Product) => {
     setSelectedProduct(product);
-    setTimeout(() => {
-        setIsFormOpen(true);
-    }, 100);
+    setIsFormOpen(true);
   };
 
   const handleViewDetails = (product: Product) => {
@@ -241,6 +238,17 @@ export default function ProductsPage() {
           </Button>
         </div>
       </div>
+      
+      <ProductForm
+        isOpen={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        onSave={handleSaveProduct}
+        product={selectedProduct}
+        categories={categories}
+        occasions={occasions}
+        isSaving={isSaving}
+      />
+      
       {selectedProduct && (
         <ProductDetailModal
             isOpen={isDetailModalOpen}
@@ -248,6 +256,7 @@ export default function ProductsPage() {
             product={selectedProduct}
         />
       )}
+      
       <DataTable 
         table={table} 
         columns={tableColumns} 
