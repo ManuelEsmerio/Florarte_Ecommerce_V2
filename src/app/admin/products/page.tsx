@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Product, ProductCategory, ProductStatus } from '@/lib/definitions';
 import { allProducts } from '@/lib/data/product-data';
 import { productCategories } from '@/lib/data/categories-data';
-import { ProductForm } from './product-form';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle } from 'lucide-react';
 import { columns } from './columns';
@@ -242,15 +241,6 @@ export default function ProductsPage() {
           </Button>
         </div>
       </div>
-      <ProductForm
-        isOpen={isFormOpen}
-        onOpenChange={setIsFormOpen}
-        onSave={handleSaveProduct}
-        product={selectedProduct}
-        isSaving={isSaving}
-        categories={categories}
-        occasions={occasions}
-      />
       {selectedProduct && (
         <ProductDetailModal
             isOpen={isDetailModalOpen}
