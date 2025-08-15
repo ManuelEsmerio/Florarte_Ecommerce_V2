@@ -254,9 +254,10 @@ export function ProductForm({
           <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
         </DialogHeader>
          <FormProvider {...form}>
-            <Stepper initialStep={0} steps={steps}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
+                <Stepper initialStep={0} steps={steps}>
                 {({ activeStep, prevStep, nextStep, isLastStep, isFirstStep }) => (
-                <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
+                <>
                     <div className="py-4">
                         <Stepper.Navigation />
                     </div>
@@ -366,12 +367,12 @@ export function ProductForm({
                                         {imageFields.map((field, index) => (
                                         <SortableItem key={field.id} id={index}>
                                             {(attributes, listeners) => (
-                                            <div className="flex items-center gap-2 p-2 border rounded-md bg-card" {...attributes}>
-                                                <button type="button" {...listeners} className="p-1 text-muted-foreground cursor-grab active:cursor-grabbing"><GripVertical /></button>
+                                            <div className="flex items-center gap-2 p-2 border rounded-md bg-card">
+                                                <button type="button" {...listeners} {...attributes} className="p-1 text-muted-foreground cursor-grab active:cursor-grabbing"><GripVertical /></button>
                                                 <Image src={field.src} alt={field.alt} width={60} height={60} className="rounded-md object-cover aspect-square" />
                                                 <div className="flex-1 truncate text-sm">{field.alt}</div>
                                                 {index === 0 && <Badge>Principal</Badge>}
-                                                <Button type="button" variant="ghost" size="icon" className="text-destructive" onClick={() => removeImage(index)}><Trash2 className="h-4 w-4" /></Button>
+                                                <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-transparent" onClick={() => removeImage(index)}><Trash2 className="h-4 w-4" /></Button>
                                             </div>
                                             )}
                                         </SortableItem>
@@ -396,11 +397,13 @@ export function ProductForm({
                           }}>Siguiente</Button>
                         }
                     </DialogFooter>
-                </form>
+                </>
                 )}
             </Stepper>
+            </form>
          </FormProvider>
       </DialogContent>
     </Dialog>
   );
 }
+
