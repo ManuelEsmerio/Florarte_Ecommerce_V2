@@ -407,7 +407,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                 </DialogHeader>
                 <FormProvider {...form}>
                     <form onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
-                        <Stepper initialStep={0} steps={steps}>
+                         <Stepper initialStep={0} steps={steps}>
                             {(stepperProps) => (
                                 <>
                                     <div className="px-6 pt-4 border-b">
@@ -424,7 +424,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                             <Step3_Details />
                                         </Stepper.Step>
                                     </div>
-                                    <DialogFooter className="p-6 mt-auto border-t">
+                                    <DialogFooter className="p-6 border-t">
                                         <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
                                         <div className='flex-grow' />
                                         {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>}
