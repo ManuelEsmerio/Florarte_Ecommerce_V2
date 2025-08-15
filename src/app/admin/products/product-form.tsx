@@ -416,8 +416,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     return (
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <FormProvider {...form}>
-          <DialogContent className="max-w-3xl flex flex-col p-0 max-h-[90vh]">
-            {/* Header */}
+          <DialogContent className="max-w-3xl p-0 flex flex-col max-h-[90vh]">
             <DialogHeader className="p-6 pb-0">
               <DialogTitle className="font-headline text-2xl">
                 {product ? "Editar Producto" : "Crear Producto"}
@@ -429,13 +428,11 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
               </DialogDescription>
             </DialogHeader>
   
-            {/* Contenido scrollable */}
             <form
               id="productForm"
               onSubmit={handleSubmit(onSubmit)}
               onKeyDown={(e) => {
                 const target = e.target as HTMLElement;
-                // Evita que Enter haga submit si no estamos en textarea o select
                 if (e.key === "Enter" && target.tagName.toLowerCase() !== "textarea" && target.tagName.toLowerCase() !== "select") {
                   e.preventDefault();
                 }
@@ -448,7 +445,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                     <div className="px-6 pt-4 border-b">
                       <Stepper.Navigation />
                     </div>
-                    <div className="flex-grow overflow-y-auto p-6 min-h-0">
+                    <div className="flex-grow overflow-y-auto p-6">
                       <Stepper.Step index={0}>
                         <Step1_Info categories={categories} occasions={occasions} />
                       </Stepper.Step>
@@ -464,15 +461,14 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                       </Stepper.Step>
                     </div>
   
-                    {/* Footer dentro del render prop, usando stepperProps directamente */}
-                    <DialogFooter className="p-6 border-t flex-col-reverse sm:flex-row sm:justify-between w-full gap-2 bg-background sticky bottom-0">
+                    <DialogFooter className="p-6 border-t flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
                       <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">
                         Cancelar
                       </Button>
   
                       <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto">
                         {!stepperProps.isFirstStep && (
-                          <Button type="button" variant="outline" onClick={() => stepperProps.prevStep()} disabled={isSaving} className="w-full sm:w-auto">
+                          <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">
                             Atrás
                           </Button>
                         )}
@@ -492,7 +488,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                               return;
                             }
   
-                            // último paso -> submit explícito
                             await handleSubmit(onSubmit)();
                           }}
                         >
@@ -509,9 +504,5 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
       </Dialog>
     );
   }  
-
-    
-
-    
 
     
