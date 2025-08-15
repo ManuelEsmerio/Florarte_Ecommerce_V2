@@ -413,7 +413,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     <div className="px-6 pt-4 border-b">
                                         <Stepper.Navigation />
                                     </div>
-                                    <div className="flex-grow overflow-y-auto p-6">
+                                    <div className="flex-grow overflow-y-auto p-6 min-h-0">
                                         <Stepper.Step index={0}>
                                             <Step1_Info categories={categories} occasions={occasions} />
                                         </Stepper.Step>
@@ -424,20 +424,21 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                             <Step3_Details />
                                         </Stepper.Step>
                                     </div>
-                                    <DialogFooter className="p-6 border-t">
-                                        <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-                                        <div className='flex-grow' />
-                                        {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>}
-                                        {stepperProps.isLastStep ?
-                                            <Button type="submit" loading={isSaving}>Guardar Producto</Button> :
-                                            <Button type="button" onClick={async () => {
-                                                let fieldsToValidate: (keyof ProductFormValues)[] = [];
-                                                if (stepperProps.activeStep === 0) fieldsToValidate = ["name", "category_id"];
-                                                if (stepperProps.activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
-                                                const isValid = await trigger(fieldsToValidate);
-                                                if (isValid) stepperProps.nextStep();
-                                            }}>Siguiente</Button>
-                                        }
+                                    <DialogFooter className="p-6 border-t flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
+                                        <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
+                                        <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
+                                            {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
+                                            {stepperProps.isLastStep ?
+                                                <Button type="submit" loading={isSaving} className="w-full sm:w-auto">Guardar Producto</Button> :
+                                                <Button type="button" className="w-full sm:w-auto" onClick={async () => {
+                                                    let fieldsToValidate: (keyof ProductFormValues)[] = [];
+                                                    if (stepperProps.activeStep === 0) fieldsToValidate = ["name", "category_id"];
+                                                    if (stepperProps.activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
+                                                    const isValid = await trigger(fieldsToValidate);
+                                                    if (isValid) stepperProps.nextStep();
+                                                }}>Siguiente</Button>
+                                            }
+                                        </div>
                                     </DialogFooter>
                                 </>
                             )}
@@ -448,3 +449,5 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         </Dialog>
     );
 }
+
+    
