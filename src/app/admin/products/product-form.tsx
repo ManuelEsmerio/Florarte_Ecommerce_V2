@@ -429,74 +429,76 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                   : "Completa los pasos para crear un nuevo producto."}
               </DialogDescription>
             </DialogHeader>
-            <div className="px-6 pt-4 border-b">
-                <Stepper.Navigation />
-            </div>
   
             <Stepper initialStep={0} steps={steps}>
               {(stepperProps) => (
-                <form
-                  id="productForm"
-                  onSubmit={handleSubmit(onSubmit)}
-                  onKeyDown={(e) => {
-                    const target = e.target as HTMLElement;
-                    if (e.key === "Enter" && target.tagName.toLowerCase() !== "textarea" && target.tagName.toLowerCase() !== "select") {
-                      e.preventDefault();
-                    }
-                  }}
-                  className="flex-1 flex flex-col min-h-0"
-                >
-                  <div className="flex-grow overflow-y-auto p-6 min-h-0">
-                    <Stepper.Step index={0}>
-                      <Step1_Info categories={categories} occasions={occasions} />
-                    </Stepper.Step>
-                    <Stepper.Step index={1}>
-                      <Step2_PriceAndMedia
-                        imageObjects={imageObjects}
-                        setImageObjects={setImageObjects}
-                        isSaving={isSaving}
-                      />
-                    </Stepper.Step>
-                    <Stepper.Step index={2}>
-                      <Step3_Details />
-                    </Stepper.Step>
+                <div className="flex-1 flex flex-col min-h-0">
+                  <div className="px-6 pt-4 border-b">
+                      <Stepper.Navigation />
                   </div>
-
-                  <DialogFooter className="p-6 border-t flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
-                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">
-                      Cancelar
-                    </Button>
-
-                    <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto">
-                      {!stepperProps.isFirstStep && (
-                        <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">
-                          Atrás
-                        </Button>
-                      )}
-
-                      <Button
-                        type="button"
-                        className="w-full sm:w-auto"
-                        loading={isSaving && stepperProps.isLastStep}
-                        onClick={async () => {
-                          if (!stepperProps.isLastStep) {
-                            let fieldsToValidate: (keyof ProductFormValues)[] = [];
-                            if (stepperProps.activeStep === 0) fieldsToValidate = ["name", "category_id"];
-                            if (stepperProps.activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
-
-                            const isValid = await trigger(fieldsToValidate, { shouldFocus: true });
-                            if (isValid) stepperProps.nextStep();
-                            return;
-                          }
-
-                          await handleSubmit(onSubmit)();
-                        }}
-                      >
-                        {stepperProps.isLastStep ? "Guardar Producto" : "Siguiente"}
-                      </Button>
+                  <form
+                    id="productForm"
+                    onSubmit={handleSubmit(onSubmit)}
+                    onKeyDown={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (e.key === "Enter" && target.tagName.toLowerCase() !== "textarea" && target.tagName.toLowerCase() !== "select") {
+                        e.preventDefault();
+                      }
+                    }}
+                    className="flex-1 flex flex-col min-h-0"
+                  >
+                    <div className="flex-grow overflow-y-auto p-6 min-h-0">
+                      <Stepper.Step index={0}>
+                        <Step1_Info categories={categories} occasions={occasions} />
+                      </Stepper.Step>
+                      <Stepper.Step index={1}>
+                        <Step2_PriceAndMedia
+                          imageObjects={imageObjects}
+                          setImageObjects={setImageObjects}
+                          isSaving={isSaving}
+                        />
+                      </Stepper.Step>
+                      <Stepper.Step index={2}>
+                        <Step3_Details />
+                      </Stepper.Step>
                     </div>
-                  </DialogFooter>
-                </form>
+
+                    <DialogFooter className="p-6 border-t flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
+                      <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">
+                        Cancelar
+                      </Button>
+
+                      <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto">
+                        {!stepperProps.isFirstStep && (
+                          <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">
+                            Atrás
+                          </Button>
+                        )}
+
+                        <Button
+                          type="button"
+                          className="w-full sm:w-auto"
+                          loading={isSaving && stepperProps.isLastStep}
+                          onClick={async () => {
+                            if (!stepperProps.isLastStep) {
+                              let fieldsToValidate: (keyof ProductFormValues)[] = [];
+                              if (stepperProps.activeStep === 0) fieldsToValidate = ["name", "category_id"];
+                              if (stepperProps.activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
+
+                              const isValid = await trigger(fieldsToValidate, { shouldFocus: true });
+                              if (isValid) stepperProps.nextStep();
+                              return;
+                            }
+
+                            await handleSubmit(onSubmit)();
+                          }}
+                        >
+                          {stepperProps.isLastStep ? "Guardar Producto" : "Siguiente"}
+                        </Button>
+                      </div>
+                    </DialogFooter>
+                  </form>
+                </div>
               )}
             </Stepper>
           </DialogContent>
