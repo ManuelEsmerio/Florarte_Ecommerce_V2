@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import * as z from 'zod';
 import { format, differenceInYears } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -103,7 +103,7 @@ interface CouponFormProps {
 }
 
 const Step1 = () => {
-    const { control, setValue } = useForm<CouponFormValues>();
+    const { control, setValue } = useFormContext<CouponFormValues>();
     const discountType = control._getWatch('discount_type');
 
     const generateCouponCode = () => {
