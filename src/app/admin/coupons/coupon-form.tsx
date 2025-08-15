@@ -68,7 +68,7 @@ const couponSchema = z.object({
   validity: z.object({
     from: z.date({ required_error: 'Se requiere una fecha de inicio.' }),
     to: z.date({ required_error: 'Se requiere una fecha de vencimiento.' }),
-  }),
+  }).optional(),
   noExpiry: z.boolean().optional(),
   scope: z.nativeEnum(CouponScope, { required_error: 'Debes seleccionar un ámbito.'}),
   user_id: z.number().optional().nullable(),
@@ -88,6 +88,13 @@ const couponSchema = z.object({
         path: ['user_id'],
       });
     }
+    if (!data.noExpiry && !data.validity) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Debes seleccionar un rango de fechas o marcar "Sin fecha de vencimiento".',
+        path: ['validity'],
+      });
+    }
 });
 
 
@@ -96,7 +103,7 @@ type CouponFormValues = z.infer<typeof couponSchema>;
 interface CouponFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (coupon: Omit<Coupon, 'valid_from' | 'valid_until'> & {validity: {from: Date, to: Date}}, id?: number) => void;
+  onSave: (coupon: Omit<Coupon, 'valid_from' | 'valid_until'> & {validity?: {from: Date, to: Date}}, id?: number) => void;
   coupon: Coupon | null;
   isSaving: boolean;
   customers: User[];
@@ -214,35 +221,36 @@ const Step1 = () => {
 }
 
 const Step2 = ({ customers }: { customers: User[] }) => {
-    const { control, watch, setValue } = useFormContext<CouponFormValues>();
+    const { control, watch, setValue, getValues } = useFormContext<CouponFormValues>();
     const couponScope = watch('scope');
     const noExpiry = watch('noExpiry');
-    const [dateRange, setDateRange] = useState<DateRange | undefined>(control._getWatch('validity'));
-    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const [isCustomerListOpen, setIsCustomerListOpen] = useState(false);
-    const isMobile = useIsMobile();
     
+    const handleDateSelect = (range: DateRange | undefined) => {
+        if (range?.from && range?.to) {
+            setValue('validity', range as { from: Date; to: Date }, { shouldValidate: true });
+        } else if (range?.from) {
+             setValue('validity', { from: range.from, to: range.from }, { shouldValidate: true });
+        } else {
+            setValue('validity', undefined, { shouldValidate: true });
+        }
+    }
+  
     useEffect(() => {
         if (noExpiry) {
             const fromDate = new Date();
             const toDate = new Date();
             toDate.setFullYear(toDate.getFullYear() + 10);
-            const tenYearRange = { from: fromDate, to: toDate };
-            setDateRange(tenYearRange);
-            setValue('validity', tenYearRange as { from: Date; to: Date });
+            setValue('validity', { from: fromDate, to: toDate });
+        } else {
+             // If unchecking, you might want to clear the date or revert to a previous state
+             // For now, let's clear it if it was set by 'noExpiry'
+             const currentValidity = getValues('validity');
+             if (currentValidity && differenceInYears(currentValidity.to, currentValidity.from) >= 9) {
+                setValue('validity', undefined);
+             }
         }
-    }, [noExpiry, setValue]);
-  
-    const handleDateAccept = () => {
-        if (dateRange?.from && dateRange?.to) {
-            setValue('validity', dateRange as { from: Date; to: Date });
-        }
-        setIsCalendarOpen(false);
-    }
-
-    const handleClearDate = () => {
-        setDateRange(undefined);
-    }
+    }, [noExpiry, setValue, getValues]);
     
     return (
         <div className="space-y-4">
@@ -268,7 +276,7 @@ const Step2 = ({ customers }: { customers: User[] }) => {
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Vigencia</FormLabel>
-                   <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+                   <Popover>
                       <PopoverTrigger asChild>
                         <Button
                             id="date"
@@ -276,41 +284,34 @@ const Step2 = ({ customers }: { customers: User[] }) => {
                             disabled={noExpiry}
                             className={cn(
                                 "w-full justify-start text-left font-normal",
-                                !dateRange && "text-muted-foreground"
+                                !field.value && "text-muted-foreground"
                             )}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {control.getValues('validity.from') ? (
-                            control.getValues('validity.to') ? (
+                            {field.value?.from ? (
+                            field.value.to ? (
                                 <>
-                                {format(control.getValues('validity.from'), "LLL dd, y", { locale: es })} -{" "}
-                                {noExpiry ? "Indefinido (10 años)" : format(control.getValues('validity.to'), "LLL dd, y", { locale: es })}
+                                {format(field.value.from, "LLL dd, y", { locale: es })} -{" "}
+                                {format(field.value.to, "LLL dd, y", { locale: es })}
                                 </>
                             ) : (
-                                format(control.getValues('validity.from'), "LLL dd, y", { locale: es })
+                                format(field.value.from, "LLL dd, y", { locale: es })
                             )
                             ) : (
                             <span>Selecciona un rango de fechas</span>
                             )}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 max-h-[300px] overflow-y-auto z-50" align="start">
+                      <PopoverContent className="w-auto p-0 z-50" align="start">
                         <Calendar
                           initialFocus
                           mode="range"
-                          defaultMonth={dateRange?.from}
-                          selected={dateRange}
-                          onSelect={setDateRange}
-                          numberOfMonths={isMobile ? 1 : 2}
+                          defaultMonth={field.value?.from}
+                          selected={field.value}
+                          onSelect={handleDateSelect}
+                          numberOfMonths={1}
                           locale={es}
                         />
-                         <div className="flex justify-between items-center gap-2 p-2 border-t">
-                            <Button type="button" variant="ghost" onClick={handleClearDate} size="sm">Limpiar</Button>
-                            <div className="flex gap-2">
-                                <Button type="button" variant="outline" onClick={() => setIsCalendarOpen(false)} size="sm">Cancelar</Button>
-                                <Button type="button" onClick={handleDateAccept} size="sm">Aceptar</Button>
-                            </div>
-                        </div>
                       </PopoverContent>
                     </Popover>
                   <FormMessage />
@@ -407,7 +408,7 @@ const Step2 = ({ customers }: { customers: User[] }) => {
                                   value={customer.name}
                                   key={customer.id}
                                   onSelect={() => {
-                                    setValue("user_id", customer.id);
+                                    setValue("user_id", customer.id, { shouldValidate: true });
                                     setIsCustomerListOpen(false);
                                   }}
                                 >
@@ -462,7 +463,6 @@ export function CouponForm({
     if (isOpen) {
         if (coupon) {
             const isPermanent = differenceInYears(new Date(coupon.valid_until), new Date()) >= 9;
-            const range = { from: new Date(coupon.valid_from), to: new Date(coupon.valid_until) };
             
             form.reset({
                 id: coupon.id,
@@ -470,7 +470,7 @@ export function CouponForm({
                 description: coupon.description,
                 discount_type: coupon.discount_type,
                 discount_value: coupon.discount_value,
-                validity: range,
+                validity: { from: new Date(coupon.valid_from), to: new Date(coupon.valid_until) },
                 noExpiry: isPermanent,
                 scope: coupon.scope,
                 user_id: coupon.user_id,
@@ -494,15 +494,24 @@ export function CouponForm({
   }, [coupon, form, isOpen]);
 
   const onSubmit = (data: CouponFormValues) => {
-    const couponToSave = {
-      ...data,
+    let finalData: any = { ...data };
+
+    if (data.noExpiry) {
+        const fromDate = new Date();
+        const toDate = new Date();
+        toDate.setFullYear(toDate.getFullYear() + 10);
+        finalData.validity = { from: fromDate, to: toDate };
+    }
+    
+    finalData = {
+      ...finalData,
       id: data.id || 0,
       status: 'vigente' as const, 
       max_uses: data.max_uses === '' ? null : Number(data.max_uses),
       uses_count: coupon?.uses_count || 0,
     };
     
-    onSave(couponToSave, data.id);
+    onSave(finalData, data.id);
   };
   
   const steps = [ { label: "Detalles del Cupón" }, { label: "Reglas de Aplicación" }];
@@ -560,3 +569,4 @@ export function CouponForm({
     </Dialog>
   );
 }
+
