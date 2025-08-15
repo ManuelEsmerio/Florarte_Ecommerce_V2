@@ -224,12 +224,13 @@ const Step2 = ({ customers }: { customers: User[] }) => {
     const couponScope = watch('scope');
     const noExpiry = watch('noExpiry');
     const [isCustomerListOpen, setIsCustomerListOpen] = useState(false);
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     
     const handleDateSelect = (range: DateRange | undefined) => {
         if (range?.from) {
             setValue('validity', { from: range.from, to: range.to || range.from }, { shouldValidate: true });
             if (range.to) {
-                // Close popover logic would be handled in parent component
+                setIsCalendarOpen(false);
             }
         } else {
             setValue('validity', undefined, { shouldValidate: true });
@@ -237,16 +238,14 @@ const Step2 = ({ customers }: { customers: User[] }) => {
     }
   
     useEffect(() => {
+        const currentValidity = getValues('validity');
         if (noExpiry) {
             const fromDate = new Date();
             const toDate = new Date();
             toDate.setFullYear(toDate.getFullYear() + 10);
             setValue('validity', { from: fromDate, to: toDate });
-        } else {
-             const currentValidity = getValues('validity');
-             if (currentValidity && differenceInYears(currentValidity.to, currentValidity.from) >= 9) {
-                setValue('validity', undefined);
-             }
+        } else if (currentValidity && differenceInYears(currentValidity.to, currentValidity.from) >= 9) {
+            setValue('validity', undefined);
         }
     }, [noExpiry, setValue, getValues]);
     
@@ -274,7 +273,7 @@ const Step2 = ({ customers }: { customers: User[] }) => {
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Vigencia</FormLabel>
-                   <Popover>
+                   <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                       <PopoverTrigger asChild>
                         <Button
                             id="date"
@@ -543,20 +542,21 @@ export function CouponForm({
                       <Step2 customers={customers} />
                     </Stepper.Step>
                   </div>
-                  <DialogFooter className="px-6 pb-6 pt-4 border-t">
-                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-                    <div className='flex-grow' />
-                    {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>}
-                    {stepperProps.isLastStep ?
-                        <Button type="submit" loading={isSaving}>Guardar Cupón</Button> :
-                        <Button type="button" onClick={async () => {
-                            let fieldsToValidate: (keyof CouponFormValues)[] = [];
-                            if (stepperProps.activeStep === 0) fieldsToValidate = ["code", "description", "discount_type", "discount_value"];
-                            if (stepperProps.activeStep === 1) fieldsToValidate = ["max_uses", "validity", "scope", "user_id"];
-                            const isValid = await form.trigger(fieldsToValidate);
-                            if (isValid) stepperProps.nextStep();
-                        }}>Siguiente</Button>
-                    }
+                  <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between w-full px-6 pb-6 pt-4 border-t gap-2">
+                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
+                    <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
+                      {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
+                      {stepperProps.isLastStep ?
+                          <Button type="submit" loading={isSaving} className="w-full sm:w-auto">Guardar Cupón</Button> :
+                          <Button type="button" className="w-full sm:w-auto" onClick={async () => {
+                              let fieldsToValidate: (keyof CouponFormValues)[] = [];
+                              if (stepperProps.activeStep === 0) fieldsToValidate = ["code", "description", "discount_type", "discount_value"];
+                              if (stepperProps.activeStep === 1) fieldsToValidate = ["max_uses", "validity", "scope", "user_id"];
+                              const isValid = await form.trigger(fieldsToValidate);
+                              if (isValid) stepperProps.nextStep();
+                          }}>Siguiente</Button>
+                      }
+                    </div>
                   </DialogFooter>
                 </>
               )}
@@ -567,5 +567,3 @@ export function CouponForm({
     </Dialog>
   );
 }
-
-    
