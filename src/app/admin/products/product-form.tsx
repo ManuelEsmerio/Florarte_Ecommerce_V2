@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
 import * as z from 'zod';
 import {
   Dialog,
@@ -21,7 +21,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,16 +32,15 @@ import Image from 'next/image';
 import { DollarSign, Trash2, PlusCircle, GripVertical } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
+import { DndContext, closestCenter, DragEndEvent, useSensor, PointerSensor } from '@dnd-kit/core';
 import { arrayMove, SortableContext, verticalListSortingStrategy, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { SortableItem } from '@/components/SortableItem';
+import { SortableItem, useSortableItem } from '@/components/SortableItem';
 import { Badge } from '@/components/ui/badge';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useSortableItem } from '@/components/SortableItem';
-import { useFormContext } from 'react-hook-form';
+
 
 // Esquemas de Zod
 const variantSchema = z.object({
@@ -136,11 +134,17 @@ function VariantItem({ index, onRemove }: { index: number, onRemove: (index: num
     );
 }
 
+interface ImageObject {
+  id: string;
+  preview: string;
+  file: File;
+}
+
 export function ProductForm({ isOpen, onOpenChange, onSave, product, categories, occasions, isSaving }: ProductFormProps) {
   const { toast } = useToast();
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [imageObjects, setImageObjects] = useState<ImageObject[]>([]);
   const [isOccasionsPopoverOpen, setOccasionsPopoverOpen] = useState(false);
+  const sensors = [useSensor(PointerSensor)];
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -155,7 +159,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
 
   useEffect(() => {
     if (isOpen) {
-      setImageFiles([]);
       if (product) {
         form.reset({
           name: product.name,
@@ -173,14 +176,19 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           includes: product.includes || '',
           dimensions: product.dimensions || '',
         });
-        setImagePreviews(product.images?.map(img => img.src) || []);
+        const existingImages = product.images?.map((img, index) => ({
+            id: `existing-${img.id || index}`,
+            preview: img.src,
+            file: new File([], ''), // Placeholder file
+        })) || [];
+        setImageObjects(existingImages);
       } else {
         form.reset({
             name: '', code: '', description: '', occasion_ids: [],
             tags: '', has_variants: false, price: 0, sale_price: undefined,
             stock: 0, variants: [], care: '', includes: '', dimensions: '',
         });
-        setImagePreviews([]);
+        setImageObjects([]);
       }
     }
   }, [product, isOpen, form]);
@@ -188,9 +196,12 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
-      setImageFiles(prev => [...prev, ...files]);
-      const newPreviews = files.map(file => URL.createObjectURL(file));
-      setImagePreviews(prev => [...prev, ...newPreviews]);
+      const newImageObjects = files.map((file) => ({
+        id: `new-${file.name}-${Date.now()}`,
+        preview: URL.createObjectURL(file),
+        file,
+      }));
+      setImageObjects(prev => [...prev, ...newImageObjects]);
     }
   };
   
@@ -203,34 +214,35 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     }
   }
 
-  function handleImageDragEnd(event: DragEndEvent) {
+  const handleImageDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      const oldIndex = imagePreviews.findIndex((preview) => preview === active.id);
-      const newIndex = imagePreviews.findIndex((preview) => preview === over.id);
-      
-      setImagePreviews((items) => arrayMove(items, oldIndex, newIndex));
-      setImageFiles((files) => arrayMove(files, oldIndex, newIndex));
+        const oldIndex = imageObjects.findIndex((img) => img.id === active.id);
+        const newIndex = imageObjects.findIndex((img) => img.id === over.id);
+        if (oldIndex !== -1 && newIndex !== -1) {
+            setImageObjects((items) => arrayMove(items, oldIndex, newIndex));
+        }
     }
   }
 
   const onSubmit = (data: ProductFormValues) => {
+    const imageFiles = imageObjects.map(obj => obj.file).filter(file => file.size > 0);
     if (!product && imageFiles.length === 0) {
       toast({ title: 'Imágenes Requeridas', description: 'Debes subir al menos una imagen para crear un producto.', variant: 'destructive' });
       return;
     }
     onSave(data, imageFiles, product?.id);
   };
-
+  
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
-        <DialogHeader className="p-6 pb-4 border-b">
+        <DialogHeader className="p-6 pb-4 sticky top-0 bg-background z-10">
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
           <DialogDescription>Completa los detalles del producto. Los campos marcados con * son obligatorios.</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-6 space-y-6 pt-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-6 space-y-6">
                 
                 {/* --- INFORMACIÓN BÁSICA --- */}
                 <SectionTitle>Información Básica</SectionTitle>
@@ -244,11 +256,11 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
 
                 {/* --- PRECIOS E INVENTARIO --- */}
                  <SectionTitle>Precio e Inventario</SectionTitle>
-                <FormField control={form.control} name="has_variants" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">¿Este producto tiene múltiples variantes?</FormLabel><FormDescription>Activa esto si el producto tiene diferentes tamaños o precios (ej: 50, 100 rosas).</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
+                <FormField control={form.control} name="has_variants" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">¿Este producto tiene múltiples variantes?</FormLabel><FormDescription>Activa esto si el producto tiene diferentes tamaños o precios (ej: 50, 100, 200 rosas).</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
                 
                 {hasVariants ? (
                     <div className="space-y-4">
-                        <DndContext sensors={[]} onDragEnd={handleVariantDragEnd} collisionDetection={closestCenter}>
+                        <DndContext sensors={sensors} onDragEnd={handleVariantDragEnd} collisionDetection={closestCenter}>
                             <SortableContext items={fields.map(f => `variant-${f.id}`)} strategy={verticalListSortingStrategy}>
                                 {fields.map((field, index) => (
                                     <VariantItem key={field.id} index={index} onRemove={remove} />
@@ -296,7 +308,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                         </Popover><FormMessage />
                     </FormItem>
                 )} />
-                <FormField control={form.control} name="tags" render={({ field }) => ( <FormItem><FormLabel>Etiquetas</FormLabel><FormControl><Input placeholder="Ej: más vendido, nuevo, oferta" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem> )} />
+                <FormField control={form.control} name="tags" render={({ field }) => ( <FormItem><FormLabel>Etiquetas</FormLabel><FormControl><Input placeholder="Ej: más vendido, nuevo, oferta" {...field} value={field.value ?? ''} /></FormControl><FormDescription>Separadas por comas.</FormDescription><FormMessage /></FormItem> )} />
 
                 <Separator className="my-6" />
 
@@ -314,16 +326,16 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                     <FormLabel htmlFor="images">Subir Imágenes *</FormLabel>
                     <FormControl><Input id="images" type="file" multiple onChange={handleImageChange} accept="image/png,image/jpeg,image/webp" /></FormControl>
                 </div>
-                {(imagePreviews.length > 0) && (
-                  <DndContext sensors={[]} onDragEnd={handleImageDragEnd} collisionDetection={closestCenter}>
-                    <SortableContext items={imagePreviews} strategy={horizontalListSortingStrategy}>
+                {(imageObjects.length > 0) && (
+                  <DndContext sensors={sensors} onDragEnd={handleImageDragEnd} collisionDetection={closestCenter}>
+                    <SortableContext items={imageObjects.map(img => img.id)} strategy={horizontalListSortingStrategy}>
                       <div className="flex flex-wrap gap-4">
-                        {imagePreviews.map((preview, index) => (
-                          <SortableItem key={preview} id={preview}>
+                        {imageObjects.map((imgObj, index) => (
+                          <SortableItem key={imgObj.id} id={imgObj.id}>
                             {(attributes, listeners) => (
                               <div className="relative w-28 h-28 group">
                                 <Image
-                                  src={preview}
+                                  src={imgObj.preview}
                                   alt={`Preview ${index}`}
                                   fill
                                   className="rounded-md object-cover"
@@ -351,7 +363,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                 )}
             </form>
         </FormProvider>
-        <DialogFooter className="p-6 pt-4 border-t">
+        <DialogFooter className="p-6 pt-4 mt-auto sticky bottom-0 bg-background z-10">
             <DialogClose asChild><Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button></DialogClose>
             <Button type="button" onClick={form.handleSubmit(onSubmit)} loading={isSaving}>Guardar Producto</Button>
         </DialogFooter>
