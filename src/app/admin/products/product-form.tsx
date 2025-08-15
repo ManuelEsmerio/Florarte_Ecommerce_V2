@@ -248,9 +248,9 @@ export function ProductForm({
         </DialogHeader>
         
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(handleSave)} className="flex-grow flex flex-col gap-4 overflow-hidden">
-                 <Stepper initialStep={0} steps={steps}>
-                    <div className="flex-grow overflow-y-auto px-1">
+            <form onSubmit={form.handleSubmit(handleSave)} className="flex-grow flex flex-col gap-4 overflow-hidden">
+                <div className="flex-grow overflow-y-auto px-6">
+                    <Stepper initialStep={0} steps={steps}>
                         <Stepper.Step index={0}>
                           <div className="space-y-4 py-4">
                             <FormField control={control} name="name" render={({ field }) => (
@@ -406,49 +406,59 @@ export function ProductForm({
                                 )} />
                           </div>
                         </Stepper.Step>
-                    </div>
-                 </Stepper>
+                    </Stepper>
+                </div>
+                <DialogFooter className="mt-auto border-t pt-4 bg-background z-10 sticky bottom-0">
+                    <ProductFormStepperFooter
+                        onCancel={() => onOpenChange(false)}
+                        isSaving={isSaving}
+                        onSave={handleSave}
+                    />
+                </DialogFooter>
             </form>
         </FormProvider>
-        <DialogFooter className="mt-auto border-t pt-4 bg-background z-10 sticky bottom-0">
-          <ProductFormStepperFooter
-            onCancel={() => onOpenChange(false)}
-            isSaving={isSaving}
-          />
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
+// Separate component for footer to access useStepper context
 const ProductFormStepperFooter = ({
   onCancel,
   isSaving,
+  onSave,
 }: {
   onCancel: () => void;
   isSaving: boolean;
+  onSave: (data: ProductFormValues) => void;
 }) => {
   const { isLastStep, isFirstStep, prevStep, nextStep, activeStep, steps } = useStepper();
   const { trigger, getValues, handleSubmit } = useFormContext<ProductFormValues>();
   const hasVariants = getValues('has_variants');
 
   const handleNext = async () => {
-    let fieldsToValidate: (keyof ProductFormValues)[] = [];
-    const currentStepConfig = steps[activeStep];
-    
-    if (currentStepConfig.label === "Detalles") {
-      fieldsToValidate.push('name', 'category_id');
-      if (!hasVariants) {
-          fieldsToValidate.push('price', 'stock');
+      let fieldsToValidate: (keyof ProductFormValues)[] = [];
+      const currentStepConfig = steps[activeStep];
+      
+      if (currentStepConfig.label === "Detalles") {
+          const name = getValues('name');
+          const categoryId = getValues('category_id');
+          if (!name || !categoryId) {
+              await trigger(["name", "category_id"]);
+              return;
+          }
+          fieldsToValidate.push('name', 'category_id');
+          if (!hasVariants) {
+              fieldsToValidate.push('price', 'stock');
+          }
+      } else if (currentStepConfig.label === "Variantes" && hasVariants) {
+          fieldsToValidate.push('variants');
       }
-    } else if (currentStepConfig.label === "Variantes" && hasVariants) {
-      fieldsToValidate.push('variants');
-    }
 
-    const isValid = await trigger(fieldsToValidate);
-    if (isValid) {
-      nextStep();
-    }
+      const isValid = await trigger(fieldsToValidate);
+      if (isValid) {
+          nextStep();
+      }
   };
 
   return (
@@ -463,7 +473,7 @@ const ProductFormStepperFooter = ({
         </Button>
       )}
       {isLastStep ? (
-        <Button type="submit" form="product-form" loading={isSaving} onClick={() => handleSubmit(getValues => onSave(getValues))}>
+        <Button type="submit" loading={isSaving}>
           Guardar Producto
         </Button>
       ) : (
