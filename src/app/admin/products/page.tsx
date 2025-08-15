@@ -165,9 +165,9 @@ export default function ProductsPage() {
         code: productData.code || (category.prefix + String(Math.floor(Math.random() * 1000)).padStart(3, '0')),
         category,
         occasions: occasions.filter(o => productData.occasion_ids.includes(o.id)),
-        images: uploadedImageUrls.length > 0 ? uploadedImageUrls : product?.images || [],
-        image: uploadedImageUrls.length > 0 ? uploadedImageUrls[0].src : product?.image || 'https://placehold.co/600x600.png',
-        status: product?.status || 'borrador',
+        images: uploadedImageUrls.length > 0 ? uploadedImageUrls : selectedProduct?.images || [],
+        image: uploadedImageUrls.length > 0 ? uploadedImageUrls[0].src : selectedProduct?.image || 'https://placehold.co/600x600.png',
+        status: selectedProduct?.status || 'borrador',
     };
 
     if (id) {
