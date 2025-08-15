@@ -1,6 +1,488 @@
+
 'use client';
 
-// Este archivo ha sido vaciado a petición del usuario.
-export function ProductForm() {
-  return null;
+import { useEffect, useState } from 'react';
+import { useForm, FormProvider, useFormContext } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Badge } from '@/components/ui/badge';
+import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud } from 'lucide-react';
+import { DndContext, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { cn } from '@/lib/utils';
+import Image from 'next/image';
+import { Stepper } from '@/components/ui/stepper';
+import type { Product, ProductCategory, Occasion, ProductVariant } from '@/lib/definitions';
+
+
+const variantSchema = z.object({
+  id: z.number().optional(),
+  name: z.string().min(1, "El nombre de la variante es requerido."),
+  price: z.coerce.number().min(0, "El precio debe ser positivo."),
+  sale_price: z.coerce.number().optional().nullable(),
+  stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
+  code: z.string().optional(),
+});
+
+const productFormSchema = z.object({
+  name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
+  code: z.string().optional(),
+  description: z.string().optional(),
+  category_id: z.coerce.number({ required_error: "Debes seleccionar una categoría." }).gt(0, "Debes seleccionar una categoría."),
+  occasion_ids: z.array(z.number()).optional(),
+  tags: z.array(z.string()).optional(),
+  
+  has_variants: z.boolean().default(false),
+  price: z.coerce.number().optional(),
+  sale_price: z.coerce.number().optional(),
+  stock: z.coerce.number().int().optional(),
+  variants: z.array(variantSchema).optional(),
+
+  dimensions: z.string().optional(),
+  includes: z.string().optional(),
+  care: z.string().optional(),
+}).superRefine((data, ctx) => {
+    if (data.has_variants) {
+        if (!data.variants || data.variants.length === 0) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Debes agregar al menos una variante.", path: ["variants"] });
+        }
+    } else {
+        if (data.price === undefined || data.price === null) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El precio es requerido.", path: ["price"] });
+        }
+        if (data.stock === undefined || data.stock === null) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
+        }
+    }
+});
+
+type ProductFormValues = z.infer<typeof productFormSchema>;
+type ImageObject = { id: string; file: File; preview: string };
+
+// --- Sub-components for Stepper ---
+
+function Step1_Info() {
+    const { control } = useFormContext<ProductFormValues>();
+    // Assume categories and occasions are fetched/available in a higher context if needed, or passed as props.
+    // For this self-contained example, we'll use the props from the main form.
+    const { categories, occasions, isSaving } = (control as any)._formState.props;
+
+    return (
+        <div className="space-y-4">
+            <FormField control={control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto</FormLabel><FormControl><Input placeholder="Ramo de 12 Rosas Rojas" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea placeholder="Describe tu producto..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField control={control} name="category_id" render={({ field }) => (
+                    <FormItem><FormLabel>Categoría</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value?.toString()} disabled={isSaving}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
+                            <SelectContent>{categories.map((cat: ProductCategory) => (<SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>))}</SelectContent>
+                        </Select><FormMessage />
+                    </FormItem>)} />
+                <FormField control={control} name="code" render={({ field }) => (<FormItem><FormLabel>SKU (Código)</FormLabel><FormControl><Input placeholder="ARR001" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            </div>
+             <FormField control={control} name="occasion_ids" render={({ field }) => (
+                <FormItem><FormLabel>Ocasiones</FormLabel><FormControl>
+                    <MultiSelect options={occasions.map((o: Occasion) => ({ value: o.id, label: o.name }))} selected={field.value || []} onChange={field.onChange} placeholder="Selecciona ocasiones..." />
+                </FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="tags" render={({ field }) => (
+                <FormItem><FormLabel>Etiquetas</FormLabel><FormControl>
+                    <TagInput selectedTags={field.value || []} onTagsChange={field.onChange} placeholder="Ej: más vendido, amor..." />
+                </FormControl><FormMessage /></FormItem>)} />
+        </div>
+    );
 }
+
+function Step2_PriceAndMedia() {
+    return (
+        <div className="space-y-6">
+            <PriceFields />
+            <MediaFields />
+        </div>
+    );
+}
+
+function Step3_Details() {
+    const { control } = useFormContext<ProductFormValues>();
+    return (
+         <div className="space-y-4">
+            <FormField control={control} name="dimensions" render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Aprox. 60cm de alto x 40cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="includes" render={({ field }) => (<FormItem><FormLabel>Qué Incluye</FormLabel><FormControl><Textarea placeholder="Ej: 12 rosas, follaje, envoltura..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="care" render={({ field }) => (<FormItem><FormLabel>Cuidados del Producto</FormLabel><FormControl><Textarea placeholder="Ej: Mantener en agua fresca..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+        </div>
+    );
+}
+
+// --- Helper Components for Form Fields ---
+
+function PriceFields() {
+    const { control, watch, setValue, formState: { errors } } = useFormContext<ProductFormValues>();
+    const hasVariants = watch('has_variants');
+
+    return (
+        <div>
+            <FormField control={control} name="has_variants" render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm"><div className="space-y-0.5"><FormLabel>Producto con Variantes</FormLabel><FormMessage>{(errors as any)?.variants?.message}</FormMessage></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>
+            )} />
+
+            {hasVariants ? (
+                <VariantsField />
+            ) : (
+                <div className="grid grid-cols-2 gap-4 mt-4">
+                    <FormField control={control} name="price" render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><FormControl><Input type="number" placeholder="850.00" {...field} onChange={e => field.onChange(parseFloat(e.target.value))}/></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={control} name="stock" render={({ field }) => (<FormItem><FormLabel>Existencia (Stock)</FormLabel><FormControl><Input type="number" placeholder="20" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))}/></FormControl><FormMessage /></FormItem>)} />
+                </div>
+            )}
+        </div>
+    );
+}
+
+function VariantsField() {
+    const { control, watch, setValue } = useFormContext<ProductFormValues>();
+    const variants = watch('variants', []);
+
+    const addVariant = () => {
+        const newVariant = { name: '', price: 0, stock: 0 };
+        setValue('variants', [...(variants || []), newVariant]);
+    };
+
+    const removeVariant = (index: number) => {
+        setValue('variants', variants.filter((_, i) => i !== index));
+    };
+    
+    return (
+        <div className="space-y-2 mt-4">
+            {variants.map((_, index) => (
+                <div key={index} className="flex gap-2 items-start p-2 border rounded-md">
+                     <div className="flex-grow grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Ej: 50 Rosas" /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} /></FormControl><FormMessage /></FormItem>)} />
+                    </div>
+                     <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} className="mt-6"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+            ))}
+            <Button type="button" variant="outline" size="sm" onClick={addVariant}>Agregar Variante</Button>
+        </div>
+    );
+}
+
+function MediaFields() {
+    const { control: anyControl, isSaving } = (useFormContext() as any)._formState.props;
+    const { imageObjects, setImageObjects } = anyControl;
+
+    const handleFileDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+        e.preventDefault();
+        const files = Array.from(e.dataTransfer.files);
+        handleFiles(files);
+    };
+
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+        handleFiles(files);
+    };
+    
+    const handleFiles = (files: File[]) => {
+        const newImageObjects = files.map(file => ({
+            id: `${file.name}-${Date.now()}`,
+            file,
+            preview: URL.createObjectURL(file)
+        }));
+        setImageObjects((prev: ImageObject[]) => [...prev, ...newImageObjects]);
+    };
+
+    const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 }}));
+    
+    const handleImageDragEnd = (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (active.id !== over?.id) {
+            setImageObjects((items: ImageObject[]) => {
+                const oldIndex = items.findIndex(item => item.id === active.id);
+                const newIndex = items.findIndex(item => item.id === over!.id);
+                return arrayMove(items, oldIndex, newIndex);
+            });
+        }
+    };
+    
+    const removeImage = (id: string) => {
+        setImageObjects((prev: ImageObject[]) => prev.filter(img => img.id !== id));
+    };
+
+    return (
+        <div className="space-y-4">
+            <FormLabel>Multimedia</FormLabel>
+            <label onDragOver={e => e.preventDefault()} onDrop={handleFileDrop} className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
+                <div className="flex flex-col items-center justify-center pt-5 pb-6"><UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" /><p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click para subir</span> o arrastra y suelta</p><p className="text-xs text-muted-foreground">PNG, JPG o WEBP</p></div>
+                <Input id="dropzone-file" type="file" className="hidden" multiple onChange={handleFileSelect} accept="image/png, image/jpeg, image/webp" disabled={isSaving} />
+            </label>
+             {imageObjects.length > 0 && (
+                 <DndContext sensors={sensors} onDragEnd={handleImageDragEnd}>
+                    <SortableContext items={imageObjects.map(img => img.id)}>
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
+                           {imageObjects.map((imageObj: ImageObject, index: number) => (
+                                <SortableImageItem key={imageObj.id} imageObj={imageObj} index={index} onRemove={removeImage} />
+                            ))}
+                        </div>
+                    </SortableContext>
+                </DndContext>
+            )}
+        </div>
+    );
+}
+
+function SortableImageItem({ imageObj, index, onRemove }: { imageObj: ImageObject; index: number; onRemove: (id: string) => void; }) {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: imageObj.id });
+    const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 'auto', opacity: isDragging ? 0.5 : 1, };
+    
+    return (
+        <div ref={setNodeRef} style={style} className="relative group aspect-square">
+            <div {...attributes} {...listeners} className="absolute inset-0 bg-transparent cursor-grab touch-none"></div>
+            <Image src={imageObj.preview} alt={`preview ${index}`} fill className="object-cover rounded-md" />
+            <Button type="button" variant="destructive" size="icon" onClick={() => onRemove(imageObj.id)} className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100"><X className="h-4 w-4" /></Button>
+            {index === 0 && <Badge className="absolute bottom-1 left-1">Principal</Badge>}
+        </div>
+    );
+}
+
+// --- Multi-select and Tag Components ---
+
+function MultiSelect({ options, selected, onChange, placeholder }: { options: { value: number, label: string }[], selected: number[], onChange: (selected: number[]) => void, placeholder: string }) {
+  const [open, setOpen] = useState(false);
+  
+  const handleSelect = (value: number) => {
+    const isSelected = selected.includes(value);
+    const newSelection = isSelected ? selected.filter(v => v !== value) : [...selected, value];
+    onChange(newSelection);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between h-auto min-h-10">
+          <div className="flex gap-1 flex-wrap">
+            {selected.length > 0 ? options.filter(o => selected.includes(o.value)).map(o => <Badge key={o.value} variant="secondary">{o.label}</Badge>) : placeholder}
+          </div>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="Buscar..." />
+          <CommandList>
+            <CommandEmpty>No se encontraron resultados.</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => (
+                <CommandItem key={option.value} onSelect={() => handleSelect(option.value)}>
+                  <Check className={cn("mr-2 h-4 w-4", selected.includes(option.value) ? "opacity-100" : "opacity-0")} />
+                  {option.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function TagInput({ selectedTags, onTagsChange, placeholder }: { selectedTags: string[], onTagsChange: (tags: string[]) => void, placeholder: string }) {
+    const [inputValue, setInputValue] = useState('');
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if ((e.key === 'Enter' || e.key === ',') && inputValue.trim()) {
+            e.preventDefault();
+            const newTag = inputValue.trim();
+            if (!selectedTags.includes(newTag)) {
+                onTagsChange([...selectedTags, newTag]);
+            }
+            setInputValue('');
+        }
+    };
+    
+    const removeTag = (tagToRemove: string) => {
+        onTagsChange(selectedTags.filter(tag => tag !== tagToRemove));
+    };
+
+    return (
+         <div className="flex flex-wrap gap-2 items-center w-full rounded-md border border-input p-2 min-h-10">
+            {selectedTags.map(tag => (
+                <Badge key={tag} variant="secondary">
+                    {tag}
+                    <button type="button" onClick={() => removeTag(tag)} className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                        <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                    </button>
+                </Badge>
+            ))}
+            <Input
+                type="text"
+                value={inputValue}
+                onChange={e => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={selectedTags.length === 0 ? placeholder : ''}
+                className="flex-1 bg-transparent border-none shadow-none focus-visible:ring-0 h-auto p-0"
+            />
+        </div>
+    );
+}
+
+
+// --- Main ProductForm Component ---
+
+interface ProductFormProps {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  onSave: (data: ProductFormValues, images: File[]) => void;
+  product: Product | null;
+  categories: ProductCategory[];
+  occasions: Occasion[];
+  isSaving: boolean;
+}
+
+export function ProductForm({ isOpen, onOpenChange, onSave, product, categories, occasions, isSaving }: ProductFormProps) {
+    const [imageObjects, setImageObjects] = useState<ImageObject[]>([]);
+
+    const form = useForm<ProductFormValues>({
+        resolver: zodResolver(productFormSchema),
+        defaultValues: {
+            name: '',
+            code: '',
+            description: '',
+            category_id: undefined,
+            occasion_ids: [],
+            tags: [],
+            has_variants: false,
+            price: 0,
+            stock: 0,
+            variants: [],
+            dimensions: '',
+            includes: '',
+            care: '',
+        },
+        // Pass props to be accessible in context
+        context: { categories, occasions, isSaving, imageObjects, setImageObjects }
+    });
+    
+    const { control, handleSubmit, reset, watch, trigger } = form;
+
+    useEffect(() => {
+        if (product) {
+            reset({
+                name: product.name,
+                code: product.code,
+                description: product.description || '',
+                category_id: product.category.id,
+                occasion_ids: product.occasions?.map(o => o.id) || [],
+                tags: product.tags || [],
+                has_variants: product.has_variants,
+                price: product.has_variants ? undefined : product.price,
+                stock: product.has_variants ? undefined : product.stock,
+                variants: product.has_variants ? product.variants : [],
+                dimensions: product.dimensions || '',
+                includes: product.includes || '',
+                care: product.care || '',
+            });
+            // Note: Images are not pre-filled from URLs for editing, user must re-upload.
+            // A more complex implementation would be needed to handle existing URLs vs new files.
+            setImageObjects([]);
+        } else {
+            reset();
+            setImageObjects([]);
+        }
+    }, [product, isOpen, reset]);
+
+
+    const onSubmit = (data: ProductFormValues) => {
+        const imageFiles = imageObjects.map(obj => obj.file);
+        onSave(data, imageFiles);
+    };
+
+    const steps = [ { label: "Información" }, { label: "Precio y Multimedia" }, { label: "Detalles" }];
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
+                <DialogHeader className="p-6 pb-0">
+                    <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
+                    <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa los pasos para crear un nuevo producto.'}</DialogDescription>
+                </DialogHeader>
+                <FormProvider {...form}>
+                    <form onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
+                        <div className="px-6 pt-4">
+                            <Stepper.Navigation />
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-6">
+                            <Stepper.Step index={0}> <Step1_Info /> </Stepper.Step>
+                            <Stepper.Step index={1}> <Step2_PriceAndMedia /> </Stepper.Step>
+                            <Stepper.Step index={2}> <Step3_Details /> </Stepper.Step>
+                        </div>
+                        <DialogFooter className="p-6 pt-4 mt-auto border-t">
+                            <Stepper.Footer
+                                onCancel={() => onOpenChange(false)}
+                                isSaving={isSaving}
+                                onSave={handleSubmit(onSubmit)}
+                                trigger={trigger}
+                            />
+                        </DialogFooter>
+                    </form>
+                </FormProvider>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+// Custom Stepper Footer to integrate with RHF
+declare module 'react' {
+    interface HTMLAttributes<T> extends AriaAttributes, DOMAttributes<T> {
+        onSave?: () => void;
+        onCancel?: () => void;
+        isSaving?: boolean;
+        trigger?: any;
+    }
+}
+const StepperFooter = ({ onCancel, isSaving, onSave, trigger }: { onCancel: () => void, isSaving: boolean, onSave: () => void, trigger: any }) => {
+    const { isLastStep, isFirstStep, prevStep, nextStep } = (useFormContext() as any)._form.steps;
+
+    const handleNext = async () => {
+      let fieldsToValidate: (keyof ProductFormValues)[] = [];
+      const { activeStep } = (useFormContext() as any)._form;
+
+      if (activeStep === 0) fieldsToValidate = ["name", "category_id"];
+      if (activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
+
+      const isValid = await trigger(fieldsToValidate);
+      if (isValid) {
+        nextStep();
+      }
+    };
+
+    return (
+        <>
+            <Button type="button" variant="secondary" onClick={onCancel} disabled={isSaving}>Cancelar</Button>
+            <div className='flex-grow' />
+            {!isFirstStep && <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving}>Atrás</Button>}
+            {isLastStep ?
+                <Button type="button" onClick={onSave} loading={isSaving}>Guardar Producto</Button> :
+                <Button type="button" onClick={handleNext}>Siguiente</Button>
+            }
+        </>
+    );
+};
+
+// Augment the Stepper component
+(Stepper as any).Footer = StepperFooter;
+
+// This is a workaround for the fact that context isn't directly serializable to the form state.
+// In a real app, you'd use a state management library or lift state up.
+(useForm as any)._form = {};
+(useForm as any)._form.steps = {};
+
