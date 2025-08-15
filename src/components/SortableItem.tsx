@@ -1,9 +1,11 @@
 
 import React from 'react';
-import { useSortable } from '@dnd-kit/sortable';
+import { useSortable, AnimateLayoutChanges } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import type { DraggableAttributes } from '@dnd-kit/core';
+import type { SyntheticListenerMap } from '@dnd-kit/core';
 
-export function SortableItem(props: { id: string; children: React.ReactNode; }) {
+export function useSortableItem(id: string) {
   const {
     attributes,
     listeners,
@@ -11,7 +13,7 @@ export function SortableItem(props: { id: string; children: React.ReactNode; }) 
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: props.id });
+  } = useSortable({ id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -20,9 +22,29 @@ export function SortableItem(props: { id: string; children: React.ReactNode; }) 
     opacity: isDragging ? 0.7 : 1,
   };
 
+  return {
+    ref: setNodeRef,
+    style,
+    attributes,
+    listeners,
+    isDragging,
+  };
+}
+
+
+interface SortableItemProps {
+    id: string;
+    children: (attributes: DraggableAttributes, listeners: SyntheticListenerMap | undefined) => React.ReactNode;
+}
+
+export function SortableItem({ id, children }: SortableItemProps) {
+  const { ref, style, attributes, listeners } = useSortableItem(id);
+
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      {props.children}
+    <div ref={ref} style={style}>
+      {children(attributes, listeners)}
     </div>
   );
 }
+
+    
