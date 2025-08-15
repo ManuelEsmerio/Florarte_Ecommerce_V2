@@ -16,15 +16,17 @@ import { Separator } from '@/components/ui/separator';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { SortableItem } from '@/components/SortableItem';
-import { GripVertical, Trash2 } from 'lucide-react';
+import { GripVertical, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Product, ProductCategory, Occasion, ProductVariant } from '@/lib/definitions';
-import { Stepper } from '@/components/ui/stepper';
+import { Stepper, useStepper } from '@/components/ui/stepper';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { Card } from '@/components/ui/card';
+
 
 const variantSchema = z.object({
   id: z.number().optional(),
@@ -174,10 +176,19 @@ export function ProductForm({
             }
         }
     }, [product, isOpen, form]);
+    
+    useEffect(() => {
+      return () => {
+        imageFields.forEach(image => {
+          if (image.src.startsWith('blob:')) {
+            URL.revokeObjectURL(image.src);
+          }
+        });
+      };
+    }, [imageFields]);
 
     const hasVariants = form.watch('has_variants');
     const tags = form.watch('tags', []);
-    const occasionIds = form.watch('occasion_ids', []);
 
     const handleAddVariant = () => {
         appendVariant({ name: '', price: 0, stock: 0, sale_price: undefined });
@@ -208,6 +219,7 @@ export function ProductForm({
             };
             appendImage(newImage);
         });
+        e.target.value = ''; // Reset file input
     };
 
     const handleImageDragEnd = (event: DragEndEvent) => {
@@ -218,17 +230,6 @@ export function ProductForm({
             moveImage(oldIndex, newIndex);
         }
     };
-    
-    useEffect(() => {
-      return () => {
-        imageFields.forEach(image => {
-          if (image.src.startsWith('blob:')) {
-            URL.revokeObjectURL(image.src);
-          }
-        });
-      };
-    }, [imageFields]);
-    
 
     const onSubmit = (data: ProductFormValues) => {
         const imageFiles = data.images.map(img => img.file).filter((file): file is File => !!file);
@@ -245,8 +246,8 @@ export function ProductForm({
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent 
         className="max-w-3xl h-[90vh] flex flex-col"
-        onPointerDownOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
+        onInteractOutside={(e) => { if(isSaving) e.preventDefault() }}
+        onEscapeKeyDown={(e) => { if(isSaving) e.preventDefault() }}
       >
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
@@ -254,7 +255,7 @@ export function ProductForm({
         </DialogHeader>
          <FormProvider {...form}>
             <Stepper initialStep={0} steps={steps}>
-                {({ activeStep, prevStep, nextStep, isFirstStep, isLastStep }) => (
+                {({ activeStep, prevStep, nextStep, isLastStep, isFirstStep }) => (
                 <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
                     <div className="py-4">
                         <Stepper.Navigation />
@@ -282,7 +283,7 @@ export function ProductForm({
                                                     <FormField control={form.control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Precio Oferta</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
                                                     <FormField control={form.control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
                                                 </div>
-                                                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => removeVariant(index)}><Trash2 className="h-4 w-4" /></Button>
+                                                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 text-muted-foreground hover:bg-transparent hover:text-destructive" onClick={() => removeVariant(index)}><Trash2 className="h-4 w-4" /></Button>
                                             </Card>
                                         ))}
                                         <Button type="button" variant="outline" onClick={handleAddVariant}>Añadir Variante</Button>
@@ -341,7 +342,7 @@ export function ProductForm({
                                 )} />
                                 <FormItem>
                                     <FormLabel>Etiquetas (Opcional)</FormLabel>
-                                    <FormControl><Input placeholder="Ej: más vendido, nuevo, oferta" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={handleAddTag} /></FormControl>
+                                    <FormControl><Input placeholder="Presiona Enter para añadir (ej: más vendido)" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={handleAddTag} /></FormControl>
                                     <div className="flex flex-wrap gap-2 pt-2">
                                     {tags?.map(tag => (
                                         <Badge key={tag} variant="secondary" className="flex items-center gap-1">{tag} <button type="button" onClick={() => handleRemoveTag(tag)} className="rounded-full hover:bg-muted-foreground/20 p-0.5"><X className="h-3 w-3" /></button></Badge>
@@ -383,13 +384,13 @@ export function ProductForm({
                     </div>
                      <DialogFooter>
                         {!isFirstStep && (
-                            <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+                            <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
                         )}
                         <div className='flex-grow' />
-                        <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                        <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
                         {isLastStep ? 
                           <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
-                          <Button id="stepper-next-button" type="button" onClick={async () => {
+                          <Button type="button" onClick={async () => {
                               const isValid = await form.trigger(stepFields[activeStep] as any);
                               if (isValid) nextStep();
                           }}>Siguiente</Button>
@@ -403,5 +404,3 @@ export function ProductForm({
     </Dialog>
   );
 }
-
-    
