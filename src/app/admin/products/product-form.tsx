@@ -234,7 +234,7 @@ export function ProductForm({
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(handleSave)} className="flex-1 flex flex-col min-h-0">
              <Stepper steps={steps} className="border-b pb-4 mb-4">
-                <div className="flex-1 overflow-y-auto pr-4 -mr-4">
+                <div className="flex-1 overflow-y-auto min-h-0 pr-4 -mr-4">
                     <Stepper.Step index={0}>
                         <div className="space-y-4 py-4">
                         <FormField control={control} name="name" render={({ field }) => (
@@ -477,16 +477,15 @@ const StepperFooter = ({
   const { trigger, getValues } = useFormContext<ProductFormValues>();
   
   const handleNext = async () => {
-      const hasVariants = getValues('has_variants');
       let fieldsToValidate: (keyof ProductFormValues | `variants.${number}.name` | `variants.${number}.price` | `variants.${number}.stock`)[] = [];
-
-      const stepConfig = steps[activeStep];
-      if (stepConfig.label === "Detalles") {
+      const currentStepConfig = steps[activeStep];
+      
+      if (currentStepConfig && currentStepConfig.label === "Detalles") {
           fieldsToValidate.push('name', 'category_id');
-          if (!hasVariants) {
+          if (!getValues('has_variants')) {
               fieldsToValidate.push('price', 'stock');
           }
-      } else if (stepConfig.label === "Variantes") {
+      } else if (currentStepConfig && currentStepConfig.label === "Variantes") {
           fieldsToValidate.push('variants');
       }
 
