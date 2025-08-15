@@ -34,7 +34,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, Check, ChevronsUpDown } from 'lucide-react';
+import { CalendarIcon, Check, ChevronsUpDown, Dices } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Coupon, CouponScope, DiscountType } from '@/lib/coupon-data';
 import { Textarea } from '@/components/ui/textarea';
@@ -201,6 +201,15 @@ export function CouponForm({
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     form.setValue('code', e.target.value.toUpperCase());
   }
+  
+  const generateCouponCode = () => {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let result = '';
+    for (let i = 0; i < 6; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    form.setValue('code', result, { shouldValidate: true });
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -223,14 +232,27 @@ export function CouponForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Código del Cupón</FormLabel>
-                  <FormControl>
-                    <Input 
-                        placeholder="VERANO25" 
-                        {...field}
-                        onChange={handleCodeChange}
-                        autoCapitalize="characters"
-                     />
-                  </FormControl>
+                   <div className="relative">
+                    <FormControl>
+                        <Input 
+                            placeholder="VERANO25" 
+                            {...field}
+                            onChange={handleCodeChange}
+                            autoCapitalize="characters"
+                            className="pr-10"
+                        />
+                    </FormControl>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-primary"
+                        onClick={generateCouponCode}
+                    >
+                        <Dices className="h-4 w-4" />
+                        <span className="sr-only">Generar código</span>
+                    </Button>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
