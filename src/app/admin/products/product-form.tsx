@@ -126,7 +126,7 @@ function VariantItem({ index, onRemove }: { index: number, onRemove: (index: num
                  <Button type="button" variant="ghost" size="icon" {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing">
                     <GripVertical className="h-5 w-5" />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => onRemove(index)}>
+                <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive hover:bg-transparent" onClick={() => onRemove(index)}>
                     <Trash2 className="h-5 w-5" />
                 </Button>
             </div>
