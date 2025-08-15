@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, FormProvider } from 'react-hook-form';
 import * as z from 'zod';
 import { format, differenceInYears } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -15,7 +15,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -57,6 +56,7 @@ import {
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Stepper } from '@/components/ui/stepper';
 
 
 const couponSchema = z.object({
@@ -81,6 +81,13 @@ const couponSchema = z.object({
             path: ['discount_value'],
         });
     }
+     if (data.scope === 'specific' && !data.user_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Debes seleccionar un cliente.',
+        path: ['user_id'],
+      });
+    }
 });
 
 
@@ -95,139 +102,27 @@ interface CouponFormProps {
   customers: User[];
 }
 
-export function CouponForm({
-  isOpen,
-  onOpenChange,
-  onSave,
-  coupon,
-  isSaving,
-  customers,
-}: CouponFormProps) {
-  const form = useForm<CouponFormValues>({
-    resolver: zodResolver(couponSchema),
-    defaultValues: {
-      code: '',
-      description: '',
-      discount_type: DiscountType.PERCENTAGE,
-      discount_value: 10,
-      scope: CouponScope.GLOBAL,
-      user_id: null,
-      max_uses: '',
-      noExpiry: false,
-    }
-  });
-  
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [isCustomerListOpen, setIsCustomerListOpen] = useState(false);
-  const isMobile = useIsMobile();
-  
-  const { watch, setValue } = form;
-  const couponScope = watch('scope');
-  const noExpiry = watch('noExpiry');
-  const discountType = watch('discount_type');
+const Step1 = () => {
+    const { control, setValue } = useForm<CouponFormValues>();
+    const discountType = control._getWatch('discount_type');
 
-  useEffect(() => {
-    if (coupon) {
-      // A coupon is "permanent" if its expiry is at least 9 years in the future.
-      const isPermanent = differenceInYears(new Date(coupon.valid_until), new Date()) >= 9;
-      const range = { from: new Date(coupon.valid_from), to: new Date(coupon.valid_until) };
-      
-      form.reset({
-        id: coupon.id,
-        code: coupon.code,
-        description: coupon.description,
-        discount_type: coupon.discount_type,
-        discount_value: coupon.discount_value,
-        validity: range,
-        noExpiry: isPermanent,
-        scope: coupon.scope,
-        user_id: coupon.user_id,
-        max_uses: coupon.max_uses ?? '',
-      });
-      
-      setDateRange(range);
-
-    } else {
-      form.reset({
-        code: '',
-        description: '',
-        discount_type: DiscountType.PERCENTAGE,
-        discount_value: 10,
-        validity: undefined,
-        noExpiry: false,
-        scope: CouponScope.GLOBAL,
-        user_id: null,
-        max_uses: '',
-      });
-      setDateRange(undefined);
-    }
-  }, [coupon, form, isOpen]);
-
-  useEffect(() => {
-      if (noExpiry) {
-        const fromDate = new Date();
-        const toDate = new Date();
-        toDate.setFullYear(toDate.getFullYear() + 10);
-        const tenYearRange = { from: fromDate, to: toDate };
-        setDateRange(tenYearRange);
-        setValue('validity', tenYearRange as { from: Date; to: Date });
-      }
-  }, [noExpiry, setValue]);
-  
-  const handleDateAccept = () => {
-    if (dateRange?.from && dateRange?.to) {
-        form.setValue('validity', dateRange as { from: Date; to: Date });
-    }
-    setIsCalendarOpen(false);
-  }
-
-  const handleClearDate = () => {
-    setDateRange(undefined);
-  }
-
-  const onSubmit = (data: CouponFormValues) => {
-    const couponToSave = {
-      ...data,
-      id: data.id || 0,
-      status: 'vigente' as const, // The backend will determine the final status
-      max_uses: data.max_uses === '' ? null : Number(data.max_uses),
-      uses_count: coupon?.uses_count || 0,
+    const generateCouponCode = () => {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let result = '';
+        for (let i = 0; i < 6; i++) {
+            result += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        setValue('code', result, { shouldValidate: true });
     };
-    
-    onSave(couponToSave, data.id);
-  };
 
-  const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    form.setValue('code', e.target.value.toUpperCase());
-  }
-  
-  const generateCouponCode = () => {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    let result = '';
-    for (let i = 0; i < 6; i++) {
-        result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    form.setValue('code', result, { shouldValidate: true });
-  }
+    const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setValue('code', e.target.value.toUpperCase());
+    };
 
-  return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">
-            {coupon ? 'Editar Cupón' : 'Crear Cupón'}
-          </DialogTitle>
-          <DialogDescription>
-            {coupon
-              ? 'Modifica los detalles del cupón.'
-              : 'Completa el formulario para crear un nuevo cupón.'}
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto px-2">
+    return (
+        <div className="space-y-4">
             <FormField
-              control={form.control}
+              control={control}
               name="code"
               render={({ field }) => (
                 <FormItem>
@@ -258,7 +153,7 @@ export function CouponForm({
               )}
             />
             <FormField
-              control={form.control}
+              control={control}
               name="description"
               render={({ field }) => (
                 <FormItem>
@@ -275,7 +170,7 @@ export function CouponForm({
             />
              <div className="grid grid-cols-2 gap-4">
                 <FormField
-                    control={form.control}
+                    control={control}
                     name="discount_type"
                     render={({ field }) => (
                         <FormItem>
@@ -296,7 +191,7 @@ export function CouponForm({
                     )}
                 />
                 <FormField
-                    control={form.control}
+                    control={control}
                     name="discount_value"
                     render={({ field }) => (
                     <FormItem>
@@ -314,8 +209,45 @@ export function CouponForm({
                     )}
                 />
             </div>
+        </div>
+    )
+}
+
+const Step2 = ({ customers }: { customers: User[] }) => {
+    const { control, watch, setValue } = useFormContext<CouponFormValues>();
+    const couponScope = watch('scope');
+    const noExpiry = watch('noExpiry');
+    const [dateRange, setDateRange] = useState<DateRange | undefined>(control._getWatch('validity'));
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    const [isCustomerListOpen, setIsCustomerListOpen] = useState(false);
+    const isMobile = useIsMobile();
+    
+    useEffect(() => {
+        if (noExpiry) {
+            const fromDate = new Date();
+            const toDate = new Date();
+            toDate.setFullYear(toDate.getFullYear() + 10);
+            const tenYearRange = { from: fromDate, to: toDate };
+            setDateRange(tenYearRange);
+            setValue('validity', tenYearRange as { from: Date; to: Date });
+        }
+    }, [noExpiry, setValue]);
+  
+    const handleDateAccept = () => {
+        if (dateRange?.from && dateRange?.to) {
+            setValue('validity', dateRange as { from: Date; to: Date });
+        }
+        setIsCalendarOpen(false);
+    }
+
+    const handleClearDate = () => {
+        setDateRange(undefined);
+    }
+    
+    return (
+        <div className="space-y-4">
              <FormField
-                control={form.control}
+                control={control}
                 name="max_uses"
                 render={({ field }) => (
                   <FormItem>
@@ -331,7 +263,7 @@ export function CouponForm({
                 )}
               />
             <FormField
-              control={form.control}
+              control={control}
               name="validity"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
@@ -348,14 +280,14 @@ export function CouponForm({
                             )}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {form.getValues('validity.from') ? (
-                            form.getValues('validity.to') ? (
+                            {control.getValues('validity.from') ? (
+                            control.getValues('validity.to') ? (
                                 <>
-                                {format(form.getValues('validity.from'), "LLL dd, y", { locale: es })} -{" "}
-                                {noExpiry ? "Indefinido (10 años)" : format(form.getValues('validity.to'), "LLL dd, y", { locale: es })}
+                                {format(control.getValues('validity.from'), "LLL dd, y", { locale: es })} -{" "}
+                                {noExpiry ? "Indefinido (10 años)" : format(control.getValues('validity.to'), "LLL dd, y", { locale: es })}
                                 </>
                             ) : (
-                                format(form.getValues('validity.from'), "LLL dd, y", { locale: es })
+                                format(control.getValues('validity.from'), "LLL dd, y", { locale: es })
                             )
                             ) : (
                             <span>Selecciona un rango de fechas</span>
@@ -386,7 +318,7 @@ export function CouponForm({
               )}
             />
              <FormField
-                control={form.control}
+                control={control}
                 name="noExpiry"
                 render={({ field }) => (
                     <FormItem className="flex flex-row items-center space-x-2">
@@ -408,7 +340,7 @@ export function CouponForm({
                 )}
             />
             <FormField
-              control={form.control}
+              control={control}
               name="scope"
               render={({ field }) => (
                 <FormItem className="space-y-3">
@@ -439,7 +371,7 @@ export function CouponForm({
             />
             {couponScope === CouponScope.SPECIFIC && (
               <FormField
-                control={form.control}
+                control={control}
                 name="user_id"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
@@ -475,7 +407,7 @@ export function CouponForm({
                                   value={customer.name}
                                   key={customer.id}
                                   onSelect={() => {
-                                    form.setValue("user_id", customer.id);
+                                    setValue("user_id", customer.id);
                                     setIsCustomerListOpen(false);
                                   }}
                                 >
@@ -500,16 +432,130 @@ export function CouponForm({
                 )}
               />
             )}
-             <DialogFooter className="pt-4 sticky -bottom-1 -mx-2 px-2 pb-2 bg-background">
-              <DialogClose asChild>
-                <Button type="button" variant="secondary" disabled={isSaving}>
-                  Cancelar
-                </Button>
-              </DialogClose>
-              <Button type="submit" loading={isSaving}>Guardar Cupón</Button>
-            </DialogFooter>
+        </div>
+    )
+}
+
+export function CouponForm({
+  isOpen,
+  onOpenChange,
+  onSave,
+  coupon,
+  isSaving,
+  customers,
+}: CouponFormProps) {
+  const form = useForm<CouponFormValues>({
+    resolver: zodResolver(couponSchema),
+    defaultValues: {
+      code: '',
+      description: '',
+      discount_type: DiscountType.PERCENTAGE,
+      discount_value: 10,
+      scope: CouponScope.GLOBAL,
+      user_id: null,
+      max_uses: '',
+      noExpiry: false,
+    }
+  });
+
+  useEffect(() => {
+    if (isOpen) {
+        if (coupon) {
+            const isPermanent = differenceInYears(new Date(coupon.valid_until), new Date()) >= 9;
+            const range = { from: new Date(coupon.valid_from), to: new Date(coupon.valid_until) };
+            
+            form.reset({
+                id: coupon.id,
+                code: coupon.code,
+                description: coupon.description,
+                discount_type: coupon.discount_type,
+                discount_value: coupon.discount_value,
+                validity: range,
+                noExpiry: isPermanent,
+                scope: coupon.scope,
+                user_id: coupon.user_id,
+                max_uses: coupon.max_uses ?? '',
+            });
+
+        } else {
+            form.reset({
+                code: '',
+                description: '',
+                discount_type: DiscountType.PERCENTAGE,
+                discount_value: 10,
+                validity: undefined,
+                noExpiry: false,
+                scope: CouponScope.GLOBAL,
+                user_id: null,
+                max_uses: '',
+            });
+        }
+    }
+  }, [coupon, form, isOpen]);
+
+  const onSubmit = (data: CouponFormValues) => {
+    const couponToSave = {
+      ...data,
+      id: data.id || 0,
+      status: 'vigente' as const, 
+      max_uses: data.max_uses === '' ? null : Number(data.max_uses),
+      uses_count: coupon?.uses_count || 0,
+    };
+    
+    onSave(couponToSave, data.id);
+  };
+  
+  const steps = [ { label: "Detalles del Cupón" }, { label: "Reglas de Aplicación" }];
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl flex flex-col h-auto max-h-[90vh]">
+        <DialogHeader>
+          <DialogTitle className="font-headline text-2xl">
+            {coupon ? 'Editar Cupón' : 'Crear Cupón'}
+          </DialogTitle>
+          <DialogDescription>
+            {coupon
+              ? 'Modifica los detalles del cupón.'
+              : 'Completa los pasos para crear un nuevo cupón.'}
+          </DialogDescription>
+        </DialogHeader>
+        <FormProvider {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
+            <Stepper initialStep={0} steps={steps}>
+                {(stepperProps) => (
+                    <>
+                        <div className="px-1 pt-4 border-b">
+                            <Stepper.Navigation />
+                        </div>
+                         <div className="flex-grow overflow-y-auto p-1 py-4 min-h-0">
+                            <Stepper.Step index={0}>
+                                <Step1 />
+                            </Stepper.Step>
+                             <Stepper.Step index={1}>
+                                <Step2 customers={customers} />
+                            </Stepper.Step>
+                        </div>
+                        <DialogFooter className="mt-auto pt-4 border-t">
+                            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                            <div className='flex-grow' />
+                            {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>}
+                            {stepperProps.isLastStep ?
+                                <Button type="submit" loading={isSaving}>Guardar Cupón</Button> :
+                                <Button type="button" onClick={async () => {
+                                    let fieldsToValidate: (keyof CouponFormValues)[] = [];
+                                    if (stepperProps.activeStep === 0) fieldsToValidate = ["code", "description", "discount_type", "discount_value"];
+                                    if (stepperProps.activeStep === 1) fieldsToValidate = ["max_uses", "validity", "scope", "user_id"];
+                                    const isValid = await form.trigger(fieldsToValidate);
+                                    if (isValid) stepperProps.nextStep();
+                                }}>Siguiente</Button>
+                            }
+                        </DialogFooter>
+                    </>
+                )}
+            </Stepper>
           </form>
-        </Form>
+        </FormProvider>
       </DialogContent>
     </Dialog>
   );
