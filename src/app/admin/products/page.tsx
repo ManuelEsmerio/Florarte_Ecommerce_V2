@@ -120,7 +120,7 @@ export default function ProductsPage() {
         is_primary: false,
     }));
     
-    const existingImages = product?.images?.filter(img => typeof img.src === 'string' && !imageFiles.some(f => f.name === img.src.split('/').pop())) || [];
+    const existingImages = selectedProduct?.images?.filter(img => typeof img.src === 'string' && !imageFiles.some(f => f.name === img.src.split('/').pop())) || [];
     const allImages = [...existingImages, ...uploadedImageUrls];
     if (allImages.length > 0) allImages[0].is_primary = true;
 
@@ -165,7 +165,7 @@ export default function ProductsPage() {
     setIsFormOpen(false);
     setIsSaving(false);
     setSelectedProduct(null);
-  }, [fetchData, toast, categories, occasions, product?.images, selectedProduct?.status]);
+  }, [fetchData, toast, categories, occasions, selectedProduct]);
 
 
   const tableColumns = useMemo(() => columns({
