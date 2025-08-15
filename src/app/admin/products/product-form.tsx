@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogClose,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -20,6 +21,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -106,10 +108,12 @@ const SectionTitle = ({ children }: { children: React.ReactNode }) => (
     <h3 className="text-lg font-semibold border-b pb-2 mb-4">{children}</h3>
 );
 
-function VariantItem({ index, onRemove, attributes, listeners }: { index: number, onRemove: (index: number) => void, attributes: any, listeners: any }) {
+function VariantItem({ index, onRemove }: { index: number, onRemove: (index: number) => void }) {
     const form = useFormContext<ProductFormValues>();
+    const { ref, attributes, listeners } = useSortableItem(`variant-${index}`);
+    
     return (
-        <div className="flex items-start gap-2 rounded-md border p-4 bg-muted/50">
+        <div ref={ref} className="flex items-start gap-2 rounded-md border p-4 bg-muted/50">
             <div className="flex-grow space-y-2">
                 <FormField control={form.control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Nombre Variante</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                 <div className="grid grid-cols-2 gap-2">
@@ -122,7 +126,7 @@ function VariantItem({ index, onRemove, attributes, listeners }: { index: number
                  <Button type="button" variant="ghost" size="icon" {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing">
                     <GripVertical className="h-5 w-5" />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => onRemove(index)}>
+                <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => onRemove(index)}>
                     <Trash2 className="h-5 w-5" />
                 </Button>
             </div>
@@ -232,16 +236,14 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
 
                 {/* --- PRECIOS E INVENTARIO --- */}
                 <SectionTitle>Precios e Inventario</SectionTitle>
-                <FormField control={form.control} name="has_variants" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">¿Este producto tiene múltiples variantes?</FormLabel><p className="text-sm text-muted-foreground">Activa esto si el producto tiene diferentes tamaños o precios (ej: 50, 100 rosas).</p></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
+                <FormField control={form.control} name="has_variants" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">¿Este producto tiene múltiples variantes?</FormLabel><FormDescription>Activa esto si el producto tiene diferentes tamaños o precios (ej: 50, 100 rosas).</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
                 
                 {hasVariants ? (
                     <div className="space-y-4">
                         <DndContext sensors={[]} onDragEnd={handleDragEnd} collisionDetection={closestCenter}>
                             <SortableContext items={fields} strategy={verticalListSortingStrategy}>
                                 {fields.map((field, index) => (
-                                    <SortableItem key={field.id} id={field.id}>
-                                        {(attributes, listeners) => <VariantItem index={index} onRemove={remove} attributes={attributes} listeners={listeners} />}
-                                    </SortableItem>
+                                    <VariantItem key={field.id} index={index} onRemove={remove} />
                                 ))}
                             </SortableContext>
                         </DndContext>
