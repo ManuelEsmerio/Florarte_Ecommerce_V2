@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
 import * as z from 'zod';
 import {
   Dialog,
@@ -88,7 +88,7 @@ type ProductFormValues = z.infer<typeof productSchema>;
 interface ProductFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (productData: ProductFormValues, imageFiles: File[]) => void;
+  onSave: (productData: ProductFormValues, imageFiles: File[], id?: number) => void;
   product: Product | null;
   categories: ProductCategory[];
   occasions: Occasion[];
@@ -211,7 +211,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
       toast({ title: 'Imágenes Requeridas', description: 'Debes subir al menos una imagen para crear un producto.', variant: 'destructive' });
       return;
     }
-    onSave(data, imageFiles);
+    onSave(data, imageFiles, product?.id);
   };
 
   return (
