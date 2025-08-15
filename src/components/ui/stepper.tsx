@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -62,7 +61,6 @@ const Stepper = React.forwardRef<
     setActiveStep(Math.max(0, Math.min(step, steps.length - 1)))
   }
   
-  // Update activeStep if steps length changes
   React.useEffect(() => {
     setActiveStep((prev) => Math.min(prev, steps.length - 1));
   }, [steps.length]);
@@ -93,6 +91,7 @@ const Stepper = React.forwardRef<
                   isCompleted={index < activeStep}
                   isCurrent={index === activeStep}
                   label={step.label}
+                  isClickable={index < activeStep}
                 />
                 {index < steps.length - 1 && (
                   <div className="h-px w-full flex-1 bg-border" />
@@ -109,41 +108,40 @@ const Stepper = React.forwardRef<
 
 Stepper.displayName = "Stepper"
 const stepperVariants = cva(
-  "flex w-full items-center justify-between gap-4",
+  "flex w-full items-center justify-between gap-4 border-b pb-4",
   {}
 )
 
 const Step = React.forwardRef<HTMLDivElement, StepProps>(
-  ({ index, isCompleted, isCurrent, label, className, ...props }, ref) => {
-    const { activeStep, setStep } = useStepper()
+  ({ index, isCompleted, isCurrent, label, className, isClickable, ...props }, ref) => {
+    const { setStep } = useStepper()
     return (
       <div
         ref={ref}
         className={cn(
           "flex flex-col items-center justify-center gap-2",
+          isClickable && "cursor-pointer",
           className
         )}
+        onClick={isClickable ? () => setStep(index) : undefined}
         {...props}
       >
-        <Button
+        <div
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-full text-lg font-bold transition-colors",
+            "flex h-8 w-8 items-center justify-center rounded-full text-lg font-bold transition-colors border-2",
             isCompleted
-              ? "border-2 border-primary bg-primary text-primary-foreground"
+              ? "bg-primary text-primary-foreground border-primary"
               : isCurrent
-              ? "border-2 border-primary bg-transparent text-primary"
-              : "border-2 bg-transparent"
+              ? "border-primary text-primary"
+              : "border-border text-muted-foreground"
           )}
-          variant="ghost"
-          size="icon"
-          onClick={() => setStep(index)}
         >
           {isCompleted ? <Check /> : index + 1}
-        </Button>
+        </div>
         <p
           className={cn(
             "text-center text-sm transition-colors",
-            isCompleted || isCurrent ? "text-primary" : ""
+            isCompleted || isCurrent ? "text-primary font-medium" : "text-muted-foreground"
           )}
         >
           {label}
@@ -180,33 +178,23 @@ const StepperStep = React.forwardRef<
 })
 StepperStep.displayName = "StepperStep"
 
-type StepperFooterRenderProps = {
-  isLastStep: boolean;
-  isFirstStep: boolean;
-  nextStep: () => void;
-  prevStep: () => void;
-  activeStep: number;
-};
-
 const StepperFooter = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & { children: (props: StepperFooterRenderProps) => React.ReactNode }
+  React.HTMLAttributes<HTMLDivElement>
 >(({ className, children, ...props }, ref) => {
-  const stepperContext = useStepper();
-  return (
-    <div
-      ref={ref}
-      className={cn("flex items-center justify-end gap-2", className)}
-      {...props}
-    >
-      {children(stepperContext)}
-    </div>
-  )
-})
+    return (
+        <div
+            ref={ref}
+            className={cn("flex items-center justify-end gap-2", className)}
+            {...props}
+        >
+            {children}
+        </div>
+    )
+});
 StepperFooter.displayName = "StepperFooter"
 
 
-// Attach sub-components to the main Stepper component
 Stepper.Step = StepperStep;
 
 export {
@@ -222,4 +210,5 @@ interface StepProps extends React.HTMLAttributes<HTMLDivElement> {
   isCompleted: boolean
   isCurrent: boolean
   label: string
+  isClickable?: boolean
 }

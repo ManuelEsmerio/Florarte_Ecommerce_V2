@@ -137,33 +137,47 @@ export default function ProductsPage() {
     getCoreRowModel: getCoreRowModel(),
   });
 
-  const handleSaveProduct = async (productData: any, originalSlug?: string) => {
-    const isEditing = !!originalSlug;
+  const handleSaveProduct = async (productData: any, imageFiles: File[], id?: number) => {
     setIsSaving(true);
     await new Promise(resolve => setTimeout(resolve, 1000));
 
+    // Aquí iría la lógica para subir las `imageFiles` a un servidor y obtener las URLs.
+    // Por ahora, simularemos que las URLs son las de los previews.
+    const uploadedImageUrls = imageFiles.map(file => ({
+        src: URL.createObjectURL(file), // En un caso real, sería la URL del servidor
+        alt: productData.name,
+        is_primary: false,
+    }));
+    if (uploadedImageUrls.length > 0) uploadedImageUrls[0].is_primary = true;
+
     const category = categories.find(c => c.id === productData.category_id);
     if (!category) {
-      toast({ title: 'Error', description: 'Categoría no válida.', variant: 'destructive' });
-      setIsSaving(false);
-      return;
+        toast({ title: 'Error', description: 'Categoría no válida.', variant: 'destructive' });
+        setIsSaving(false);
+        return;
     }
+    
+    const slug = productData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
 
     const completeProductData = {
-      ...productData,
-      category,
-      slug: productData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
-      code: productData.name.substring(0, 3).toUpperCase() + String(Math.floor(Math.random() * 1000)).padStart(3, '0'),
+        ...productData,
+        slug,
+        code: productData.code || (category.prefix + String(Math.floor(Math.random() * 1000)).padStart(3, '0')),
+        category,
+        occasions: occasions.filter(o => productData.occasion_ids.includes(o.id)),
+        images: uploadedImageUrls.length > 0 ? uploadedImageUrls : product?.images || [],
+        image: uploadedImageUrls.length > 0 ? uploadedImageUrls[0].src : product?.image || 'https://placehold.co/600x600.png',
+        status: product?.status || 'borrador',
     };
-    
-    if(isEditing) {
-        const index = allProducts.findIndex(p => p.slug === originalSlug);
-        if(index > -1) {
+
+    if (id) {
+        const index = allProducts.findIndex(p => p.id === id);
+        if (index > -1) {
             allProducts[index] = { ...allProducts[index], ...completeProductData };
         }
     } else {
         const newProduct: Product = {
-            id: Math.max(...allProducts.map(p => p.id)) + 1,
+            id: Math.max(0, ...allProducts.map(p => p.id)) + 1,
             ...completeProductData
         };
         allProducts.push(newProduct);
@@ -171,8 +185,8 @@ export default function ProductsPage() {
 
     await fetchData();
     toast({
-      title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
-      description: `El producto "${productData.name}" se ha guardado exitosamente.`,
+        title: id ? '¡Producto Actualizado!' : '¡Producto Creado!',
+        description: `El producto "${productData.name}" se ha guardado exitosamente.`,
     });
     setIsFormOpen(false);
     setIsSaving(false);
