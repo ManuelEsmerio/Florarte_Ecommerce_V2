@@ -121,16 +121,16 @@ export function ProductForm({
         includes: '',
         dimensions: '',
         has_variants: false,
-        price: undefined,
+        price: '',
         sale_price: '',
-        stock: undefined,
+        stock: '',
         tags: [],
         occasion_ids: [],
         variants: [],
     }
   });
 
-  const { control, watch, handleSubmit, trigger, getValues } = form;
+  const { control, watch, handleSubmit, trigger, getValues, reset } = form;
   
   const hasVariants = watch('has_variants');
   const [tagInput, setTagInput] = useState('');
@@ -163,10 +163,10 @@ export function ProductForm({
     if (isOpen) {
       if (product) {
         const productOccasionIds = product.occasions?.map(o => o.id) || [];
-        form.reset({
+        reset({
           name: product.name,
           description: product.description || '',
-          price: product.price || undefined,
+          price: product.price || '',
           sale_price: product.sale_price || '',
           stock: product.stock,
           category_id: product.category.id,
@@ -181,12 +181,12 @@ export function ProductForm({
         setTagInput(product.tags?.join(', ') || '');
         setImageSources(product.images?.map(img => img.src) || []);
       } else {
-        form.reset({
+        reset({
             name: '',
             description: '',
-            price: undefined,
+            price: '',
             sale_price: '',
-            stock: undefined,
+            stock: '',
             category_id: undefined,
             tags: [],
             has_variants: false,
@@ -200,7 +200,7 @@ export function ProductForm({
         setImageSources([]);
       }
     }
-  }, [product, isOpen, form]);
+  }, [product, isOpen, reset]);
 
   const handleSave = (data: ProductFormValues) => {
     const imageFiles = imageSources.filter(source => source instanceof File) as File[];
@@ -209,12 +209,12 @@ export function ProductForm({
   
   const steps = useMemo(() => {
     const baseSteps = [
-      { label: "Detalles", fields: ['name', 'category_id', 'price', 'stock'] },
-      { label: "Imágenes y Ocasiones", fields: [] }
+      { label: "Detalles", fields: ['name', 'category_id', 'price', 'stock', 'sale_price', 'description'] },
     ];
     if (hasVariants) {
-      baseSteps.splice(1, 0, { label: "Variantes", fields: ['variants'] });
+      baseSteps.push({ label: "Variantes", fields: ['variants'] });
     }
+    baseSteps.push({ label: "Imágenes y Ocasiones", fields: [] });
     return baseSteps;
   }, [hasVariants]);
   
@@ -222,7 +222,7 @@ export function ProductForm({
   
   const handleNext = async () => {
     const fields = steps[activeStep].fields;
-    const isValid = await trigger(fields as FieldPath<ProductFormValues>[], { shouldFocus: true });
+    const isValid = await trigger(fields as (keyof ProductFormValues)[], { shouldFocus: true });
     if(isValid) {
       nextStep();
     }
@@ -247,7 +247,7 @@ export function ProductForm({
         </div>
         
         <FormProvider {...form}>
-          <form onSubmit={form.handleSubmit(handleSave)} className="flex-1 flex flex-col min-h-0">
+          <form onSubmit={handleSubmit(handleSave)} className="flex-1 flex flex-col min-h-0">
               <div className="flex-1 overflow-y-auto min-h-0 pr-4 -mr-4">
                   {activeStep === 0 && (
                     <div className="space-y-4 py-4">
@@ -309,7 +309,11 @@ export function ProductForm({
                         {imagePreviews.length > 0 && (
                           <DndContext sensors={useSensors(useSensor(PointerSensor))} onDragEnd={({active, over}) => {
                             if (over && active.id !== over.id) {
-                              setImageSources(prev => arrayMove(prev, prev.findIndex(s => (typeof s === 'string' ? s : s.name) === active.id), prev.findIndex(s => (typeof s === 'string' ? s : s.name) === over.id)));
+                              const activeIndex = imageSources.findIndex(s => (typeof s === 'string' ? s : s.name) === active.id);
+                              const overIndex = imageSources.findIndex(s => (typeof s === 'string' ? s : s.name) === over.id);
+                              if(activeIndex !== -1 && overIndex !== -1) {
+                                  setImageSources(prev => arrayMove(prev, activeIndex, overIndex));
+                              }
                             }
                           }}>
                             <SortableContext items={imageSources.map(s => typeof s === 'string' ? s : s.name)} strategy={verticalListSortingStrategy}>
@@ -386,7 +390,7 @@ export function ProductForm({
                     </div>
                   )}
               </div>
-              <DialogFooter className="mt-auto border-t pt-4 bg-background z-10">
+            <DialogFooter className="mt-auto border-t pt-4 bg-background z-10 sticky bottom-0">
                 <div className={cn("flex items-center justify-end gap-2 w-full")}>
                   <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>
                     Cancelar
@@ -490,7 +494,7 @@ function ProductVariantsForm() {
                     </SortableContext>
                 </DndContext>
             </ScrollArea>
-            <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: undefined, stock: undefined, sale_price: '', code: '' })}><PlusCircle className="mr-2 h-4 w-4" />Agregar Variante</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: '', stock: '', sale_price: '', code: '' })}><PlusCircle className="mr-2 h-4 w-4" />Agregar Variante</Button>
             <FormField control={control} name="variants" render={() => ( <FormMessage /> )}/>
         </div>
     );
