@@ -6,7 +6,7 @@ import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import { SortableItem } from '@/components/SortableItem';
 import { GripVertical, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Product, ProductCategory, Occasion, ProductVariant } from '@/lib/definitions';
-import { Stepper } from '@/components/ui/stepper';
+import { Stepper, useStepper } from '@/components/ui/stepper';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check, ChevronsUpDown } from 'lucide-react';
@@ -269,7 +269,7 @@ export function ProductForm({
                                     <Card className="p-4 relative">
                                          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
                                             <div className="flex items-start gap-1">
-                                                <button type="button" {...listeners} {...attributes} className="p-1 text-muted-foreground cursor-grab active:cursor-grabbing"><GripVertical /></button>
+                                                <Button type="button" {...listeners} {...attributes} className="p-1 text-muted-foreground cursor-grab active:cursor-grabbing" variant="ghost" size="icon"><GripVertical /></Button>
                                                 <FormField control={form.control} name={`variants.${index}.name`} render={({ field }) => (<FormItem className="flex-1"><FormLabel>Nombre Variante</FormLabel><FormControl><Input placeholder="Ej: 50 Rosas" {...field} /></FormControl><FormMessage /></FormItem>)} />
                                             </div>
                                             <FormField control={form.control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
