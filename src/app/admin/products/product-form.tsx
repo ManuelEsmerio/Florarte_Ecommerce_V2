@@ -1,7 +1,8 @@
+
 'use client';
 
 import * as React from 'react';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import * as z from 'zod';
@@ -107,86 +108,6 @@ interface ProductFormProps {
   isSaving: boolean;
 }
 
-const ProductVariantsForm = ({ control }: { control: any }) => {
-    const { fields, append, remove, move } = useFieldArray({
-        control: control,
-        name: "variants",
-    });
-
-    const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
-
-    const handleDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
-        if (over && active.id !== over.id) {
-            const oldIndex = fields.findIndex((item) => item.id === active.id);
-            const newIndex = fields.findIndex((item) => item.id === over.id);
-            move(oldIndex, newIndex);
-        }
-    };
-    
-    return (
-        <div className="space-y-4 py-4">
-            <FormLabel>Variantes del Producto *</FormLabel>
-            <FormDescription>Define los diferentes tamaños, precios o estilos de este producto. Arrastra para reordenar.</FormDescription>
-            <ScrollArea className="h-72 w-full rounded-md border p-4">
-                <DndContext sensors={sensors} onDragEnd={handleDragEnd} collisionDetection={closestCenter}>
-                    <SortableContext items={fields.map(f => f.id)} strategy={verticalListSortingStrategy}>
-                    {fields.map((field, index) => (
-                    <SortableItem key={field.id} id={field.id}>
-                        <div className="p-3 mb-2 border rounded-lg bg-muted/50 space-y-3 relative">
-                          <div className="absolute top-3 right-3 cursor-grab text-muted-foreground"><GripVertical /></div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (
-                              <FormItem>
-                                  <FormLabel>Nombre *</FormLabel>
-                                  <FormControl><Input placeholder="Ej: Chico" {...field} /></FormControl>
-                                  <FormMessage />
-                              </FormItem>
-                            )} />
-                            <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>SKU (Opcional)</FormLabel>
-                                    <FormControl><Input placeholder="EJ: P001-S" {...field} /></FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                          </div>
-                          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                            <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Precio *</FormLabel>
-                                    <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                            <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Oferta</FormLabel>
-                                    <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                              <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (
-                                  <FormItem>
-                                      <FormLabel>Stock *</FormLabel>
-                                      <FormControl><Input type="number" {...field} /></FormControl>
-                                      <FormMessage />
-                                  </FormItem>
-                              )} />
-                          </div>
-                          <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={() => remove(index)}><Trash2 className="h-4 w-4 mr-2" />Quitar Variante</Button>
-                        </div>
-                    </SortableItem>
-                    ))}
-                    </SortableContext>
-                </DndContext>
-            </ScrollArea>
-            <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: '', stock: '', sale_price: '', code: '' })}><PlusCircle className="mr-2 h-4 w-4" />Agregar Variante</Button>
-            <FormField control={control} name="variants" render={() => ( <FormMessage /> )}/>
-        </div>
-    );
-};
-
 export function ProductForm({
   isOpen, onOpenChange, onSave, product, categories, occasions, isSaving
 }: ProductFormProps) {
@@ -210,6 +131,7 @@ export function ProductForm({
   });
 
   const { control, watch, handleSubmit, trigger, reset, getValues } = form;
+  const { fields: variantFields, append, remove, move } = useFieldArray({ control, name: "variants" });
   
   const hasVariants = watch('has_variants');
   const [tagInput, setTagInput] = useState('');
@@ -217,41 +139,30 @@ export function ProductForm({
   const [imageSources, setImageSources] = useState<(File | string)[]>([]);
   
   const steps = useMemo(() => {
-    const baseSteps = [{ label: "Detalles" }];
+    const baseSteps = [{ label: "Detalles", fields: ['name', 'category_id', 'price', 'stock'] }];
     if (hasVariants) {
-      baseSteps.push({ label: "Variantes" });
+      baseSteps.push({ label: "Variantes", fields: ['variants'] });
     }
-    baseSteps.push({ label: "Imágenes y Atributos" });
+    baseSteps.push({ label: "Imágenes y Atributos", fields: [] });
     return baseSteps;
   }, [hasVariants]);
   
   const { activeStep, nextStep, prevStep, isLastStep, isFirstStep, setStep } = useStepper({initialStep: 0, steps});
-
-  const handleNext = useCallback(async () => {
-    let fieldsToValidate: (keyof ProductFormValues)[] = [];
-    const currentStepConfig = steps[activeStep];
-    
-    if (currentStepConfig.label === "Detalles") {
-      fieldsToValidate = ['name', 'category_id'];
-      if (!getValues('has_variants')) {
-          fieldsToValidate.push('price', 'stock');
-      }
-    } else if (currentStepConfig.label === "Variantes") {
-      fieldsToValidate.push('variants');
-    }
-
-    const isValid = await trigger(fieldsToValidate as any);
-    if (isValid) {
-        nextStep();
-    }
-  }, [activeStep, steps, trigger, nextStep, getValues]);
 
   const handleOpenChange = useCallback((open: boolean) => {
     if (isSaving) return;
     onOpenChange(open);
   }, [isSaving, onOpenChange]);
 
-  const imageIds = useMemo(() => imageSources.map(source => typeof source === 'string' ? source : source.name), [imageSources]);
+  const handleNext = useCallback(async () => {
+    const fields = steps[activeStep].fields;
+    const isValid = await trigger(fields as FieldPath<ProductFormValues>[]);
+    if (isValid) {
+        nextStep();
+    }
+  }, [activeStep, steps, trigger, nextStep]);
+  
+  const imageIds = useMemo(() => imageSources.map(source => typeof source === 'string' ? source : source.name + source.lastModified), [imageSources]);
   
   const imagePreviews = useMemo(() => {
     return imageSources.map(source => 
@@ -348,11 +259,11 @@ export function ProductForm({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange} modal={true}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent 
         className="sm:max-w-3xl h-[90vh] flex flex-col"
-        onPointerDownOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => { e.preventDefault() }}
+        onEscapeKeyDown={(e) => { e.preventDefault() }}
       >
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">
@@ -417,7 +328,35 @@ export function ProductForm({
               )}
               
               {activeStep === 1 && hasVariants && (
-                 <ProductVariantsForm control={control} />
+                 <div className="space-y-4 py-4">
+                    <FormLabel>Variantes del Producto *</FormLabel>
+                    <FormDescription>Define los diferentes tamaños, precios o estilos de este producto. Arrastra para reordenar.</FormDescription>
+                    <ScrollArea className="h-72 w-full rounded-md border p-4">
+                        <DndContext sensors={useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))} onDragEnd={({active, over}) => { if (over && active.id !== over.id) { move(variantFields.findIndex(f => f.id === active.id), variantFields.findIndex(f => f.id === over.id)) } }} collisionDetection={closestCenter}>
+                            <SortableContext items={variantFields.map(f => f.id)} strategy={verticalListSortingStrategy}>
+                            {variantFields.map((field, index) => (
+                            <SortableItem key={field.id} id={field.id}>
+                                <div className="p-3 mb-2 border rounded-lg bg-muted/50 space-y-3 relative">
+                                  <div className="absolute top-3 right-3 cursor-grab text-muted-foreground"><GripVertical /></div>
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <FormField control={control} name={`variants.${index}.name`} render={({ field }) => ( <FormItem><FormLabel>Nombre *</FormLabel><FormControl><Input placeholder="Ej: Chico" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                                    <FormField control={control} name={`variants.${index}.code`} render={({ field }) => ( <FormItem><FormLabel>SKU (Opcional)</FormLabel><FormControl><Input placeholder="EJ: P001-S" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                                  </div>
+                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                    <FormField control={control} name={`variants.${index}.price`} render={({ field }) => ( <FormItem><FormLabel>Precio *</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                                    <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => ( <FormItem><FormLabel>Oferta</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                                    <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => ( <FormItem><FormLabel>Stock *</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                                  </div>
+                                  <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={() => remove(index)}><Trash2 className="h-4 w-4 mr-2" />Quitar Variante</Button>
+                                </div>
+                            </SortableItem>
+                            ))}
+                            </SortableContext>
+                        </DndContext>
+                    </ScrollArea>
+                    <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: '', stock: '', sale_price: '', code: '' })}><PlusCircle className="mr-2 h-4 w-4" />Agregar Variante</Button>
+                    <FormField control={control} name="variants" render={() => ( <FormMessage /> )}/>
+                </div>
               )}
               
               {activeStep === (hasVariants ? 2 : 1) && (
@@ -431,7 +370,7 @@ export function ProductForm({
                         <SortableContext items={imageIds} strategy={verticalListSortingStrategy}>
                           <div className="flex flex-wrap gap-4 pt-2">
                             {imageSources.map((source, index) => (
-                              <SortableItem key={typeof source === 'string' ? source : source.name} id={typeof source === 'string' ? source : source.name}>
+                              <SortableItem key={typeof source === 'string' ? source : source.name+source.lastModified} id={typeof source === 'string' ? source : source.name+source.lastModified}>
                                 <div className="relative w-24 h-24">
                                   <Image src={imagePreviews[index]} alt={`Previsualización ${index + 1}`} fill className="rounded-md object-cover"/>
                                   {index === 0 && <Badge className="absolute -top-2 -right-2">Principal</Badge>}
@@ -502,7 +441,7 @@ export function ProductForm({
                 </div>
               )}
             </div>
-            <DialogFooter className="mt-auto border-t pt-4">
+            <DialogFooter className="mt-auto border-t pt-4 sticky bottom-0 bg-background">
               <div className="flex items-center justify-between w-full">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>
                   Cancelar

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -109,35 +110,7 @@ export default function ProductsPage() {
     }
   }, [fetchData, toast]);
 
-
-  const tableColumns = useMemo(() => columns({
-      onEdit: handleEditProduct,
-      onDelete: handleDeleteProduct,
-      onToggleStatus: handleToggleStatus,
-      onViewDetails: handleViewDetails,
-  }), [handleDeleteProduct, handleToggleStatus]);
-
-  const table = useReactTable({
-    data: products,
-    columns: tableColumns,
-    pageCount: Math.ceil(totalRows / pagination.pageSize),
-    state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
-    enableRowSelection: true,
-    manualPagination: true,
-    manualFiltering: true,
-    manualSorting: true,
-    onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: (updater) => {
-        const newState = typeof updater === 'function' ? updater(pagination) : updater;
-        table.setPagination(newState);
-    },
-    getCoreRowModel: getCoreRowModel(),
-  });
-
-  const handleSaveProduct = async (productData: any, imageFiles: File[], id?: number) => {
+  const handleSaveProduct = useCallback(async (productData: any, imageFiles: File[], id?: number) => {
     setIsSaving(true);
     await new Promise(resolve => setTimeout(resolve, 1000));
 
@@ -191,7 +164,35 @@ export default function ProductsPage() {
     setIsFormOpen(false);
     setIsSaving(false);
     setSelectedProduct(null);
-  };
+  }, [fetchData, toast, categories, occasions, selectedProduct]);
+
+
+  const tableColumns = useMemo(() => columns({
+      onEdit: handleEditProduct,
+      onDelete: handleDeleteProduct,
+      onToggleStatus: handleToggleStatus,
+      onViewDetails: handleViewDetails,
+  }), [handleDeleteProduct, handleToggleStatus]);
+
+  const table = useReactTable({
+    data: products,
+    columns: tableColumns,
+    pageCount: Math.ceil(totalRows / pagination.pageSize),
+    state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
+    enableRowSelection: true,
+    manualPagination: true,
+    manualFiltering: true,
+    manualSorting: true,
+    onRowSelectionChange: setRowSelection,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange: (updater) => {
+        const newState = typeof updater === 'function' ? updater(pagination) : updater;
+        table.setPagination(newState);
+    },
+    getCoreRowModel: getCoreRowModel(),
+  });
 
   const handleBulkUpdateStatus = async (newStatus: ProductStatus) => {
     const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
