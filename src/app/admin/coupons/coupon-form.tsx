@@ -530,36 +530,36 @@ export function CouponForm({
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
             <Stepper initialStep={0} steps={steps}>
-                {(stepperProps) => (
-                    <>
-                        <div className="px-6 pt-4 border-b">
-                            <Stepper.Navigation />
-                        </div>
-                         <div className="flex-grow overflow-y-auto p-6 min-h-0">
-                            <Stepper.Step index={0}>
-                                <Step1 />
-                            </Stepper.Step>
-                             <Stepper.Step index={1}>
-                                <Step2 customers={customers} />
-                            </Stepper.Step>
-                        </div>
-                        <DialogFooter className="px-6 pb-6 pt-4 border-t">
-                            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-                            <div className='flex-grow' />
-                            {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>}
-                            {stepperProps.isLastStep ?
-                                <Button type="submit" loading={isSaving}>Guardar Cupón</Button> :
-                                <Button type="button" onClick={async () => {
-                                    let fieldsToValidate: (keyof CouponFormValues)[] = [];
-                                    if (stepperProps.activeStep === 0) fieldsToValidate = ["code", "description", "discount_type", "discount_value"];
-                                    if (stepperProps.activeStep === 1) fieldsToValidate = ["max_uses", "validity", "scope", "user_id"];
-                                    const isValid = await form.trigger(fieldsToValidate);
-                                    if (isValid) stepperProps.nextStep();
-                                }}>Siguiente</Button>
-                            }
-                        </DialogFooter>
-                    </>
-                )}
+              {(stepperProps) => (
+                <>
+                  <div className="px-6 pt-4 border-b">
+                    <Stepper.Navigation />
+                  </div>
+                  <div className="flex-grow overflow-y-auto p-6 min-h-0">
+                    <Stepper.Step index={0}>
+                      <Step1 />
+                    </Stepper.Step>
+                    <Stepper.Step index={1}>
+                      <Step2 customers={customers} />
+                    </Stepper.Step>
+                  </div>
+                  <DialogFooter className="px-6 pb-6 pt-4 border-t">
+                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                    <div className='flex-grow' />
+                    {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>}
+                    {stepperProps.isLastStep ?
+                        <Button type="submit" loading={isSaving}>Guardar Cupón</Button> :
+                        <Button type="button" onClick={async () => {
+                            let fieldsToValidate: (keyof CouponFormValues)[] = [];
+                            if (stepperProps.activeStep === 0) fieldsToValidate = ["code", "description", "discount_type", "discount_value"];
+                            if (stepperProps.activeStep === 1) fieldsToValidate = ["max_uses", "validity", "scope", "user_id"];
+                            const isValid = await form.trigger(fieldsToValidate);
+                            if (isValid) stepperProps.nextStep();
+                        }}>Siguiente</Button>
+                    }
+                  </DialogFooter>
+                </>
+              )}
             </Stepper>
           </form>
         </FormProvider>
@@ -567,3 +567,5 @@ export function CouponForm({
     </Dialog>
   );
 }
+
+    
