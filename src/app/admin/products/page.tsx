@@ -114,14 +114,15 @@ export default function ProductsPage() {
     setIsSaving(true);
     await new Promise(resolve => setTimeout(resolve, 1000));
 
-    // Aquí iría la lógica para subir las `imageFiles` a un servidor y obtener las URLs.
-    // Por ahora, simularemos que las URLs son las de los previews.
     const uploadedImageUrls = imageFiles.map(file => ({
-        src: URL.createObjectURL(file), // En un caso real, sería la URL del servidor
+        src: URL.createObjectURL(file), 
         alt: productData.name,
         is_primary: false,
     }));
-    if (uploadedImageUrls.length > 0) uploadedImageUrls[0].is_primary = true;
+    
+    const existingImages = product?.images?.filter(img => typeof img.src === 'string' && !imageFiles.some(f => f.name === img.src.split('/').pop())) || [];
+    const allImages = [...existingImages, ...uploadedImageUrls];
+    if (allImages.length > 0) allImages[0].is_primary = true;
 
     const category = categories.find(c => c.id === productData.category_id);
     if (!category) {
@@ -138,8 +139,8 @@ export default function ProductsPage() {
         code: productData.code || (category.prefix + String(Math.floor(Math.random() * 1000)).padStart(3, '0')),
         category,
         occasions: occasions.filter(o => productData.occasion_ids.includes(o.id)),
-        images: uploadedImageUrls.length > 0 ? uploadedImageUrls : selectedProduct?.images || [],
-        image: uploadedImageUrls.length > 0 ? uploadedImageUrls[0].src : selectedProduct?.image || 'https://placehold.co/600x600.png',
+        images: allImages,
+        image: allImages.length > 0 ? allImages[0].src : 'https://placehold.co/600x600.png',
         status: selectedProduct?.status || 'borrador',
     };
 
@@ -164,7 +165,7 @@ export default function ProductsPage() {
     setIsFormOpen(false);
     setIsSaving(false);
     setSelectedProduct(null);
-  }, [fetchData, toast, categories, occasions, selectedProduct]);
+  }, [fetchData, toast, categories, occasions, product?.images, selectedProduct?.status]);
 
 
   const tableColumns = useMemo(() => columns({

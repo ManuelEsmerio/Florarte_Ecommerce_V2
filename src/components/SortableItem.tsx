@@ -1,11 +1,11 @@
 
 import React from 'react';
-import { useSortable, AnimateLayoutChanges } from '@dnd-kit/sortable';
+import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { DraggableAttributes } from '@dnd-kit/core';
 import type { SyntheticListenerMap } from '@dnd-kit/core';
 
-export function useSortableItem(id: string) {
+export function useSortableItem(id: string | number) {
   const {
     attributes,
     listeners,
@@ -31,9 +31,8 @@ export function useSortableItem(id: string) {
   };
 }
 
-
 interface SortableItemProps {
-    id: string;
+    id: string | number;
     children: (attributes: DraggableAttributes, listeners: SyntheticListenerMap | undefined) => React.ReactNode;
 }
 
@@ -46,5 +45,3 @@ export function SortableItem({ id, children }: SortableItemProps) {
     </div>
   );
 }
-
-    
