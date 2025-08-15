@@ -400,7 +400,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
+            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0">
                 <DialogHeader className="p-6 pb-0">
                     <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
                     <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa los pasos para crear un nuevo producto.'}</DialogDescription>
