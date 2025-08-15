@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -232,21 +233,22 @@ export function ProductForm({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent 
-        className="sm:max-w-3xl max-h-[90vh] flex flex-col"
-        onPointerDownOutside={(e) => { if(!isSaving) e.preventDefault() }}
-        onEscapeKeyDown={(e) => { if(!isSaving) e.preventDefault() }}
+        className="sm:max-w-3xl max-h-[90vh] p-0 flex flex-col"
+        onPointerDownOutside={(e) => { if(isSaving) e.preventDefault() }}
+        onEscapeKeyDown={(e) => { if(isSaving) e.preventDefault() }}
       >
-        <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">
-            {product ? 'Editar Producto' : 'Crear Producto'}
-          </DialogTitle>
-          <DialogDescription>
-            Completa los campos para configurar el producto. Los campos con * son requeridos.
-          </DialogDescription>
-        </DialogHeader>
-        
         <FormProvider {...form}>
-          <form onSubmit={handleSubmit(handleSave)} className="flex-1 overflow-y-auto pr-4 -mr-4 space-y-8 py-4">
+          <form onSubmit={handleSubmit(handleSave)} className="flex flex-col min-h-0">
+             <DialogHeader className="p-6">
+                <DialogTitle className="font-headline text-2xl">
+                    {product ? 'Editar Producto' : 'Crear Producto'}
+                </DialogTitle>
+                <DialogDescription>
+                    Completa los campos para configurar el producto. Los campos con * son requeridos.
+                </DialogDescription>
+            </DialogHeader>
+
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-8">
               {/* Sección de Detalles Básicos */}
               <div className="space-y-4">
                   <h3 className="font-semibold text-lg border-b pb-2">Detalles Básicos</h3>
@@ -291,7 +293,7 @@ export function ProductForm({
                         <FormLabel>Variantes del Producto *</FormLabel>
                         <FormDescription>Define los diferentes tamaños, precios o estilos de este producto. Arrastra para reordenar.</FormDescription>
                         <ScrollArea className="h-72 w-full rounded-md border p-4">
-                            <DndContext sensors={useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))} onDragEnd={({active, over}) => { if (over && active.id !== over.id) { move(variantFields.findIndex(f => f.id === active.id), variantFields.findIndex(f => f.id === over.id)) } }} collisionDetection={closestCenter}>
+                            <DndContext sensors={sensors} onDragEnd={({active, over}) => { if (over && active.id !== over.id) { move(variantFields.findIndex(f => f.id === active.id), variantFields.findIndex(f => f.id === over.id)) } }} collisionDetection={closestCenter}>
                                 <SortableContext items={variantFields.map(f => f.id)} strategy={verticalListSortingStrategy}>
                                 {variantFields.map((field, index) => (
                                 <SortableItem key={field.id} id={field.id}>
@@ -414,17 +416,18 @@ export function ProductForm({
                     <FormItem><FormLabel>Etiquetas</FormLabel><FormControl><Input placeholder="Más vendido, Nuevo, Popular" value={tagInput} onChange={handleTagInputChange} /></FormControl><FormDescription>Separa las etiquetas con comas.</FormDescription><FormMessage /></FormItem>
                   )} />
               </div>
+            </div>
+            
+            <DialogFooter className="p-6 pt-4 border-t sticky bottom-0 bg-background z-10">
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>
+                Cancelar
+              </Button>
+              <Button type="submit" loading={isSaving}>
+                Guardar Producto
+              </Button>
+            </DialogFooter>
           </form>
         </FormProvider>
-        
-        <DialogFooter className="mt-auto border-t pt-4 sticky bottom-0 bg-background -mx-6 px-6 pb-6">
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>
-            Cancelar
-          </Button>
-          <Button type="submit" form="product-form" loading={isSaving}>
-            Guardar Producto
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
