@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -109,6 +108,7 @@ export default function ProductsPage() {
          toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
     }
   }, [fetchData, toast]);
+
 
   const tableColumns = useMemo(() => columns({
       onEdit: handleEditProduct,
