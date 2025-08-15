@@ -238,7 +238,7 @@ export function ProductForm({
         onEscapeKeyDown={(e) => { if(isSaving) e.preventDefault() }}
       >
         <FormProvider {...form}>
-          <form onSubmit={handleSubmit(handleSave)} className="flex flex-col min-h-0">
+          <form onSubmit={handleSubmit(handleSave)} className="flex flex-col flex-1 min-h-0">
              <DialogHeader className="p-6">
                 <DialogTitle className="font-headline text-2xl">
                     {product ? 'Editar Producto' : 'Crear Producto'}
@@ -418,7 +418,7 @@ export function ProductForm({
               </div>
             </div>
             
-            <DialogFooter className="p-6 pt-4 border-t sticky bottom-0 bg-background z-10">
+            <DialogFooter className="p-6 pt-4 border-t">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isSaving}>
                 Cancelar
               </Button>
@@ -432,3 +432,5 @@ export function ProductForm({
     </Dialog>
   );
 }
+
+    
