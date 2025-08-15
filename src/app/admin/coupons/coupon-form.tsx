@@ -33,7 +33,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, Check, ChevronsUpDown, Dices } from 'lucide-react';
+import { CalendarIcon, Check, ChevronsUpDown, Dices, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Coupon, CouponScope, DiscountType } from '@/lib/coupon-data';
 import { Textarea } from '@/components/ui/textarea';
@@ -55,7 +55,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { Stepper } from '@/components/ui/stepper';
 
 
@@ -88,7 +87,7 @@ const couponSchema = z.object({
         path: ['user_id'],
       });
     }
-    if (!data.noExpiry && !data.validity) {
+    if (!data.noExpiry && !data.validity?.from) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Debes seleccionar un rango de fechas o marcar "Sin fecha de vencimiento".',
@@ -110,8 +109,8 @@ interface CouponFormProps {
 }
 
 const Step1 = () => {
-    const { control, setValue } = useFormContext<CouponFormValues>();
-    const discountType = control._getWatch('discount_type');
+    const { control, setValue, watch } = useFormContext<CouponFormValues>();
+    const discountType = watch('discount_type');
 
     const generateCouponCode = () => {
         const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -227,10 +226,11 @@ const Step2 = ({ customers }: { customers: User[] }) => {
     const [isCustomerListOpen, setIsCustomerListOpen] = useState(false);
     
     const handleDateSelect = (range: DateRange | undefined) => {
-        if (range?.from && range?.to) {
-            setValue('validity', range as { from: Date; to: Date }, { shouldValidate: true });
-        } else if (range?.from) {
-             setValue('validity', { from: range.from, to: range.from }, { shouldValidate: true });
+        if (range?.from) {
+            setValue('validity', { from: range.from, to: range.to || range.from }, { shouldValidate: true });
+            if (range.to) {
+                // Close popover logic would be handled in parent component
+            }
         } else {
             setValue('validity', undefined, { shouldValidate: true });
         }
@@ -243,8 +243,6 @@ const Step2 = ({ customers }: { customers: User[] }) => {
             toDate.setFullYear(toDate.getFullYear() + 10);
             setValue('validity', { from: fromDate, to: toDate });
         } else {
-             // If unchecking, you might want to clear the date or revert to a previous state
-             // For now, let's clear it if it was set by 'noExpiry'
              const currentValidity = getValues('validity');
              if (currentValidity && differenceInYears(currentValidity.to, currentValidity.from) >= 9) {
                 setValue('validity', undefined);
@@ -284,7 +282,7 @@ const Step2 = ({ customers }: { customers: User[] }) => {
                             disabled={noExpiry}
                             className={cn(
                                 "w-full justify-start text-left font-normal",
-                                !field.value && "text-muted-foreground"
+                                !field.value?.from && "text-muted-foreground"
                             )}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4" />
@@ -534,10 +532,10 @@ export function CouponForm({
             <Stepper initialStep={0} steps={steps}>
                 {(stepperProps) => (
                     <>
-                        <div className="px-1 pt-4 border-b">
+                        <div className="px-6 pt-4 border-b">
                             <Stepper.Navigation />
                         </div>
-                         <div className="flex-grow overflow-y-auto p-1 py-4 min-h-0">
+                         <div className="flex-grow overflow-y-auto p-6 min-h-0">
                             <Stepper.Step index={0}>
                                 <Step1 />
                             </Stepper.Step>
@@ -545,7 +543,7 @@ export function CouponForm({
                                 <Step2 customers={customers} />
                             </Stepper.Step>
                         </div>
-                        <DialogFooter className="mt-auto pt-4 border-t">
+                        <DialogFooter className="px-6 pb-6 pt-4 border-t">
                             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
                             <div className='flex-grow' />
                             {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>}
@@ -569,4 +567,3 @@ export function CouponForm({
     </Dialog>
   );
 }
-
