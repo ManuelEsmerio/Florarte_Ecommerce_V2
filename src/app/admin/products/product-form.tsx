@@ -37,7 +37,7 @@ import { DollarSign, Trash2, PlusCircle, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Switch } from '@/components/ui/switch';
-import { Stepper, useStepper } from '@/components/ui/stepper';
+import { Stepper, Step, useStepper } from '@/components/ui/stepper';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -62,23 +62,23 @@ const productSchema = z.object({
   includes: z.string().optional(),
   dimensions: z.string().optional(),
   has_variants: z.boolean(),
-  price: z.coerce.number().optional(),
-  sale_price: z.coerce.number().positive("Debe ser un número positivo.").optional().nullable().or(z.literal('')),
-  stock: z.coerce.number().int().optional(),
+  price: z.any().optional(),
+  sale_price: z.any().optional(),
+  stock: z.any().optional(),
   category_id: z.coerce.number({ required_error: 'Debes seleccionar una categoría.' }).positive('La categoría es requerida.'),
   tags: z.array(z.string()).optional(),
   occasion_ids: z.array(z.number()).optional(),
   variants: z.array(variantSchema).optional(),
 }).superRefine((data, ctx) => {
     if (!data.has_variants) {
-      if (data.price === undefined || data.price === null || data.price <= 0) {
+      if (data.price === undefined || data.price === null || data.price === '' || data.price <= 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "El precio es requerido si no hay variantes.",
           path: ["price"],
         });
       }
-      if (data.stock === undefined || data.stock === null || data.stock < 0) {
+      if (data.stock === undefined || data.stock === null || data.stock === '' || data.stock < 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "El stock es requerido si no hay variantes.",
@@ -129,7 +129,7 @@ export function ProductForm({
     }
   });
 
-  const { control, watch, handleSubmit, trigger, getValues, reset } = form;
+  const { control, watch, handleSubmit, trigger, reset } = form;
   
   const hasVariants = watch('has_variants');
   const [tagInput, setTagInput] = useState('');
@@ -163,13 +163,26 @@ export function ProductForm({
       setTagInput(e.target.value);
       form.setValue('tags', e.target.value.split(',').map(tag => tag.trim()).filter(Boolean));
   };
-
+  
+  const imageIds = useMemo(() => imageSources.map(source => typeof source === 'string' ? source : source.name), [imageSources]);
+  
   const imagePreviews = useMemo(() => {
     return imageSources.map(source => 
         typeof source === 'string' ? source : URL.createObjectURL(source)
     );
   }, [imageSources]);
-  
+
+  // Clean up Object URLs to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      imagePreviews.forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [imagePreviews]);
+
   useEffect(() => {
     if (isOpen) {
       if (product) {
@@ -223,14 +236,14 @@ export function ProductForm({
     let fieldsToValidate: (keyof ProductFormValues)[] = [];
     const currentStepConfig = steps[activeStep];
     
-    if (currentStepConfig && currentStepConfig.label === "Detalles") {
+    if (currentStepConfig.label === "Detalles") {
       fieldsToValidate = ['name', 'category_id'];
-      if (!getValues('has_variants')) {
+      if (!form.getValues('has_variants')) {
           fieldsToValidate.push('price', 'stock');
       }
     }
     
-    if (currentStepConfig && currentStepConfig.label === "Variantes") {
+    if (currentStepConfig.label === "Variantes") {
       fieldsToValidate.push('variants');
     }
 
@@ -330,7 +343,7 @@ export function ProductForm({
                               }
                             }
                           }}>
-                            <SortableContext items={imageSources.map(s => typeof s === 'string' ? s : s.name)} strategy={verticalListSortingStrategy}>
+                            <SortableContext items={imageIds} strategy={verticalListSortingStrategy}>
                               <div className="flex flex-wrap gap-4 pt-2">
                                 {imageSources.map((source, index) => (
                                   <SortableItem key={typeof source === 'string' ? source : source.name} id={typeof source === 'string' ? source : source.name}>
@@ -512,4 +525,3 @@ function ProductVariantsForm({ control }: { control: any }) {
         </div>
     );
 }
-    
