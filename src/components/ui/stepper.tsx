@@ -25,6 +25,11 @@ type StepperContextValue = {
   prevStep: () => void
   resetSteps: () => void
   setStep: (step: number) => void
+  steps: {
+    label: string
+    description?: string
+    icon?: React.ReactNode
+  }[]
 }
 
 const StepperContext = React.createContext<StepperContextValue>(
@@ -75,6 +80,7 @@ const Stepper = React.forwardRef<
         prevStep,
         resetSteps,
         setStep,
+        steps,
       }}
     >
       <div

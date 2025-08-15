@@ -39,7 +39,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Switch } from '@/components/ui/switch';
-import { Stepper, useStepper, Step, StepperFooter } from '@/components/ui/stepper';
+import { Stepper, useStepper, Step } from '@/components/ui/stepper';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -112,7 +112,7 @@ interface ProductFormProps {
 export function ProductForm({
   isOpen, onOpenChange, onSave, product, categories, occasions, isSaving
 }: ProductFormProps) {
-
+  
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: {
@@ -298,8 +298,8 @@ export function ProductForm({
                           </div>
                         </Stepper.Step>
                         
-                        <Stepper.Step index={hasVariants ? 1 : -1}>
-                            {hasVariants && (
+                        {hasVariants && (
+                            <Stepper.Step index={1}>
                                 <div className="space-y-4 py-4">
                                     <FormLabel>Variantes del Producto *</FormLabel>
                                     <FormDescription>Define los diferentes tamaños, precios o estilos de este producto. Arrastra para reordenar.</FormDescription>
@@ -328,8 +328,8 @@ export function ProductForm({
                                     <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: undefined, stock: undefined, sale_price: '', code: '' })}><PlusCircle className="mr-2 h-4 w-4" />Agregar Variante</Button>
                                     <FormField control={control} name="variants" render={() => ( <FormMessage /> )}/>
                                 </div>
-                            )}
-                        </Stepper.Step>
+                            </Stepper.Step>
+                        )}
                         
                         <Stepper.Step index={hasVariants ? 2 : 1}>
                            <div className="space-y-4 py-4">
@@ -412,7 +412,6 @@ export function ProductForm({
                     <ProductFormStepperFooter
                         onCancel={() => onOpenChange(false)}
                         isSaving={isSaving}
-                        onSave={handleSave}
                     />
                 </DialogFooter>
             </form>
@@ -426,32 +425,30 @@ export function ProductForm({
 const ProductFormStepperFooter = ({
   onCancel,
   isSaving,
-  onSave,
 }: {
   onCancel: () => void;
   isSaving: boolean;
-  onSave: (data: ProductFormValues) => void;
 }) => {
   const { isLastStep, isFirstStep, prevStep, nextStep, activeStep, steps } = useStepper();
-  const { trigger, getValues, handleSubmit } = useFormContext<ProductFormValues>();
+  const { trigger, getValues } = useFormContext<ProductFormValues>();
   const hasVariants = getValues('has_variants');
 
   const handleNext = async () => {
       let fieldsToValidate: (keyof ProductFormValues)[] = [];
       const currentStepConfig = steps[activeStep];
       
-      if (currentStepConfig.label === "Detalles") {
+      if (currentStepConfig && currentStepConfig.label === "Detalles") {
           const name = getValues('name');
           const categoryId = getValues('category_id');
-          if (!name || !categoryId) {
-              await trigger(["name", "category_id"]);
-              return;
-          }
+          if (!name) await trigger(["name"]);
+          if (!categoryId) await trigger(["category_id"]);
+          if(!name || !categoryId) return;
+          
           fieldsToValidate.push('name', 'category_id');
           if (!hasVariants) {
               fieldsToValidate.push('price', 'stock');
           }
-      } else if (currentStepConfig.label === "Variantes" && hasVariants) {
+      } else if (currentStepConfig && currentStepConfig.label === "Variantes" && hasVariants) {
           fieldsToValidate.push('variants');
       }
 
