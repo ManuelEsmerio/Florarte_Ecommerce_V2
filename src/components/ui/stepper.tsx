@@ -5,10 +5,10 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-// --- Contexto y Hooks (sin cambios) ---
+// --- Contexto y Hooks ---
 interface StepperContextProps { activeStep: number; steps: { label: string }[]; }
 const StepperContext = React.createContext<StepperContextProps>({ activeStep: 0, steps: [] });
-const useStepperContext = () => { /* ...sin cambios... */ };
+const useStepperContext = () => React.useContext(StepperContext);
 
 // --- Props (sin cambios) ---
 interface StepperProps {
