@@ -413,7 +413,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     <div className="px-6 pt-4 border-b">
                                         <Stepper.Navigation />
                                     </div>
-                                    <div className="flex-1 overflow-y-auto p-6">
+                                    <div className="flex-grow overflow-y-auto p-6 min-h-0">
                                         <Stepper.Step index={0}>
                                             <Step1_Info categories={categories} occasions={occasions} />
                                         </Stepper.Step>
