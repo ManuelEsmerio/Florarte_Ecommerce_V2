@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -15,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Badge } from '@/components/ui/badge';
-import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud } from 'lucide-react';
+import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List } from 'lucide-react';
 import { DndContext, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -410,7 +409,11 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         onSave(data, imageFiles, product?.id);
     };
   
-    const steps = [{ label: "Información" }, { label: "Precio y Multimedia" }, { label: "Detalles" }];
+    const steps = [
+        { label: "Información", icon: <Info /> }, 
+        { label: "Precio y Multimedia", icon: <DollarSign /> }, 
+        { label: "Detalles", icon: <List /> }
+    ];
   
     return (
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -426,6 +429,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                   : "Completa los pasos para crear un nuevo producto."}
               </DialogDescription>
             </DialogHeader>
+            <div className="px-6 pt-4 border-b">
+                <Stepper.Navigation />
+            </div>
   
             <Stepper initialStep={0} steps={steps}>
               {(stepperProps) => (
@@ -440,9 +446,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                   }}
                   className="flex-1 flex flex-col min-h-0"
                 >
-                  <div className="px-6 pt-4 border-b">
-                    <Stepper.Navigation />
-                  </div>
                   <div className="flex-grow overflow-y-auto p-6 min-h-0">
                     <Stepper.Step index={0}>
                       <Step1_Info categories={categories} occasions={occasions} />
