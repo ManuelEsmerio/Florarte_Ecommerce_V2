@@ -400,7 +400,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0">
+            <DialogContent className="max-w-3xl flex flex-col p-0 max-h-[90vh]">
                 <DialogHeader className="p-6 pb-0">
                     <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
                     <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa los pasos para crear un nuevo producto.'}</DialogDescription>
@@ -413,7 +413,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     <div className="px-6 pt-4 border-b">
                                         <Stepper.Navigation />
                                     </div>
-                                    <div className="flex-grow overflow-y-auto p-6 min-h-0">
+                                    <div className="flex-grow overflow-y-auto p-6">
                                         <Stepper.Step index={0}>
                                             <Step1_Info categories={categories} occasions={occasions} />
                                         </Stepper.Step>
