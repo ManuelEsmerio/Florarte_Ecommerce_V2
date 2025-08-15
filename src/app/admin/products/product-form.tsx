@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import * as z from 'zod';
 import {
   Dialog,
@@ -12,7 +12,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -35,12 +34,14 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { SortableItem, useSortableItem } from '@/components/SortableItem';
+import { SortableItem } from '@/components/SortableItem';
 import { Badge } from '@/components/ui/badge';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useSortableItem } from '@/components/SortableItem';
+import { useFormContext } from 'react-hook-form';
 
 // Esquemas de Zod
 const variantSchema = z.object({
@@ -312,10 +313,12 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
             </form>
         </FormProvider>
         <DialogFooter className="p-6 pt-4 mt-auto">
-            <DialogClose asChild><Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button></DialogClose>
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
             <Button type="button" onClick={form.handleSubmit(onSubmit)} loading={isSaving}>Guardar Producto</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    
