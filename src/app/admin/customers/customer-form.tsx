@@ -33,7 +33,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Eye, EyeOff } from 'lucide-react';
 import type { User } from '@/lib/definitions';
-import { Stepper, Step, useStepper } from '@/components/ui/stepper';
+import { Stepper } from '@/components/ui/stepper';
 
 const generatePassword = (length = 12) => {
     const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+~`|}{[]:;?><,./-=";
@@ -187,32 +187,6 @@ export function CustomerForm({
     { label: "Acceso" }
   ];
 
-  const StepperFooterButtons = () => {
-    const { isLastStep, isFirstStep, prevStep, nextStep } = useStepper();
-    
-    const handleNext = async () => {
-      const fields: (keyof z.infer<typeof customerSchema>)[] = ["name", "email", "phone"];
-      const isValid = await trigger(fields);
-      if (isValid) {
-        nextStep();
-      }
-    };
-
-    return (
-        <DialogFooter>
-            {!isFirstStep && (
-                <Button id="stepper-back-button" type="button" variant="outline" onClick={prevStep}>Atrás</Button>
-            )}
-            <div className='flex-grow' />
-            <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-            {isLastStep ? 
-              <Button type="submit" loading={isSaving}>Guardar</Button> : 
-              <Button id="stepper-next-button" type="button" onClick={handleNext}>Siguiente</Button>
-            }
-        </DialogFooter>
-    );
-  };
-
   return (
     <Dialog open={isOpen} onOpenChange={(open) => {
         if (!open && isSaving) return;
@@ -228,12 +202,34 @@ export function CustomerForm({
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(onSubmit)}>
                 <Stepper initialStep={0} steps={steps}>
-                    <StepperForm isEditing={isEditing} />
+                  {(stepperProps) => (
+                      <>
+                        <StepperForm isEditing={isEditing} />
+                        <DialogFooter>
+                            {!stepperProps.isFirstStep && (
+                                <Button id="stepper-back-button" type="button" variant="outline" onClick={stepperProps.prevStep}>Atrás</Button>
+                            )}
+                            <div className='flex-grow' />
+                            <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                            {stepperProps.isLastStep ? 
+                              <Button type="submit" loading={isSaving}>Guardar</Button> : 
+                              <Button id="stepper-next-button" type="button" onClick={async () => {
+                                  const fields: (keyof z.infer<typeof customerSchema>)[] = ["name", "email", "phone"];
+                                  const isValid = await trigger(fields);
+                                  if (isValid) {
+                                      stepperProps.nextStep();
+                                  }
+                              }}>Siguiente</Button>
+                            }
+                        </DialogFooter>
+                      </>
+                  )}
                 </Stepper>
             </form>
         </FormProvider>
-        <StepperFooterButtons />
       </DialogContent>
     </Dialog>
   );
 }
+
+    
