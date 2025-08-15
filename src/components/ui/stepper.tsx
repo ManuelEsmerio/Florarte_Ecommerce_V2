@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -134,10 +133,23 @@ const Step = React.forwardRef<HTMLDivElement, StepProps>(
 )
 Step.displayName = "Step"
 
+const StepperContent = React.forwardRef<
+  HTMLDivElement,
+  { children: React.ReactNode; isCurrent: boolean } & React.HTMLAttributes<HTMLDivElement>
+>(({ children, isCurrent, className, ...props }, ref) => {
+  return isCurrent ? (
+    <div ref={ref} className={cn('w-full', className)} {...props}>
+      {children}
+    </div>
+  ) : null;
+});
+StepperContent.displayName = "StepperContent";
+
 export {
   Stepper,
   Step,
   useStepper,
+  StepperContent,
 }
 
 interface StepProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -148,5 +160,3 @@ interface StepProps extends React.HTMLAttributes<HTMLDivElement> {
   isClickable?: boolean
   setStep: (step: number) => void
 }
-
-    
