@@ -149,14 +149,17 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, allCatego
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Categoría Padre (para crear subcategoría)</FormLabel>
-                  <Select onValueChange={(value) => field.onChange(value ? Number(value) : null)} value={String(field.value || '')}>
+                  <Select
+                    onValueChange={(value) => field.onChange(value === 'null' ? null : Number(value))}
+                    value={field.value === null || field.value === undefined ? 'null' : String(field.value)}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Ninguna (es categoría principal)" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">Ninguna (es categoría principal)</SelectItem>
+                      <SelectItem value="null">Ninguna (es categoría principal)</SelectItem>
                       {parentCategories.map(cat => (
                         <SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>
                       ))}
