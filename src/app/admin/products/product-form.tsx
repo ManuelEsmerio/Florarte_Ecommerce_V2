@@ -19,7 +19,7 @@ import { SortableItem } from '@/components/SortableItem';
 import { GripVertical, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Product, ProductCategory, Occasion, ProductVariant } from '@/lib/definitions';
-import { Stepper, useStepper } from '@/components/ui/stepper';
+import { Stepper } from '@/components/ui/stepper';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check, ChevronsUpDown } from 'lucide-react';
@@ -74,17 +74,10 @@ const productSchema = z.object({
 type ProductFormValues = z.infer<typeof productSchema>;
 
 const steps = [
-  { label: "Información" },
-  { label: "Precio y Stock" },
-  { label: "Organización" },
-  { label: "Imágenes" }
-];
-
-const stepFields = [
-  ['name', 'description', 'code'],
-  ['has_variants', 'price', 'sale_price', 'stock', 'variants'],
-  ['category_id', 'occasion_ids', 'tags'],
-  ['images']
+  { label: "Detalles", fields: ['name', 'description', 'code'] },
+  { label: "Precio e Inventario", fields: ['has_variants', 'price', 'sale_price', 'stock', 'variants'] },
+  { label: "Organización", fields: ['category_id', 'occasion_ids', 'tags'] },
+  { label: "Imágenes", fields: ['images'] }
 ];
 
 interface ProductFormProps {
@@ -138,7 +131,7 @@ export function ProductForm({
     });
     
     const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
-    const imageIds = useMemo(() => imageFields.map((_, index) => index), [imageFields]);
+    const imageIds = useMemo(() => imageFields.map((_, index) => index.toString()), [imageFields]);
 
 
     useEffect(() => {
@@ -225,8 +218,8 @@ export function ProductForm({
     const handleImageDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
         if (over && active.id !== over.id) {
-            const oldIndex = imageFields.findIndex((_, index) => index === active.id);
-            const newIndex = imageFields.findIndex((_, index) => index === over.id);
+            const oldIndex = imageFields.findIndex((_, index) => index.toString() === active.id);
+            const newIndex = imageFields.findIndex((_, index) => index.toString() === over.id);
             moveImage(oldIndex, newIndex);
         }
     };
@@ -245,165 +238,154 @@ export function ProductForm({
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent 
-        className="max-w-3xl h-[90vh] flex flex-col"
+        className="max-w-3xl h-[90vh] flex flex-col p-0"
         onInteractOutside={(e) => { if(isSaving) e.preventDefault() }}
-        onEscapeKeyDown={(e) => { if(isSaving) e.preventDefault() }}
       >
-        <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
-          <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
-        </DialogHeader>
-         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
-                <Stepper initialStep={0} steps={steps}>
-                {({ activeStep, prevStep, nextStep, isLastStep, isFirstStep }) => (
-                <>
-                    <div className="py-4">
-                        <Stepper.Navigation />
+        <FormProvider {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="h-full flex flex-col">
+                 <DialogHeader className="p-6 pb-4 sticky top-0 bg-background z-10">
+                    <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
+                    <DialogDescription>{product ? 'Modifica los detalles del producto.' : 'Completa el formulario para crear un nuevo producto.'}</DialogDescription>
+                </DialogHeader>
+                <div className="flex-1 overflow-y-auto px-6 py-4 space-y-8">
+                     {/* Section 1: Details */}
+                    <div className="space-y-4">
+                        <h3 className="text-lg font-semibold border-b pb-2">Información Principal</h3>
+                        <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto</FormLabel><FormControl><Input placeholder="Ej: Ramo de Girasoles" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea placeholder="Describe el producto, sus características, etc." {...field} rows={4} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="code" render={({ field }) => (<FormItem><FormLabel>Código (SKU)</FormLabel><FormControl><Input placeholder="Opcional, ej: ARR-GIR-01" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     </div>
-                    <Separator />
-                    <div className="flex-1 overflow-y-auto pr-2 -mr-4 py-6">
-                        <Stepper.Step index={0}>
+
+                     {/* Section 2: Pricing & Stock */}
+                    <div className="space-y-4">
+                        <h3 className="text-lg font-semibold border-b pb-2">Precio e Inventario</h3>
+                        <FormField control={form.control} name="has_variants" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">¿Este producto tiene múltiples variantes?</FormLabel><FormDescription>Activa esto si el producto tiene diferentes tamaños o precios (ej: 50, 100, 200 rosas).</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
+                        <Separator />
+                        {hasVariants ? (
                             <div className="space-y-4">
-                                <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto</FormLabel><FormControl><Input placeholder="Ej: Ramo de Girasoles" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea placeholder="Describe el producto, sus características, etc." {...field} rows={4} /></FormControl><FormMessage /></FormItem>)} />
-                                <FormField control={form.control} name="code" render={({ field }) => (<FormItem><FormLabel>Código (SKU)</FormLabel><FormControl><Input placeholder="Opcional, ej: ARR-GIR-01" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            </div>
-                        </Stepper.Step>
-                         <Stepper.Step index={1}>
-                            <div className="space-y-4">
-                                <FormField control={form.control} name="has_variants" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">¿Este producto tiene múltiples variantes?</FormLabel><FormDescription>Activa esto si el producto tiene diferentes tamaños o precios (ej: 50, 100, 200 rosas).</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
-                                <Separator />
-                                {hasVariants ? (
-                                    <div className="space-y-4">
-                                        {variantFields.map((field, index) => (
-                                            <Card key={field.id} className="p-4 relative">
-                                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
-                                                    <FormField control={form.control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Nombre Variante</FormLabel><FormControl><Input placeholder="Ej: 50 Rosas" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                                    <FormField control={form.control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                                    <FormField control={form.control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Precio Oferta</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                                    <FormField control={form.control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                                </div>
-                                                <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 text-muted-foreground hover:bg-transparent hover:text-destructive" onClick={() => removeVariant(index)}><Trash2 className="h-4 w-4" /></Button>
-                                            </Card>
-                                        ))}
-                                        <Button type="button" variant="outline" onClick={handleAddVariant}>Añadir Variante</Button>
-                                    </div>
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        <FormField control={form.control} name="price" render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={form.control} name="sale_price" render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={form.control} name="stock" render={({ field }) => (<FormItem><FormLabel>Existencia (Stock)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                    </div>
-                                )}
-                            </div>
-                        </Stepper.Step>
-                         <Stepper.Step index={2}>
-                             <div className="space-y-6">
-                                <FormField control={form.control} name="category_id" render={({ field }) => (
-                                    <FormItem><FormLabel>Categoría</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value?.toString()}>
-                                        <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
-                                        <SelectContent>
-                                            {categories.filter(c=> c.slug !== 'complemento').map(cat => (
-                                                 <SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                    </FormItem>
-                                )} />
-                                <FormField control={form.control} name="occasion_ids" render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Ocasiones (Opcional)</FormLabel>
-                                    <Popover open={openOcassions} onOpenChange={setOpenOcassions}><PopoverTrigger asChild><FormControl>
-                                        <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value?.length && "text-muted-foreground")}><span className="truncate">{field.value?.length ? `${field.value.length} seleccionada(s)` : "Selecciona ocasiones"}</span><ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button>
-                                    </FormControl></PopoverTrigger>
-                                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command>
-                                            <CommandInput placeholder="Buscar ocasión..." />
-                                            <CommandEmpty>No se encontró la ocasión.</CommandEmpty>
-                                            <CommandList><CommandGroup>
-                                            {occasions.map((occasion) => (
-                                                <CommandItem value={occasion.name} key={occasion.id} onSelect={() => {
-                                                    const currentValues = field.value || [];
-                                                    const newValue = currentValues.includes(occasion.id)
-                                                        ? currentValues.filter((id) => id !== occasion.id)
-                                                        : [...currentValues, occasion.id];
-                                                    field.onChange(newValue);
-                                                }}>
-                                                <Check className={cn("mr-2 h-4 w-4", (field.value || []).includes(occasion.id) ? "opacity-100" : "opacity-0")} />
-                                                {occasion.name}
-                                                </CommandItem>
-                                            ))}
-                                            </CommandGroup></CommandList>
-                                        </Command></PopoverContent>
-                                    </Popover>
-                                    <FormMessage />
-                                    </FormItem>
-                                )} />
-                                <FormItem>
-                                    <FormLabel>Etiquetas (Opcional)</FormLabel>
-                                    <FormControl><Input placeholder="Presiona Enter para añadir (ej: más vendido)" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={handleAddTag} /></FormControl>
-                                    <div className="flex flex-wrap gap-2 pt-2">
-                                    {tags?.map(tag => (
-                                        <Badge key={tag} variant="secondary" className="flex items-center gap-1">{tag} <button type="button" onClick={() => handleRemoveTag(tag)} className="rounded-full hover:bg-muted-foreground/20 p-0.5"><X className="h-3 w-3" /></button></Badge>
-                                    ))}
-                                    </div>
-                                    <FormMessage />
-                                </FormItem>
-                             </div>
-                        </Stepper.Step>
-                         <Stepper.Step index={3}>
-                            <div className="space-y-4">
-                                <FormItem>
-                                    <FormLabel>Imágenes del Producto</FormLabel>
-                                    <FormControl><Input type="file" multiple onChange={handleImageUpload} accept="image/png, image/jpeg, image/webp" /></FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                 <div className="text-sm text-muted-foreground">Arrastra las imágenes para reordenarlas. La primera imagen será la principal.</div>
-                                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleImageDragEnd}>
-                                    <SortableContext items={imageIds} strategy={verticalListSortingStrategy}>
-                                    <div className="space-y-2">
-                                        {imageFields.map((field, index) => (
-                                        <SortableItem key={field.id} id={index}>
-                                            {(attributes, listeners) => (
-                                            <div className="flex items-center gap-2 p-2 border rounded-md bg-card">
+                                {variantFields.map((field, index) => (
+                                    <SortableItem key={field.id} id={index.toString()}>
+                                    {(attributes, listeners) => (
+                                    <Card className="p-4 relative">
+                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
+                                            <div className="flex items-start gap-1">
                                                 <button type="button" {...listeners} {...attributes} className="p-1 text-muted-foreground cursor-grab active:cursor-grabbing"><GripVertical /></button>
-                                                <Image src={field.src} alt={field.alt} width={60} height={60} className="rounded-md object-cover aspect-square" />
-                                                <div className="flex-1 truncate text-sm">{field.alt}</div>
-                                                {index === 0 && <Badge>Principal</Badge>}
-                                                <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-transparent" onClick={() => removeImage(index)}><Trash2 className="h-4 w-4" /></Button>
+                                                <FormField control={form.control} name={`variants.${index}.name`} render={({ field }) => (<FormItem className="flex-1"><FormLabel>Nombre Variante</FormLabel><FormControl><Input placeholder="Ej: 50 Rosas" {...field} /></FormControl><FormMessage /></FormItem>)} />
                                             </div>
-                                            )}
-                                        </SortableItem>
-                                        ))}
-                                    </div>
-                                    </SortableContext>
-                                </DndContext>
+                                            <FormField control={form.control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={form.control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Precio Oferta</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={form.control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                        </div>
+                                        <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 text-muted-foreground hover:bg-transparent hover:text-destructive" onClick={() => removeVariant(index)}><Trash2 className="h-4 w-4" /></Button>
+                                    </Card>
+                                    )}
+                                    </SortableItem>
+                                ))}
+                                <Button type="button" variant="outline" onClick={handleAddVariant}>Añadir Variante</Button>
                             </div>
-                        </Stepper.Step>
-                    </div>
-                     <DialogFooter>
-                        {!isFirstStep && (
-                            <Button type="button" variant="outline" onClick={prevStep}>Atrás</Button>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <FormField control={form.control} name="price" render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                <FormField control={form.control} name="sale_price" render={({ field }) => (<FormItem><FormLabel>Precio de Oferta (Opcional)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                <FormField control={form.control} name="stock" render={({ field }) => (<FormItem><FormLabel>Existencia (Stock)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            </div>
                         )}
-                        <div className='flex-grow' />
-                        <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-                        {isLastStep ? 
-                          <Button type="submit" loading={isSaving}>Guardar Producto</Button> : 
-                          <Button type="button" onClick={async () => {
-                              const isValid = await form.trigger(stepFields[activeStep] as any);
-                              if (isValid) nextStep();
-                          }}>Siguiente</Button>
-                        }
-                    </DialogFooter>
-                </>
-                )}
-            </Stepper>
+                    </div>
+                    
+                    {/* Section 3: Organization */}
+                     <div className="space-y-6">
+                        <h3 className="text-lg font-semibold border-b pb-2">Organización</h3>
+                        <FormField control={form.control} name="category_id" render={({ field }) => (
+                            <FormItem><FormLabel>Categoría</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value?.toString()}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    {categories.filter(c=> c.slug !== 'complemento').map(cat => (
+                                         <SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="occasion_ids" render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Ocasiones (Opcional)</FormLabel>
+                            <Popover open={openOcassions} onOpenChange={setOpenOcassions}><PopoverTrigger asChild><FormControl>
+                                <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value?.length && "text-muted-foreground")}><span className="truncate">{field.value?.length ? `${field.value.length} seleccionada(s)` : "Selecciona ocasiones"}</span><ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button>
+                            </FormControl></PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command>
+                                    <CommandInput placeholder="Buscar ocasión..." />
+                                    <CommandEmpty>No se encontró la ocasión.</CommandEmpty>
+                                    <CommandList><CommandGroup>
+                                    {occasions.map((occasion) => (
+                                        <CommandItem value={occasion.name} key={occasion.id} onSelect={() => {
+                                            const currentValues = field.value || [];
+                                            const newValue = currentValues.includes(occasion.id)
+                                                ? currentValues.filter((id) => id !== occasion.id)
+                                                : [...currentValues, occasion.id];
+                                            field.onChange(newValue);
+                                        }}>
+                                        <Check className={cn("mr-2 h-4 w-4", (field.value || []).includes(occasion.id) ? "opacity-100" : "opacity-0")} />
+                                        {occasion.name}
+                                        </CommandItem>
+                                    ))}
+                                    </CommandGroup></CommandList>
+                                </Command></PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormItem>
+                            <FormLabel>Etiquetas (Opcional)</FormLabel>
+                            <FormControl><Input placeholder="Presiona Enter para añadir (ej: más vendido)" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={handleAddTag} /></FormControl>
+                            <div className="flex flex-wrap gap-2 pt-2">
+                            {tags?.map(tag => (
+                                <Badge key={tag} variant="secondary" className="flex items-center gap-1">{tag} <button type="button" onClick={() => handleRemoveTag(tag)} className="rounded-full hover:bg-muted-foreground/20 p-0.5"><X className="h-3 w-3" /></button></Badge>
+                            ))}
+                            </div>
+                            <FormMessage />
+                        </FormItem>
+                     </div>
+
+                     {/* Section 4: Images */}
+                     <div className="space-y-4">
+                        <h3 className="text-lg font-semibold border-b pb-2">Imágenes</h3>
+                        <FormItem>
+                            <FormLabel>Imágenes del Producto</FormLabel>
+                            <FormControl><Input type="file" multiple onChange={handleImageUpload} accept="image/png, image/jpeg, image/webp" /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                         <div className="text-sm text-muted-foreground">Arrastra las imágenes para reordenarlas. La primera imagen será la principal.</div>
+                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleImageDragEnd}>
+                            <SortableContext items={imageIds} strategy={verticalListSortingStrategy}>
+                            <div className="space-y-2">
+                                {imageFields.map((field, index) => (
+                                <SortableItem key={field.id} id={index.toString()}>
+                                    {(attributes, listeners) => (
+                                    <div className="flex items-center gap-2 p-2 border rounded-md bg-card">
+                                        <button type="button" {...listeners} {...attributes} className="p-1 text-muted-foreground cursor-grab active:cursor-grabbing"><GripVertical /></button>
+                                        <Image src={field.src} alt={field.alt} width={60} height={60} className="rounded-md object-cover aspect-square" />
+                                        <div className="flex-1 truncate text-sm">{field.alt}</div>
+                                        {index === 0 && <Badge>Principal</Badge>}
+                                        <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-transparent" onClick={() => removeImage(index)}><Trash2 className="h-4 w-4" /></Button>
+                                    </div>
+                                    )}
+                                </SortableItem>
+                                ))}
+                            </div>
+                            </SortableContext>
+                        </DndContext>
+                    </div>
+                </div>
+
+                <DialogFooter className="p-6 pt-4 sticky bottom-0 bg-background z-10">
+                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                    <Button type="submit" loading={isSaving}>Guardar Producto</Button>
+                </DialogFooter>
             </form>
          </FormProvider>
       </DialogContent>
     </Dialog>
   );
 }
-
