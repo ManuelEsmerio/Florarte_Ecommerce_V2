@@ -2,10 +2,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useForm, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, FormProvider, useFormContext, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,7 +21,7 @@ import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { Stepper } from '@/components/ui/stepper';
+import { Stepper, useStepper } from '@/components/ui/stepper';
 import type { Product, ProductCategory, Occasion, ProductVariant } from '@/lib/definitions';
 
 
@@ -71,11 +71,8 @@ type ImageObject = { id: string; file: File; preview: string };
 
 // --- Sub-components for Stepper ---
 
-function Step1_Info() {
+function Step1_Info({ categories, occasions }: { categories: ProductCategory[], occasions: Occasion[] }) {
     const { control } = useFormContext<ProductFormValues>();
-    // Assume categories and occasions are fetched/available in a higher context if needed, or passed as props.
-    // For this self-contained example, we'll use the props from the main form.
-    const { categories, occasions, isSaving } = (control as any)._formState.props;
 
     return (
         <div className="space-y-4">
@@ -84,7 +81,7 @@ function Step1_Info() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={control} name="category_id" render={({ field }) => (
                     <FormItem><FormLabel>Categoría</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value?.toString()} disabled={isSaving}>
+                        <Select onValueChange={(value) => field.onChange(Number(value))} value={field.value?.toString()}>
                             <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
                             <SelectContent>{categories.map((cat: ProductCategory) => (<SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>))}</SelectContent>
                         </Select><FormMessage />
@@ -103,11 +100,11 @@ function Step1_Info() {
     );
 }
 
-function Step2_PriceAndMedia() {
+function Step2_PriceAndMedia({ imageObjects, setImageObjects, isSaving }: { imageObjects: ImageObject[], setImageObjects: React.Dispatch<React.SetStateAction<ImageObject[]>>, isSaving: boolean }) {
     return (
         <div className="space-y-6">
             <PriceFields />
-            <MediaFields />
+            <MediaFields imageObjects={imageObjects} setImageObjects={setImageObjects} isSaving={isSaving} />
         </div>
     );
 }
@@ -126,7 +123,7 @@ function Step3_Details() {
 // --- Helper Components for Form Fields ---
 
 function PriceFields() {
-    const { control, watch, setValue, formState: { errors } } = useFormContext<ProductFormValues>();
+    const { control, watch, formState: { errors } } = useFormContext<ProductFormValues>();
     const hasVariants = watch('has_variants');
 
     return (
@@ -169,7 +166,7 @@ function VariantsField() {
                         <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
                         <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} /></FormControl><FormMessage /></FormItem>)} />
                     </div>
-                     <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} className="mt-6"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                     <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} className="mt-6 hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                 </div>
             ))}
             <Button type="button" variant="outline" size="sm" onClick={addVariant}>Agregar Variante</Button>
@@ -177,9 +174,7 @@ function VariantsField() {
     );
 }
 
-function MediaFields() {
-    const { control: anyControl, isSaving } = (useFormContext() as any)._formState.props;
-    const { imageObjects, setImageObjects } = anyControl;
+function MediaFields({ imageObjects, setImageObjects, isSaving }: { imageObjects: ImageObject[], setImageObjects: React.Dispatch<React.SetStateAction<ImageObject[]>>, isSaving: boolean }) {
 
     const handleFileDrop = (e: React.DragEvent<HTMLLabelElement>) => {
         e.preventDefault();
@@ -246,8 +241,8 @@ function SortableImageItem({ imageObj, index, onRemove }: { imageObj: ImageObjec
     
     return (
         <div ref={setNodeRef} style={style} className="relative group aspect-square">
-            <div {...attributes} {...listeners} className="absolute inset-0 bg-transparent cursor-grab touch-none"></div>
-            <Image src={imageObj.preview} alt={`preview ${index}`} fill className="object-cover rounded-md" />
+            <button type="button" {...attributes} {...listeners} className="absolute inset-0 bg-transparent cursor-grab touch-none p-2 flex items-start justify-start text-white"><GripVertical /></button>
+            <Image src={imageObj.preview} alt={`preview ${index}`} fill className="object-cover rounded-md -z-10" />
             <Button type="button" variant="destructive" size="icon" onClick={() => onRemove(imageObj.id)} className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100"><X className="h-4 w-4" /></Button>
             {index === 0 && <Badge className="absolute bottom-1 left-1">Principal</Badge>}
         </div>
@@ -341,7 +336,7 @@ function TagInput({ selectedTags, onTagsChange, placeholder }: { selectedTags: s
 interface ProductFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (data: ProductFormValues, images: File[]) => void;
+  onSave: (data: ProductFormValues, images: File[], id?: number) => void;
   product: Product | null;
   categories: ProductCategory[];
   occasions: Occasion[];
@@ -350,6 +345,7 @@ interface ProductFormProps {
 
 export function ProductForm({ isOpen, onOpenChange, onSave, product, categories, occasions, isSaving }: ProductFormProps) {
     const [imageObjects, setImageObjects] = useState<ImageObject[]>([]);
+    const isEditing = !!product;
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
@@ -367,35 +363,29 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
             dimensions: '',
             includes: '',
             care: '',
-        },
-        // Pass props to be accessible in context
-        context: { categories, occasions, isSaving, imageObjects, setImageObjects }
+        }
     });
     
-    const { control, handleSubmit, reset, watch, trigger } = form;
+    const { handleSubmit, reset, trigger } = form;
 
     useEffect(() => {
-        if (product) {
-            reset({
-                name: product.name,
-                code: product.code,
-                description: product.description || '',
-                category_id: product.category.id,
-                occasion_ids: product.occasions?.map(o => o.id) || [],
-                tags: product.tags || [],
-                has_variants: product.has_variants,
-                price: product.has_variants ? undefined : product.price,
-                stock: product.has_variants ? undefined : product.stock,
-                variants: product.has_variants ? product.variants : [],
-                dimensions: product.dimensions || '',
-                includes: product.includes || '',
-                care: product.care || '',
-            });
-            // Note: Images are not pre-filled from URLs for editing, user must re-upload.
-            // A more complex implementation would be needed to handle existing URLs vs new files.
-            setImageObjects([]);
-        } else {
-            reset();
+        if (isOpen) {
+             const defaultValues = {
+                name: product?.name || '',
+                code: product?.code || '',
+                description: product?.description || '',
+                category_id: product?.category.id,
+                occasion_ids: product?.occasions?.map(o => o.id) || [],
+                tags: product?.tags || [],
+                has_variants: product?.has_variants || false,
+                price: product?.has_variants ? undefined : product?.price,
+                stock: product?.has_variants ? undefined : product?.stock,
+                variants: product?.has_variants ? product.variants : [],
+                dimensions: product?.dimensions || '',
+                includes: product?.includes || '',
+                care: product?.care || '',
+            };
+            reset(defaultValues);
             setImageObjects([]);
         }
     }, [product, isOpen, reset]);
@@ -403,7 +393,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
 
     const onSubmit = (data: ProductFormValues) => {
         const imageFiles = imageObjects.map(obj => obj.file);
-        onSave(data, imageFiles);
+        onSave(data, imageFiles, product?.id);
     };
 
     const steps = [ { label: "Información" }, { label: "Precio y Multimedia" }, { label: "Detalles" }];
@@ -417,72 +407,38 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                 </DialogHeader>
                 <FormProvider {...form}>
                     <form onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
-                        <div className="px-6 pt-4">
-                            <Stepper.Navigation />
-                        </div>
-                        <div className="flex-1 overflow-y-auto p-6">
-                            <Stepper.Step index={0}> <Step1_Info /> </Stepper.Step>
-                            <Stepper.Step index={1}> <Step2_PriceAndMedia /> </Stepper.Step>
-                            <Stepper.Step index={2}> <Step3_Details /> </Stepper.Step>
-                        </div>
-                        <DialogFooter className="p-6 pt-4 mt-auto border-t">
-                            <Stepper.Footer
-                                onCancel={() => onOpenChange(false)}
-                                isSaving={isSaving}
-                                onSave={handleSubmit(onSubmit)}
-                                trigger={trigger}
-                            />
-                        </DialogFooter>
+                         <Stepper initialStep={0} steps={steps}>
+                            {({ activeStep, nextStep, prevStep, isFirstStep, isLastStep }) => (
+                                <>
+                                    <div className="px-6 pt-4 border-b">
+                                        <Stepper.Navigation />
+                                    </div>
+                                    <div className="flex-1 overflow-y-auto p-6">
+                                        <Stepper.Step index={0}><Step1_Info categories={categories} occasions={occasions} /></Stepper.Step>
+                                        <Stepper.Step index={1}><Step2_PriceAndMedia imageObjects={imageObjects} setImageObjects={setImageObjects} isSaving={isSaving} /></Stepper.Step>
+                                        <Stepper.Step index={2}><Step3_Details /></Stepper.Step>
+                                    </div>
+                                     <DialogFooter className="p-6 mt-auto border-t">
+                                        <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                                        <div className='flex-grow' />
+                                        {!isFirstStep && <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving}>Atrás</Button>}
+                                        {isLastStep ?
+                                            <Button type="submit" loading={isSaving}>Guardar Producto</Button> :
+                                            <Button type="button" onClick={async () => {
+                                                let fieldsToValidate: (keyof ProductFormValues)[] = [];
+                                                if (activeStep === 0) fieldsToValidate = ["name", "category_id"];
+                                                if (activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
+                                                const isValid = await trigger(fieldsToValidate);
+                                                if (isValid) nextStep();
+                                            }}>Siguiente</Button>
+                                        }
+                                    </DialogFooter>
+                                </>
+                            )}
+                        </Stepper>
                     </form>
                 </FormProvider>
             </DialogContent>
         </Dialog>
     );
 }
-
-// Custom Stepper Footer to integrate with RHF
-declare module 'react' {
-    interface HTMLAttributes<T> extends AriaAttributes, DOMAttributes<T> {
-        onSave?: () => void;
-        onCancel?: () => void;
-        isSaving?: boolean;
-        trigger?: any;
-    }
-}
-const StepperFooter = ({ onCancel, isSaving, onSave, trigger }: { onCancel: () => void, isSaving: boolean, onSave: () => void, trigger: any }) => {
-    const { isLastStep, isFirstStep, prevStep, nextStep } = (useFormContext() as any)._form.steps;
-
-    const handleNext = async () => {
-      let fieldsToValidate: (keyof ProductFormValues)[] = [];
-      const { activeStep } = (useFormContext() as any)._form;
-
-      if (activeStep === 0) fieldsToValidate = ["name", "category_id"];
-      if (activeStep === 1) fieldsToValidate = ["has_variants", "price", "stock", "variants"];
-
-      const isValid = await trigger(fieldsToValidate);
-      if (isValid) {
-        nextStep();
-      }
-    };
-
-    return (
-        <>
-            <Button type="button" variant="secondary" onClick={onCancel} disabled={isSaving}>Cancelar</Button>
-            <div className='flex-grow' />
-            {!isFirstStep && <Button type="button" variant="outline" onClick={prevStep} disabled={isSaving}>Atrás</Button>}
-            {isLastStep ?
-                <Button type="button" onClick={onSave} loading={isSaving}>Guardar Producto</Button> :
-                <Button type="button" onClick={handleNext}>Siguiente</Button>
-            }
-        </>
-    );
-};
-
-// Augment the Stepper component
-(Stepper as any).Footer = StepperFooter;
-
-// This is a workaround for the fact that context isn't directly serializable to the form state.
-// In a real app, you'd use a state management library or lift state up.
-(useForm as any)._form = {};
-(useForm as any)._form.steps = {};
-
