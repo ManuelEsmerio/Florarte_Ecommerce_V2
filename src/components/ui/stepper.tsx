@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -114,7 +115,7 @@ const Stepper = React.forwardRef<
 
 Stepper.displayName = "Stepper"
 const stepperVariants = cva(
-  "flex w-full items-center justify-between gap-4 border-b pb-4",
+  "flex w-full items-center justify-between gap-4",
   {}
 )
 
