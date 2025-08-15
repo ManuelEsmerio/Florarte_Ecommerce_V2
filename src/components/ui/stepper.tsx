@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -6,67 +7,100 @@ import { Check } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-interface UseStepperProps {
-  initialStep?: number
-  steps: {
-    label: string
-  }[]
+interface StepperContextProps {
+  activeStep: number;
+  steps: { label: string }[];
 }
 
-function useStepper({ initialStep = 0, steps = [] }: UseStepperProps) {
+const StepperContext = React.createContext<StepperContextProps>({
+  activeStep: 0,
+  steps: [],
+});
+
+const useStepperContext = () => {
+    const context = React.useContext(StepperContext);
+    if (!context) {
+        throw new Error("useStepperContext must be used within a StepperProvider");
+    }
+    return context;
+}
+
+interface StepperMainProps extends React.HTMLAttributes<HTMLDivElement> {
+  initialStep?: number;
+  steps: { label: string }[];
+  children: (props: {
+      activeStep: number,
+      steps: { label: string }[],
+      isLastStep: boolean,
+      isFirstStep: boolean,
+      nextStep: () => void,
+      prevStep: () => void,
+      resetSteps: () => void,
+      setStep: (step: number) => void
+  }) => React.ReactNode;
+}
+
+const Stepper = React.forwardRef<HTMLDivElement, StepperMainProps>(({
+  initialStep = 0,
+  steps = [],
+  children,
+  ...props
+}, ref) => {
+  
   const [activeStep, setActiveStep] = React.useState(initialStep)
 
-  const nextStep = () => {
+  const nextStep = React.useCallback(() => {
     setActiveStep((prev) => Math.min(prev + 1, steps.length - 1))
-  }
+  }, [steps.length]);
 
-  const prevStep = () => {
+  const prevStep = React.useCallback(() => {
     setActiveStep((prev) => Math.max(prev - 1, 0))
-  }
+  }, []);
 
-  const resetSteps = () => {
+  const resetSteps = React.useCallback(() => {
     setActiveStep(initialStep)
-  }
+  }, [initialStep]);
 
-  const setStep = (step: number) => {
+  const setStep = React.useCallback((step: number) => {
     setActiveStep(Math.max(0, Math.min(step, steps.length - 1)))
-  }
+  }, [steps.length]);
   
   React.useEffect(() => {
     setActiveStep((prev) => Math.min(prev, steps.length - 1));
   }, [steps.length]);
+  
+  const contextValue = React.useMemo(() => ({ activeStep, steps }), [activeStep, steps]);
 
-  return {
-    activeStep,
-    steps,
-    isLastStep: activeStep === steps.length - 1,
-    isFirstStep: activeStep === 0,
-    nextStep,
-    prevStep,
-    resetSteps,
-    setStep,
-  }
-}
+  return (
+    <StepperContext.Provider value={contextValue}>
+      <div ref={ref} {...props}>
+        {children({
+          activeStep,
+          steps,
+          isLastStep: activeStep === steps.length - 1,
+          isFirstStep: activeStep === 0,
+          nextStep,
+          prevStep,
+          resetSteps,
+          setStep,
+        })}
+      </div>
+    </StepperContext.Provider>
+  );
+});
+Stepper.displayName = "StepperMain";
 
-interface StepperProps extends React.HTMLAttributes<HTMLDivElement> {
-  activeStep: number
-  steps: {
-    label: string
-    description?: string
-    icon?: React.ReactNode
-  }[]
-  setStep: (step: number) => void
-}
 
 const stepperVariants = cva(
   "flex w-full items-center justify-between gap-4",
   {}
-)
+);
 
-const Stepper = React.forwardRef<
+const StepperNavigation = React.forwardRef<
   HTMLDivElement,
-  StepperProps & VariantProps<typeof stepperVariants>
->(({ className, activeStep, setStep, steps = [], ...props }, ref) => {
+  React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof stepperVariants>
+>(({ className, ...props }, ref) => {
+  const { activeStep, steps } = useStepperContext();
   return (
     <div
       ref={ref}
@@ -81,8 +115,6 @@ const Stepper = React.forwardRef<
               isCompleted={index < activeStep}
               isCurrent={index === activeStep}
               label={step.label}
-              isClickable={index < activeStep}
-              setStep={setStep}
             />
             {index < steps.length - 1 && (
               <div className="h-px w-full flex-1 bg-border" />
@@ -93,19 +125,24 @@ const Stepper = React.forwardRef<
     </div>
   )
 })
-Stepper.displayName = "Stepper"
+StepperNavigation.displayName = "Stepper";
+
+interface StepProps extends React.HTMLAttributes<HTMLDivElement> {
+  index: number
+  isCompleted: boolean
+  isCurrent: boolean
+  label: string
+}
 
 const Step = React.forwardRef<HTMLDivElement, StepProps>(
-  ({ index, isCompleted, isCurrent, label, className, isClickable, setStep }, ref) => {
+  ({ index, isCompleted, isCurrent, label, className }, ref) => {
     return (
       <div
         ref={ref}
         className={cn(
           "flex flex-col items-center justify-center gap-2",
-          isClickable && "cursor-pointer",
           className
         )}
-        onClick={isClickable ? () => setStep(index) : undefined}
       >
         <div
           className={cn(
@@ -133,30 +170,20 @@ const Step = React.forwardRef<HTMLDivElement, StepProps>(
 )
 Step.displayName = "Step"
 
-const StepperContent = React.forwardRef<
+const StepContent = React.forwardRef<
   HTMLDivElement,
-  { children: React.ReactNode; isCurrent: boolean } & React.HTMLAttributes<HTMLDivElement>
->(({ children, isCurrent, className, ...props }, ref) => {
-  return isCurrent ? (
+  { index: number } & React.HTMLAttributes<HTMLDivElement>
+>(({ index, children, className, ...props }, ref) => {
+  const { activeStep } = useStepperContext();
+  return activeStep === index ? (
     <div ref={ref} className={cn('w-full', className)} {...props}>
       {children}
     </div>
   ) : null;
 });
-StepperContent.displayName = "StepperContent";
+StepContent.displayName = "StepperContent";
 
-export {
-  Stepper,
-  Step,
-  useStepper,
-  StepperContent,
-}
+Stepper.Step = StepContent;
+Stepper.Navigation = StepperNavigation;
 
-interface StepProps extends React.HTMLAttributes<HTMLDivElement> {
-  index: number
-  isCompleted: boolean
-  isCurrent: boolean
-  label: string
-  isClickable?: boolean
-  setStep: (step: number) => void
-}
+export { Stepper };
