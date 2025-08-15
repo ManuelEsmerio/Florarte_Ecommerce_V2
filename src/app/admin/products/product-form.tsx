@@ -148,12 +148,8 @@ export function ProductForm({
   };
 
   const removeImage = (index: number) => {
-    const newFiles = [...imageFiles];
-    const newPreviews = [...imagePreviews];
-    newFiles.splice(index, 1);
-    newPreviews.splice(index, 1);
-    setImageFiles(newFiles);
-    setImagePreviews(newPreviews);
+    setImageFiles(prev => prev.filter((_, i) => i !== index));
+    setImagePreviews(prev => prev.filter((_, i) => i !== index));
   };
     
   const handleTagInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -209,6 +205,13 @@ export function ProductForm({
   const handleSave = (data: ProductFormValues) => {
     onSave(data, imageFiles, product?.id);
   };
+  
+  const steps = useMemo(() => [
+    { label: "Detalles" },
+    ...(hasVariants ? [{ label: "Variantes" }] : []),
+    { label: "Imágenes y Ocasiones" }
+  ], [hasVariants]);
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange} modal={true}>
@@ -226,9 +229,9 @@ export function ProductForm({
         </DialogHeader>
         
         <FormProvider {...form}>
-          <form onSubmit={form.handleSubmit(handleSave)} className="flex-1 flex flex-col overflow-hidden">
-            <Stepper>
-                <div className="flex-1 overflow-y-auto px-1">
+          <form onSubmit={form.handleSubmit(handleSave)} className="flex-1 flex flex-col min-h-0">
+            <Stepper steps={steps} className="border-b pb-4 mb-4">
+                <div className="flex-1 overflow-y-auto pr-4 -mr-4">
                   <Stepper.Step index={0}>
                     <div className="space-y-4 py-4">
                       <FormField control={control} name="name" render={({ field }) => (
@@ -432,23 +435,25 @@ const ProductFormStepperFooter = ({
 }) => {
   const { isLastStep, isFirstStep, prevStep, nextStep, activeStep } = useStepper();
   const { trigger, getValues } = useFormContext<ProductFormValues>();
-  const hasVariants = getValues('has_variants');
-
+  
   const handleNext = async () => {
       let fieldsToValidate: (keyof ProductFormValues)[] = [];
-      
-      const stepIndex = activeStep;
+      const hasVariants = getValues('has_variants');
 
-      // Define steps directly for reliable access
-      const steps = [{ label: "Detalles" }, ...(hasVariants ? [{ label: "Variantes" }] : []), { label: "Imágenes y Ocasiones" }];
-      const currentStepConfig = steps[stepIndex];
+      const steps = [
+        { label: "Detalles" },
+        ...(hasVariants ? [{ label: "Variantes" }] : []),
+        { label: "Imágenes y Ocasiones" }
+      ];
+
+      const currentStepConfig = steps[activeStep];
       
-      if (currentStepConfig && currentStepConfig.label === "Detalles") {
+      if (currentStepConfig.label === "Detalles") {
           fieldsToValidate.push('name', 'category_id');
           if (!hasVariants) {
               fieldsToValidate.push('price', 'stock');
           }
-      } else if (currentStepConfig && currentStepConfig.label === "Variantes") {
+      } else if (currentStepConfig.label === "Variantes") {
           fieldsToValidate.push('variants');
       }
 
