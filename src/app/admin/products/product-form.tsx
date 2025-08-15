@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import * as z from 'zod';
 import {
   Dialog,
@@ -21,6 +21,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Product, ProductCategory, Occasion, ProductVariant } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { DollarSign, Trash2, PlusCircle, GripVertical } from 'lucide-react';
+import { DollarSign, Trash2, PlusCircle, GripVertical, Check } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { DndContext, closestCenter, DragEndEvent, useSensor, PointerSensor } from '@dnd-kit/core';
@@ -38,7 +39,6 @@ import { SortableItem, useSortableItem } from '@/components/SortableItem';
 import { Badge } from '@/components/ui/badge';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 
@@ -109,18 +109,18 @@ const SectionTitle = ({ children }: { children: React.ReactNode }) => (
 );
 
 function VariantItem({ index, onRemove }: { index: number, onRemove: (index: number) => void }) {
-    const form = useFormContext<ProductFormValues>();
+    const { control } = useFormContext<ProductFormValues>();
     const { ref, attributes, listeners } = useSortableItem(`variant-${index}`);
     
     return (
         <div ref={ref} className="flex items-start gap-2 rounded-md border p-4 bg-muted/50">
             <div className="flex-grow space-y-2">
-                <FormField control={form.control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Nombre Variante</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Nombre Variante</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                 <div className="grid grid-cols-2 gap-2">
-                    <FormField control={form.control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel>{renderPriceInput(field)}<FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Oferta</FormLabel>{renderPriceInput(field)}<FormMessage /></FormItem>)} />
+                    <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel>Precio</FormLabel>{renderPriceInput(field)}<FormMessage /></FormItem>)} />
+                    <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel>Oferta</FormLabel>{renderPriceInput(field)}<FormMessage /></FormItem>)} />
                 </div>
-                <FormField control={form.control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
             </div>
             <div className="flex flex-col items-center gap-2 pt-2">
                  <Button type="button" variant="ghost" size="icon" {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing">
@@ -237,7 +237,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
-        <DialogHeader className="p-6 pb-4 sticky top-0 bg-background z-10">
+        <DialogHeader className="p-6 pb-4 sticky top-0 bg-background z-10 border-b">
           <DialogTitle className="font-headline text-2xl">{product ? 'Editar Producto' : 'Crear Producto'}</DialogTitle>
           <DialogDescription>Completa los detalles del producto. Los campos marcados con * son obligatorios.</DialogDescription>
         </DialogHeader>
@@ -252,16 +252,14 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                 </div>
                 <FormField control={form.control} name="description" render={({ field }) => ( <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} rows={4} /></FormControl><FormMessage /></FormItem> )} />
                 
-                <Separator className="my-6" />
-
                 {/* --- PRECIOS E INVENTARIO --- */}
-                 <SectionTitle>Precio e Inventario</SectionTitle>
+                <SectionTitle>Precio e Inventario</SectionTitle>
                 <FormField control={form.control} name="has_variants" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">¿Este producto tiene múltiples variantes?</FormLabel><FormDescription>Activa esto si el producto tiene diferentes tamaños o precios (ej: 50, 100, 200 rosas).</FormDescription></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
                 
                 {hasVariants ? (
                     <div className="space-y-4">
                         <DndContext sensors={sensors} onDragEnd={handleVariantDragEnd} collisionDetection={closestCenter}>
-                            <SortableContext items={fields.map(f => `variant-${f.id}`)} strategy={verticalListSortingStrategy}>
+                            <SortableContext items={fields.map((f, i) => `variant-${i}`)} strategy={verticalListSortingStrategy}>
                                 {fields.map((field, index) => (
                                     <VariantItem key={field.id} index={index} onRemove={remove} />
                                 ))}
@@ -277,13 +275,11 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                     </div>
                 )}
 
-                <Separator className="my-6" />
-
                 {/* --- ORGANIZACIÓN --- */}
                 <SectionTitle>Organización</SectionTitle>
                 <FormField control={form.control} name="category_id" render={({ field }) => (
                     <FormItem><FormLabel>Categoría *</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
+                        <Select onValueChange={field.onChange} value={String(field.value)}><FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
                             <SelectContent>{categories.map((cat) => (<SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>))}</SelectContent>
                         </Select><FormMessage />
                     </FormItem>
@@ -310,15 +306,11 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                 )} />
                 <FormField control={form.control} name="tags" render={({ field }) => ( <FormItem><FormLabel>Etiquetas</FormLabel><FormControl><Input placeholder="Ej: más vendido, nuevo, oferta" {...field} value={field.value ?? ''} /></FormControl><FormDescription>Separadas por comas.</FormDescription><FormMessage /></FormItem> )} />
 
-                <Separator className="my-6" />
-
                 {/* --- DETALLES ADICIONALES --- */}
                 <SectionTitle>Detalles Adicionales</SectionTitle>
                  <FormField control={form.control} name="includes" render={({ field }) => ( <FormItem><FormLabel>Incluye</FormLabel><FormControl><Input placeholder="Ej: 12 rosas, follaje, listón..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem> )} />
                  <FormField control={form.control} name="dimensions" render={({ field }) => ( <FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Ej: Aprox. 60cm de alto" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem> )} />
                  <FormField control={form.control} name="care" render={({ field }) => ( <FormItem><FormLabel>Cuidados</FormLabel><FormControl><Textarea placeholder="Ej: Mantener en agua fresca..." {...field} value={field.value ?? ''} rows={3} /></FormControl><FormMessage /></FormItem> )} />
-
-                <Separator className="my-6" />
 
                 {/* --- MULTIMEDIA --- */}
                 <SectionTitle>Imágenes</SectionTitle>
@@ -343,16 +335,13 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                 {index === 0 && (
                                   <Badge className="absolute -top-2 -right-2 z-10">Principal</Badge>
                                 )}
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
+                                <div
                                   {...attributes}
                                   {...listeners}
-                                  className="absolute bottom-1 left-1 h-7 w-7 z-10 opacity-70 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing bg-background/50 hover:bg-background"
+                                  className="absolute bottom-1 left-1 h-7 w-7 z-10 opacity-70 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing bg-background/50 hover:bg-background flex items-center justify-center rounded-full"
                                 >
                                   <GripVertical className="h-5 w-5" />
-                                </Button>
+                                </div>
                               </div>
                             )}
                           </SortableItem>
@@ -363,7 +352,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                 )}
             </form>
         </FormProvider>
-        <DialogFooter className="p-6 pt-4 mt-auto sticky bottom-0 bg-background z-10">
+        <DialogFooter className="p-6 pt-4 mt-auto sticky bottom-0 bg-background z-10 border-t">
             <DialogClose asChild><Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button></DialogClose>
             <Button type="button" onClick={form.handleSubmit(onSubmit)} loading={isSaving}>Guardar Producto</Button>
         </DialogFooter>
