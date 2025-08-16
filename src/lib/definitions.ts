@@ -1,4 +1,5 @@
 
+
 // Este archivo centraliza las definiciones de tipos de datos para la aplicación.
 
 export interface Address {
@@ -134,6 +135,7 @@ export interface CartItem {
   quantity: number;
   photoOption?: 'Sin Foto' | 'Con Foto';
   photoPrice?: number;
+  customPhotoUrl?: string;
 }
 
 export interface Cart {

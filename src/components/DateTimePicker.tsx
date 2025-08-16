@@ -6,7 +6,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { format, isToday, setHours, setMinutes, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera, ImageUp, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -33,6 +33,7 @@ import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { allComplements, allComplementCategories } from '@/lib/data/product-data';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
+import { Input } from './ui/input';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -70,6 +71,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const [selectedComplement, setSelectedComplement] = useState<Product | null>(null);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [photoOption, setPhotoOption] = useState<PhotoOption>('Sin Foto');
+  const [customPhoto, setCustomPhoto] = useState<File | null>(null);
+  const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
   
   const complements = allComplements;
   const complementCategories = allComplementCategories;
@@ -98,14 +101,11 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
 
   const pricePrefix = product.has_variants ? '' : ''; // No longer need 'Desde'
   const currentPrice = displaySalePrice ?? displayPrice;
-  const originalPriceWithPrefix = displaySalePrice ? displayPrice : 0;
 
   useEffect(() => {
     if (editCartItemId) {
       const itemToEdit = cart.find(item => item.cartItemId === editCartItemId);
       if (itemToEdit && itemToEdit.deliveryDate && itemToEdit.deliveryTime) {
-        // The date from the cart is already in 'yyyy-MM-dd' format.
-        // We need to parse it correctly, considering timezone issues.
         const dateParts = itemToEdit.deliveryDate.split('-').map(Number);
         const utcDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
         setDate(utcDate);
@@ -121,6 +121,13 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         
         if (complements.length > 0) {
             setSelectedComplements(complements.filter(comp => complementIds.includes(comp.id)));
+        }
+
+        if (itemToEdit.photoOption) {
+            setPhotoOption(itemToEdit.photoOption);
+        }
+        if (itemToEdit.customPhotoUrl) {
+            setCustomPhotoPreview(itemToEdit.customPhotoUrl);
         }
       }
     }
@@ -140,21 +147,18 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   
   const handleAction = () => {
     if (!date || !selectedTime) {
-      toast({
-        title: '¡Un momento!',
-        description: 'Por favor, selecciona una fecha y un horario de entrega para poder continuar.',
-        variant: 'destructive'
-      });
+      toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha y un horario de entrega para poder continuar.', variant: 'destructive'});
       return;
     }
     
     if (product.has_variants && !selectedVariant) {
-       toast({
-        title: '¡Selecciona una opción!',
-        description: 'Por favor, elige una de las variantes del producto.',
-        variant: 'destructive'
-      });
-      return;
+       toast({ title: '¡Selecciona una opción!', description: 'Por favor, elige una de las variantes del producto.', variant: 'destructive'});
+       return;
+    }
+    
+    if (photoOption === 'Con Foto' && !customPhoto && !customPhotoPreview) {
+        toast({ title: "Foto requerida", description: "Por favor, sube una foto para personalizar tu producto.", variant: 'destructive'});
+        return;
     }
 
     const productForCart = {
@@ -174,82 +178,61 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
       deliveryTime: selectedTime,
       complements: selectedComplements,
       photoOption: product.allow_photo ? photoOption : undefined,
+      customPhotoUrl: customPhoto ? URL.createObjectURL(customPhoto) : customPhotoPreview,
     };
     
     if (editCartItemId && editCartItem) {
       editCartItem(editCartItemId, actionParams);
        toast({
-        title: '¡Producto Actualizado!',
-        description: `${productForCart.name} ha sido actualizado en tu carrito.`,
+        title: '¡Producto Actualizado!', description: `${productForCart.name} ha sido actualizado en tu carrito.`,
         action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
       });
       router.push(`/products/${product.slug}`);
     } else {
       addToCart(actionParams);
        toast({
-        title: '¡Agregado al carrito!',
-        description: `${productForCart.name} ha sido agregado a tu carrito.`,
+        title: '¡Agregado al carrito!', description: `${productForCart.name} ha sido agregado a tu carrito.`,
         action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
       });
     }
 
-    if (setCartOpen) {
-      setCartOpen(true);
-    }
-     if (onProductAdded) {
-      onProductAdded();
-    }
+    if (setCartOpen) setCartOpen(true);
+    if (onProductAdded) onProductAdded();
   };
   
   const handleNotifyStock = async () => {
     if (!user) {
         toast({
-            title: 'Inicia sesión para recibir notificaciones',
-            description: 'Debes iniciarte sesión para registrarte y recibir un aviso cuando el producto esté disponible.',
-            variant: 'destructive',
+            title: 'Inicia sesión para recibir notificaciones', description: 'Debes iniciarte sesión para registrarte y recibir un aviso cuando el producto esté disponible.', variant: 'destructive',
             action: <ToastAction altText="Iniciar Sesión" asChild><Link href={`/login?redirect=/products/${product.slug}`}>Iniciar Sesión</Link></ToastAction>
         });
         return;
     }
-    
     setIsNotifying(true);
     await new Promise(resolve => setTimeout(resolve, 1000));
-    console.log(`User ${user.email} subscribed to stock notifications for product ${product.id}`);
-    
-    toast({
-        title: '¡Notificación Registrada!',
-        description: 'Te avisaremos cuando este producto vuelva a estar disponible.',
-    });
+    toast({ title: '¡Notificación Registrada!', description: 'Te avisaremos cuando este producto vuelva a estar disponible.' });
     setIsNotifying(false);
   };
   
   const handleDateSelect = (selectedDate: Date | undefined) => {
     setDate(selectedDate);
     setSelectedTime(undefined); 
-    if (selectedDate) {
-      setIsCalendarOpen(false);
-    }
+    if (selectedDate) setIsCalendarOpen(false);
   }
   
   const isTimeSlotDisabled = (slot: DeliveryTimeSlot): boolean => {
-    if (!date || !isToday(date)) {
-        return false;
-    }
+    if (!date || !isToday(date)) return false;
     const now = new Date();
     const cutoffTime = setMinutes(setHours(new Date(), slot.endHour), 0);
     cutoffTime.setHours(cutoffTime.getHours() - 4);
-    
     return now > cutoffTime;
   }
   
   const handleComplementToggle = (complement: Product) => {
     setSelectedComplements(prev => {
         const isSelected = prev.find(c => c.id === complement.id);
-        if(isSelected) {
-            return prev.filter(c => c.id !== complement.id);
-        } else {
-            return [...prev, complement];
-        }
+        if(isSelected) return prev.filter(c => c.id !== complement.id);
+        else return [...prev, complement];
     });
   }
   
@@ -258,62 +241,45 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     setIsQuickViewOpen(true);
   }
 
-  const isComplementSelected = (complementId: number) => {
-    return !!selectedComplements.find(c => c.id === complementId);
+  const isComplementSelected = (complementId: number) => !!selectedComplements.find(c => c.id === complementId);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+        if (file.size > 2 * 1024 * 1024) { // 2MB limit
+            toast({ title: 'Archivo muy grande', description: 'Por favor, sube una imagen de menos de 2MB.', variant: 'destructive' });
+            return;
+        }
+        setCustomPhoto(file);
+        setCustomPhotoPreview(URL.createObjectURL(file));
+    }
+  }
+
+  const removePhoto = () => {
+    setCustomPhoto(null);
+    setCustomPhotoPreview(null);
   }
   
   return (
     <>
       <div className="space-y-3">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">
-          {name}
-        </h1>
-        {selectedVariant && (
-          <p className="text-sm text-muted-foreground font-mono -mt-2">
-            {selectedVariant.name}
-          </p>
-        )}
-         {displayStock <= 0 && (
-            <Badge variant="destructive" className="text-base">Sin existencias</Badge>
-        )}
+        <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">{name}</h1>
+        {selectedVariant && (<p className="text-sm text-muted-foreground font-mono -mt-2">{selectedVariant.name}</p>)}
+        {displayStock <= 0 && (<Badge variant="destructive" className="text-base">Sin existencias</Badge>)}
         <div className="flex items-baseline gap-4">
-            <p className="text-4xl font-bold text-primary">
-                {pricePrefix}{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}
-            </p>
-            {displaySalePrice && (
-                <p className="text-2xl font-semibold text-muted-foreground line-through">
-                    {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}
-                </p>
-            )}
+            <p className="text-4xl font-bold text-primary">{pricePrefix}{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}</p>
+            {displaySalePrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
         </div>
       </div>
       <div className="space-y-6">
         {product.has_variants && product.variants && (
           <div>
-            <Label className="text-base font-semibold">
-              Elige una opción
-            </Label>
-            <RadioGroup
-              value={selectedVariant?.id.toString()}
-              onValueChange={(val) => setSelectedVariant(product.variants?.find(v => v.id === Number(val)) || null)}
-              className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4"
-            >
+            <Label className="text-base font-semibold">Elige una opción</Label>
+            <RadioGroup value={selectedVariant?.id.toString()} onValueChange={(val) => setSelectedVariant(product.variants?.find(v => v.id === Number(val)) || null)} className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {product.variants.map((variant) => (
                 <div key={variant.id}>
-                  <RadioGroupItem 
-                    value={String(variant.id)}
-                    id={`variant-${variant.id}`}
-                    className="sr-only"
-                    disabled={variant.stock <= 0}
-                  />
-                  <Label
-                    htmlFor={`variant-${variant.id}`}
-                    className={cn(
-                        'flex items-center justify-between rounded-md border-2 border-muted bg-popover p-4 transition-colors',
-                        variant.stock > 0 ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground' : 'opacity-50 cursor-not-allowed',
-                        selectedVariant?.id === variant.id && 'border-primary'
-                    )}
-                  >
+                  <RadioGroupItem value={String(variant.id)} id={`variant-${variant.id}`} className="sr-only" disabled={variant.stock <= 0}/>
+                  <Label htmlFor={`variant-${variant.id}`} className={cn('flex items-center justify-between rounded-md border-2 border-muted bg-popover p-4 transition-colors', variant.stock > 0 ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground' : 'opacity-50 cursor-not-allowed', selectedVariant?.id === variant.id && 'border-primary')}>
                     <span>{variant.name}</span>
                     <span className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(variant.price)}</span>
                   </Label>
@@ -324,70 +290,29 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         )}
 
         <div>
-          <Label className="text-base font-semibold">
-            1. Elige la fecha de envío
-          </Label>
+          <Label className="text-base font-semibold">1. Elige la fecha de envío</Label>
           <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
             <PopoverTrigger asChild>
-              <Button
-                variant={'outline'}
-                disabled={displayStock <= 0}
-                className={cn(
-                  'w-full justify-start text-left font-normal mt-2 h-12 text-base',
-                  !date && 'text-muted-foreground'
-                )}
-              >
+              <Button variant={'outline'} disabled={displayStock <= 0} className={cn('w-full justify-start text-left font-normal mt-2 h-12 text-base', !date && 'text-muted-foreground')}>
                 <CalendarIcon className="mr-2 h-4 w-4" />
-                {date ? (
-                  format(date, 'PPP', { locale: es })
-                ) : (
-                  <span>Selecciona una fecha</span>
-                )}
+                {date ? format(date, 'PPP', { locale: es }) : <span>Selecciona una fecha</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0 z-50">
-               <Calendar
-                  mode="single"
-                  selected={date}
-                  onSelect={handleDateSelect}
-                  disabled={{ before: new Date() }}
-                  initialFocus
-                  locale={es}
-                  numberOfMonths={1}
-                />
+               <Calendar mode="single" selected={date} onSelect={handleDateSelect} disabled={{ before: new Date() }} initialFocus locale={es} numberOfMonths={1}/>
             </PopoverContent>
           </Popover>
         </div>
 
         <div>
-          <Label className="text-base font-semibold">
-            2. Selecciona el horario de entrega
-          </Label>
-          <RadioGroup
-            value={selectedTime}
-            onValueChange={setSelectedTime}
-            className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-4"
-            disabled={displayStock <= 0}
-          >
+          <Label className="text-base font-semibold">2. Selecciona el horario de entrega</Label>
+          <RadioGroup value={selectedTime} onValueChange={setSelectedTime} className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-4" disabled={displayStock <= 0}>
             {deliveryTimes.map((time) => {
                 const isDisabled = isTimeSlotDisabled(time);
                 return (
                   <div key={time.label}>
-                    <RadioGroupItem 
-                        value={time.label} 
-                        id={time.label} 
-                        className="sr-only" 
-                        disabled={isDisabled || displayStock <= 0}
-                    />
-                    <Label
-                      htmlFor={time.label}
-                      className={cn(
-                        'flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 transition-colors',
-                        !isDisabled && displayStock > 0 && 'cursor-pointer hover:bg-accent hover:text-accent-foreground',
-                        selectedTime === time.label && 'border-primary bg-primary text-primary-foreground',
-                        (isDisabled || displayStock <= 0) && 'opacity-50 cursor-not-allowed'
-                      )}
-                    >
+                    <RadioGroupItem value={time.label} id={time.label} className="sr-only" disabled={isDisabled || displayStock <= 0}/>
+                    <Label htmlFor={time.label} className={cn('flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 transition-colors', !isDisabled && displayStock > 0 && 'cursor-pointer hover:bg-accent hover:text-accent-foreground', selectedTime === time.label && 'border-primary bg-primary text-primary-foreground', (isDisabled || displayStock <= 0) && 'opacity-50 cursor-not-allowed')}>
                       <Clock className="mb-3 h-6 w-6" />
                       {time.label}
                     </Label>
@@ -399,135 +324,77 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
 
         {product.allow_photo && (
           <div>
-            <Label className="text-base font-semibold">
-              3. Elige tu opción favorita
-            </Label>
-            <p className="text-sm text-muted-foreground">Personaliza con Foto: <strong>{photoOption}</strong></p>
-            <RadioGroup
-              value={photoOption}
-              onValueChange={(value: PhotoOption) => setPhotoOption(value)}
-              className="mt-2 grid grid-cols-2 gap-4"
-            >
+            <Label className="text-base font-semibold">3. Personaliza tu regalo</Label>
+            <RadioGroup value={photoOption} onValueChange={(value: PhotoOption) => setPhotoOption(value)} className="mt-2 grid grid-cols-2 gap-4">
               <div>
                 <RadioGroupItem value="Sin Foto" id="sin-foto" className="sr-only" />
-                <Label htmlFor="sin-foto" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 cursor-pointer", photoOption === 'Sin Foto' && 'border-primary')}>
-                  Sin Foto
-                </Label>
+                <Label htmlFor="sin-foto" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 h-full", photoOption === 'Sin Foto' && 'border-primary', "cursor-pointer")}>Sin Foto</Label>
               </div>
                <div>
                 <RadioGroupItem value="Con Foto" id="con-foto" className="sr-only" />
-                <Label htmlFor="con-foto" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 cursor-pointer", photoOption === 'Con Foto' && 'border-primary')}>
-                   <Camera className="mr-2 h-4 w-4" />
-                   Con Foto (+{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.photo_price || 0)})
+                <Label htmlFor="con-foto" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 h-full", photoOption === 'Con Foto' && 'border-primary', "cursor-pointer")}>
+                   <Camera className="mr-2 h-4 w-4" /> Con Foto (+{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.photo_price || 0)})
                 </Label>
               </div>
             </RadioGroup>
+            {photoOption === 'Con Foto' && (
+                <div className="mt-4 space-y-2">
+                    <Label htmlFor="photo-upload">Agrega una mini foto en formato .jpg o .png</Label>
+                    {customPhotoPreview ? (
+                        <div className="relative w-32 h-32">
+                            <Image src={customPhotoPreview} alt="Vista previa" fill className="rounded-md object-cover" />
+                            <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}><X className="h-4 w-4" /></Button>
+                        </div>
+                    ) : (
+                        <Label htmlFor="photo-upload" className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
+                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                <ImageUp className="w-8 h-8 mb-2 text-muted-foreground" />
+                                <p className="text-sm text-muted-foreground">Agregar fotografía</p>
+                            </div>
+                            <Input id="photo-upload" type="file" className="hidden" onChange={handlePhotoUpload} accept="image/png, image/jpeg" />
+                        </Label>
+                    )}
+                </div>
+            )}
           </div>
         )}
         
         <div>
             <div className="flex justify-between items-center mb-2">
-                <Label className="text-base font-semibold">
-                    {product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)
-                </Label>
+                <Label className="text-base font-semibold">{product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)</Label>
             </div>
-            {isLoadingComplements ? (
-                <div className="space-y-2">
-                    <Skeleton className="h-24 w-full" />
-                </div>
-            ) : (
+            {isLoadingComplements ? (<div className="space-y-2"><Skeleton className="h-24 w-full" /></div>) : (
               <div className="flex items-center gap-4">
-                <Carousel
-                  opts={{ align: "start", loop: false }}
-                  className="w-full"
-                >
+                <Carousel opts={{ align: "start", loop: false }} className="w-full">
                   <CarouselContent className="-ml-2">
                     {complements.filter(c => c.stock > 0).map(complement => (
                       <CarouselItem key={complement.id} className="basis-1/2 md:basis-1/3 pl-2">
-                        <Card
-                          className={cn(
-                              "relative group overflow-hidden h-full flex flex-col",
-                              displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60"
-                          )}
-                          onClick={() => displayStock > 0 && handleComplementClick(complement)}
-                        >
-                          <CardContent className="p-0 flex-grow">
-                            <Image
-                              src={complement.image || 'https://placehold.co/150x150.png'}
-                              alt={complement.name}
-                              width={150}
-                              height={150}
-                              className="w-full h-auto object-cover aspect-square"
-                            />
-                            <div className="p-2 text-center bg-background">
-                              <p className="text-sm truncate font-medium">{complement.name}</p>
-                              <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
-                            </div>
-                            <div className="absolute top-2 right-2">
-                              <Checkbox
-                                checked={isComplementSelected(complement.id)}
-                                className="h-6 w-6 border-2 bg-white pointer-events-none"
-                                disabled={displayStock <= 0}
-                              />
-                            </div>
+                        <Card className={cn("relative group overflow-hidden h-full flex flex-col", displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60")} onClick={() => displayStock > 0 && handleComplementClick(complement)}>
+                          <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
+                            <div className="p-2 text-center bg-background"><p className="text-sm truncate font-medium">{complement.name}</p><p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p></div>
+                            <div className="absolute top-2 right-2"><Checkbox checked={isComplementSelected(complement.id)} className="h-6 w-6 border-2 bg-white pointer-events-none" disabled={displayStock <= 0}/></div>
                           </CardContent>
                         </Card>
                       </CarouselItem>
                     ))}
                      <CarouselItem className="basis-1/2 md:basis-1/3 pl-2">
-                        <Card
-                          className="h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer text-center"
-                          onClick={() => setIsCategoryModalOpen(true)}
-                        >
-                          <CardContent className="p-4 flex flex-col items-center justify-center">
-                            <Gift className="mx-auto h-8 w-8 text-primary" />
-                            <p className="mt-2 text-sm font-semibold">Ver globos y más</p>
-                          </CardContent>
+                        <Card className="h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer text-center" onClick={() => setIsCategoryModalOpen(true)}>
+                          <CardContent className="p-4 flex flex-col items-center justify-center"><Gift className="mx-auto h-8 w-8 text-primary" /><p className="mt-2 text-sm font-semibold">Ver globos y más</p></CardContent>
                         </Card>
                      </CarouselItem>
                   </CarouselContent>
-                  <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2" />
-                  <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2" />
+                  <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2" /><CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2" />
                 </Carousel>
               </div>
             )}
         </div>
       </div>
       <div className="mt-8">
-        {displayStock <= 0 ? (
-            <Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>
-              Avísame cuando esté disponible
-            </Button>
-        ) : editCartItemId ? (
-            <Button onClick={handleAction} size="lg" className="w-full text-lg">
-              <Edit className='mr-2'/>
-              Actualizar Producto
-            </Button>
-        ) : (
-            <Button onClick={handleAction} size="lg" className="w-full text-lg">
-              Agregar al Carrito
-            </Button>
-        )}
-        <p className="text-center text-xs text-muted-foreground mt-2 px-4">
-            El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".
-        </p>
+        {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg"><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg">Agregar al Carrito</Button>)}
+        <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
-      {selectedComplement && (
-        <ComplementQuickView
-            isOpen={isQuickViewOpen}
-            onOpenChange={setIsQuickViewOpen}
-            complement={selectedComplement}
-            isSelected={isComplementSelected(selectedComplement.id)}
-            onToggleComplement={handleComplementToggle}
-        />
-      )}
-      <ComplementCategoryModal
-        isOpen={isCategoryModalOpen}
-        onOpenChange={setIsCategoryModalOpen}
-        complementCategories={complementCategories}
-        selectedComplements={selectedComplements}
-        onConfirm={(newSelection) => setSelectedComplements(newSelection)}
-      />
+      {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} isSelected={isComplementSelected(selectedComplement.id)} onToggleComplement={handleComplementToggle}/>)}
+      <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={complementCategories} selectedComplements={selectedComplements} onConfirm={(newSelection) => setSelectedComplements(newSelection)}/>
     </>
   );
 };

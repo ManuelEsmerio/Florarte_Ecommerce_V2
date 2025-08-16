@@ -15,6 +15,7 @@ interface AddToCartParams {
   deliveryTime: string;
   complements: Product[];
   photoOption?: 'Sin Foto' | 'Con Foto';
+  customPhotoUrl?: string;
 }
 
 interface CartContextType {
@@ -86,7 +87,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [appliedCoupon]);
 
 
-  const addToCart = ({ product, deliveryDate, deliveryTime, complements, photoOption }: AddToCartParams) => {
+  const addToCart = ({ product, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl }: AddToCartParams) => {
     setCart(prevCart => {
         const existingMainProduct = prevCart.find(item => 
             item.id === product.id &&
@@ -118,6 +119,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
               deliveryTime: deliveryTime,
               price: product.sale_price || product.price,
               photoOption: photoOption,
+              customPhotoUrl: customPhotoUrl,
               photoPrice: photoOption === 'Con Foto' ? product.photo_price : 0,
             };
             newCartItems.push(mainProductToAdd);
@@ -165,7 +167,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const editCartItem = (cartItemId: string, { product, deliveryDate, deliveryTime, complements, photoOption }: AddToCartParams) => {
+  const editCartItem = (cartItemId: string, { product, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl }: AddToCartParams) => {
     setCart(prevCart => {
       const filteredCart = prevCart.filter(item => 
         item.cartItemId !== cartItemId && 
@@ -181,6 +183,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         deliveryTime: deliveryTime,
         price: product.sale_price || product.price,
         photoOption: photoOption,
+        customPhotoUrl: customPhotoUrl,
         photoPrice: photoOption === 'Con Foto' ? product.photo_price : 0,
       };
       newItems.push(mainProductToAdd);
