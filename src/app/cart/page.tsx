@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
-import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Gift, CalendarIcon, ClockIcon, Gem, Camera, Edit } from 'lucide-react';
+import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Gift, CalendarIcon, ClockIcon, Gem, Camera } from 'lucide-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -60,11 +60,11 @@ const ShippingDetailsModal = ({
 }: { 
     isOpen: boolean; 
     onOpenChange: (isOpen: boolean) => void;
-    currentDate?: Date;
+    currentDate?: string;
     currentTime?: string;
     onSave: (date: Date, time: string) => void;
 }) => {
-    const [date, setDate] = useState<Date | undefined>(currentDate);
+    const [date, setDate] = useState<Date | undefined>();
     const [selectedTime, setSelectedTime] = useState<string | undefined>(currentTime);
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const { toast } = useToast();
@@ -73,7 +73,7 @@ const ShippingDetailsModal = ({
         if (isOpen) {
             if (currentDate) {
                 // Fix for timezone issue: parse date string as UTC to avoid off-by-one day error
-                const dateParts = format(currentDate, 'yyyy-MM-dd').split('-').map(Number);
+                const dateParts = currentDate.split('-').map(Number);
                 const utcDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
                 setDate(utcDate);
             } else {
@@ -300,10 +300,10 @@ export default function CartPage() {
             </div>
 
             <div className="hidden md:flex w-7/12 items-center justify-between">
-                <div className="w-3/12 text-center">
+                <div className="w-2/12 text-center">
                     <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</span>
                 </div>
-                <div className="w-3/12 flex justify-center">
+                <div className="w-2/12 flex justify-center">
                     {isComplement ? (
                         <div className="text-center w-12 h-8 flex items-center justify-center font-semibold">{item.quantity}</div>
                     ) : (
@@ -318,10 +318,10 @@ export default function CartPage() {
                         </div>
                     )}
                 </div>
-                <div className="w-3/12 text-right">
+                <div className="w-2/12 text-right">
                     <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
                 </div>
-                <div className="w-3/12 flex flex-col items-center justify-center gap-1 pl-4">
+                 <div className="w-1/12 flex flex-col items-center justify-center gap-1 pl-4">
                      <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
                         <Trash2 className="h-4 w-4" />
                     </Button>
@@ -389,10 +389,10 @@ export default function CartPage() {
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-5/12">Producto</div>
-                     <div className="w-3/12 text-center">Precio</div>
-                     <div className="w-3/12 text-center">Cantidad</div>
-                     <div className="w-3/12 text-right">Total</div>
-                     <div className="w-3/12 text-right"></div>
+                     <div className="w-2/12 text-center">Precio</div>
+                     <div className="w-2/12 text-center">Cantidad</div>
+                     <div className="w-2/12 text-right">Total</div>
+                     <div className="w-1/12 text-right"></div>
                   </div>
                   {cart.map(item => renderCartItem(item))}
                 </div>
@@ -518,7 +518,7 @@ export default function CartPage() {
        <ShippingDetailsModal
         isOpen={isShippingModalOpen}
         onOpenChange={setIsShippingModalOpen}
-        currentDate={firstItem?.deliveryDate ? new Date(firstItem.deliveryDate) : undefined}
+        currentDate={firstItem?.deliveryDate}
         currentTime={firstItem?.deliveryTime}
         onSave={handleSaveShipping}
       />
