@@ -92,7 +92,6 @@ const AllCategoriesView = ({ onBack, complementCategories, internalSelection, ha
                                                 "relative group overflow-hidden cursor-pointer transition-all",
                                                 isSelected && "ring-2 ring-primary"
                                             )}
-                                            onClick={() => handleToggleComplement(complement)}
                                         >
                                             <CardContent className="p-0 flex-grow flex flex-col">
                                                 <Image
@@ -106,7 +105,7 @@ const AllCategoriesView = ({ onBack, complementCategories, internalSelection, ha
                                                     <p className="text-sm truncate font-medium">{complement.name}</p>
                                                     <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
                                                 </div>
-                                                <div className="absolute top-2 right-2 bg-white rounded-sm">
+                                                <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleComplement(complement); }}>
                                                     <Checkbox
                                                         checked={isSelected}
                                                         className="h-6 w-6 border-2 pointer-events-none"
@@ -221,7 +220,7 @@ export function ComplementCategoryModal({
                                             <p className="text-sm truncate font-medium">{complement.name}</p>
                                             <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
                                         </div>
-                                        <div className="absolute top-2 right-2 bg-white rounded-sm">
+                                         <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleComplement(complement); }}>
                                             <Checkbox
                                                 checked={!!internalSelection.find(c => c.id === complement.id)}
                                                 className="h-6 w-6 border-2 pointer-events-none"
