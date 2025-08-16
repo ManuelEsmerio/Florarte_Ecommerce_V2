@@ -19,9 +19,14 @@ interface ProductDetailProps {
 
 export function ProductDetail({ product }: ProductDetailProps) {
     const router = useRouter();
-    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
-        product.has_variants && product.variants && product.variants.length > 0 ? product.variants[0] : null
-    );
+    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
+        if (!product.has_variants || !product.variants || product.variants.length === 0) {
+            return null;
+        }
+        // Select the first variant that is in stock, or the very first one if all are out of stock.
+        return product.variants.find(v => v.stock > 0) || product.variants[0];
+    });
+
 
     return (
         <div className="container mx-auto px-4 py-12">

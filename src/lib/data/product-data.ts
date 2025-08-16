@@ -95,6 +95,9 @@ export const allProducts: Product[] = [
         { src: '/assets/products/ramo-buchon-50.webp', alt: 'Ramo buchón de 50 rosas', is_primary: true },
     ],
     tags: ['buchón', 'lujo', 'impresionante'],
+    care: 'Al recibir, cortar los tallos 2cm en diagonal y colocar en un jarrón grande con suficiente agua fresca. Cambiar el agua cada día y mantener alejado del sol directo.',
+    includes: 'Rosas de la más alta calidad, envoltura de papel coreano de lujo, y un gran listón de seda a juego.',
+    dimensions: 'Varía según la cantidad de rosas.',
     variants: [
       { id: 1, name: '50 Rosas', price: 2500, sale_price: 2300, stock: 10, code: 'RAM001-50', description: 'Un impresionante ramo con 50 rosas frescas, perfecto para una gran declaración.', dimensions: 'Aprox. 70cm de alto' },
       { id: 2, name: '100 Rosas', price: 4800, sale_price: null, stock: 5, code: 'RAM001-100', description: 'El máximo lujo. Cien rosas para expresar un amor sin límites. Un regalo que dejará sin palabras.', dimensions: 'Aprox. 80cm de alto' },
@@ -134,11 +137,14 @@ export const allProducts: Product[] = [
     status: 'publicado',
     category: productCategories.find(c => c.slug === 'arreglos')!,
     occasions: [occasions.find(o => o.slug === 'recuperate')!, occasions.find(o => o.slug === 'gracias')!],
-    image: 'https://placehold.co/600x600.png',
+    image: '/assets/products/canasta-flores-1.webp',
     images: [
-      { src: 'https://placehold.co/600x600.png', alt: 'Canasta de Lirios y Margaritas', is_primary: true },
+      { src: '/assets/products/canasta-flores-1.webp', alt: 'Canasta de Lirios y Margaritas', is_primary: true },
     ],
     tags: ['canasta', 'fresco', 'delicado'],
+    care: 'Las flores vienen en espuma floral. Añadir un vaso de agua fresca al centro de la espuma cada dos días.',
+    includes: 'Canasta de mimbre tejida a mano, flores variadas, y tarjeta para dedicatoria.',
+    dimensions: 'Varía según el tamaño seleccionado.',
     variants: [
       { id: 4, name: 'Pequeña', price: 650, sale_price: null, stock: 15, code: 'ARR004-S', description: 'Un detalle encantador. Incluye 2 varas de lirio y un generoso manojo de margaritas.', dimensions: 'Aprox. 30cm de alto' },
       { id: 5, name: 'Mediana', price: 890, sale_price: 850, stock: 10, code: 'ARR004-M', description: 'El tamaño perfecto para sorprender. Incluye 4 varas de lirio, margaritas y follaje extra.', dimensions: 'Aprox. 40cm de alto' },
@@ -205,6 +211,9 @@ export const allProducts: Product[] = [
         { src: '/assets/products/orquidea-blanca.webp', alt: 'Orquídea Phalaenopsis en maceta', is_primary: true },
     ],
     tags: ['planta', 'elegante', 'duradero'],
+    care: 'Regar una vez por semana, solo cuando el sustrato esté seco. No encharcar. Necesita luz indirecta.',
+    includes: 'Orquídea de dos varas en maceta de cerámica.',
+    dimensions: 'Aprox. 60-70cm de alto.',
   },
   // --- PAQUETES ---
   {
@@ -220,11 +229,12 @@ export const allProducts: Product[] = [
     has_variants: false,
     category: productCategories.find(c => c.slug === 'paquetes')!,
     occasions: [occasions.find(o => o.slug === 'cumpleanos')!],
-    image: 'https://placehold.co/600x600.png',
+    image: '/assets/products/paquete-cumpleanos.webp',
      images: [
-        { src: 'https://placehold.co/600x600.png', alt: 'Paquete de cumpleaños con flores y regalos', is_primary: true },
+        { src: '/assets/products/paquete-cumpleanos.webp', alt: 'Paquete de cumpleaños con flores y regalos', is_primary: true },
     ],
     tags: ['paquete', 'cumpleaños', 'completo'],
+    includes: 'Arreglo de gerberas y rosas, globo metálico de 18", y caja de chocolates Ferrero Rocher de 8 pz.',
   },
 ];
 
