@@ -27,7 +27,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles } from 'lucide-react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, X } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import CheckoutItem from '@/components/CheckoutItem';
@@ -176,7 +176,7 @@ const CheckoutPageContent = () => {
   
   const loyaltyPointsDiscount = useMemo(() => {
     if (!useLoyaltyPoints || !user?.loyalty_points) return 0;
-    // 1 point = $1 MXN, but cannot exceed subtotal
+    // 1 punto = $1 MXN, pero no puede exceder el subtotal del carrito.
     return Math.min(user.loyalty_points, subtotal);
   }, [useLoyaltyPoints, user?.loyalty_points, subtotal]);
 

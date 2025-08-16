@@ -1,368 +1,280 @@
--- Florería Florarte - Esquema de Base de Datos
--- Versión: 1.0
--- Compatible con MySQL 5.x
+-- -------------------------------------------------------------
+-- Florarte Online E-commerce Database Schema
+-- Version: 1.2
+-- Description: Base de datos para la tienda en línea Florarte.
+-- -------------------------------------------------------------
 
--- Limpiar el esquema si existe para una instalación limpia
-DROP TABLE IF EXISTS `order_items`;
-DROP TABLE IF EXISTS `payments`;
-DROP TABLE IF EXISTS `orders`;
-DROP TABLE IF EXISTS `user_coupons`;
-DROP TABLE IF EXISTS `coupons`;
-DROP TABLE IF EXISTS `loyalty_points_history`;
-DROP TABLE IF EXISTS `addresses`;
-DROP TABLE IF EXISTS `refresh_tokens`;
-DROP TABLE IF EXISTS `users`;
-DROP TABLE IF EXISTS `product_occasions`;
-DROP TABLE IF EXISTS `product_images`;
-DROP TABLE IF EXISTS `product_variants`;
-DROP TABLE IF EXISTS `products`;
-DROP TABLE IF EXISTS `categories`;
-DROP TABLE IF EXISTS `occasions`;
-DROP TABLE IF EXISTS `shipping_zones`;
-DROP TABLE IF EXISTS `audit_log`;
+-- Habilitar soporte para UTF8MB4
+SET NAMES utf8mb4;
 
---
--- Estructura para la tabla `users`
--- Almacena la información de todos los usuarios del sistema.
---
+-- Tabla de Usuarios
 CREATE TABLE `users` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `name` VARCHAR(255) NOT NULL,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firebase_uid` VARCHAR(128) NULL,
+  `first_name` VARCHAR(100) NOT NULL,
+  `last_name` VARCHAR(100) NULL,
   `email` VARCHAR(255) NOT NULL,
-  `password` VARCHAR(255) NOT NULL,
-  `phone` VARCHAR(15) DEFAULT NULL,
+  `phone` VARCHAR(20) NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
   `role` ENUM('customer', 'admin', 'delivery') NOT NULL DEFAULT 'customer',
-  `profile_pic` VARCHAR(255) DEFAULT NULL,
-  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0,
+  `status` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1: active, 0: inactive/deleted',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  `loyalty_points` INT NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `email_unique` (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  UNIQUE KEY `email_unique` (`email`),
+  KEY `firebase_uid_idx` (`firebase_uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `refresh_tokens`
--- Almacena los refresh tokens de los usuarios para la autenticación persistente.
---
+-- Tabla de Tokens de Refresco
 CREATE TABLE `refresh_tokens` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `user_id` INT(11) NOT NULL,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
   `token` VARCHAR(512) NOT NULL,
   `expires_at` DATETIME NOT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `token_unique` (`token`(255)),
-  KEY `user_id_fk` (`user_id`),
-  CONSTRAINT `refresh_tokens_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  UNIQUE KEY `token_unique` (`token`),
+  KEY `user_id_idx` (`user_id`),
+  CONSTRAINT `fk_refresh_tokens_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `addresses`
--- Almacena las direcciones de envío de los usuarios.
---
+-- Tabla de Direcciones
 CREATE TABLE `addresses` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `user_id` INT(11) NOT NULL,
-  `name` VARCHAR(100) NOT NULL COMMENT 'Alias de la dirección, ej: "Casa", "Oficina"',
-  `recipient_name` VARCHAR(255) NOT NULL,
-  `phone` VARCHAR(15) NOT NULL,
-  `street_name` VARCHAR(255) NOT NULL,
-  `street_number` VARCHAR(50) NOT NULL,
-  `interior_number` VARCHAR(50) DEFAULT NULL,
-  `neighborhood` VARCHAR(150) NOT NULL,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `address_name` VARCHAR(100) NOT NULL COMMENT 'e.g., "Casa", "Oficina"',
+  `recipient_name` VARCHAR(200) NOT NULL,
+  `phone` VARCHAR(20) NOT NULL,
+  `street` VARCHAR(255) NOT NULL,
+  `number_ext` VARCHAR(20) NOT NULL,
+  `number_int` VARCHAR(20) NULL,
+  `neighborhood` VARCHAR(100) NOT NULL,
   `city` VARCHAR(100) NOT NULL,
   `state` VARCHAR(100) NOT NULL,
   `postal_code` VARCHAR(10) NOT NULL,
   `address_type` ENUM('casa', 'hotel', 'restaurante', 'oficina', 'hospital', 'capilla-funeral', 'escuela-universidad', 'banco', 'departamento', 'otro') NOT NULL,
-  `reference_notes` TEXT,
+  `reference_notes` TEXT NULL,
+  `is_default` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
-  KEY `user_id` (`user_id`),
-  CONSTRAINT `addresses_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  KEY `user_id_idx` (`user_id`),
+  CONSTRAINT `fk_addresses_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `loyalty_points_history`
--- Registra el historial de acumulación y redención de puntos de lealtad.
---
-CREATE TABLE `loyalty_points_history` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `user_id` INT(11) NOT NULL,
-  `order_id` INT(11) DEFAULT NULL,
-  `points` INT(11) NOT NULL,
-  `type` ENUM('earned', 'spent', 'expired', 'adjustment') NOT NULL,
-  `reason` VARCHAR(255) DEFAULT NULL,
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `user_id` (`user_id`),
-  CONSTRAINT `loyalty_points_history_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
---
--- Estructura para la tabla `categories`
--- Almacena las categorías y subcategorías de los productos.
---
+-- Tabla de Categorías de Productos
 CREATE TABLE `categories` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(100) NOT NULL,
   `slug` VARCHAR(100) NOT NULL,
-  `prefix` VARCHAR(5) NOT NULL,
-  `description` TEXT,
-  `image_url` VARCHAR(255) DEFAULT NULL,
-  `parent_id` INT(11) DEFAULT NULL,
+  `prefix` VARCHAR(5) NULL COMMENT 'Prefijo para SKU de producto',
+  `description` TEXT NULL,
+  `image_url` VARCHAR(255) NULL,
+  `parent_id` INT UNSIGNED NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `slug_unique` (`slug`),
-  KEY `parent_id` (`parent_id`),
-  CONSTRAINT `categories_ibfk_1` FOREIGN KEY (`parent_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  KEY `parent_id_idx` (`parent_id`),
+  CONSTRAINT `fk_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `occasions`
--- Almacena las ocasiones especiales (ej. Cumpleaños, Aniversario).
---
+-- Tabla de Ocasiones Especiales
 CREATE TABLE `occasions` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(100) NOT NULL,
   `slug` VARCHAR(100) NOT NULL,
-  `description` TEXT,
+  `description` TEXT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `slug_unique` (`slug`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `products`
--- Almacena la información principal de los productos.
---
+-- Tabla de Productos
 CREATE TABLE `products` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
   `slug` VARCHAR(255) NOT NULL,
-  `code` VARCHAR(50) NOT NULL,
-  `description` TEXT,
-  `price` DECIMAL(10,2) NOT NULL DEFAULT '0.00',
-  `sale_price` DECIMAL(10,2) DEFAULT NULL,
-  `stock` INT(11) NOT NULL DEFAULT '0',
-  `has_variants` TINYINT(1) NOT NULL DEFAULT '0',
+  `code` VARCHAR(50) NULL COMMENT 'SKU',
+  `description` TEXT NULL,
+  `price` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  `sale_price` DECIMAL(10, 2) NULL,
+  `stock` INT NOT NULL DEFAULT 0,
+  `has_variants` TINYINT(1) NOT NULL DEFAULT 0,
   `status` ENUM('publicado', 'oculto', 'borrador') NOT NULL DEFAULT 'borrador',
-  `category_id` INT(11) NOT NULL,
-  `care` TEXT,
-  `includes` TEXT,
-  `dimensions` VARCHAR(255) DEFAULT NULL,
-  `allow_photo` TINYINT(1) DEFAULT 0,
-  `photo_price` DECIMAL(10,2) DEFAULT 0.00,
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `category_id` INT UNSIGNED NOT NULL,
+  `care_instructions` TEXT NULL,
+  `includes_description` TEXT NULL,
+  `dimensions` VARCHAR(255) NULL,
+  `allow_photo` TINYINT(1) NOT NULL DEFAULT 0,
+  `photo_price` DECIMAL(10, 2) NULL,
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `slug_unique` (`slug`),
-  UNIQUE KEY `code_unique` (`code`),
-  KEY `category_id` (`category_id`),
-  CONSTRAINT `products_ibfk_1` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  KEY `category_id_idx` (`category_id`),
+  CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `product_variants`
--- Almacena las variantes de un producto (tamaño, color, etc.).
---
+-- Tabla de Variantes de Productos
 CREATE TABLE `product_variants` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `product_id` INT(11) NOT NULL,
-  `name` VARCHAR(255) NOT NULL,
-  `price` DECIMAL(10,2) NOT NULL,
-  `sale_price` DECIMAL(10,2) DEFAULT NULL,
-  `stock` INT(11) NOT NULL DEFAULT '0',
-  `code` VARCHAR(50) DEFAULT NULL,
-  `dimensions` VARCHAR(255) DEFAULT NULL,
-  `description` TEXT,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `product_id` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(100) NOT NULL,
+  `price` DECIMAL(10, 2) NOT NULL,
+  `sale_price` DECIMAL(10, 2) NULL,
+  `stock` INT NOT NULL DEFAULT 0,
+  `code` VARCHAR(50) NULL,
+  `description` VARCHAR(255) NULL,
   PRIMARY KEY (`id`),
-  KEY `product_id` (`product_id`),
-  CONSTRAINT `product_variants_ibfk_1` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  KEY `product_id_idx` (`product_id`),
+  CONSTRAINT `fk_variants_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `product_images`
--- Almacena las URLs de las imágenes de cada producto.
---
+-- Tabla de Imágenes de Productos
 CREATE TABLE `product_images` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `product_id` INT(11) NOT NULL,
-  `src` VARCHAR(255) NOT NULL,
-  `alt` VARCHAR(255) NOT NULL,
-  `is_primary` TINYINT(1) NOT NULL DEFAULT '0',
-  `sort_order` INT(11) NOT NULL DEFAULT '0',
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `product_id` INT UNSIGNED NOT NULL,
+  `image_url` VARCHAR(255) NOT NULL,
+  `alt_text` VARCHAR(255) NULL,
+  `is_primary` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
-  KEY `product_id` (`product_id`),
-  CONSTRAINT `product_images_ibfk_1` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  KEY `product_id_idx` (`product_id`),
+  CONSTRAINT `fk_images_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `product_occasions`
--- Tabla pivote para la relación muchos a muchos entre productos y ocasiones.
---
+-- Tabla de relación Productos-Ocasiones (Muchos a Muchos)
 CREATE TABLE `product_occasions` (
-  `product_id` INT(11) NOT NULL,
-  `occasion_id` INT(11) NOT NULL,
+  `product_id` INT UNSIGNED NOT NULL,
+  `occasion_id` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`product_id`, `occasion_id`),
-  KEY `occasion_id` (`occasion_id`),
-  CONSTRAINT `product_occasions_ibfk_1` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `product_occasions_ibfk_2` FOREIGN KEY (`occasion_id`) REFERENCES `occasions` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  CONSTRAINT `fk_product_occasions_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_product_occasions_occasion` FOREIGN KEY (`occasion_id`) REFERENCES `occasions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-
---
--- Estructura para la tabla `coupons`
--- Almacena los cupones de descuento.
---
+-- Tabla de Cupones
 CREATE TABLE `coupons` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `code` VARCHAR(50) NOT NULL,
-  `description` TEXT,
+  `description` VARCHAR(255) NOT NULL,
   `discount_type` ENUM('percentage', 'fixed') NOT NULL,
-  `discount_value` DECIMAL(10,2) NOT NULL,
+  `discount_value` DECIMAL(10, 2) NOT NULL,
   `valid_from` DATETIME NOT NULL,
   `valid_until` DATETIME NOT NULL,
   `scope` ENUM('global', 'specific') NOT NULL DEFAULT 'global',
-  `max_uses` INT(11) DEFAULT NULL,
-  `uses_count` INT(11) NOT NULL DEFAULT '0',
-  `is_active` TINYINT(1) NOT NULL DEFAULT '1',
+  `max_uses` INT UNSIGNED NULL,
+  `uses_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `code_unique` (`code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `user_coupons`
--- Asigna cupones de ámbito 'specific' a usuarios concretos.
---
+-- Tabla de relación Usuarios-Cupones (Muchos a Muchos, para cupones específicos)
 CREATE TABLE `user_coupons` (
-  `user_id` INT(11) NOT NULL,
-  `coupon_id` INT(11) NOT NULL,
-  `is_used` TINYINT(1) NOT NULL DEFAULT '0',
+  `user_id` INT UNSIGNED NOT NULL,
+  `coupon_id` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`user_id`, `coupon_id`),
-  KEY `coupon_id` (`coupon_id`),
-  CONSTRAINT `user_coupons_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `user_coupons_ibfk_2` FOREIGN KEY (`coupon_id`) REFERENCES `coupons` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  CONSTRAINT `fk_user_coupons_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_user_coupons_coupon` FOREIGN KEY (`coupon_id`) REFERENCES `coupons` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `orders`
--- Almacena la información de la cabecera de los pedidos.
---
+-- Tabla de Pedidos
 CREATE TABLE `orders` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `user_id` INT(11) NOT NULL,
-  `address_id` INT(11) NOT NULL,
-  `coupon_id` INT(11) DEFAULT NULL,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `address_id` INT UNSIGNED NOT NULL,
+  `coupon_id` INT UNSIGNED NULL,
   `status` ENUM('pending', 'processing', 'shipped', 'delivered', 'cancelled') NOT NULL DEFAULT 'pending',
-  `subtotal` DECIMAL(10,2) NOT NULL,
-  `discount` DECIMAL(10,2) NOT NULL DEFAULT '0.00',
-  `shipping_cost` DECIMAL(10,2) NOT NULL DEFAULT '0.00',
-  `total` DECIMAL(10,2) NOT NULL,
+  `subtotal` DECIMAL(10, 2) NOT NULL,
+  `coupon_discount` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  `points_redeemed` INT NULL DEFAULT 0,
+  `points_discount` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  `shipping_cost` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  `total` DECIMAL(10, 2) NOT NULL,
   `delivery_date` DATE NOT NULL,
   `delivery_time_slot` VARCHAR(50) NOT NULL,
-  `dedication` TEXT,
-  `is_anonymous` TINYINT(1) NOT NULL DEFAULT '0',
-  `signature` VARCHAR(255) DEFAULT NULL,
-  `delivery_driver_id` INT(11) DEFAULT NULL,
-  `delivery_notes` TEXT,
-  `delivered_at` DATETIME DEFAULT NULL,
+  `dedication` TEXT NULL,
+  `is_anonymous` TINYINT(1) NOT NULL DEFAULT 0,
+  `signature` VARCHAR(255) NULL,
+  `custom_photo_url` VARCHAR(255) NULL,
+  `delivery_driver_id` INT UNSIGNED NULL,
+  `delivery_notes` TEXT NULL,
+  `delivered_at` DATETIME NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `user_id` (`user_id`),
-  KEY `address_id` (`address_id`),
-  KEY `coupon_id` (`coupon_id`),
-  KEY `delivery_driver_id` (`delivery_driver_id`),
-  CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`address_id`) REFERENCES `addresses` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `orders_ibfk_3` FOREIGN KEY (`coupon_id`) REFERENCES `coupons` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
-  CONSTRAINT `orders_ibfk_4` FOREIGN KEY (`delivery_driver_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  KEY `user_id_idx` (`user_id`),
+  KEY `address_id_idx` (`address_id`),
+  KEY `coupon_id_idx` (`coupon_id`),
+  KEY `delivery_driver_id_idx` (`delivery_driver_id`),
+  CONSTRAINT `fk_orders_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_orders_address` FOREIGN KEY (`address_id`) REFERENCES `addresses` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_orders_coupon` FOREIGN KEY (`coupon_id`) REFERENCES `coupons` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_orders_driver` FOREIGN KEY (`delivery_driver_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `order_items`
--- Almacena los productos de cada pedido.
---
+-- Tabla de Artículos del Pedido
 CREATE TABLE `order_items` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `order_id` INT(11) NOT NULL,
-  `product_id` INT(11) NOT NULL,
-  `variant_id` INT(11) DEFAULT NULL,
-  `quantity` INT(11) NOT NULL,
-  `price` DECIMAL(10,2) NOT NULL,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id` INT UNSIGNED NOT NULL,
+  `product_id` INT UNSIGNED NOT NULL,
+  `variant_id` INT UNSIGNED NULL,
+  `quantity` INT UNSIGNED NOT NULL,
+  `price` DECIMAL(10, 2) NOT NULL COMMENT 'Precio al momento de la compra',
   `product_name` VARCHAR(255) NOT NULL,
-  `variant_name` VARCHAR(255) DEFAULT NULL,
-  `image_url` VARCHAR(255) DEFAULT NULL,
-  `custom_photo_url` VARCHAR(255) DEFAULT NULL,
+  `variant_name` VARCHAR(100) NULL,
   PRIMARY KEY (`id`),
-  KEY `order_id` (`order_id`),
-  KEY `product_id` (`product_id`),
-  KEY `variant_id` (`variant_id`),
-  CONSTRAINT `order_items_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `order_items_ibfk_2` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `order_items_ibfk_3` FOREIGN KEY (`variant_id`) REFERENCES `product_variants` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  KEY `order_id_idx` (`order_id`),
+  CONSTRAINT `fk_order_items_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura para la tabla `payments`
--- Almacena la información de los pagos.
---
-CREATE TABLE `payments` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `order_id` INT(11) NOT NULL,
-  `amount` DECIMAL(10,2) NOT NULL,
-  `provider` VARCHAR(50) NOT NULL COMMENT 'Ej: stripe, paypal',
-  `transaction_id` VARCHAR(255) NOT NULL,
-  `status` VARCHAR(50) NOT NULL,
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `order_id` (`order_id`),
-  CONSTRAINT `payments_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
---
--- Estructura para la tabla `shipping_zones`
--- Almacena los códigos postales y costos de envío.
---
-CREATE TABLE `shipping_zones` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `postal_code` VARCHAR(10) NOT NULL,
-  `locality` VARCHAR(255) NOT NULL,
-  `shipping_cost` DECIMAL(10,2) NOT NULL DEFAULT '0.00',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `postal_code_unique` (`postal_code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
---
--- Estructura para la tabla `audit_log`
--- Registra eventos importantes en el sistema para auditoría.
---
-CREATE TABLE `audit_log` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `user_id` INT(11) DEFAULT NULL,
-  `action` VARCHAR(255) NOT NULL,
-  `entity` VARCHAR(50) NOT NULL,
-  `entity_id` INT(11) NOT NULL,
-  `old_value` JSON,
-  `new_value` JSON,
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `user_id` (`user_id`),
-  CONSTRAINT `audit_log_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
---
--- Estructura para la tabla `testimonials`
--- Almacena las reseñas y testimonios de los usuarios.
---
+-- Tabla de Testimonios
 CREATE TABLE `testimonials` (
-  `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `user_id` INT(11) NOT NULL,
-  `order_id` INT(11) NOT NULL,
-  `rating` TINYINT(1) NOT NULL,
-  `comment` TEXT,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `order_id` INT UNSIGNED NOT NULL,
+  `product_id` INT UNSIGNED NULL,
+  `rating` TINYINT UNSIGNED NOT NULL,
+  `comment` TEXT NOT NULL,
   `status` ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `user_id` (`user_id`),
-  KEY `order_id` (`order_id`),
-  CONSTRAINT `testimonials_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `testimonials_ibfk_2` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  KEY `user_id_idx` (`user_id`),
+  KEY `order_id_idx` (`order_id`),
+  CONSTRAINT `fk_testimonials_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_testimonials_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabla de Zonas de Envío
+CREATE TABLE `shipping_zones` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `postal_code` VARCHAR(10) NOT NULL,
+  `locality` VARCHAR(255) NOT NULL,
+  `shipping_cost` DECIMAL(10, 2) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `postal_code_unique` (`postal_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabla de Historial de Puntos de Lealtad
+CREATE TABLE `loyalty_history` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `order_id` INT UNSIGNED NULL COMMENT 'ID de la orden si los puntos fueron ganados o canjeados en una compra',
+  `points_change` INT NOT NULL COMMENT 'Positivo para puntos ganados, negativo para canjeados',
+  `reason` VARCHAR(255) NOT NULL COMMENT 'Ej: "Compra", "Canje en orden", "Ajuste manual"',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `user_id_idx` (`user_id`),
+  KEY `order_id_idx` (`order_id`),
+  CONSTRAINT `fk_loyalty_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_loyalty_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabla de Auditoría
+CREATE TABLE `audit_log` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NULL COMMENT 'Usuario que realizó la acción',
+  `action` VARCHAR(255) NOT NULL,
+  `table_name` VARCHAR(100) NOT NULL,
+  `record_id` INT UNSIGNED NOT NULL,
+  `old_value` JSON NULL,
+  `new_value` JSON NULL,
+  `action_timestamp` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `user_id_idx` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
