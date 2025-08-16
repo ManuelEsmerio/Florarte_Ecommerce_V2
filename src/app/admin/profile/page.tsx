@@ -259,7 +259,9 @@ export default function ProfilePage() {
                       <p className='text-muted-foreground'>Tu Saldo</p>
                       <p className="text-5xl font-bold text-blue-500 my-2">{user.loyalty_points || 0}</p>
                       <p className='font-semibold'>Puntos</p>
-                       <p className="text-xs text-muted-foreground mt-4">Cada punto equivale a $1 MXN de descuento en tu próxima compra.</p>
+                       <p className="text-xs text-muted-foreground mt-4 max-w-sm">
+                          ¡Gana puntos con cada compra! Por cada **$1 peso** gastado, acumulas **1 punto**. Al juntar 3,000 puntos, obtienes un cupón de **$200 MXN** para tus futuras compras.
+                       </p>
                     </div>
                 </CardContent>
              </Card>
