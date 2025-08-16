@@ -239,35 +239,31 @@ export default function CartPage() {
     }
   };
 
-  const renderCartItem = (item: CartItem) => {
+ const renderCartItem = (item: CartItem) => {
     const isComplement = item.category.slug === 'complemento';
     const itemTotal = item.price * item.quantity;
-    
     const editHref = isComplement ? '#' : `/products/${item.slug}?edit=${item.cartItemId}`;
 
     return (
         <div
             key={item.cartItemId}
-            className="relative flex flex-row items-start p-4 space-x-4 border-b last:border-b-0"
+            className="flex flex-col md:flex-row items-start p-4 space-x-4 border-b last:border-b-0"
         >
-            {/* Image Column */}
-            <div className="flex-shrink-0 flex flex-col items-center w-20">
-                 <Link href={editHref} className={cn("block", isComplement ? 'pointer-events-none' : '')}>
-                    <Image
-                    src={item.image}
-                    alt={item.name}
-                    width={80}
-                    height={80}
-                    className="rounded-md object-cover"
-                    />
-                </Link>
-                <span className="text-xs text-muted-foreground mt-2 font-mono text-center">SKU: {item.code}</span>
-            </div>
-
-            {/* Details and Actions Column */}
-            <div className="flex-1 flex flex-col md:flex-row md:items-center justify-between">
-                {/* Left side details */}
-                <div className="flex-1 pr-12 md:pr-4">
+            {/* Image & Main Info Column */}
+            <div className="flex w-full md:w-5/12 items-start gap-4">
+                <div className="flex-shrink-0 flex flex-col items-center w-20">
+                    <Link href={editHref} className={cn("block", isComplement ? 'pointer-events-none' : '')}>
+                        <Image
+                            src={item.image}
+                            alt={item.name}
+                            width={80}
+                            height={80}
+                            className="rounded-md object-cover"
+                        />
+                    </Link>
+                    <span className="text-xs text-muted-foreground mt-2 font-mono text-center">SKU: {item.code}</span>
+                </div>
+                <div className="flex-1 pt-1">
                     <Link href={editHref} className={`font-semibold hover:text-primary ${isComplement ? 'pointer-events-none' : ''}`}>
                         {item.name}
                     </Link>
@@ -277,7 +273,6 @@ export default function CartPage() {
                             Ver globos y más
                         </Button>
                     )}
-                    
                      {/* Mobile Price & Total */}
                     <div className="md:hidden mt-2 space-y-1">
                         <div>
@@ -290,62 +285,70 @@ export default function CartPage() {
                         </div>
                     </div>
                 </div>
+            </div>
 
-                {/* Right side controls */}
-                <div className="flex items-center justify-between mt-4 md:mt-0 md:justify-start md:space-x-8">
-                     {/* Desktop Price */}
-                    <div className="hidden md:block w-24 text-center">
-                        <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</span>
-                    </div>
-
-                    {/* Quantity Selector */}
-                    <div className="flex items-center space-x-2">
-                         {isComplement ? (
-                            <div className="text-center w-12 h-8 flex items-center justify-center font-semibold">{item.quantity}</div>
-                        ) : (
-                            <>
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}
-                            >
+            {/* Desktop Controls */}
+            <div className="hidden md:flex w-7/12 items-center justify-between">
+                <div className="w-3/12 text-center">
+                    <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</span>
+                </div>
+                <div className="w-3/12 flex justify-center">
+                    {isComplement ? (
+                        <div className="text-center w-12 h-8 flex items-center justify-center font-semibold">{item.quantity}</div>
+                    ) : (
+                        <div className="flex items-center space-x-2">
+                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>
                                 <Minus className="h-4 w-4" />
                             </Button>
-                            <Input
-                                readOnly
-                                value={item.quantity}
-                                className="w-12 h-8 text-center"
-                            />
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}
-                            >
+                            <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
+                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>
                                 <Plus className="h-4 w-4" />
                             </Button>
-                            </>
-                        )}
-                    </div>
-                    
-                    {/* Desktop Total */}
-                    <div className="hidden md:block w-24 text-right">
-                        <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
-                    </div>
+                        </div>
+                    )}
+                </div>
+                <div className="w-3/12 text-right">
+                    <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
+                </div>
+                <div className="w-3/12 flex flex-col items-end justify-center gap-1 pl-4">
+                     {!isComplement && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-secondary hover:text-secondary-foreground" asChild>
+                            <Link href={editHref}><Edit className="h-4 w-4" /></Link>
+                        </Button>
+                    )}
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
                 </div>
             </div>
-            
-            {/* Absolute positioned Action Buttons */}
-            <div className="absolute top-4 right-4 flex flex-col items-center gap-1">
-                {!isComplement && (
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-secondary hover:text-secondary-foreground" asChild>
-                        <Link href={editHref}><Edit className="h-4 w-4" /></Link>
+
+            {/* Mobile Controls */}
+            <div className="md:hidden w-full flex items-center justify-between mt-4">
+                 <div className="flex items-center space-x-2">
+                    {!isComplement ? (
+                        <>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>
+                            <Minus className="h-4 w-4" />
+                        </Button>
+                        <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>
+                            <Plus className="h-4 w-4" />
+                        </Button>
+                        </>
+                    ) : (
+                         <div className="text-center w-12 h-8 flex items-center justify-center font-semibold text-sm">Cant: {item.quantity}</div>
+                    )}
+                </div>
+                 <div className="flex items-center gap-1">
+                     {!isComplement && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" asChild>
+                            <Link href={editHref}><Edit className="h-4 w-4" /></Link>
+                        </Button>
+                    )}
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => removeFromCart(item.cartItemId)}>
+                        <Trash2 className="h-4 w-4" />
                     </Button>
-                )}
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
-                    <Trash2 className="h-4 w-4" />
-                </Button>
+                </div>
             </div>
         </div>
     );
@@ -377,16 +380,19 @@ export default function CartPage() {
           ) : cart.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
-                <div className="flex justify-end">
-                    <Button variant="outline" onClick={() => handleOpenComplementModal()}>Complementa tu pedido</Button>
+                 <div className="flex justify-end">
+                    <Button variant="outline" onClick={() => handleOpenComplementModal()}>
+                      <Gift className="mr-2 h-4 w-4" />
+                      Complementa tu pedido
+                    </Button>
                 </div>
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-5/12">Producto</div>
-                     <div className="w-2/12 text-center">Precio</div>
-                     <div className="w-2/12 text-center">Cantidad</div>
-                     <div className="w-2/12 text-right">Total</div>
-                     <div className="w-1/12"></div>
+                     <div className="w-3/12 text-center">Precio</div>
+                     <div className="w-3/12 text-center">Cantidad</div>
+                     <div className="w-3/12 text-right">Total</div>
+                     <div className="w-3/12 text-right"></div>
                   </div>
                   {cart.map(item => renderCartItem(item))}
                 </div>
