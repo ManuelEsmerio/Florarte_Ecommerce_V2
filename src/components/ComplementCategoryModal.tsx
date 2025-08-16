@@ -138,6 +138,7 @@ export function ComplementCategoryModal({
   const [view, setView] = useState<'recommended' | 'all'>('recommended');
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [activeComplement, setActiveComplement] = useState<Product | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if(isOpen) {
@@ -163,6 +164,19 @@ export function ComplementCategoryModal({
   }
 
   const handleConfirm = () => {
+    const initialIds = new Set(initialSelectedComplements.map(c => c.id));
+    const currentIds = new Set(internalSelection.map(c => c.id));
+    
+    const hasChanged = initialIds.size !== currentIds.size || [...initialIds].some(id => !currentIds.has(id));
+
+    if (!hasChanged) {
+        toast({
+            title: 'No hay cambios',
+            description: 'No has seleccionado ningún complemento nuevo.',
+        });
+        return;
+    }
+
     onConfirm(internalSelection);
     onOpenChange(false);
   }
