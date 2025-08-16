@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
-import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Edit, CalendarIcon, ClockIcon, Gem, Gift } from 'lucide-react';
+import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Edit, CalendarIcon, ClockIcon, Gem, Gift, Camera } from 'lucide-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -234,8 +234,11 @@ export default function CartPage() {
   }
 
   const handleConfirmComplements = (newSelection: CartItem[]) => {
-    if (activeCartItemId && addComplementsToCart) {
-        addComplementsToCart(activeCartItemId, newSelection);
+    if (addComplementsToCart) {
+        const mainProductCartId = activeCartItemId || cart.find(item => item.category.slug !== 'complemento')?.cartItemId;
+        if(mainProductCartId) {
+            addComplementsToCart(mainProductCartId, newSelection);
+        }
     }
   };
 
@@ -243,6 +246,7 @@ export default function CartPage() {
     const isComplement = item.category.slug === 'complemento';
     const itemTotal = item.price * item.quantity;
     const editHref = isComplement ? '#' : `/products/${item.slug}?edit=${item.cartItemId}`;
+    const hasPhoto = item.photoOption === 'Con Foto' && item.customPhotoUrl;
 
     return (
         <div
@@ -265,8 +269,14 @@ export default function CartPage() {
                 </div>
                 <div className="flex-1 pt-1">
                     <Link href={editHref} className={`font-semibold hover:text-primary ${isComplement ? 'pointer-events-none' : ''}`}>
-                        {item.name}
+                         {item.name} {hasPhoto && <span className="font-bold text-primary">con Mini Foto</span>}
                     </Link>
+                    {hasPhoto && (
+                        <div className="flex items-center gap-2 mt-2">
+                             <Image src={item.customPhotoUrl!} alt="Foto personalizada" width={40} height={40} className="rounded-md" />
+                             <span className="text-sm text-muted-foreground">1x foto</span>
+                        </div>
+                    )}
                     {!isComplement && (
                         <Button variant="link" className="p-0 h-auto text-primary flex items-center gap-1" onClick={() => handleOpenComplementModal(item.cartItemId)}>
                             <Gift className="w-4 h-4" />
@@ -310,7 +320,7 @@ export default function CartPage() {
                 <div className="w-3/12 text-right">
                     <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
                 </div>
-                <div className="w-3/12 flex flex-col items-end justify-center gap-1 pl-4">
+                <div className="w-3/12 flex flex-col items-center justify-center gap-1 pl-4">
                      {!isComplement && (
                         <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-secondary hover:text-secondary-foreground" asChild>
                             <Link href={editHref}><Edit className="h-4 w-4" /></Link>

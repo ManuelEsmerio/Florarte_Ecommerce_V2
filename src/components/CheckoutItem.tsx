@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { CalendarIcon, ClockIcon, AlertTriangle, Trash2 } from 'lucide-react';
+import { CalendarIcon, ClockIcon, AlertTriangle, Trash2, Camera } from 'lucide-react';
 import { CartItem } from '@/lib/product-data';
 import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge';
@@ -17,6 +17,7 @@ interface CheckoutItemProps {
 const CheckoutItem = ({ item, isOutOfStock, onRemove }: CheckoutItemProps) => {
     const itemTotal = item.price * item.quantity;
     const isComplement = item.category.slug === 'complemento';
+    const hasPhoto = item.photoOption === 'Con Foto' && item.customPhotoUrl;
 
   return (
     <div className={cn(
@@ -32,7 +33,7 @@ const CheckoutItem = ({ item, isOutOfStock, onRemove }: CheckoutItemProps) => {
           className="rounded-md"
         />
         <div>
-          <p className="font-semibold">{item.name}</p>
+          <p className="font-semibold">{item.name} {hasPhoto && <span className="font-normal text-primary">(con Mini Foto)</span>}</p>
           {!isComplement && !isOutOfStock && (
             <div className="text-sm text-muted-foreground flex flex-col md:flex-row items-start md:items-center gap-x-4 gap-y-1 mt-1">
                 <div className="flex items-center gap-1.5">

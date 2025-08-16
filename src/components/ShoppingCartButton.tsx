@@ -55,6 +55,9 @@ const ShoppingCartButton = () => {
                                         <div className="flex-1 flex flex-col justify-between">
                                             <div>
                                                 <h3 className="font-medium">{item.name}</h3>
+                                                {item.photoOption === 'Con Foto' && (
+                                                    <p className="text-xs text-primary font-semibold">Incluye Mini Foto</p>
+                                                )}
                                                 <p className="text-primary font-bold mt-1">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</p>
                                                 {item.category.slug !== 'complemento' && (
                                                     <div className="text-sm text-muted-foreground mt-1">
