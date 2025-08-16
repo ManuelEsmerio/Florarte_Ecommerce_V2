@@ -257,17 +257,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const applyCoupon = async (code: string) => {
     const coupon = allCoupons.find(c => c.code.toLowerCase() === code.toLowerCase());
+    
+    if (!coupon) {
+        toast({ title: "Cupón no válido", description: "El código del cupón no existe.", variant: "destructive" });
+        return;
+    }
 
-    if (!coupon || getCouponStatus(coupon) !== 'vigente') {
+    if (getCouponStatus(coupon) !== 'vigente') {
       toast({ title: "Cupón no válido", description: "El código del cupón no es válido o ha expirado.", variant: "destructive" });
       return;
     }
 
-    if (coupon.scope === 'specific') {
-        if (!user || coupon.user_id !== user.id) {
-             toast({ title: "Cupón no válido", description: "Este cupón no es válido para tu cuenta.", variant: "destructive" });
-             return;
-        }
+    if (coupon.scope === 'specific' && (!user || coupon.user_id !== user.id)) {
+        toast({ title: "Cupón no válido", description: "Este cupón no es válido para tu cuenta.", variant: "destructive" });
+        return;
     }
     
     setAppliedCoupon(coupon);
