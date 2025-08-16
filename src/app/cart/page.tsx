@@ -27,7 +27,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import CheckoutItem from '@/components/CheckoutItem';
@@ -55,7 +55,7 @@ import { format, isToday, setHours, setMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
 import { allComplements, allComplementCategories } from '@/lib/data/product-data';
-import { CalendarIcon, ClockIcon, Trash2 } from 'lucide-react';
+import { CalendarIcon, ClockIcon } from 'lucide-react';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -107,10 +107,9 @@ const ShippingDetailsModal = ({
      useEffect(() => {
         if (isOpen) {
             if (currentDate) {
-                // Fix for timezone issue: parse date string as UTC to avoid off-by-one day error
-                const dateParts = currentDate.split('-').map(Number);
-                const utcDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
-                setDate(utcDate);
+                // The issue is that new Date('2025-08-16') can be interpreted as '2025-08-15T19:00:00' in some timezones.
+                // Appending 'T00:00:00Z' ensures it's parsed as UTC midnight, regardless of the user's timezone.
+                setDate(new Date(`${currentDate}T00:00:00Z`));
             } else {
                 setDate(undefined);
             }
@@ -275,6 +274,17 @@ export default function CartPage() {
   }
 
   const handleConfirmComplements = (newSelection: any[]) => {
+    const hasChanged = newSelection.length !== cart.filter(item => item.category.slug === 'complemento').length ||
+      !newSelection.every(s => cart.some(c => c.id === s.id));
+
+    if (!hasChanged) {
+        toast({
+            title: 'No hay cambios',
+            description: 'No has seleccionado ningún complemento nuevo.',
+        });
+        return;
+    }
+    
     if (addComplementsToCart) {
         const mainProductCartId = activeCartItemId || cart.find(item => item.category.slug !== 'complemento')?.cartItemId;
         if(mainProductCartId) {
@@ -282,6 +292,8 @@ export default function CartPage() {
         }
     }
   };
+
+  const { toast } = useToast();
 
  const renderCartItem = (item: any) => {
     const isComplement = item.category.slug === 'complemento';
