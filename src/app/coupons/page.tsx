@@ -115,11 +115,11 @@ export default function CouponsPage() {
       <Header />
       <main className="flex-grow bg-secondary py-12">
         <div className="container mx-auto px-4 md:px-6">
-          <h1 className="text-3xl font-bold font-headline mb-8">Mis Cupones</h1>
+          <h1 className="text-3xl font-bold font-headline mb-8">Mis Recompensas</h1>
           <Card>
             <CardHeader>
-              <CardTitle>Cupones Disponibles</CardTitle>
-              <CardDescription>Aquí puedes ver todos tus cupones de descuento. ¡Aprovéchalos antes de que venzan!</CardDescription>
+              <CardTitle>Cupones y Recompensas</CardTitle>
+              <CardDescription>Aquí puedes ver todos tus cupones de descuento y recompensas de lealtad. ¡Aprovéchalos antes de que venzan!</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex flex-col sm:flex-row gap-4 mb-6">

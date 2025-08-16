@@ -106,9 +106,7 @@ const ShippingDetailsModal = ({
      useEffect(() => {
         if (isOpen) {
             if (currentDate) {
-                // Correct Way: Parse the date string into components to avoid timezone shifts.
                 const [year, month, day] = currentDate.split('-').map(Number);
-                // Create date using local timezone components. This prevents the off-by-one day error.
                 setDate(new Date(year, month - 1, day));
             } else {
                 setDate(undefined);
@@ -436,9 +434,9 @@ export default function CartPage() {
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-5/12">Producto</div>
-                     <div className="w-3/12 text-center">Precio</div>
-                     <div className="w-4/12 text-center">Cantidad</div>
-                     <div className="w-4/12 text-right">Total</div>
+                     <div className="w-2/12 text-center">Precio</div>
+                     <div className="w-2/12 text-center">Cantidad</div>
+                     <div className="w-2/12 text-right">Total</div>
                      <div className="w-1/12 text-right"></div>
                   </div>
                   {cart.map(item => renderCartItem(item))}

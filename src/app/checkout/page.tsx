@@ -92,8 +92,7 @@ const CheckoutPageContent = () => {
   });
 
   const isAnonymous = form.watch('isAnonymous');
-  const useLoyaltyPoints = form.watch('useLoyaltyPoints');
-
+  
   const cleanNumber = (val: number | string | null | undefined): number => {
     if (typeof val === 'number') return val;
     if (typeof val === 'string') {
@@ -174,22 +173,14 @@ const CheckoutPageContent = () => {
   
   const couponDiscountAmount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   
-  const loyaltyPointsDiscount = useMemo(() => {
-    if (!useLoyaltyPoints || !user?.loyalty_points) return 0;
-    // 1 punto = $1 MXN, pero no puede exceder el subtotal del carrito.
-    return Math.min(user.loyalty_points, subtotal);
-  }, [useLoyaltyPoints, user?.loyalty_points, subtotal]);
-
-  const totalDiscount = couponDiscountAmount + loyaltyPointsDiscount;
-  
   const total = useMemo(() => {
     const safeSubtotal = Number(subtotal) || 0;
-    const safeTotalDiscount = Number(totalDiscount) || 0;
+    const safeTotalDiscount = Number(couponDiscountAmount) || 0;
     const safeShipping = Number(shippingCost) || 0;
   
     const finalTotal = safeSubtotal - safeTotalDiscount + safeShipping;
     return finalTotal < 0 ? 0 : finalTotal;
-  }, [subtotal, shippingCost, totalDiscount]);
+  }, [subtotal, shippingCost, couponDiscountAmount]);
   
   const handleSubmit = async (data: CheckoutFormValues) => {
     setIsProcessing(true);
@@ -410,28 +401,13 @@ const CheckoutPageContent = () => {
                         <CardHeader><CardTitle>Resumen del Pedido</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
                             <div>
-                                <h3 className="font-semibold text-md mb-2 flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" />Descuentos</h3>
+                                <h3 className="font-semibold text-md mb-2 flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" />Descuentos y Promociones</h3>
                                 <div className="p-4 rounded-lg bg-muted/50 space-y-4">
-                                    {user.loyalty_points && user.loyalty_points > 0 ? (
-                                        <FormField
-                                            control={form.control}
-                                            name="useLoyaltyPoints"
-                                            render={({ field }) => (
-                                                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm bg-background">
-                                                <div className="space-y-0.5">
-                                                    <FormLabel className="flex items-center gap-2"><Gem className="w-4 h-4 text-blue-500" /> Usar mis puntos</FormLabel>
-                                                    <FormDescription>{user.loyalty_points} puntos disponibles</FormDescription>
-                                                </div>
-                                                <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} disabled={!!appliedCoupon} /></FormControl>
-                                                </FormItem>
-                                            )}
-                                        />
-                                    ) : null}
-                                    <div>
+                                     <div>
                                         <Label htmlFor="coupon-input">Código de promoción</Label>
                                         <div className="flex space-x-2 mt-1">
-                                            <Input id="coupon-input" placeholder="Ingresa tu código" value={couponCode} onChange={(e) => setCouponCode(e.target.value)} disabled={!!appliedCoupon || isApplyingCoupon || useLoyaltyPoints} />
-                                            <Button type="button" variant="outline" onClick={handleApplyCoupon} loading={isApplyingCoupon} disabled={!!appliedCoupon || useLoyaltyPoints}>Aplicar</Button>
+                                            <Input id="coupon-input" placeholder="Ingresa tu código" value={couponCode} onChange={(e) => setCouponCode(e.target.value)} disabled={!!appliedCoupon || isApplyingCoupon} />
+                                            <Button type="button" variant="outline" onClick={handleApplyCoupon} loading={isApplyingCoupon} disabled={!!appliedCoupon}>Aplicar</Button>
                                         </div>
                                          {appliedCoupon && (<div className="mt-2"><Badge>{appliedCoupon.code}<Button type="button" variant="ghost" size="icon" className="h-4 w-4 ml-2" onClick={handleRemoveCoupon}><X className="h-3 w-3" /></Button></Badge><p className="text-sm text-green-600 mt-1">{appliedCoupon.description}</p></div>)}
                                     </div>
@@ -441,7 +417,6 @@ const CheckoutPageContent = () => {
                             <div className="space-y-2">
                                 <div className="flex justify-between"><span>Subtotal</span><span>{getCartTotal()}</span></div>
                                 {couponDiscountAmount > 0 && (<div className="flex justify-between text-green-600"><span>{`Descuento Cupón`}</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(couponDiscountAmount)}</span></div>)}
-                                {loyaltyPointsDiscount > 0 && (<div className="flex justify-between text-green-600"><span>{`Descuento Lealtad`}</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(loyaltyPointsDiscount)}</span></div>)}
                                 <div className="flex justify-between"><span>Envío</span><span>{shippingCost !== null ? (new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost)) : ("...")}</span></div>
                             </div>
                             {shippingError && (<div className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /><span>{shippingError}</span></div>)}
