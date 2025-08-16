@@ -187,7 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
      if (!user) return [];
      await new Promise(resolve => setTimeout(resolve, 300));
-     const filteredCoupons = userCoupons.filter(c => c.user_id === user.id || c.scope === 'global');
+     const filteredCoupons = userCoupons.filter(c => c.user_id === user.id);
      return filteredCoupons.map(c => ({...c, status: getCouponStatus(c)}));
   }, [user]);
   
