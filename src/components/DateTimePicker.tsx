@@ -442,7 +442,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                   className="w-full"
                 >
                   <CarouselContent className="-ml-2">
-                    {complements.map(complement => (
+                    {complements.filter(c => c.stock > 0).map(complement => (
                       <CarouselItem key={complement.id} className="basis-1/2 md:basis-1/3 pl-2">
                         <Card
                           className={cn(
@@ -518,7 +518,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             onOpenChange={setIsQuickViewOpen}
             complement={selectedComplement}
             isSelected={isComplementSelected(selectedComplement.id)}
-            onToggleComplement={() => handleComplementToggle(selectedComplement)}
+            onToggleComplement={handleComplementToggle}
         />
       )}
       <ComplementCategoryModal

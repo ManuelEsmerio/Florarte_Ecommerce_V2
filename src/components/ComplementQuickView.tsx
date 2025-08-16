@@ -19,7 +19,7 @@ interface ComplementQuickViewProps {
   onOpenChange: (isOpen: boolean) => void;
   complement: Product;
   isSelected: boolean;
-  onToggleComplement: () => void;
+  onToggleComplement: (complement: Product) => void;
 }
 
 export function ComplementQuickView({
@@ -30,7 +30,7 @@ export function ComplementQuickView({
   onToggleComplement,
 }: ComplementQuickViewProps) {
   const handleAction = () => {
-    onToggleComplement();
+    onToggleComplement(complement);
     onOpenChange(false);
   };
 
