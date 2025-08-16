@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
-import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Edit, CalendarIcon, ClockIcon, Gem, Gift, Camera } from 'lucide-react';
+import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Gift, CalendarIcon, ClockIcon, Gem, Camera } from 'lucide-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -296,10 +296,10 @@ export default function CartPage() {
 
             {/* Desktop Controls */}
             <div className="hidden md:flex w-7/12 items-center justify-between">
-                <div className="w-3/12 text-center">
+                <div className="w-2/12 text-center">
                     <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</span>
                 </div>
-                <div className="w-3/12 flex justify-center">
+                <div className="w-2/12 flex justify-center">
                     {isComplement ? (
                         <div className="text-center w-12 h-8 flex items-center justify-center font-semibold">{item.quantity}</div>
                     ) : (
@@ -314,10 +314,10 @@ export default function CartPage() {
                         </div>
                     )}
                 </div>
-                <div className="w-3/12 text-right">
+                <div className="w-2/12 text-right">
                     <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
                 </div>
-                <div className="w-3/12 flex flex-col items-center justify-center gap-1 pl-4">
+                <div className="w-1/12 flex flex-col items-center justify-center gap-1 pl-4">
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
                         <Trash2 className="h-4 w-4" />
                     </Button>
@@ -473,7 +473,7 @@ export default function CartPage() {
                                     <p className="flex items-center gap-2"><ClockIcon className="w-4 h-4" /> {firstItem?.deliveryTime}</p>
                                 </div>
                                 <Button variant="outline" size="sm" onClick={() => setIsShippingModalOpen(true)}>
-                                    <Edit className="w-3 h-3 mr-1.5" /> Editar
+                                    <Gift className="w-3 h-3 mr-1.5" /> Editar
                                 </Button>
                             </div>
                        </div>
