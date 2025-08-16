@@ -33,6 +33,7 @@ interface CartContextType {
   isCartOpen: boolean;
   setCartOpen: (isOpen: boolean) => void;
   verifyStock: () => Promise<number[]>; 
+  updateShippingDetails?: (date: string, time: string) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -276,6 +277,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     return outOfStockItems;
   }, [cart]);
 
+  const updateShippingDetails = (date: string, time: string) => {
+    setCart(prevCart => 
+        prevCart.map(item => ({
+            ...item,
+            deliveryDate: date,
+            deliveryTime: time,
+        }))
+    );
+    toast({ title: "Detalles de envío actualizados", description: "La fecha y hora se han aplicado a todos los productos del carrito." });
+  };
+
+
   const cartItemCount = cart.reduce((count, item) => count + item.quantity, 0);
 
   return (
@@ -296,6 +309,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         isCartOpen,
         setCartOpen,
         verifyStock,
+        updateShippingDetails,
     }}>
       {children}
     </CartContext.Provider>
