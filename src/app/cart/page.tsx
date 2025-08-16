@@ -356,13 +356,36 @@ export default function CartPage() {
                 </div>
             </div>
 
-            {/* Desktop total */}
-            <div className="hidden md:block w-full md:w-2/12 text-left md:text-right">
-                <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
+            {/* Desktop total and actions */}
+            <div className="hidden md:flex w-full md:w-3/12 items-center justify-end gap-2">
+                 <p className="font-bold text-right w-24">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
+                <div className="flex flex-row">
+                    {!isComplement && (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
+                            asChild
+                        >
+                            <Link href={editHref}>
+                                <Edit className="h-5 w-5" />
+                            </Link>
+                        </Button>
+                    )}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
+                        onClick={() => removeFromCart(item.cartItemId)}
+                    >
+                        <Trash2 className="h-5 w-5" />
+                    </Button>
+                </div>
             </div>
             
-            <div className="absolute top-4 right-4 flex flex-row md:relative md:top-auto md:right-auto md:w-1/12 md:text-right">
-                {!isComplement && (
+             {/* Mobile actions */}
+            <div className="absolute top-4 right-4 flex flex-col gap-2 md:hidden">
+                 {!isComplement && (
                     <Button
                         variant="ghost"
                         size="icon"
@@ -403,26 +426,27 @@ export default function CartPage() {
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <div className="flex justify-between items-center">
-            <h1 className="text-3xl font-bold font-headline mb-8">
-                Carrito de Compras
-            </h1>
-            {isClient && cart.length > 0 && (
-                <Button variant="outline" onClick={() => handleOpenComplementModal()}>Complementa tu pedido</Button>
-            )}
-          </div>
+
+          <h1 className="text-3xl font-bold font-headline mb-8">
+              Carrito de Compras
+          </h1>
+
           {!isClient ? (
             <CartSkeleton />
           ) : cart.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
+                {isClient && cart.length > 0 && (
+                    <div className="flex justify-end">
+                        <Button variant="outline" onClick={() => handleOpenComplementModal()}>Complementa tu pedido</Button>
+                    </div>
+                )}
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-6/12">Producto</div>
                      <div className="w-2/12 text-center">Precio</div>
                      <div className="w-2/12 text-center">Cantidad</div>
-                     <div className="w-2/12 text-right">Total</div>
-                     <div className="w-1/12 text-right"></div>
+                     <div className="w-3/12 text-right">Total</div>
                   </div>
                   {cart.map(item => renderCartItem(item))}
                 </div>
