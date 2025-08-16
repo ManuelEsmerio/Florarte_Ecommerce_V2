@@ -321,11 +321,6 @@ export default function CartPage() {
                     <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
                 </div>
                 <div className="w-3/12 flex flex-col items-center justify-center gap-1 pl-4">
-                     {!isComplement && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-secondary hover:text-secondary-foreground" asChild>
-                            <Link href={editHref}><Edit className="h-4 w-4" /></Link>
-                        </Button>
-                    )}
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
                         <Trash2 className="h-4 w-4" />
                     </Button>
@@ -350,11 +345,6 @@ export default function CartPage() {
                     )}
                 </div>
                  <div className="flex items-center gap-1">
-                     {!isComplement && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" asChild>
-                            <Link href={editHref}><Edit className="h-4 w-4" /></Link>
-                        </Button>
-                    )}
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => removeFromCart(item.cartItemId)}>
                         <Trash2 className="h-4 w-4" />
                     </Button>
