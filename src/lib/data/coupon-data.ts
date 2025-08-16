@@ -74,6 +74,19 @@ export const allCoupons: Coupon[] = [
         uses_count: 1,
         user_id: 3, 
         customerName: 'Maria Garcia',
+    },
+    {
+        id: 6,
+        code: 'FLORARTE200',
+        description: 'Cupón de regalo de $200 MXN en toda la tienda.',
+        discount_type: DiscountType.FIXED,
+        discount_value: 200,
+        valid_from: '2024-07-01T00:00:00Z',
+        valid_until: '2024-12-31T23:59:59Z',
+        status: 'vigente',
+        scope: CouponScope.GLOBAL,
+        max_uses: null,
+        uses_count: 5,
     }
 ].map(c => ({...c, status: getCouponStatus(c)}));
     
