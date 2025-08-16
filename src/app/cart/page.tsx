@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useCart } from '@/context/CartContext';
@@ -8,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
-import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Edit, CalendarIcon, ClockIcon, Gem } from 'lucide-react';
+import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Edit, CalendarIcon, ClockIcon, Gem, Gift } from 'lucide-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -36,6 +37,8 @@ import { format, isToday, setHours, setMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
+import { allComplements, allComplementCategories } from '@/lib/data/product-data';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -206,9 +209,11 @@ const CartSkeleton = () => (
 
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, addComplementsToCart } = useCart();
   const [isClient, setIsClient] = useState(false);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
+  const [isComplementModalOpen, setIsComplementModalOpen] = useState(false);
+  const [activeCartItemId, setActiveCartItemId] = useState<string | null>(null);
 
   useEffect(() => {
     setIsClient(true);
@@ -222,6 +227,17 @@ export default function CartPage() {
     }
   }
 
+  const handleOpenComplementModal = (cartItemId?: string) => {
+    const targetId = cartItemId || cart.find(item => item.category.slug !== 'complemento')?.cartItemId || null;
+    setActiveCartItemId(targetId);
+    setIsComplementModalOpen(true);
+  }
+
+  const handleConfirmComplements = (newSelection: CartItem[]) => {
+    if (activeCartItemId && addComplementsToCart) {
+        addComplementsToCart(activeCartItemId, newSelection);
+    }
+  };
 
   const renderCartItem = (item: CartItem) => {
     const isComplement = item.category.slug === 'complemento';
@@ -234,8 +250,8 @@ export default function CartPage() {
             key={item.cartItemId}
             className="relative flex flex-col md:flex-row items-start md:items-center p-4 space-y-4 md:space-y-0 border-b last:border-b-0"
         >
-            <div className="flex items-center space-x-4 w-full md:w-5/12 pr-12 md:pr-0">
-                <Link href={editHref} className={isComplement ? 'pointer-events-none' : ''}>
+            <div className="flex flex-col items-center w-full md:w-2/12">
+                 <Link href={editHref} className={isComplement ? 'pointer-events-none' : ''}>
                     <Image
                     src={item.image}
                     alt={item.name}
@@ -244,10 +260,20 @@ export default function CartPage() {
                     className="rounded-md object-cover"
                     />
                 </Link>
+                <span className="text-xs text-muted-foreground mt-2 font-mono">SKU: {item.code}</span>
+            </div>
+
+            <div className="flex items-center space-x-4 w-full md:w-4/12 pr-12 md:pr-0">
                 <div className="flex-grow">
-                <Link href={editHref} className={`font-semibold hover:text-primary ${isComplement ? 'pointer-events-none' : ''}`}>
-                    {item.name}
-                </Link>
+                    <Link href={editHref} className={`font-semibold hover:text-primary ${isComplement ? 'pointer-events-none' : ''}`}>
+                        {item.name}
+                    </Link>
+                    {!isComplement && (
+                        <Button variant="link" className="p-0 h-auto text-primary flex items-center gap-1" onClick={() => handleOpenComplementModal(item.cartItemId)}>
+                            <Gift className="w-4 h-4" />
+                            Ver globos y más
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -257,7 +283,7 @@ export default function CartPage() {
             </div>
             
             {/* Desktop quantity */}
-             <div className="hidden w-full md:w-3/12 md:flex justify-start md:justify-center items-center">
+             <div className="hidden w-full md:w-2/12 md:flex justify-start md:justify-center items-center">
                 {isComplement ? (
                     <div className="text-center">{item.quantity}</div>
                 ) : (
@@ -331,7 +357,7 @@ export default function CartPage() {
             </div>
 
             {/* Desktop total */}
-            <div className="hidden md:block w-full md:w-1/12 text-left md:text-right">
+            <div className="hidden md:block w-full md:w-2/12 text-left md:text-right">
                 <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
             </div>
             
@@ -377,9 +403,14 @@ export default function CartPage() {
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="text-3xl font-bold font-headline mb-8">
-            Carrito de Compras
-          </h1>
+          <div className="flex justify-between items-center">
+            <h1 className="text-3xl font-bold font-headline mb-8">
+                Carrito de Compras
+            </h1>
+            {isClient && cart.length > 0 && (
+                <Button variant="outline" onClick={() => handleOpenComplementModal()}>Complementa tu pedido</Button>
+            )}
+          </div>
           {!isClient ? (
             <CartSkeleton />
           ) : cart.length > 0 ? (
@@ -387,10 +418,10 @@ export default function CartPage() {
               <div className="lg:col-span-2 space-y-6">
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
-                     <div className="w-5/12">Producto</div>
+                     <div className="w-6/12">Producto</div>
                      <div className="w-2/12 text-center">Precio</div>
-                     <div className="w-3/12 text-center">Cantidad</div>
-                     <div className="w-1/12 text-right">Total</div>
+                     <div className="w-2/12 text-center">Cantidad</div>
+                     <div className="w-2/12 text-right">Total</div>
                      <div className="w-1/12 text-right"></div>
                   </div>
                   {cart.map(item => renderCartItem(item))}
@@ -407,15 +438,16 @@ export default function CartPage() {
                         </AccordionTrigger>
                         <AccordionContent className="pt-4 text-muted-foreground text-sm space-y-4">
                             <div>
-                                <h4 className='font-bold text-primary text-base'>3,000 Puntos = $200 MXN</h4>
+                                <h4 className='font-bold text-foreground/90'>Cómo acumular puntos</h4>
                                 <ul className="list-disc pl-5 mt-2 space-y-2">
                                     <li>1 peso gastado = 1 punto Florarte (sin incluir envío ni descuentos).</li>
                                     <li>Los puntos se acumulan automáticamente en tu cuenta registrada en Florería Florarte.</li>
                                 </ul>
                             </div>
-                            <div>
+                             <div>
                                 <h4 className='font-bold text-foreground/90'>Beneficios</h4>
                                 <ul className="list-disc pl-5 mt-2 space-y-2">
+                                     <li>3,000 puntos = $200 MXN en compras.</li>
                                     <li>Al llegar a 3,000 puntos recibirás un cupón digital de $200 MXN, que se enviará a tu correo y quedará registrado en tu perfil en la sección “Mis Recompensas”.</li>
                                     <li>Podrás usar tu cupón en el carrito seleccionando la opción “Aplicar Cupón ($200 MXN)”.</li>
                                 </ul>
@@ -519,6 +551,13 @@ export default function CartPage() {
         currentDate={firstItem?.deliveryDate ? new Date(firstItem.deliveryDate) : undefined}
         currentTime={firstItem?.deliveryTime}
         onSave={handleSaveShipping}
+      />
+      <ComplementCategoryModal
+        isOpen={isComplementModalOpen}
+        onOpenChange={setIsComplementModalOpen}
+        complementCategories={allComplementCategories}
+        selectedComplements={cart.filter(item => item.cartItemId.startsWith('complement-'))}
+        onConfirm={handleConfirmComplements}
       />
     </div>
   );

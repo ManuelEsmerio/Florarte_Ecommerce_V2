@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback } from 'react';
@@ -34,6 +35,7 @@ interface CartContextType {
   setCartOpen: (isOpen: boolean) => void;
   verifyStock: () => Promise<number[]>; 
   updateShippingDetails?: (date: string, time: string) => void;
+  addComplementsToCart?: (mainProductCartId: string, complements: Product[]) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -137,6 +139,32 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   };
   
+  const addComplementsToCart = (mainProductCartId: string, complements: Product[]) => {
+    setCart(prevCart => {
+        const mainProduct = prevCart.find(item => item.cartItemId === mainProductCartId);
+        if (!mainProduct) return prevCart;
+
+        const existingComplements = new Set(prevCart.filter(item => item.cartItemId.endsWith(`-${mainProductCartId}`)).map(item => item.id));
+
+        const newComplementsToAdd = complements.filter(c => !existingComplements.has(c.id));
+        
+        const newCartItems = newComplementsToAdd.map(complement => ({
+            ...complement,
+            cartItemId: `${complement.slug}-${mainProductCartId}`,
+            quantity: mainProduct.quantity,
+            deliveryDate: mainProduct.deliveryDate,
+            deliveryTime: mainProduct.deliveryTime,
+            price: complement.sale_price || complement.price
+        }));
+
+        return [...prevCart, ...newCartItems];
+    });
+    toast({
+        title: "¡Complementos Agregados!",
+        description: `${complements.length} productos han sido añadidos a tu carrito.`
+    });
+  };
+
   const editCartItem = (cartItemId: string, { product, deliveryDate, deliveryTime, complements, photoOption }: AddToCartParams) => {
     setCart(prevCart => {
       const filteredCart = prevCart.filter(item => 
@@ -310,6 +338,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         setCartOpen,
         verifyStock,
         updateShippingDetails,
+        addComplementsToCart,
     }}>
       {children}
     </CartContext.Provider>
