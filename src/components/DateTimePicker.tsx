@@ -474,19 +474,21 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                         </Card>
                       </CarouselItem>
                     ))}
+                     <CarouselItem className="basis-1/2 md:basis-1/3 pl-2">
+                        <Card
+                          className="h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer text-center"
+                          onClick={() => setIsCategoryModalOpen(true)}
+                        >
+                          <CardContent className="p-4 flex flex-col items-center justify-center">
+                            <Gift className="mx-auto h-8 w-8 text-primary" />
+                            <p className="mt-2 text-sm font-semibold">Ver globos y más</p>
+                          </CardContent>
+                        </Card>
+                     </CarouselItem>
                   </CarouselContent>
                   <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2" />
                   <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2" />
                 </Carousel>
-                <Card
-                  className="flex-shrink-0 h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer w-28 text-center"
-                  onClick={() => setIsCategoryModalOpen(true)}
-                >
-                  <CardContent className="p-4">
-                    <Gift className="mx-auto h-8 w-8 text-primary" />
-                    <p className="mt-2 text-sm font-semibold">Ver todos</p>
-                  </CardContent>
-                </Card>
               </div>
             )}
         </div>
