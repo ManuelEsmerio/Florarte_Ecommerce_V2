@@ -4,7 +4,8 @@ import { CouponScope, DiscountType } from '@/lib/definitions';
 import { getCouponStatus } from '../business-logic/coupon-logic';
 
 
-// This static data is now deprecated. It will be fetched from the database.
+// This static data is for the admin panel. 
+// For user-facing coupons, see user-coupon-data.ts
 export const allCoupons: Coupon[] = [
     {
       id: 1,

@@ -5,7 +5,8 @@ import { createContext, useContext, useState, ReactNode, useEffect, useCallback 
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Order, allOrders } from '@/lib/data/order-data';
-import { Coupon, allCoupons } from '@/lib/coupon-data';
+import { Coupon } from '@/lib/coupon-data';
+import { userCoupons } from '@/lib/data/user-coupon-data';
 import { Product, Address, allProducts } from '@/lib/data/product-data';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { ShippingZone, allShippingZones } from '@/lib/data/shipping-zones';
@@ -186,8 +187,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
      if (!user) return [];
      await new Promise(resolve => setTimeout(resolve, 300));
-     const userCoupons = allCoupons.filter(c => c.user_id === user.id || c.scope === 'global');
-     return userCoupons.map(c => ({...c, status: getCouponStatus(c)}));
+     const filteredCoupons = userCoupons.filter(c => c.user_id === user.id || c.scope === 'global');
+     return filteredCoupons.map(c => ({...c, status: getCouponStatus(c)}));
   }, [user]);
   
   const addAddress = useCallback(async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
