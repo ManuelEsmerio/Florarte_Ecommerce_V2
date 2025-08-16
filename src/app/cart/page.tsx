@@ -245,7 +245,6 @@ export default function CartPage() {
  const renderCartItem = (item: CartItem) => {
     const isComplement = item.category.slug === 'complemento';
     const itemTotal = item.price * item.quantity;
-    const editHref = isComplement ? '#' : `/products/${item.slug}?edit=${item.cartItemId}`;
     const hasPhoto = item.photoOption === 'Con Foto' && item.customPhotoUrl;
 
     return (
@@ -256,23 +255,21 @@ export default function CartPage() {
             {/* Image & Main Info Column */}
             <div className="flex w-full md:w-5/12 items-start gap-4">
                 <div className="flex-shrink-0 flex flex-col items-center w-20">
-                    <Link href={editHref} className={cn("block", isComplement ? 'pointer-events-none' : '')}>
-                        <Image
-                            src={item.image}
-                            alt={item.name}
-                            width={80}
-                            height={80}
-                            className="rounded-md object-cover"
-                        />
-                    </Link>
+                    <Image
+                        src={item.image}
+                        alt={item.name}
+                        width={80}
+                        height={80}
+                        className="rounded-md object-cover"
+                    />
                     <span className="text-xs text-muted-foreground mt-2 font-mono text-center">SKU: {item.code}</span>
                 </div>
                 <div className="flex-1 pt-1">
-                    <Link href={editHref} className={`font-semibold hover:text-primary ${isComplement ? 'pointer-events-none' : ''}`}>
+                    <p className='font-semibold'>
                          {item.name} {hasPhoto && <span className="font-bold text-primary">con Mini Foto</span>}
-                    </Link>
+                    </p>
                     {hasPhoto && (
-                        <div className="flex items-center gap-2 mt-2">
+                        <div className="flex items-center gap-2 mt-2 mb-2">
                              <Image src={item.customPhotoUrl!} alt="Foto personalizada" width={40} height={40} className="rounded-md" />
                              <span className="text-sm text-muted-foreground">1x foto</span>
                         </div>
@@ -389,10 +386,10 @@ export default function CartPage() {
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-5/12">Producto</div>
-                     <div className="w-3/12 text-center">Precio</div>
-                     <div className="w-3/12 text-center">Cantidad</div>
-                     <div className="w-3/12 text-right">Total</div>
-                     <div className="w-3/12 text-right"></div>
+                     <div className="w-2/12 text-center">Precio</div>
+                     <div className="w-2/12 text-center">Cantidad</div>
+                     <div className="w-2/12 text-right">Total</div>
+                     <div className="w-1/12 text-right"></div>
                   </div>
                   {cart.map(item => renderCartItem(item))}
                 </div>
