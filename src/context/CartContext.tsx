@@ -151,7 +151,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         const newCartItems = newComplementsToAdd.map(complement => ({
             ...complement,
             cartItemId: `${complement.slug}-${mainProductCartId}`,
-            quantity: mainProduct.quantity,
+            quantity: 1,
             deliveryDate: mainProduct.deliveryDate,
             deliveryTime: mainProduct.deliveryTime,
             price: complement.sale_price || complement.price
