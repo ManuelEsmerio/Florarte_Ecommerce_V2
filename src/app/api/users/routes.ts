@@ -9,3 +9,12 @@ export async function GET() {
     return errorHandler(error, { status: 500 })
   }
 }
+
+export async function POST() {
+  try {
+    const users = await userService.findAll()
+    return Response.json({ success: true, data: users })
+  } catch (error) {
+    return errorHandler(error, { status: 500 })
+  }
+}
