@@ -150,7 +150,11 @@ export function ComplementCategoryModal({
   const handleToggleComplement = (complement: Product) => {
     setInternalSelection(prev => {
         const isSelected = prev.find(c => c.id === complement.id);
-        return isSelected ? prev.filter(c => c.id !== complement.id) : [...prev, complement];
+        if(isSelected) {
+            return prev.filter(c => c.id !== complement.id);
+        } else {
+            return [...prev, complement];
+        }
     });
   }
 
