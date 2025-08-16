@@ -27,7 +27,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import CheckoutItem from '@/components/CheckoutItem';
@@ -55,7 +55,6 @@ import { format, isToday, setHours, setMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
 import { allComplements, allComplementCategories } from '@/lib/data/product-data';
-import { CalendarIcon, ClockIcon } from 'lucide-react';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -107,9 +106,10 @@ const ShippingDetailsModal = ({
      useEffect(() => {
         if (isOpen) {
             if (currentDate) {
-                // The issue is that new Date('2025-08-16') can be interpreted as '2025-08-15T19:00:00' in some timezones.
-                // Appending 'T00:00:00Z' ensures it's parsed as UTC midnight, regardless of the user's timezone.
-                setDate(new Date(`${currentDate}T00:00:00Z`));
+                // Correct Way: Parse the date string into components to avoid timezone shifts.
+                const [year, month, day] = currentDate.split('-').map(Number);
+                // Create date using local timezone components. This prevents the off-by-one day error.
+                setDate(new Date(year, month - 1, day));
             } else {
                 setDate(undefined);
             }
