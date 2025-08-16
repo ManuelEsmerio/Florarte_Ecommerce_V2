@@ -3,11 +3,12 @@
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback } from 'react';
-import type { CartItem, Coupon, Complement, Product } from '@/lib/definitions';
+import type { CartItem, Coupon, Complement, Product, User } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { allCoupons } from '@/lib/data/coupon-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { allProducts } from '@/lib/data/product-data';
+import { useAuth } from './AuthContext';
 
 interface AddToCartParams {
   product: Product;
@@ -43,6 +44,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
+  const { user } = useAuth();
   
   const [cart, setCart] = useState<CartItem[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -256,12 +258,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const applyCoupon = async (code: string) => {
     const coupon = allCoupons.find(c => c.code.toLowerCase() === code.toLowerCase());
 
-    if(coupon && getCouponStatus(coupon) === 'vigente') {
-        setAppliedCoupon(coupon);
-        toast({ title: "¡Cupón aplicado!", description: `Has obtenido un descuento.` });
-    } else {
-        toast({ title: "Cupón no válido", description: "El código del cupón no es válido o ha expirado.", variant: "destructive" });
+    if (!coupon || getCouponStatus(coupon) !== 'vigente') {
+      toast({ title: "Cupón no válido", description: "El código del cupón no es válido o ha expirado.", variant: "destructive" });
+      return;
     }
+
+    if (coupon.scope === 'specific') {
+        if (!user || coupon.user_id !== user.id) {
+             toast({ title: "Cupón no válido", description: "Este cupón no es válido para tu cuenta.", variant: "destructive" });
+             return;
+        }
+    }
+    
+    setAppliedCoupon(coupon);
+    toast({ title: "¡Cupón aplicado!", description: `Has obtenido un descuento.` });
   };
 
   const removeCoupon = () => {
