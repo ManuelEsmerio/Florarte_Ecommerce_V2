@@ -443,20 +443,25 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             )}
         </div>
       </div>
-      {displayStock <= 0 ? (
-          <Button onClick={handleNotifyStock} size="lg" className="w-full mt-8 text-lg" loading={isNotifying}>
-            Avísame cuando esté disponible
-          </Button>
-      ) : editCartItemId ? (
-          <Button onClick={handleAction} size="lg" className="w-full mt-8 text-lg">
-            <Edit className='mr-2'/>
-            Actualizar Producto
-          </Button>
-      ) : (
-          <Button onClick={handleAction} size="lg" className="w-full mt-8 text-lg">
-            Agregar al Carrito
-          </Button>
-      )}
+      <div className="mt-8">
+        {displayStock <= 0 ? (
+            <Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>
+              Avísame cuando esté disponible
+            </Button>
+        ) : editCartItemId ? (
+            <Button onClick={handleAction} size="lg" className="w-full text-lg">
+              <Edit className='mr-2'/>
+              Actualizar Producto
+            </Button>
+        ) : (
+            <Button onClick={handleAction} size="lg" className="w-full text-lg">
+              Agregar al Carrito
+            </Button>
+        )}
+        <p className="text-center text-xs text-muted-foreground mt-2 px-4">
+            El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".
+        </p>
+      </div>
       {selectedComplement && (
         <ComplementQuickView
             isOpen={isQuickViewOpen}
