@@ -4,7 +4,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { format, isToday, setHours, setMinutes, parse } from 'date-fns';
+import { format, isToday, setHours, setMinutes, parse, getYear, getMonth, getDate } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera, ImageUp, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -106,6 +106,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     if (editCartItemId) {
       const itemToEdit = cart.find(item => item.cartItemId === editCartItemId);
       if (itemToEdit && itemToEdit.deliveryDate && itemToEdit.deliveryTime) {
+        
+        // Fix for timezone issue: parse date string as UTC to avoid off-by-one day error
         const dateParts = itemToEdit.deliveryDate.split('-').map(Number);
         const utcDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
         setDate(utcDate);

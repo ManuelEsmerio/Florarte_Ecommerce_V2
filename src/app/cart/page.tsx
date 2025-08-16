@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
-import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Gift, CalendarIcon, ClockIcon, Gem, Camera } from 'lucide-react';
+import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Gift, CalendarIcon, ClockIcon, Gem, Camera, Edit } from 'lucide-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -71,7 +71,14 @@ const ShippingDetailsModal = ({
 
      useEffect(() => {
         if (isOpen) {
-            setDate(currentDate);
+            if (currentDate) {
+                // Fix for timezone issue: parse date string as UTC to avoid off-by-one day error
+                const dateParts = format(currentDate, 'yyyy-MM-dd').split('-').map(Number);
+                const utcDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
+                setDate(utcDate);
+            } else {
+                setDate(undefined);
+            }
             setSelectedTime(currentTime);
         }
     }, [isOpen, currentDate, currentTime]);
@@ -252,7 +259,6 @@ export default function CartPage() {
             key={item.cartItemId}
             className="flex flex-col md:flex-row items-start p-4 space-x-4 border-b last:border-b-0"
         >
-            {/* Image & Main Info Column */}
             <div className="flex w-full md:w-5/12 items-start gap-4">
                 <div className="flex-shrink-0 flex flex-col items-center w-20">
                     <Image
@@ -280,7 +286,6 @@ export default function CartPage() {
                             Ver globos y más
                         </Button>
                     )}
-                     {/* Mobile Price & Total */}
                     <div className="md:hidden mt-2 space-y-1">
                         <div>
                             <span className='font-semibold'>Precio: </span>
@@ -294,12 +299,11 @@ export default function CartPage() {
                 </div>
             </div>
 
-            {/* Desktop Controls */}
             <div className="hidden md:flex w-7/12 items-center justify-between">
-                <div className="w-2/12 text-center">
+                <div className="w-3/12 text-center">
                     <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</span>
                 </div>
-                <div className="w-2/12 flex justify-center">
+                <div className="w-3/12 flex justify-center">
                     {isComplement ? (
                         <div className="text-center w-12 h-8 flex items-center justify-center font-semibold">{item.quantity}</div>
                     ) : (
@@ -314,17 +318,16 @@ export default function CartPage() {
                         </div>
                     )}
                 </div>
-                <div className="w-2/12 text-right">
+                <div className="w-3/12 text-right">
                     <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
                 </div>
-                <div className="w-1/12 flex flex-col items-center justify-center gap-1 pl-4">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
+                <div className="w-3/12 flex flex-col items-center justify-center gap-1 pl-4">
+                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
                         <Trash2 className="h-4 w-4" />
                     </Button>
                 </div>
             </div>
 
-            {/* Mobile Controls */}
             <div className="md:hidden w-full flex items-center justify-between mt-4">
                  <div className="flex items-center space-x-2">
                     {!isComplement ? (
@@ -386,10 +389,10 @@ export default function CartPage() {
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-5/12">Producto</div>
-                     <div className="w-2/12 text-center">Precio</div>
-                     <div className="w-2/12 text-center">Cantidad</div>
-                     <div className="w-2/12 text-right">Total</div>
-                     <div className="w-1/12 text-right"></div>
+                     <div className="w-3/12 text-center">Precio</div>
+                     <div className="w-3/12 text-center">Cantidad</div>
+                     <div className="w-3/12 text-right">Total</div>
+                     <div className="w-3/12 text-right"></div>
                   </div>
                   {cart.map(item => renderCartItem(item))}
                 </div>
