@@ -87,6 +87,21 @@ export const allCoupons: Coupon[] = [
         scope: CouponScope.GLOBAL,
         max_uses: null,
         uses_count: 5,
+    },
+    {
+      id: 7,
+      code: 'JUANP35',
+      description: '35% de descuento especial para Juan Pérez.',
+      discount_type: DiscountType.PERCENTAGE,
+      discount_value: 35,
+      valid_from: '2024-07-01T00:00:00Z',
+      valid_until: '2024-12-31T23:59:59Z',
+      status: 'vigente',
+      scope: CouponScope.SPECIFIC,
+      max_uses: 1,
+      uses_count: 0,
+      user_id: 2,
+      customerName: 'Juan Pérez',
     }
 ].map(c => ({...c, status: getCouponStatus(c)}));
     
