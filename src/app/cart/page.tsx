@@ -27,7 +27,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit } from 'lucide-react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import CheckoutItem from '@/components/CheckoutItem';
@@ -57,6 +57,8 @@ import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
 import { allComplements, allComplementCategories } from '@/lib/data/product-data';
 import { CalendarIcon, ClockIcon, Trash2 } from 'lucide-react';
 import Image from 'next/image';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+
 
 const checkoutSchema = z.object({
   dedication: z.string().optional(),
