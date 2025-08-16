@@ -33,6 +33,7 @@ export const allProducts: Product[] = [
     dimensions: 'Aprox. 60cm de alto x 40cm de ancho.',
     allow_photo: true,
     photo_price: 50,
+    photo_image: 'https://placehold.co/100x100.png',
   },
   {
     id: 2,
@@ -79,6 +80,7 @@ export const allProducts: Product[] = [
     dimensions: 'Diámetro 30cm, Alto 25cm.',
     allow_photo: true,
     photo_price: 75,
+    photo_image: 'https://placehold.co/100x100.png',
   },
   // --- RAMOS (Subcategoría de Arreglos) ---
   {

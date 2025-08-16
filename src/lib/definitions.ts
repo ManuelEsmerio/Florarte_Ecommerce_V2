@@ -94,6 +94,7 @@ export interface Product {
   occasions?: Occasion[];
   allow_photo?: boolean;
   photo_price?: number;
+  photo_image?: string;
 }
 
 export interface ProductCategory {
