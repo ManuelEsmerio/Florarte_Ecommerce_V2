@@ -1,11 +1,12 @@
 
+
 // src/components/DateTimePicker.tsx
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { format, isToday, setHours, setMinutes, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -31,6 +32,7 @@ import { Skeleton } from './ui/skeleton';
 import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { allComplements, allComplementCategories } from '@/lib/data/product-data';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -195,7 +197,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     if (!user) {
         toast({
             title: 'Inicia sesión para recibir notificaciones',
-            description: 'Debes iniciar sesión para registrarte y recibir un aviso cuando el producto esté disponible.',
+            description: 'Debes iniciarte sesión para registrarte y recibir un aviso cuando el producto esté disponible.',
             variant: 'destructive',
             action: <ToastAction altText="Iniciar Sesión" asChild><Link href={`/login?redirect=/products/${product.slug}`}>Iniciar Sesión</Link></ToastAction>
         });
@@ -393,53 +395,63 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                     3. Complementar pedido (opcional)
                 </Label>
             </div>
-             {isLoadingComplements ? (
+            {isLoadingComplements ? (
                 <div className="space-y-2">
                     <Skeleton className="h-24 w-full" />
                 </div>
             ) : (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {complements.slice(0, 3).map(complement => (
+              <div className="flex items-center gap-4">
+                <Carousel
+                  opts={{ align: "start", loop: false }}
+                  className="w-full"
+                >
+                  <CarouselContent className="-ml-2">
+                    {complements.map(complement => (
+                      <CarouselItem key={complement.id} className="basis-1/2 md:basis-1/3 pl-2">
                         <Card
-                            key={complement.id}
-                            className={cn(
-                                "relative group overflow-hidden h-full flex flex-col",
-                                displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60"
-                            )}
-                            onClick={() => displayStock > 0 && handleComplementClick(complement)}
+                          className={cn(
+                              "relative group overflow-hidden h-full flex flex-col",
+                              displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60"
+                          )}
+                          onClick={() => displayStock > 0 && handleComplementClick(complement)}
                         >
-                             <CardContent className="p-0 flex-grow">
-                                <Image
-                                    src={complement.image || 'https://placehold.co/150x150.png'}
-                                    alt={complement.name}
-                                    width={150}
-                                    height={150}
-                                    className="w-full h-auto object-cover aspect-square"
-                                />
-                                <div className="p-2 text-center bg-background">
-                                    <p className="text-sm truncate font-medium">{complement.name}</p>
-                                    <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
-                                </div>
-                                <div className="absolute top-2 right-2">
-                                    <Checkbox
-                                        checked={isComplementSelected(complement.id)}
-                                        className="h-6 w-6 border-2 bg-white pointer-events-none"
-                                        disabled={displayStock <= 0}
-                                    />
-                                </div>
-                            </CardContent>
+                          <CardContent className="p-0 flex-grow">
+                            <Image
+                              src={complement.image || 'https://placehold.co/150x150.png'}
+                              alt={complement.name}
+                              width={150}
+                              height={150}
+                              className="w-full h-auto object-cover aspect-square"
+                            />
+                            <div className="p-2 text-center bg-background">
+                              <p className="text-sm truncate font-medium">{complement.name}</p>
+                              <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
+                            </div>
+                            <div className="absolute top-2 right-2">
+                              <Checkbox
+                                checked={isComplementSelected(complement.id)}
+                                className="h-6 w-6 border-2 bg-white pointer-events-none"
+                                disabled={displayStock <= 0}
+                              />
+                            </div>
+                          </CardContent>
                         </Card>
+                      </CarouselItem>
                     ))}
-                    <Card
-                        className="relative group overflow-hidden h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer"
-                        onClick={() => setIsCategoryModalOpen(true)}
-                    >
-                        <CardContent className="text-center p-4">
-                            <Gift className="mx-auto h-8 w-8 text-primary" />
-                            <p className="mt-2 text-sm font-semibold">Ver todos</p>
-                        </CardContent>
-                    </Card>
-                </div>
+                  </CarouselContent>
+                  <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2" />
+                  <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2" />
+                </Carousel>
+                <Card
+                  className="flex-shrink-0 h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer w-28 text-center"
+                  onClick={() => setIsCategoryModalOpen(true)}
+                >
+                  <CardContent className="p-4">
+                    <Gift className="mx-auto h-8 w-8 text-primary" />
+                    <p className="mt-2 text-sm font-semibold">Ver todos</p>
+                  </CardContent>
+                </Card>
+              </div>
             )}
         </div>
       </div>
@@ -483,3 +495,4 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
 };
 
 export default DateTimePicker;
+
