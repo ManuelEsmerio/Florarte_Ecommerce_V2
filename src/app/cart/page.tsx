@@ -357,30 +357,18 @@ export default function CartPage() {
             </div>
 
             {/* Desktop total and actions */}
-            <div className="hidden md:flex w-full md:w-3/12 items-center justify-end gap-2">
-                 <p className="font-bold text-right w-24">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
-                <div className="flex flex-row">
-                    {!isComplement && (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
-                            asChild
-                        >
-                            <Link href={editHref}>
-                                <Edit className="h-5 w-5" />
-                            </Link>
-                        </Button>
-                    )}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
-                        onClick={() => removeFromCart(item.cartItemId)}
-                    >
-                        <Trash2 className="h-5 w-5" />
+             <div className="hidden md:block w-full md:w-2/12 text-right">
+                <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
+            </div>
+             <div className="hidden md:flex w-full md:w-1/12 flex-col items-center justify-center gap-1">
+                {!isComplement && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-secondary hover:text-secondary-foreground" asChild>
+                        <Link href={editHref}><Edit className="h-4 w-4" /></Link>
                     </Button>
-                </div>
+                )}
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
+                    <Trash2 className="h-4 w-4" />
+                </Button>
             </div>
             
              {/* Mobile actions */}
@@ -436,17 +424,16 @@ export default function CartPage() {
           ) : cart.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
-                {isClient && cart.length > 0 && (
-                    <div className="flex justify-end">
-                        <Button variant="outline" onClick={() => handleOpenComplementModal()}>Complementa tu pedido</Button>
-                    </div>
-                )}
+                <div className="flex justify-end">
+                    <Button variant="outline" onClick={() => handleOpenComplementModal()}>Complementa tu pedido</Button>
+                </div>
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-6/12">Producto</div>
                      <div className="w-2/12 text-center">Precio</div>
                      <div className="w-2/12 text-center">Cantidad</div>
-                     <div className="w-3/12 text-right">Total</div>
+                     <div className="w-2/12 text-right">Total</div>
+                     <div className="w-1/12"></div>
                   </div>
                   {cart.map(item => renderCartItem(item))}
                 </div>
@@ -472,8 +459,8 @@ export default function CartPage() {
                                 <h4 className='font-bold text-foreground/90'>Beneficios</h4>
                                 <ul className="list-disc pl-5 mt-2 space-y-2">
                                      <li>3,000 puntos = $200 MXN en compras.</li>
-                                    <li>Al llegar a 3,000 puntos recibirás un cupón digital de $200 MXN, que se enviará a tu correo y quedará registrado en tu perfil en la sección “Mis Recompensas”.</li>
-                                    <li>Podrás usar tu cupón en el carrito seleccionando la opción “Aplicar Cupón ($200 MXN)”.</li>
+                                     <li>Al llegar a 3,000 puntos recibirás un cupón digital de $200 MXN, que se enviará a tu correo y quedará registrado en tu perfil en la sección “Mis Recompensas”.</li>
+                                     <li>Podrás usar tu cupón en el carrito seleccionando la opción “Aplicar Cupón ($200 MXN)”.</li>
                                 </ul>
                             </div>
                              <div>
