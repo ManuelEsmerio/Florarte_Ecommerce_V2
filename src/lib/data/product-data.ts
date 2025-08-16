@@ -31,6 +31,8 @@ export const allProducts: Product[] = [
     care: 'Mantener en agua fresca y cortar los tallos cada dos días.',
     includes: '12 rosas rojas, follaje de eucalipto, envoltura premium y listón de seda.',
     dimensions: 'Aprox. 60cm de alto x 40cm de ancho.',
+    allow_photo: true,
+    photo_price: 50,
   },
   {
     id: 2,
@@ -75,6 +77,8 @@ export const allProducts: Product[] = [
     care: 'Las flores vienen en espuma floral. Añadir un poco de agua cada dos días.',
     includes: 'Rosas, tulipanes y claveles en caja de lujo redonda.',
     dimensions: 'Diámetro 30cm, Alto 25cm.',
+    allow_photo: true,
+    photo_price: 75,
   },
   // --- RAMOS (Subcategoría de Arreglos) ---
   {
@@ -304,6 +308,8 @@ export interface CartItem extends Product {
   quantity: number;
   deliveryDate?: string;
   deliveryTime?: string;
+  photoOption?: 'Sin Foto' | 'Con Foto';
+  photoPrice?: number;
 }
 
 export interface Complement {

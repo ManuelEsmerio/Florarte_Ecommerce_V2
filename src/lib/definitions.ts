@@ -92,6 +92,8 @@ export interface Product {
   }[];
   variants?: ProductVariant[];
   occasions?: Occasion[];
+  allow_photo?: boolean;
+  photo_price?: number;
 }
 
 export interface ProductCategory {
@@ -129,6 +131,8 @@ export interface OrderItem {
 export interface CartItem {
   productId: string;
   quantity: number;
+  photoOption?: 'Sin Foto' | 'Con Foto';
+  photoPrice?: number;
 }
 
 export interface Cart {

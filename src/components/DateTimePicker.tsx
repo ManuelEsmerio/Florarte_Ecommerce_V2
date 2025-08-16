@@ -6,7 +6,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { format, isToday, setHours, setMinutes, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -52,6 +52,8 @@ interface DateTimePickerProps {
   onProductAdded?: () => void; // Callback to close modal
 }
 
+type PhotoOption = 'Sin Foto' | 'Con Foto';
+
 const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -67,6 +69,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedComplement, setSelectedComplement] = useState<Product | null>(null);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [photoOption, setPhotoOption] = useState<PhotoOption>('Sin Foto');
   
   const complements = allComplements;
   const complementCategories = allComplementCategories;
@@ -128,8 +131,12 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     return selectedComplements.reduce((total, comp) => total + (comp.sale_price || comp.price), 0);
   }, [selectedComplements]);
 
-  const finalPrice = currentPrice + totalComplementsPrice;
-  const originalPrice = displayPrice + totalComplementsPrice;
+  const photoPrice = useMemo(() => {
+    return photoOption === 'Con Foto' && product.photo_price ? product.photo_price : 0;
+  }, [photoOption, product.photo_price]);
+
+  const finalPrice = currentPrice + totalComplementsPrice + photoPrice;
+  const originalPrice = displayPrice + totalComplementsPrice + photoPrice;
   
   const handleAction = () => {
     if (!date || !selectedTime) {
@@ -166,6 +173,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
       deliveryDate: format(date, 'yyyy-MM-dd'),
       deliveryTime: selectedTime,
       complements: selectedComplements,
+      photoOption: product.allow_photo ? photoOption : undefined,
     };
     
     if (editCartItemId && editCartItem) {
@@ -388,11 +396,39 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             })}
           </RadioGroup>
         </div>
+
+        {product.allow_photo && (
+          <div>
+            <Label className="text-base font-semibold">
+              3. Elige tu opción favorita
+            </Label>
+            <p className="text-sm text-muted-foreground">Personaliza con Foto: <strong>{photoOption}</strong></p>
+            <RadioGroup
+              value={photoOption}
+              onValueChange={(value: PhotoOption) => setPhotoOption(value)}
+              className="mt-2 grid grid-cols-2 gap-4"
+            >
+              <div>
+                <RadioGroupItem value="Sin Foto" id="sin-foto" className="sr-only" />
+                <Label htmlFor="sin-foto" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 cursor-pointer", photoOption === 'Sin Foto' && 'border-primary')}>
+                  Sin Foto
+                </Label>
+              </div>
+               <div>
+                <RadioGroupItem value="Con Foto" id="con-foto" className="sr-only" />
+                <Label htmlFor="con-foto" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 cursor-pointer", photoOption === 'Con Foto' && 'border-primary')}>
+                   <Camera className="mr-2 h-4 w-4" />
+                   Con Foto (+{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.photo_price || 0)})
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
+        )}
         
         <div>
             <div className="flex justify-between items-center mb-2">
                 <Label className="text-base font-semibold">
-                    3. Complementar pedido (opcional)
+                    {product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)
                 </Label>
             </div>
             {isLoadingComplements ? (
@@ -495,4 +531,3 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
 };
 
 export default DateTimePicker;
-

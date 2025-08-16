@@ -13,6 +13,7 @@ interface AddToCartParams {
   deliveryDate: string;
   deliveryTime: string;
   complements: Product[];
+  photoOption?: 'Sin Foto' | 'Con Foto';
 }
 
 interface CartContextType {
@@ -82,7 +83,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [appliedCoupon]);
 
 
-  const addToCart = ({ product, deliveryDate, deliveryTime, complements }: AddToCartParams) => {
+  const addToCart = ({ product, deliveryDate, deliveryTime, complements, photoOption }: AddToCartParams) => {
     setCart(prevCart => {
         const existingMainProduct = prevCart.find(item => 
             item.id === product.id &&
@@ -113,6 +114,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
               deliveryDate: deliveryDate,
               deliveryTime: deliveryTime,
               price: product.sale_price || product.price,
+              photoOption: photoOption,
+              photoPrice: photoOption === 'Con Foto' ? product.photo_price : 0,
             };
             newCartItems.push(mainProductToAdd);
 
@@ -133,7 +136,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   };
   
-  const editCartItem = (cartItemId: string, { product, deliveryDate, deliveryTime, complements }: AddToCartParams) => {
+  const editCartItem = (cartItemId: string, { product, deliveryDate, deliveryTime, complements, photoOption }: AddToCartParams) => {
     setCart(prevCart => {
       const filteredCart = prevCart.filter(item => 
         item.cartItemId !== cartItemId && 
@@ -148,6 +151,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         deliveryDate: deliveryDate,
         deliveryTime: deliveryTime,
         price: product.sale_price || product.price,
+        photoOption: photoOption,
+        photoPrice: photoOption === 'Con Foto' ? product.photo_price : 0,
       };
       newItems.push(mainProductToAdd);
 
@@ -201,7 +206,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const price = typeof item.price === 'string'
         ? parseFloat(item.price.replace(/[^\\d.]/g, ''))
         : item.price;
-      return total + (price * item.quantity);
+      const photoPrice = item.photoPrice || 0;
+      return total + ((price + photoPrice) * item.quantity);
     }, 0);
   }, [cart]);
   
