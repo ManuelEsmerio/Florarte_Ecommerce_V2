@@ -1,15 +1,24 @@
-
-
+// src/app/checkout/page.tsx
 'use client';
 
+import React from 'react';
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
+import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
-import Image from 'next/image';
-import { Minus, Plus, Trash2, ShieldCheck, ShoppingBag, Gift, CalendarIcon, ClockIcon, Gem, Camera } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  CardDescription
+} from '@/components/ui/card';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -18,27 +27,51 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import Link from 'next/link';
-import { CartItem } from '@/lib/product-data';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import { useEffect, useState } from 'react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit } from 'lucide-react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import CheckoutItem from '@/components/CheckoutItem';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Badge } from '@/components/ui/badge';
+import { AddressModal } from '@/components/AddressModal';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Label } from '@/components/ui/label';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
+import type { Address } from '@/lib/definitions';
+import { cn } from '@/lib/utils';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import Link from 'next/link';
+import { allProducts } from '@/lib/data/product-data';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format, isToday, setHours, setMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
 import { allComplements, allComplementCategories } from '@/lib/data/product-data';
+import { CalendarIcon, ClockIcon, Trash2 } from 'lucide-react';
+import Image from 'next/image';
+
+const checkoutSchema = z.object({
+  dedication: z.string().optional(),
+  isAnonymous: z.boolean().optional(),
+  signature: z.string().optional(),
+  useLoyaltyPoints: z.boolean().optional(),
+});
+
+type CheckoutFormValues = z.infer<typeof checkoutSchema>;
+
+const steps = [
+    { id: 1, name: 'Envío', icon: MapPin },
+    { id: 2, name: 'Detalles', icon: Gift },
+    { id: 3, name: 'Pago', icon: CreditCard },
+];
 
 type DeliveryTimeSlot = {
     label: string;
@@ -201,7 +234,6 @@ const ShippingDetailsModal = ({
     )
 }
 
-
 const CartSkeleton = () => (
   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
     <div className="lg:col-span-2 space-y-4">
@@ -240,7 +272,7 @@ export default function CartPage() {
     setIsComplementModalOpen(true);
   }
 
-  const handleConfirmComplements = (newSelection: CartItem[]) => {
+  const handleConfirmComplements = (newSelection: any[]) => {
     if (addComplementsToCart) {
         const mainProductCartId = activeCartItemId || cart.find(item => item.category.slug !== 'complemento')?.cartItemId;
         if(mainProductCartId) {
@@ -249,7 +281,7 @@ export default function CartPage() {
     }
   };
 
- const renderCartItem = (item: CartItem) => {
+ const renderCartItem = (item: any) => {
     const isComplement = item.category.slug === 'complemento';
     const itemTotal = item.price * item.quantity;
     const hasPhoto = item.photoOption === 'Con Foto' && item.customPhotoUrl;
@@ -299,26 +331,26 @@ export default function CartPage() {
                 </div>
             </div>
 
-            <div className="hidden md:flex w-7/12 items-center justify-between">
-                <div className="w-2/12 text-center">
+             <div className="hidden md:flex w-7/12 items-center">
+                <div className="w-3/12 text-center">
                     <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</span>
                 </div>
-                <div className="w-2/12 flex justify-center">
+                <div className="w-4/12 flex justify-center">
                     {isComplement ? (
                         <div className="text-center w-12 h-8 flex items-center justify-center font-semibold">{item.quantity}</div>
                     ) : (
                         <div className="flex items-center space-x-2">
                             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>
-                                <Minus className="h-4 w-4" />
+                                -
                             </Button>
                             <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
                             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>
-                                <Plus className="h-4 w-4" />
+                                +
                             </Button>
                         </div>
                     )}
                 </div>
-                <div className="w-2/12 text-right">
+                <div className="w-4/12 text-right">
                     <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
                 </div>
                  <div className="w-1/12 flex flex-col items-center justify-center gap-1 pl-4">
@@ -328,16 +360,17 @@ export default function CartPage() {
                 </div>
             </div>
 
+
             <div className="md:hidden w-full flex items-center justify-between mt-4">
                  <div className="flex items-center space-x-2">
                     {!isComplement ? (
                         <>
                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>
-                            <Minus className="h-4 w-4" />
+                            -
                         </Button>
                         <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>
-                            <Plus className="h-4 w-4" />
+                            +
                         </Button>
                         </>
                     ) : (
@@ -389,9 +422,9 @@ export default function CartPage() {
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-5/12">Producto</div>
-                     <div className="w-2/12 text-center">Precio</div>
-                     <div className="w-2/12 text-center">Cantidad</div>
-                     <div className="w-2/12 text-right">Total</div>
+                     <div className="w-3/12 text-center">Precio</div>
+                     <div className="w-4/12 text-center">Cantidad</div>
+                     <div className="w-4/12 text-right">Total</div>
                      <div className="w-1/12 text-right"></div>
                   </div>
                   {cart.map(item => renderCartItem(item))}
@@ -476,7 +509,7 @@ export default function CartPage() {
                                     <p className="flex items-center gap-2"><ClockIcon className="w-4 h-4" /> {firstItem?.deliveryTime}</p>
                                 </div>
                                 <Button variant="outline" size="sm" onClick={() => setIsShippingModalOpen(true)}>
-                                    <Gift className="w-3 h-3 mr-1.5" /> Editar
+                                    <Edit className="w-3 h-3 mr-1.5" /> Editar
                                 </Button>
                             </div>
                        </div>
