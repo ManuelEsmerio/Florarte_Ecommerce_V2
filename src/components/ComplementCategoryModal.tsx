@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -65,8 +64,8 @@ const AllCategoriesView = ({ onBack, complementCategories, internalSelection, ha
     }, [toast, categoryProducts]);
 
     return (
-        <div className="flex flex-col h-full">
-            <div className="p-6 pt-0">
+        <div className="flex flex-col h-full overflow-hidden">
+            <div className="p-6 pt-0 flex-shrink-0">
                 <Button variant="ghost" onClick={onBack} className="-ml-4">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Recomendados
                 </Button>
