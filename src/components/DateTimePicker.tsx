@@ -1,3 +1,4 @@
+
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -44,10 +45,12 @@ const deliveryTimes: DeliveryTimeSlot[] = [
 
 interface DateTimePickerProps {
   product: Product;
+  selectedVariant: ProductVariant | null;
+  setSelectedVariant: (variant: ProductVariant | null) => void;
   onProductAdded?: () => void; // Callback to close modal
 }
 
-const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
+const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
@@ -62,21 +65,10 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedComplement, setSelectedComplement] = useState<Product | null>(null);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
-    product.has_variants && product.variants && product.variants.length > 0 ? product.variants[0].id : null
-  );
   
   const complements = allComplements;
   const complementCategories = allComplementCategories;
   const isLoadingComplements = false; // Data is now local
-
-  const selectedVariant = useMemo(() => {
-    if (!product.has_variants || !selectedVariantId) {
-      return null;
-    }
-    return product.variants?.find(v => v.id === selectedVariantId) || null;
-  }, [product, selectedVariantId]);
-
 
   const { name } = product;
   
@@ -114,7 +106,8 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
         setDate(utcDate);
 
         setSelectedTime(itemToEdit.deliveryTime);
-        setSelectedVariantId(itemToEdit.variants?.[0]?.id || null);
+        const variantToEdit = product.variants?.find(v => v.id === itemToEdit.variants?.[0]?.id) || null;
+        setSelectedVariant(variantToEdit);
 
         const associatedComplements = cart.filter(item => 
           item.category.slug === 'complemento' && item.cartItemId.endsWith(`-${editCartItemId}`)
@@ -126,7 +119,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
         }
       }
     }
-  }, [editCartItemId, cart, complements]);
+  }, [editCartItemId, cart, complements, product.variants, setSelectedVariant]);
 
 
   const totalComplementsPrice = useMemo(() => {
@@ -291,8 +284,8 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
               Elige una opción
             </Label>
             <RadioGroup
-              value={selectedVariantId?.toString()}
-              onValueChange={(val) => setSelectedVariantId(Number(val))}
+              value={selectedVariant?.id.toString()}
+              onValueChange={(val) => setSelectedVariant(product.variants?.find(v => v.id === Number(val)) || null)}
               className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4"
             >
               {product.variants.map((variant) => (
@@ -308,7 +301,7 @@ const DateTimePicker = ({ product, onProductAdded } : DateTimePickerProps) => {
                     className={cn(
                         'flex items-center justify-between rounded-md border-2 border-muted bg-popover p-4 transition-colors',
                         variant.stock > 0 ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground' : 'opacity-50 cursor-not-allowed',
-                        selectedVariantId === variant.id && 'border-primary'
+                        selectedVariant?.id === variant.id && 'border-primary'
                     )}
                   >
                     <span>{variant.name}</span>

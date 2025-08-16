@@ -1,3 +1,4 @@
+
 // src/lib/data/product-data.ts
 
 import type { Address, Product, ProductCategory, Occasion } from "../definitions";
@@ -81,7 +82,7 @@ export const allProducts: Product[] = [
     name: 'Ramo Buchón de Rosas',
     slug: 'ramo-buchon-rosas',
     code: 'RAM001',
-    description: 'Para un impacto inolvidable. Rosas premium envueltas en un estilo "buchón" que roba todas las miradas.',
+    description: 'Para un impacto inolvidable. Rosas premium envueltas en un estilo "buchón" que roba todas las miradas. Elige el color y la cantidad para crear el regalo perfecto.',
     price: 0, // Price is defined in variants
     sale_price: null,
     stock: 0, // Stock is defined in variants
@@ -95,9 +96,9 @@ export const allProducts: Product[] = [
     ],
     tags: ['buchón', 'lujo', 'impresionante'],
     variants: [
-      { id: 1, name: '50 Rosas', price: 2500, sale_price: 2300, stock: 10, code: 'RAM001-50', dimensions: 'Aprox. 70cm de alto' },
-      { id: 2, name: '100 Rosas', price: 4800, sale_price: null, stock: 5, code: 'RAM001-100', dimensions: 'Aprox. 80cm de alto' },
-      { id: 3, name: '200 Rosas', price: 9000, sale_price: null, stock: 0, code: 'RAM001-200', dimensions: 'Aprox. 90cm de alto' },
+      { id: 1, name: '50 Rosas', price: 2500, sale_price: 2300, stock: 10, code: 'RAM001-50', description: 'Un impresionante ramo con 50 rosas frescas, perfecto para una gran declaración.', dimensions: 'Aprox. 70cm de alto' },
+      { id: 2, name: '100 Rosas', price: 4800, sale_price: null, stock: 5, code: 'RAM001-100', description: 'El máximo lujo. Cien rosas para expresar un amor sin límites. Un regalo que dejará sin palabras.', dimensions: 'Aprox. 80cm de alto' },
+      { id: 3, name: '200 Rosas', price: 9000, sale_price: null, stock: 0, code: 'RAM001-200', description: 'La extravagancia hecha ramo. Doscientas rosas para el gesto más grandioso e inolvidable.', dimensions: 'Aprox. 90cm de alto' },
     ]
   },
   {
@@ -119,6 +120,30 @@ export const allProducts: Product[] = [
     care: 'Mantener en agua fresca y en un lugar fresco, lejos del sol directo.',
     includes: '100 tulipanes de colores variados, envoltura de lujo y listón.',
     dimensions: 'Aprox. 65cm de alto x 55cm de ancho.',
+  },
+   {
+    id: 10,
+    name: 'Canasta de Lirios y Margaritas',
+    slug: 'canasta-lirios-margaritas',
+    code: 'ARR004',
+    description: 'Una canasta campestre que evoca frescura y ternura. La combinación de lirios perfumados y margaritas alegres es ideal para enviar buenos deseos.',
+    price: 0,
+    sale_price: null,
+    stock: 0,
+    has_variants: true,
+    status: 'publicado',
+    category: productCategories.find(c => c.slug === 'arreglos')!,
+    occasions: [occasions.find(o => o.slug === 'recuperate')!, occasions.find(o => o.slug === 'gracias')!],
+    image: 'https://placehold.co/600x600.png',
+    images: [
+      { src: 'https://placehold.co/600x600.png', alt: 'Canasta de Lirios y Margaritas', is_primary: true },
+    ],
+    tags: ['canasta', 'fresco', 'delicado'],
+    variants: [
+      { id: 4, name: 'Pequeña', price: 650, sale_price: null, stock: 15, code: 'ARR004-S', description: 'Un detalle encantador. Incluye 2 varas de lirio y un generoso manojo de margaritas.', dimensions: 'Aprox. 30cm de alto' },
+      { id: 5, name: 'Mediana', price: 890, sale_price: 850, stock: 10, code: 'ARR004-M', description: 'El tamaño perfecto para sorprender. Incluye 4 varas de lirio, margaritas y follaje extra.', dimensions: 'Aprox. 40cm de alto' },
+      { id: 6, name: 'Grande', price: 1150, sale_price: null, stock: 8, code: 'ARR004-L', description: 'Una canasta abundante y espectacular. Con 6 varas de lirio y el doble de margaritas para un gran impacto.', dimensions: 'Aprox. 50cm de alto' },
+    ]
   },
   // --- FLORES EXÓTICAS (Subcategoría de Arreglos) ---
   {
@@ -261,7 +286,7 @@ export const allComplements: Product[] = [
 ];
 
 export const allComplementCategories: ProductCategory[] = productCategories.filter(
-  c => !c.is_primary && c.slug !== 'complemento'
+  c => c.parent_id === productCategories.find(pcat => pcat.slug === 'paquetes')?.id && c.slug !== 'complemento'
 );
 
 export interface CartItem extends Product {

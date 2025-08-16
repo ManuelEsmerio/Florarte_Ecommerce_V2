@@ -1,8 +1,8 @@
 
 'use client';
 
-import { Product } from "@/lib/product-data";
-import { Separator } from "@/components/ui/separator";
+import { useState } from "react";
+import { Product, ProductVariant } from "@/lib/product-data";
 import { Ruler, Package, Flower2, ArrowLeft } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import DateTimePicker from "./DateTimePicker";
@@ -19,9 +19,9 @@ interface ProductDetailProps {
 
 export function ProductDetail({ product }: ProductDetailProps) {
     const router = useRouter();
-    const priceAsNumber = parseFloat(product.price as any);
-    const salePriceAsNumber = product.sale_price ? parseFloat(product.sale_price as any) : null;
-    const hasSale = salePriceAsNumber !== null && salePriceAsNumber < priceAsNumber;
+    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
+        product.has_variants && product.variants && product.variants.length > 0 ? product.variants[0] : null
+    );
 
     return (
         <div className="container mx-auto px-4 py-12">
@@ -40,7 +40,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     <ProductImageCarousel images={product.images || [{ src: product.image, alt: product.name, hint: '' }]} />
                      {product.code && (
                         <p className="text-center text-sm text-muted-foreground mt-4 font-mono">
-                            Código: {product.code}
+                            Código: {selectedVariant?.code || product.code}
                         </p>
                     )}
                 </div>
@@ -48,7 +48,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 {/* Right Column: Product Information */}
                 <div className="w-full">
                     <Badge variant="outline" className="mb-2 capitalize">{product.category.name}</Badge>
-                    <DateTimePicker product={product} onProductAdded={() => {}} />
+                    <DateTimePicker 
+                        product={product} 
+                        selectedVariant={selectedVariant}
+                        setSelectedVariant={setSelectedVariant}
+                        onProductAdded={() => {}} 
+                    />
                 </div>
             </div>
 
@@ -66,6 +71,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
                                 <h3 className="font-bold text-lg mb-2">Descripción</h3>
                                 <p className="text-base text-muted-foreground">{product.description}</p>
                             </div>
+                            {selectedVariant?.description && (
+                                <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
+                                    <h4 className="font-bold text-primary mb-1">Detalles de la opción: {selectedVariant.name}</h4>
+                                    <p className="text-sm text-primary/90">{selectedVariant.description}</p>
+                                </div>
+                            )}
                             <div>
                                     <h3 className="font-bold text-lg mb-2">Características</h3>
                                     <ul className="space-y-3 text-muted-foreground">

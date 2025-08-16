@@ -1,3 +1,4 @@
+
 // Este archivo centraliza las definiciones de tipos de datos para la aplicación.
 
 export interface Address {
@@ -54,6 +55,7 @@ export interface ProductVariant {
   stock: number;
   code?: string | null; // SKU for the variant
   dimensions?: string | null;
+  description?: string | null;
 }
 
 export interface Occasion {
