@@ -61,7 +61,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const [selectedComplements, setSelectedComplements] = useState<Product[]>([]);
   const { toast } = useToast();
-  const { cart, addToCart, editCartItem, setCartOpen } = useCart();
+  const { cart, addToCart, editCartItem, setCartOpen, updateShippingDetails } = useCart();
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -102,12 +102,21 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const pricePrefix = product.has_variants ? '' : ''; // No longer need 'Desde'
   const currentPrice = displaySalePrice ?? displayPrice;
 
+  // Set initial date/time from cart if available
+  useEffect(() => {
+    const firstItem = cart.find(item => item.deliveryDate && item.deliveryTime);
+    if (firstItem) {
+      const dateParts = firstItem.deliveryDate.split('-').map(Number);
+      setDate(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
+      setSelectedTime(firstItem.deliveryTime);
+    }
+  }, [cart, product.slug]); // Rerun when product changes to get latest cart data context
+
   useEffect(() => {
     if (editCartItemId) {
       const itemToEdit = cart.find(item => item.cartItemId === editCartItemId);
       if (itemToEdit && itemToEdit.deliveryDate && itemToEdit.deliveryTime) {
         
-        // Fix for timezone issue: parse date string as UTC to avoid off-by-one day error
         const dateParts = itemToEdit.deliveryDate.split('-').map(Number);
         const utcDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
         setDate(utcDate);
@@ -161,6 +170,10 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     if (photoOption === 'Con Foto' && !customPhoto && !customPhotoPreview) {
         toast({ title: "Foto requerida", description: "Por favor, sube una foto para personalizar tu producto.", variant: 'destructive'});
         return;
+    }
+
+    if (updateShippingDetails) {
+        updateShippingDetails(format(date, 'yyyy-MM-dd'), selectedTime);
     }
 
     const productForCart = {
