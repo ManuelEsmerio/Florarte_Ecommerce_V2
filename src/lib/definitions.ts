@@ -2,6 +2,41 @@
 
 // Este archivo centraliza las definiciones de tipos de datos para la aplicación.
 
+// --- Tipos de Base de Datos (DB) ---
+export interface DbUser {
+  id: number;
+  firebase_uid: string | null;
+  first_name: string;
+  last_name: string | null;
+  email: string;
+  password_hash: string;
+  phone: string | null;
+  role: 'customer' | 'admin' | 'delivery';
+  status: 'active' | 'inactive' | 'deleted';
+  profile_pic_url: string | null;
+  created_at: Date;
+  updated_at: Date | null;
+}
+
+
+// --- Tipos de Dominio de la Aplicación ---
+export interface User {
+  id: number;
+  firebaseUid: string | null;
+  name: string;
+  firstName: string;
+  lastName: string | null;
+  email: string;
+  phone?: string | null;
+  role: 'customer' | 'admin' | 'delivery';
+  status: 'active' | 'inactive' | 'deleted';
+  profilePic?: string | null;
+  createdAt: Date;
+  updatedAt: Date | null;
+  addresses?: Address[];
+  loyalty_points?: number;
+}
+
 export interface Address {
   id: number;
   user_id?: number;
@@ -108,28 +143,6 @@ export interface ProductCategory {
   parent_id?: number | null;
 }
 
-export interface User {
-  id: number;
-  name: string;
-  email: string;
-  password?: string;
-  phone?: string;
-  role: 'customer' | 'admin' | 'delivery';
-  profilePic?: string;
-  is_deleted?: boolean;
-  addresses?: Address[];
-  created_at?: string;
-  loyalty_points?: number;
-}
-
-// Este archivo centraliza las definiciones de tipos de datos para la aplicación.
-
-export interface OrderItem {
-  productId: string;
-  quantity: number;
-  price: number; // Precio al momento de la compra
-}
-
 export interface CartItem {
   productId: string;
   quantity: number;
@@ -194,3 +207,10 @@ export interface DashboardStats {
   recentOrders: RecentOrder[];
   recentActivity: Activity[];
 }
+
+
+// --- Data Transfer Objects (DTOs) ---
+
+// Usado para crear un nuevo usuario en la base de datos.
+export type CreateUserDTO = Omit<DbUser, 'id' | 'created_at' | 'updated_at'>;
+

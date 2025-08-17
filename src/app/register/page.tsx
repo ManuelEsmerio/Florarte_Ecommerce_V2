@@ -30,12 +30,11 @@ const registerSchema = z.object({
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
-
 export default function RegisterPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [isSocialLoading, setIsSocialLoading] = useState(false);
-    const { user, register, loginWithGoogle, loginWithFacebook, loading: authLoading } = useAuth();
+    const { user, login, loginWithGoogle, loginWithFacebook, loading: authLoading } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
     
@@ -58,16 +57,25 @@ export default function RegisterPage() {
     const onSubmit = async (data: RegisterFormValues) => {
         setIsLoading(true);
         try {
-            const { success, message, errorCode } = await register(data.name, data.email, data.password);
-            if (success) {
+            const response = await fetch('/api/users/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data),
+            });
+
+            const result = await response.json();
+            
+            if (result.success) {
+                // After a successful DB registration, log the user in via the context
+                await login(data.email, data.password);
                 toast({ title: '¡Cuenta creada con éxito!', description: 'Hemos iniciado sesión por ti.' });
                 router.push('/');
             } else {
                 toast({
                     title: 'Error en el registro',
-                    description: message || 'No se pudo completar el registro.',
+                    description: result.message || 'No se pudo completar el registro.',
                     variant: 'destructive',
-                    action: errorCode === 'auth/email-already-in-use' ? (
+                    action: result.errorCode === 'auth/email-already-in-use' ? (
                         <ToastAction altText="Iniciar Sesión" asChild>
                             <Link href="/login">Iniciar Sesión</Link>
                         </ToastAction>
@@ -86,6 +94,7 @@ export default function RegisterPage() {
     };
     
     const handleSocialLogin = async (provider: 'google' | 'facebook') => {
+      if (!loginWithGoogle || !loginWithFacebook) return;
       setIsSocialLoading(true);
       try {
         const loginFn = provider === 'google' ? loginWithGoogle : loginWithFacebook;

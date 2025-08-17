@@ -1,39 +1,39 @@
-import db from '../lib/db'
-import { User, CreateUserDTO } from '../types/user'
-import { mapDbUser } from '../mappers/userMapper'
 
-// Obtener todos los usuarios
-export async function findAll(): Promise<User[]> {
-  const [rows] = await db.query('SELECT * FROM users')
-  return (rows as any[]).map(mapDbUser)
+// src/repositories/userRepository.ts
+import db from '@/lib/db';
+import type { CreateUserDTO, DbUser, User } from '@/lib/definitions';
+import { mapDbUserToUser } from '@/mappers/userMapper';
+
+export async function findByEmail(email: string): Promise<User | null> {
+  const [rows] = await db.query<DbUser[]>('SELECT * FROM users WHERE email = ?', [email]);
+  if (rows.length === 0) return null;
+  return mapDbUserToUser(rows[0]);
 }
 
-// Obtener usuario por ID
 export async function findById(id: number): Promise<User | null> {
-  const [rows] = await db.query('SELECT * FROM users WHERE id = ?', [id])
-  if ((rows as any[]).length === 0) return null
-  return mapDbUser((rows as any[])[0])
+  const [rows] = await db.query<DbUser[]>('SELECT * FROM users WHERE id = ?', [id]);
+  if (rows.length === 0) return null;
+  return mapDbUserToUser(rows[0]);
 }
 
-// Crear usuario
-export async function create(user: CreateUserDTO): Promise<User> {
+export async function create(userDto: CreateUserDTO): Promise<number> {
   const [result] = await db.query(
-    `INSERT INTO users 
-    (firebase_uid, first_name, last_name, email, phone, role, status) 
-    VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO users (first_name, last_name, email, password_hash, role, status) VALUES (?, ?, ?, ?, ?, ?)`,
     [
-      user.firebaseUid,
-      user.firstName,
-      user.lastName,
-      user.email,
-      user.phone,
-      user.role,
-      user.status
+      userDto.first_name,
+      userDto.last_name,
+      userDto.email,
+      userDto.password_hash,
+      userDto.role,
+      userDto.status,
     ]
-  )
+  );
+  
+  // Aserción de tipo para acceder a insertId
+  const insertResult = result as { insertId: number };
+  if (!insertResult || typeof insertResult.insertId !== 'number') {
+    throw new Error('La inserción en la base de datos no devolvió un ID.');
+  }
 
-  const insertedId = (result as any).insertId
-  const createdUser = await findById(insertedId)
-  if (!createdUser) throw new Error('User creation failed')
-  return createdUser
+  return insertResult.insertId;
 }
