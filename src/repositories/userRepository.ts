@@ -1,39 +1,45 @@
-
 // src/repositories/userRepository.ts
 import db from '@/lib/db';
 import type { CreateUserDTO, DbUser, User } from '@/lib/definitions';
 import { mapDbUserToUser } from '@/mappers/userMapper';
+import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise'; // <-- 1. Importamos los tipos correctos
 
 export async function findByEmail(email: string): Promise<User | null> {
-  const [rows] = await db.query<DbUser[]>('SELECT * FROM users WHERE email = ?', [email]);
+  // CORRECCIÓN: Le decimos a db.query que espere el tipo genérico de la librería.
+  const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE email = ? AND is_deleted = 0 LIMIT 1', [email]);
   if (rows.length === 0) return null;
-  return mapDbUserToUser(rows[0]);
+  // TypeScript ahora sabe que rows[0] es un RowDataPacket, lo casteamos a DbUser.
+  return mapDbUserToUser(rows[0] as DbUser);
 }
-
+      
 export async function findById(id: number): Promise<User | null> {
-  const [rows] = await db.query<DbUser[]>('SELECT * FROM users WHERE id = ?', [id]);
+  const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE id = ? AND is_deleted = 0 LIMIT 1', [id]);
   if (rows.length === 0) return null;
-  return mapDbUserToUser(rows[0]);
+  return mapDbUserToUser(rows[0] as DbUser);
 }
 
+export async function findByEmailWithPassword(email: string): Promise<DbUser | null> {
+  const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE email = ? AND is_deleted = 0 LIMIT 1', [email]);
+  if (rows.length === 0) return null;
+  return rows[0] as DbUser;
+}
+      
 export async function create(userDto: CreateUserDTO): Promise<number> {
-  const [result] = await db.query(
-    `INSERT INTO users (first_name, last_name, email, password_hash, role, status) VALUES (?, ?, ?, ?, ?, ?)`,
+  // CORRECCIÓN: Para un INSERT, el resultado es un ResultSetHeader.
+  const [result] = await db.query<ResultSetHeader>(
+    'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
     [
-      userDto.first_name,
-      userDto.last_name,
+      userDto.name,
       userDto.email,
-      userDto.password_hash,
+      userDto.password,
       userDto.role,
-      userDto.status,
     ]
   );
   
-  // Aserción de tipo para acceder a insertId
-  const insertResult = result as { insertId: number };
-  if (!insertResult || typeof insertResult.insertId !== 'number') {
+  // Ahora TypeScript sabe que 'result' tiene la propiedad 'insertId'.
+  if (!result || typeof result.insertId !== 'number') {
     throw new Error('La inserción en la base de datos no devolvió un ID.');
   }
-
-  return insertResult.insertId;
+  
+  return result.insertId;
 }

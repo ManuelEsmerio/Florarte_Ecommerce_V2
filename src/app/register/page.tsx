@@ -34,7 +34,8 @@ export default function RegisterPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [isSocialLoading, setIsSocialLoading] = useState(false);
-    const { user, login, loginWithGoogle, loginWithFacebook, loading: authLoading } = useAuth();
+    // const { user, login, loginWithGoogle, loginWithFacebook, loading: authLoading } = useAuth();
+    const { user, register, login, loading: authLoading } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
     
@@ -56,65 +57,46 @@ export default function RegisterPage() {
 
     const onSubmit = async (data: RegisterFormValues) => {
         setIsLoading(true);
-        try {
-            const response = await fetch('/api/users/register', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(data),
-            });
+        // 3. Delegamos toda la lógica de registro al contexto.
+        const result = await register(data.name, data.email, data.password);
 
-            const result = await response.json();
-            
-            if (result.success) {
-                // After a successful DB registration, log the user in via the context
-                await login(data.email, data.password);
-                toast({ title: '¡Cuenta creada con éxito!', description: 'Hemos iniciado sesión por ti.' });
-                router.push('/');
-            } else {
-                toast({
-                    title: 'Error en el registro',
-                    description: result.message || 'No se pudo completar el registro.',
-                    variant: 'destructive',
-                    action: result.errorCode === 'auth/email-already-in-use' ? (
-                        <ToastAction altText="Iniciar Sesión" asChild>
-                            <Link href="/login">Iniciar Sesión</Link>
-                        </ToastAction>
-                    ) : undefined,
-                });
-            }
-        } catch (error) {
-            toast({
-                title: 'Error inesperado',
-                description: 'Ocurrió un error al intentar registrar la cuenta.',
-                variant: 'destructive',
-            });
-        } finally {
-            setIsLoading(false);
+        if (result.success) {
+          // El toast de éxito y la redirección se pueden manejar aquí o en el contexto.
+          // Lo dejamos aquí para que la página controle lo que pasa después de su acción.
+          toast({
+            title: '¡Cuenta creada con éxito!',
+            description: 'Serás redirigido a la página principal.'
+          });
+          // La redirección será manejada por el useEffect de arriba cuando el estado 'user' se actualice.
         }
+        // Ya no necesitamos un bloque 'else' o 'catch' aquí, porque el AuthContext
+        // se encarga de mostrar los toasts de error de forma centralizada.
+
+        setIsLoading(false);
     };
     
-    const handleSocialLogin = async (provider: 'google' | 'facebook') => {
-      if (!loginWithGoogle || !loginWithFacebook) return;
-      setIsSocialLoading(true);
-      try {
-        const loginFn = provider === 'google' ? loginWithGoogle : loginWithFacebook;
-        const { success, message } = await loginFn();
-        if (success) {
-          toast({ title: '¡Bienvenido!' });
-          router.push('/');
-        } else {
-          toast({ title: 'Error de autenticación social', description: message, variant: 'destructive' });
-        }
-      } catch (error) {
-         toast({
-            title: 'Error inesperado',
-            description: 'No se pudo iniciar sesión con tu red social.',
-            variant: 'destructive',
-        });
-      } finally {
-        setIsSocialLoading(false);
-      }
-    }
+    // const handleSocialLogin = async (provider: 'google' | 'facebook') => {
+    //   if (!loginWithGoogle || !loginWithFacebook) return;
+    //   setIsSocialLoading(true);
+    //   try {
+    //     const loginFn = provider === 'google' ? loginWithGoogle : loginWithFacebook;
+    //     const { success, message } = await loginFn();
+    //     if (success) {
+    //       toast({ title: '¡Bienvenido!' });
+    //       router.push('/');
+    //     } else {
+    //       toast({ title: 'Error de autenticación social', description: message, variant: 'destructive' });
+    //     }
+    //   } catch (error) {
+    //      toast({
+    //         title: 'Error inesperado',
+    //         description: 'No se pudo iniciar sesión con tu red social.',
+    //         variant: 'destructive',
+    //     });
+    //   } finally {
+    //     setIsSocialLoading(false);
+    //   }
+    // }
 
     if (authLoading) {
         return (

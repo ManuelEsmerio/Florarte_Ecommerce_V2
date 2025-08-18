@@ -3,7 +3,7 @@
 import * as bcrypt from 'bcryptjs';
 import * as userRepo from '@/repositories/userRepository';
 import type { CreateUserDTO, User } from '@/lib/definitions';
-import { splitFullName } from '@/lib/utils/string-utils';
+import { mapDbUserToUser } from '@/mappers/userMapper';
 
 // Definimos el tipo de dato que espera esta función
 interface RegisterUserData {
@@ -12,7 +12,51 @@ interface RegisterUserData {
   password: string;
 }
 
+interface LoginUserData {
+  email: string;
+  password: string;
+}
+
+export enum UserRole {
+  CUSTOMER = 'customer',
+  ADMIN = 'admin',
+  DELIVERY = 'delivery',
+}
+
+export async function loginUser(data: LoginUserData): Promise<User> {
+  try{
+    const { email, password } = data;
+
+    const userWithPassword  = await userRepo.findByEmailWithPassword(email);
+    console.log('userWithPassword: ', userWithPassword)
+    if (!userWithPassword  || !userWithPassword.password) {
+      throw new Error('Credenciales inválidas.');
+    }
+
+    if(userWithPassword.role === UserRole.DELIVERY){
+      throw new Error('Credenciales inválidas.');
+    }
+
+    // 2. Comparamos la contraseña con el hash que obtuvimos.
+    const isPasswordCorrect = await bcrypt.compare(password, userWithPassword.password);
+
+    if (!isPasswordCorrect) {
+      throw new Error('Credenciales inválidas.');
+    }
+
+    return mapDbUserToUser(userWithPassword);    
+
+  }catch(error: any){
+    // Capturamos el error que vino del Repositorio.
+    console.error("Error en el servicio de inicio de sesión:", error.message);
+    // Podemos enriquecer el error o simplemente relanzarlo para que la API lo maneje.
+    throw new Error(`No se pudo iniciar sesión: ${error.message}`);
+  }
+}
+
 export async function registerUser(data: RegisterUserData): Promise<User> {
+
+  try{
     const { name, email, password } = data;
 
     const existingUser = await userRepo.findByEmail(email);
@@ -21,16 +65,13 @@ export async function registerUser(data: RegisterUserData): Promise<User> {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const { firstName, lastName } = splitFullName(name);
     
     // El tipo CreateUserDTO no incluye ID ni timestamps, es perfecto para la creación
     const userToCreate: CreateUserDTO = {
-        first_name: firstName,
-        last_name: lastName,
+        name,
         email,
-        password_hash: hashedPassword,
+        password: hashedPassword,
         role: 'customer',
-        status: 'active', // 'active' por defecto para nuevos registros
         phone: null,
         profile_pic_url: null,
         firebase_uid: null,
@@ -44,4 +85,11 @@ export async function registerUser(data: RegisterUserData): Promise<User> {
     }
 
     return createdUser;
+  }
+  catch(error: any){
+     // Capturamos el error que vino del Repositorio.
+     console.error("Error en el servicio de registro:", error.message);
+     // Podemos enriquecer el error o simplemente relanzarlo para que la API lo maneje.
+     throw new Error(`No se pudo registrar al usuario: ${error.message}`);
+  }
 }

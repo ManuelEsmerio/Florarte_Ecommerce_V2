@@ -6,13 +6,11 @@
 export interface DbUser {
   id: number;
   firebase_uid: string | null;
-  first_name: string;
-  last_name: string | null;
+  name: string;
   email: string;
-  password_hash: string;
+  password: string;
   phone: string | null;
   role: 'customer' | 'admin' | 'delivery';
-  status: 'active' | 'inactive' | 'deleted';
   profile_pic_url: string | null;
   created_at: Date;
   updated_at: Date | null;
@@ -24,12 +22,9 @@ export interface User {
   id: number;
   firebaseUid: string | null;
   name: string;
-  firstName: string;
-  lastName: string | null;
   email: string;
   phone?: string | null;
   role: 'customer' | 'admin' | 'delivery';
-  status: 'active' | 'inactive' | 'deleted';
   profilePic?: string | null;
   createdAt: Date;
   updatedAt: Date | null;

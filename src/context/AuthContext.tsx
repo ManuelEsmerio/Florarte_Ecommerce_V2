@@ -12,6 +12,8 @@ import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { ShippingZone, allShippingZones } from '@/lib/data/shipping-zones';
 import { User, allUsers } from '@/lib/data/user-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
+import { ToastAction } from '@/components/ui/toast';
+import { Link } from 'lucide-react';
 
 
 interface AuthResult {
@@ -92,41 +94,75 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession, fetchAppData]);
 
   const login = async (email: string, pass: string): Promise<AuthResult> => {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const foundUser = allUsers.find(u => u.email === email && u.password === pass);
+    try{
 
-      if (!foundUser) {
-        return { success: false, message: 'Correo o contraseña incorrectos.' };
-      }
-      
-      if (foundUser.role === 'delivery') {
-        return { success: false, message: 'No tienes permisos para iniciar sesión en esta plataforma.' };
+      const apiResponse = await fetch('/api/users/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password: pass }),
+      });
+
+      const result = await apiResponse.json();
+      if (!apiResponse.ok) {
+        throw new Error(result.message || 'Error al iniciar sesión en la base de datos.');
       }
 
-      setUser(foundUser);
-      localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(foundUser));
-      await fetchAppData(foundUser);
-      return { success: true, message: 'Inicio de sesión exitoso.', data: foundUser };
+      const newUser = result.data; 
+      if (newUser) {
+        setUser(newUser); // <-- ¡ESTA ES LA LÍNEA QUE FALTA!
+      }
+      return { success: true, message: 'Inicio de sesión exitoso.' };
+
+    } catch (error: any) {
+      // Este catch ahora maneja tanto errores de tu API como de Firebase.
+      toast({
+        title: 'Error en el inicio de sesión',
+        description: error.message,
+        variant: 'destructive'
+      });
+      return { success: false, message: error.message };
+    } finally {
+      setLoading(false);
+    }
   }
 
   const register = async (name: string, email: string, pass: string): Promise<AuthResult> => {
-        await new Promise(resolve => setTimeout(resolve, 500));
-        const existingUser = allUsers.find(u => u.email === email);
-        if(existingUser) {
-            return { success: false, message: 'El correo electrónico ya está en uso.', errorCode: 'auth/email-already-in-use'};
-        }
-        
-        const newUser: User = {
-            id: Math.max(...allUsers.map(u => u.id)) + 1,
-            name,
-            email,
-            password: pass,
-            role: 'customer',
-            addresses: [],
-        };
-        allUsers.push(newUser);
-        
-        return await login(email, pass);
+    setLoading(true);
+    try {
+      // 1. Primero, creamos el usuario en tu base de datos a través de tu API.
+      const apiResponse = await fetch('/api/users/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password: pass }),
+      });
+
+      const result = await apiResponse.json();
+      if (!apiResponse.ok) {
+        throw new Error(result.message || 'Error al crear el usuario en la base de datos.');
+      }
+
+      const newUser = result.data; 
+      if (newUser) {
+        setUser(newUser); // <-- ¡ESTA ES LA LÍNEA QUE FALTA!
+      }
+      return { success: true, message: 'Registro exitoso.' };
+
+    } catch (error: any) {
+      // Este catch ahora maneja tanto errores de tu API como de Firebase.
+      toast({
+        title: 'Error en el registro',
+        description: error.message,
+        variant: 'destructive',
+        action: error.message.includes('ya existe') ? (
+            <ToastAction altText="Iniciar Sesión" asChild>
+                <Link href="/login">Iniciar Sesión</Link>
+            </ToastAction>
+        ) : undefined,
+      });
+      return { success: false, message: error.message };
+    } finally {
+      setLoading(false);
+    }
   };
   
   const logout = useCallback(async () => {
