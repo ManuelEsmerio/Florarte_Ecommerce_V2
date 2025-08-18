@@ -1,6 +1,4 @@
-
-
-// Este archivo centraliza las definiciones de tipos de datos para la aplicación.
+// src/lib/definitions.ts
 
 // --- Tipos de Base de Datos (DB) ---
 export interface DbUser {
@@ -8,7 +6,7 @@ export interface DbUser {
   firebase_uid: string | null;
   name: string;
   email: string;
-  password: string;
+  password?: string; // Es opcional porque no siempre lo seleccionamos
   phone: string | null;
   role: 'customer' | 'admin' | 'delivery';
   profile_pic_url: string | null;
@@ -208,14 +206,7 @@ export interface DashboardStats {
 // --- Data Transfer Objects (DTOs) ---
 
 // Usado para crear un nuevo usuario en la base de datos.
-export type CreateUserDTO = Omit<DbUser, 'id' | 'created_at' | 'updated_at' | 'password'> & {
-    password?: string;
-};
+export type CreateUserDTO = Omit<DbUser, 'id' | 'created_at' | 'updated_at' | 'password'>;
 
 // Usado para actualizar un usuario. Todos los campos son opcionales.
-export type UpdateUserDTO = {
-    name?: string;
-    email?: string;
-    phone?: string | null;
-    profile_pic_url?: string | null;
-};
+export type UpdateUserDTO = Partial<Omit<DbUser, 'id' | 'created_at' | 'updated_at'>>;

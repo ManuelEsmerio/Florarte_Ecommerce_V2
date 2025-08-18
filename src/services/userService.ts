@@ -1,15 +1,15 @@
-
 // src/services/userService.ts
 import * as bcrypt from 'bcryptjs';
 import * as userRepo from '@/repositories/userRepository';
 import type { CreateUserDTO, UpdateUserDTO, User } from '@/lib/definitions';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import { saveProfilePicture } from '@/lib/utils/file-utils';
+import { auth as adminAuth } from 'firebase-admin';
 
 interface RegisterUserData {
   name: string;
   email: string;
-  password: string;
+  firebase_uid: string;
 }
 
 interface LoginUserData {
@@ -30,50 +30,38 @@ export enum UserRole {
   DELIVERY = 'delivery',
 }
 
-export async function loginUser(data: LoginUserData): Promise<User> {
-  const { email, password } = data;
-
-  const userWithPassword  = await userRepo.findByEmailWithPassword(email);
-
-  if (!userWithPassword  || !userWithPassword.password) {
-    throw new Error('No se encontró una cuenta asociada a este correo electrónico.');
-  }
-
-  if(userWithPassword.role === UserRole.DELIVERY){
-    throw new Error('Tu rol actual no permite iniciar sesión en esta plataforma.');
-  }
-
-  const isPasswordCorrect = await bcrypt.compare(password, userWithPassword.password);
-
-  if (!isPasswordCorrect) {
-    throw new Error('La contraseña ingresada es incorrecta.');
-  }
-
-  return mapDbUserToUser(userWithPassword);    
+export async function findOrCreateUser(firebaseUid: string, email: string, name: string): Promise<User> {
+    const existingUser = await userRepo.findByFirebaseUid(firebaseUid);
+    if(existingUser) {
+        return existingUser;
+    }
+    
+    const newUser = await registerUser({ name, email, firebase_uid: firebaseUid });
+    return newUser;
 }
 
 export async function registerUser(data: RegisterUserData): Promise<User> {
-
-  const { name, email, password } = data;
+  const { name, email, firebase_uid } = data;
 
   const existingUser = await userRepo.findByEmail(email);
   if (existingUser) {
     throw new Error(`El correo electrónico '${email}' ya existe.`);
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
-  
   const userToCreate: CreateUserDTO = {
       name,
       email,
-      password: hashedPassword,
       role: 'customer',
       phone: null,
       profile_pic_url: null,
-      firebase_uid: null,
+      firebase_uid,
   };
 
   const newUserId = await userRepo.create(userToCreate);
+  
+  // Set custom claims
+  await adminAuth().setCustomUserClaims(firebase_uid, { dbId: newUserId, role: 'customer' });
+
   const createdUser = await userRepo.findById(newUserId);
 
   if (!createdUser) {
@@ -125,4 +113,9 @@ export async function updateUser(id: number, data: UpdateProfileData): Promise<U
     }
 
     return updatedUser;
+}
+
+export async function changePassword(id: number, newPass: string): Promise<boolean> {
+    const hashedPassword = await bcrypt.hash(newPass, 10);
+    return await userRepo.update(id, { password: hashedPassword });
 }

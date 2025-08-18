@@ -1,9 +1,8 @@
-
 // src/app/api/users/[id]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import * as userService from '@/services/userService';
-import { getDecodedToken, isAuthenticated } from '@/lib/utils/auth';
+import { getDecodedToken } from '@/lib/utils/auth';
 
 interface RouteParams {
   params: { id: string };
@@ -11,7 +10,7 @@ interface RouteParams {
 
 export async function PUT(req: NextRequest, { params }: RouteParams) {
   try {
-    const token = getDecodedToken(req);
+    const token = await getDecodedToken(req);
     if (!token || !token.dbId) {
       return errorHandler(new Error('No autorizado.'), 401);
     }
@@ -28,7 +27,6 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     return successResponse(updatedUser, 200);
 
   } catch (error: any) {
-    // Si el servicio lanza un error de email duplicado, devolvemos un 409
     if (error.message.includes('ya está en uso')) {
       return errorHandler(error, 409);
     }

@@ -1,4 +1,3 @@
-
 // src/repositories/userRepository.ts
 import db from '@/lib/db';
 import type { CreateUserDTO, DbUser, UpdateUserDTO, User } from '@/lib/definitions';
@@ -17,6 +16,12 @@ export async function findById(id: number): Promise<User | null> {
   return mapDbUserToUser(rows[0] as DbUser);
 }
 
+export async function findByFirebaseUid(uid: string): Promise<User | null> {
+  const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE firebase_uid = ? AND is_deleted = 0 LIMIT 1', [uid]);
+  if (rows.length === 0) return null;
+  return mapDbUserToUser(rows[0] as DbUser);
+}
+
 export async function findByEmailWithPassword(email: string): Promise<DbUser | null> {
   const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE email = ? AND is_deleted = 0 LIMIT 1', [email]);
   if (rows.length === 0) return null;
@@ -25,11 +30,11 @@ export async function findByEmailWithPassword(email: string): Promise<DbUser | n
       
 export async function create(userDto: CreateUserDTO): Promise<number> {
   const [result] = await db.query<ResultSetHeader>(
-    'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+    'INSERT INTO users (name, email, firebase_uid, role) VALUES (?, ?, ?, ?)',
     [
       userDto.name,
       userDto.email,
-      userDto.password,
+      userDto.firebase_uid,
       userDto.role,
     ]
   );

@@ -1,5 +1,7 @@
-
-import {NextRequest} from 'next/server';
+// src/lib/utils/auth.ts
+import { NextRequest } from 'next/server';
+import { auth as adminAuth } from 'firebase-admin';
+import { initFirebaseAdmin } from '../firebase-admin';
 
 export interface DecodedToken {
   uid: string;
@@ -15,64 +17,54 @@ export interface DecodedToken {
   sub: string;
 }
 
-const USE_FAKE_AUTH = process.env.NEXT_PUBLIC_USE_FAKE_AUTH === 'true';
+// Inicializar Firebase Admin SDK
+initFirebaseAdmin();
 
 /**
- * Gets the fake user from the header. This is the primary method for authentication
- * in the local development environment.
+ * Verifica el token de Firebase ID del header de autorización.
  * @param req - The NextRequest object.
- * @returns The decoded token payload if valid, otherwise null.
+ * @returns El token decodificado si es válido, si no, null.
  */
-export const getDecodedToken = (
-  req: NextRequest
-): DecodedToken | null => {
-  if (USE_FAKE_AUTH) {
-    const fakeUserHeader = req.headers.get('X-Fake-Auth-User');
-    if (fakeUserHeader) {
-      try {
-        const fakeUser = JSON.parse(fakeUserHeader);
-        // Ensure the fake token has the required fields
-        if (!fakeUser.id || !fakeUser.role) {
-            console.error("Fake auth user object is missing 'id' or 'role'.", fakeUser);
-            return null;
-        }
-        return {
-          uid: `fake_${fakeUser.id}`,
-          email: fakeUser.email,
-          name: fakeUser.name,
-          role: fakeUser.role,
-          dbId: fakeUser.id,
-          // Fill in other required fields for DecodedToken interface
-          auth_time: Math.floor(Date.now() / 1000),
-          iat: Math.floor(Date.now() / 1000),
-          exp: Math.floor(Date.now() / 1000) + 3600,
-          sub: `fake_${fakeUser.id}`,
-          aud: 'florarte-online',
-          iss: 'https://securetoken.google.com/florarte-online',
-        };
-      } catch (e) {
-        console.error("Failed to parse fake auth header:", e);
+export async function getDecodedToken(req: NextRequest): Promise<DecodedToken | null> {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        console.log('No auth header or bearer');
         return null;
-      }
     }
-  }
-  
-  return null;
-};
+    const idToken = authHeader.split('Bearer ')[1];
+    
+    try {
+        const decodedToken = await adminAuth().verifyIdToken(idToken, true); // El segundo argumento verifica si el token fue revocado
+        
+        if (!decodedToken.dbId || !decodedToken.role) {
+             console.error("Token de Firebase verificado, pero faltan claims personalizados 'dbId' o 'role'. Asegúrate de que se establecen al registrar el usuario.");
+             return null;
+        }
+
+        return {
+            ...decodedToken,
+            dbId: decodedToken.dbId as number,
+            role: decodedToken.role as 'customer' | 'admin' | 'delivery',
+        };
+    } catch (error: any) {
+        console.error('Error al verificar el token de Firebase:', error.message);
+        return null;
+    }
+}
 
 
 /**
- * Middleware simulated to protect routes that require authentication.
+ * Middleware para proteger rutas que requieren autenticación.
  */
-export const isAuthenticated = (req: NextRequest): boolean => {
-  const decodedToken = getDecodedToken(req);
+export async function isAuthenticated(req: NextRequest): Promise<boolean> {
+  const decodedToken = await getDecodedToken(req);
   return !!decodedToken && !!decodedToken.dbId;
 };
 
 /**
- * Middleware simulated to protect routes that require an admin role.
+ * Middleware para proteger rutas que requieren rol de administrador.
  */
-export const isAdmin = (req: NextRequest): boolean => {
-    const decodedToken = getDecodedToken(req);
+export async function isAdmin(req: NextRequest): Promise<boolean> {
+    const decodedToken = await getDecodedToken(req);
     return !!decodedToken && decodedToken.role === 'admin';
 };

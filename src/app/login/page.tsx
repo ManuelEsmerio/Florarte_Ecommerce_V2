@@ -1,4 +1,4 @@
-
+// src/app/login/page.tsx
 'use client';
 
 import Link from 'next/link';
@@ -14,13 +14,10 @@ import { Eye, EyeOff } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { Isotype } from '@/components/icons/Isotype';
 
-const USE_FAKE_AUTH = process.env.NEXT_PUBLIC_USE_FAKE_AUTH === 'true';
-
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const { user, login, loading: authLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -36,32 +33,22 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    try {
-        const { success, message } = await login(email, password);
-        if (success) {
-            toast({ title: '¡Bienvenido de vuelta!' });
-            const redirectUrl = searchParams.get('redirect') || '/';
-            router.push(redirectUrl);
-        } else {
-            toast({
-                title: 'Error de autenticación',
-                description: message || 'El correo o la contraseña son incorrectos.',
-                variant: 'destructive',
-            });
-        }
-    } catch (error) {
-         toast({
-            title: 'Error inesperado',
-            description: 'No se pudo iniciar sesión. Por favor, intenta de nuevo.',
+    const result = await login(email, password);
+
+    if (result.success) {
+        toast({ title: '¡Bienvenido de vuelta!' });
+        const redirectUrl = searchParams.get('redirect') || '/';
+        router.push(redirectUrl);
+    } else {
+        toast({
+            title: 'Error de autenticación',
+            description: result.message,
             variant: 'destructive',
         });
-    } finally {
-        setIsLoading(false);
     }
   };
 
-  if (authLoading && !user) {
+  if (authLoading || user) {
     return (
         <div className="flex h-screen items-center justify-center bg-background">
             <LoadingSpinner />
@@ -87,7 +74,6 @@ export default function LoginPage() {
               <CardTitle className="text-2xl font-bold font-headline">Iniciar Sesión</CardTitle>
               <CardDescription>
                 Ingresa tu correo para acceder a tu cuenta
-                 {USE_FAKE_AUTH && <p className="text-destructive font-bold text-xs mt-1">MODO DE AUTENTICACIÓN LOCAL</p>}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -101,7 +87,7 @@ export default function LoginPage() {
                     required 
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    disabled={isLoading}
+                    disabled={authLoading}
                   />
                 </div>
                 <div className="grid gap-2">
@@ -118,7 +104,7 @@ export default function LoginPage() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      disabled={isLoading}
+                      disabled={authLoading}
                     />
                     <Button
                       type="button"
@@ -132,7 +118,7 @@ export default function LoginPage() {
                     </Button>
                   </div>
                 </div>
-                <Button type="submit" className="w-full" loading={isLoading}>
+                <Button type="submit" className="w-full" loading={authLoading}>
                   Iniciar Sesión
                 </Button>
               </form>
