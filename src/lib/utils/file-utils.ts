@@ -4,41 +4,34 @@ import path from 'path';
 import sharp from 'sharp';
 
 /**
- * Saves a base64 encoded image to the filesystem.
+ * Saves a base64 encoded image to the filesystem, converting it to WebP.
  * @param base64Data The base64 data URI (e.g., "data:image/png;base64,iVBORw0KGgo...")
- * @param userFolder A unique folder name for the user.
- * @returns The public URL path of the saved image.
+ * @param userId The ID of the user to create a unique folder.
+ * @returns The public URL path of the saved .webp image.
  */
-export function saveBase64Image(base64Data: string, userFolder: string): string {
-    // 1. Validate and extract image data and type
+export async function saveProfilePicture(base64Data: string, userId: number): Promise<string> {
     const match = base64Data.match(/^data:(image\/[a-z]+);base64,(.*)$/);
     if (!match) {
         throw new Error('Invalid base64 image data');
     }
 
-    const imageType = match[1]; // e.g., "image/png"
     const base64Image = match[2];
-    const extension = imageType.split('/')[1]; // e.g., "png"
-
-    // 2. Create a buffer from the base64 string
     const imageBuffer = Buffer.from(base64Image, 'base64');
-
-    // 3. Define the path and filename
-    const filename = `profile_${Date.now()}.${extension}`;
-    const userDirPath = path.join(process.cwd(), 'public', 'assets', 'users', userFolder);
+    
+    const filename = `profile_${Date.now()}.webp`;
+    const userDirPath = path.join(process.cwd(), 'public', 'assets', 'users', String(userId));
     const filePath = path.join(userDirPath, filename);
 
-    // 4. Ensure the directory exists
-    // The `recursive: true` option creates parent directories if they don't exist.
+    // Ensure the directory exists
     fs.mkdirSync(userDirPath, { recursive: true });
 
-    // 5. Write the file to the public directory
-    fs.writeFileSync(filePath, imageBuffer);
+    // Convert to WebP and save
+    await sharp(imageBuffer)
+        .webp({ quality: 80 })
+        .toFile(filePath);
 
-    // 6. Return the public URL path
-    // path.join uses backslashes on Windows, which doesn't work for URLs.
-    // So we manually construct the URL path with forward slashes.
-    return `/assets/users/${userFolder}/${filename}`;
+    // Return the public URL path
+    return `/assets/users/${String(userId)}/${filename}`;
 }
 
 

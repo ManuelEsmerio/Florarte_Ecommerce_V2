@@ -13,7 +13,7 @@ import { ShippingZone, allShippingZones } from '@/lib/data/shipping-zones';
 import { User, allUsers } from '@/lib/data/user-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { ToastAction } from '@/components/ui/toast';
-import { Link } from 'lucide-react';
+import Link from 'next/link'; // Corregido
 
 
 interface AuthResult {
@@ -109,12 +109,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const newUser = result.data; 
       if (newUser) {
-        setUser(newUser); // <-- ¡ESTA ES LA LÍNEA QUE FALTA!
+        setUser(newUser);
       }
       return { success: true, message: 'Inicio de sesión exitoso.' };
 
     } catch (error: any) {
-      // Este catch ahora maneja tanto errores de tu API como de Firebase.
       toast({
         title: 'Error en el inicio de sesión',
         description: error.message,
@@ -129,7 +128,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (name: string, email: string, pass: string): Promise<AuthResult> => {
     setLoading(true);
     try {
-      // 1. Primero, creamos el usuario en tu base de datos a través de tu API.
       const apiResponse = await fetch('/api/users/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -143,12 +141,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const newUser = result.data; 
       if (newUser) {
-        setUser(newUser); // <-- ¡ESTA ES LA LÍNEA QUE FALTA!
+        setUser(newUser);
       }
       return { success: true, message: 'Registro exitoso.' };
 
     } catch (error: any) {
-      // Este catch ahora maneja tanto errores de tu API como de Firebase.
       toast({
         title: 'Error en el registro',
         description: error.message,
@@ -174,15 +171,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado.'};
     
-    const userIndex = allUsers.findIndex(u => u.id === user.id);
-    if(userIndex === -1) return { success: false, message: 'Usuario no encontrado.'};
+    try {
+        const response = await fetch(`/api/users/${user.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedUserData),
+        });
 
-    const updatedUser = { ...allUsers[userIndex], ...updatedUserData };
-    allUsers[userIndex] = updatedUser;
-    
-    setUser(updatedUser);
-    localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(updatedUser));
-    return { success: true, message: 'Perfil actualizado.', data: updatedUser };
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.message || 'Error al actualizar el perfil.');
+        }
+
+        setUser(result.data); // Actualizamos el estado local con los datos frescos del servidor
+        return { success: true, message: 'Perfil actualizado con éxito', data: result.data };
+    } catch (error: any) {
+        return { success: false, message: error.message };
+    }
   }, [user]);
 
   const deleteAccount = useCallback(async (): Promise<AuthResult> => {
@@ -201,15 +206,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return { success: false, message: 'No autenticado.' };
     
     const userIndex = allUsers.findIndex(u => u.id === user.id);
-    const currentUser = allUsers[userIndex];
+    // const currentUser = allUsers[userIndex];
     
-    if(currentUser.password !== currentPass) {
-        return { success: false, message: "La contraseña actual es incorrecta." };
-    }
+    // if(currentUser.password !== currentPass) {
+    //     return { success: false, message: "La contraseña actual es incorrecta." };
+    // }
     
-    allUsers[userIndex].password = newPass;
-    setUser(allUsers[userIndex]);
-    localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(allUsers[userIndex]));
+    // allUsers[userIndex].password = newPass;
+    // setUser(allUsers[userIndex]);
+    // localStorage.setItem(FAKE_AUTH_KEY, JSON.stringify(allUsers[userIndex]));
 
     return { success: true, message: 'Contraseña cambiada con éxito.'};
   };

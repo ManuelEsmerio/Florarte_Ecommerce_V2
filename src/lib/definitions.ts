@@ -20,14 +20,15 @@ export interface DbUser {
 // --- Tipos de Dominio de la Aplicación ---
 export interface User {
   id: number;
-  firebaseUid: string | null;
+  firebaseUid?: string | null;
   name: string;
   email: string;
   phone?: string | null;
   role: 'customer' | 'admin' | 'delivery';
   profilePic?: string | null;
-  createdAt: Date;
-  updatedAt: Date | null;
+  created_at?: string; // Mantener para compatibilidad con data existente
+  createdAt?: Date;
+  updatedAt?: Date | null;
   addresses?: Address[];
   loyalty_points?: number;
 }
@@ -207,5 +208,14 @@ export interface DashboardStats {
 // --- Data Transfer Objects (DTOs) ---
 
 // Usado para crear un nuevo usuario en la base de datos.
-export type CreateUserDTO = Omit<DbUser, 'id' | 'created_at' | 'updated_at'>;
+export type CreateUserDTO = Omit<DbUser, 'id' | 'created_at' | 'updated_at' | 'password'> & {
+    password?: string;
+};
 
+// Usado para actualizar un usuario. Todos los campos son opcionales.
+export type UpdateUserDTO = {
+    name?: string;
+    email?: string;
+    phone?: string | null;
+    profile_pic_url?: string | null;
+};

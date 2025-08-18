@@ -104,11 +104,10 @@ export default function ProfilePage() {
     if (!updateUser || !user) return;
     setIsSavingProfile(true);
     
-    const updatedUserData: Partial<User> = {
-      ...data
-    };
-    
-    const { success, message } = await updateUser(updatedUserData);
+    // No necesitamos construir el DTO aquí, el servicio lo hará.
+    // Simplemente pasamos los datos del formulario.
+    const { success, message } = await updateUser(data);
+
     if (success) {
         toast({ title: '¡Perfil Actualizado!', description: 'Tu información se ha guardado correctamente.' });
     } else {
@@ -192,7 +191,7 @@ export default function ProfilePage() {
                       <div className="space-y-1">
                           <Label htmlFor="picture">Foto de perfil</Label>
                           <Input id="picture" type="file" onChange={handleImageUpload} accept="image/*" disabled={isSavingProfile} />
-                          <p className="text-xs text-muted-foreground">JPG, GIF o PNG. Tamaño máximo de 800K.</p>
+                          <p className="text-xs text-muted-foreground">JPG, GIF o PNG. Tamaño máximo de 2MB.</p>
                       </div>
                   </div>
 
