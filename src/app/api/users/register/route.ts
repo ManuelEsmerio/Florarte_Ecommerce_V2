@@ -1,4 +1,4 @@
-import { registerUser } from '@/services/userService';
+import * as userService from '@/services/userService';
 import { errorHandler, successResponse } from '@/utils/api-utils';
 import { NextRequest } from 'next/server';
 import * as z from 'zod';
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     }
     
     // El servicio puede lanzar un error si el email ya existe
-    const newUser = await registerUser(validation.data);
+    const newUser = await userService.registerUser(validation.data);
 
     // Usamos el successResponse para devolver el usuario creado
     return successResponse(newUser, 201); // 201 Created
