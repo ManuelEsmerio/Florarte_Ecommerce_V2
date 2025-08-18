@@ -1,7 +1,7 @@
 // src/app/api/users/change-password/route.ts
 import { NextRequest } from 'next/server';
 import * as userService from '@/services/userService';
-import { getDecodedToken } from '@/lib/utils/auth';
+import { getDecodedToken } from '@/utils/auth';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import * as z from 'zod';
 

@@ -2,7 +2,7 @@
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import * as userService from '@/services/userService';
-import { getDecodedToken } from '@/lib/utils/auth';
+import { getDecodedToken } from '@/utils/auth';
 
 interface RouteParams {
   params: { id: string };

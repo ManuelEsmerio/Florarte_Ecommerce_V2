@@ -1,35 +1,50 @@
 // src/lib/definitions.ts
+// En src/lib/definitions.ts
 
-// --- Tipos de Base de Datos (DB) ---
-export interface DbUser {
+// Este tipo debe coincidir con las columnas de tu tabla 'users'
+export type DbUser = {
   id: number;
-  firebase_uid: string | null;
+  firebase_uid: string;
   name: string;
   email: string;
-  password?: string; // Es opcional porque no siempre lo seleccionamos
-  phone: string | null;
+  password?: string; // Es opcional porque Firebase lo maneja
+  phone?: string | null;
   role: 'customer' | 'admin' | 'delivery';
-  profile_pic_url: string | null;
+  profile_pic_url?: string | null;
+  loyalty_points: number;
+  is_deleted: boolean;
   created_at: Date;
-  updated_at: Date | null;
-}
+  updated_at: Date;
+};
 
-
-// --- Tipos de Dominio de la Aplicación ---
-export interface User {
+// Este es el objeto de usuario que usará tu aplicación
+export type User = {
   id: number;
-  firebaseUid?: string | null;
+  dbId: number;
+  uid: string;
   name: string;
   email: string;
   phone?: string | null;
   role: 'customer' | 'admin' | 'delivery';
   profilePic?: string | null;
-  created_at?: string; // Mantener para compatibilidad con data existente
-  createdAt?: Date;
-  updatedAt?: Date | null;
-  addresses?: Address[];
-  loyalty_points?: number;
-}
+  loyalty_points: number;
+};
+
+// Este DTO (Data Transfer Object) se usa para crear un nuevo usuario
+export type CreateUserDTO = {
+  firebase_uid: string;
+  name: string;
+  email: string;
+  password?: string; // Marcado como opcional
+  role: 'customer' | 'admin' | 'delivery';
+};
+
+// DTO para actualizar un usuario
+export type UpdateUserDTO = {
+  name?: string;
+  phone?: string;
+  profile_pic_url?: string;
+};
 
 export interface Address {
   id: number;
@@ -201,12 +216,3 @@ export interface DashboardStats {
   recentOrders: RecentOrder[];
   recentActivity: Activity[];
 }
-
-
-// --- Data Transfer Objects (DTOs) ---
-
-// Usado para crear un nuevo usuario en la base de datos.
-export type CreateUserDTO = Omit<DbUser, 'id' | 'created_at' | 'updated_at' | 'password'>;
-
-// Usado para actualizar un usuario. Todos los campos son opcionales.
-export type UpdateUserDTO = Partial<Omit<DbUser, 'id' | 'created_at' | 'updated_at'>>;

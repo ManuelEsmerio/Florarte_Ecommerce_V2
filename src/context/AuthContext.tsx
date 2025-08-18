@@ -1,7 +1,7 @@
 // src/context/AuthContext.tsx
 'use client';
 
-import { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Order, allOrders } from '@/lib/data/order-data';
@@ -14,16 +14,17 @@ import { User, allUsers } from '@/lib/data/user-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
-import { auth } from '@/lib/firebase';
 import { 
+  onIdTokenChanged, 
+  User as FirebaseUser,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  onAuthStateChanged,
   signOut,
-  reauthenticateWithCredential,
-  EmailAuthProvider,
-  updatePassword
-} from "firebase/auth";
+  GoogleAuthProvider,
+  signInWithPopup,
+  updateProfile
+} from 'firebase/auth';
+import { auth as firebaseAuth } from '@/lib/firebase'; 
 
 interface AuthResult {
   success: boolean;
@@ -61,183 +62,202 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [shippingZones, setShippingZones] = useState<ShippingZone[]>([]);
   const { toast } = useToast();
   const router = useRouter();
+  const listenerInitialized = useRef(false);
 
   const clearSession = useCallback(() => {
     setUser(null);
     setWishlist([]);
     setShippingZones([]);
   }, []);
-  
-  const fetchAppData = useCallback(async (currentUser: User) => {
-    await new Promise(resolve => setTimeout(resolve, 150));
-    setWishlist(allProducts.slice(0, 2)); 
-    setShippingZones(allShippingZones);
-  }, []);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        setLoading(true);
-        try {
-          const response = await fetch(`/api/users/sync`, { method: 'POST' });
-          if (response.ok) {
-            const dbUser = await response.json();
-            setUser(dbUser.data);
-            await fetchAppData(dbUser.data);
-          } else {
-            console.error("Failed to sync user with DB");
-            await signOut(auth);
-            clearSession();
-          }
-        } catch (error) {
-          console.error("Error during user sync:", error);
-          await signOut(auth);
-          clearSession();
-        } finally {
-          setLoading(false);
-        }
-      } else {
-        clearSession();
-        setLoading(false);
-      }
-    });
-
-    return () => unsubscribe();
-  }, [clearSession, fetchAppData]);
-
 
   const apiFetch = useCallback(async (url: string, options: RequestInit = {}) => {
-    const firebaseUser = auth.currentUser;
-    if (!firebaseUser) {
-        throw new Error('Not authenticated for API fetch.');
+    if (firebaseAuth.currentUser) {
+        const idToken = await firebaseAuth.currentUser.getIdToken();
+        const headers = new Headers(options.headers);
+        headers.set('Authorization', `Bearer ${idToken}`);
+        options.headers = headers;
     }
-    const token = await firebaseUser.getIdToken();
-    
-    const headers = new Headers(options.headers || {});
-    headers.set('Authorization', `Bearer ${token}`);
-    
-    return fetch(url, { ...options, headers });
+    return fetch(url, options);
   }, []);
+
+  // --- CORRECCIÓN #1: Creamos la función que faltaba ---
+  const fetchAppData = useCallback(async () => {
+    try {
+        console.log("Fetching app data (wishlist, shipping)...");
+        const [wishlistRes, shippingRes] = await Promise.all([
+            apiFetch('/api/wishlist'),
+            apiFetch('/api/shipping')
+        ]);
+        
+        if (wishlistRes.ok) {
+            const data = await wishlistRes.json();
+            setWishlist(data.data.wishlistItems || []);
+        }
+        if (shippingRes.ok) {
+            const data = await shippingRes.json();
+            setShippingZones(data.data || []);
+        }
+    } catch (error) {
+      console.error("Failed to fetch app data:", error);
+      // Opcional: mostrar un toast si falla la carga de datos secundarios
+    }
+  }, [apiFetch]);
   
-  const login = async (email: string, pass: string): Promise<AuthResult> => {
+    // --- useEffect con onIdTokenChanged: Ahora solo para sesiones persistentes ---
+    useEffect(() => {
+      if (!firebaseAuth || listenerInitialized.current) return;
+      listenerInitialized.current = true;
+      
+      // Este listener ahora solo se encarga de mantener la sesión al recargar la página.
+      const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
+          if (firebaseUser) {
+              // Refresca los datos del usuario silenciosamente en segundo plano.
+              // La lógica de sync/setUser se moverá a las funciones de acción.
+              setLoading(true);
+              try {
+                  const idToken = await firebaseUser.getIdToken(true);
+                  const syncResponse = await fetch('/api/users/sync', { method: 'POST', body: JSON.stringify({ idToken }) });
+                  if (syncResponse.ok) {
+                      const responseData = await syncResponse.json();
+                      setUser(responseData.data);
+                  } else {
+                      // Si el sync falla en segundo plano, cerramos la sesión para evitar inconsistencias.
+                      await signOut(firebaseAuth);
+                  }
+              } catch (error) {
+                  await signOut(firebaseAuth);
+              } finally {
+                  setLoading(false);
+              }
+          } else {
+              setLoading(false);
+          }
+      });
+      return () => unsubscribe();
+    }, [user]);
+
+  // La función de sync ahora es una utilidad interna.
+const syncAndSetUser = async (firebaseUser: FirebaseUser): Promise<User> => {
+    const idToken = await firebaseUser.getIdToken();
+    const syncResponse = await fetch('/api/users/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
+    const result = await syncResponse.json();
+    if (!syncResponse.ok) {
+      throw new Error(result.message || 'Falló la sincronización con la base de datos.');
+    }
+    setUser(result.data);
+    await fetchAppData();
+    return result.data;
+  };
+  
+   // --- login y register ahora son los orquestadores principales ---
+   const login = async (email: string, pass: string): Promise<AuthResult> => {
+    if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.'};
     setLoading(true);
     try {
-        await signInWithEmailAndPassword(auth, email, pass);
-        // La sincronización se maneja con onAuthStateChanged
-        return { success: true, message: 'Inicio de sesión exitoso.' };
+      const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
+      const syncedUser = await syncAndSetUser(userCredential.user);
+      toast({ title: `¡Bienvenido de vuelta, ${syncedUser.name}!`, variant: 'default' });
+      return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
-        return { success: false, message: 'Correo o contraseña incorrectos.', errorCode: error.code };
+      const message = error.code === 'auth/invalid-credential' ? 'Credenciales incorrectas.' : error.message;
+      toast({ title: 'Error de Login', description: message, variant: 'destructive' });
+      return { success: false, message, errorCode: error.code };
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
   };
-
+  
   const register = async (name: string, email: string, pass: string): Promise<AuthResult> => {
+    if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.'};
     setLoading(true);
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
-      const token = await userCredential.user.getIdToken();
-
-      const apiResponse = await fetch('/api/users/register', {
-        method: 'POST',
-        headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ name }),
-      });
-
-      if (!apiResponse.ok) {
-        await userCredential.user.delete();
-        const result = await apiResponse.json();
-        throw new Error(result.message || 'Error al crear el usuario en la base de datos.');
-      }
-      
-      const { data: newUser } = await apiResponse.json();
-      setUser(newUser);
-      
+      const userCredential = await createUserWithEmailAndPassword(firebaseAuth, email, pass);
+      await updateProfile(userCredential.user, { displayName: name });
+      const syncedUser = await syncAndSetUser(userCredential.user);
+      toast({ title: `¡Bienvenido, ${syncedUser.name}!`, description: 'Tu cuenta ha sido creada.', variant: 'default' });
       return { success: true, message: 'Registro exitoso.' };
     } catch (error: any) {
-      toast({
-        title: 'Error en el registro',
-        description: error.message,
-        variant: 'destructive',
-      });
-      return { success: false, message: error.message, errorCode: error.code };
+      const message = error.code === 'auth/email-already-in-use' ? 'El correo ya está registrado.' : error.message;
+      toast({ title: 'Error de Registro', description: message, variant: 'destructive' });
+      return { success: false, message, errorCode: error.code };
     } finally {
       setLoading(false);
     }
   };
 
   const logout = useCallback(async () => {
-    await signOut(auth);
+    await signOut(firebaseAuth);
     clearSession();
     router.push('/login');
     toast({ title: 'Has cerrado sesión' });
   }, [clearSession, router, toast]);
   
-  const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
-    if (!user) return { success: false, message: 'No autenticado.'};
+  // const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
+  //   if (!user) return { success: false, message: 'No autenticado.'};
     
-    try {
-        const response = await apiFetch(`/api/users/${user.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updatedUserData),
-        });
+  //   try {
+  //       const response = await apiFetch(`/api/users/${user.id}`, {
+  //           method: 'PUT',
+  //           headers: { 'Content-Type': 'application/json' },
+  //           body: JSON.stringify(updatedUserData),
+  //       });
 
-        const result = await response.json();
-        if (!response.ok) {
-            throw new Error(result.message || 'Error al actualizar el perfil.');
-        }
+  //       const result = await response.json();
+  //       if (!response.ok) {
+  //           throw new Error(result.message || 'Error al actualizar el perfil.');
+  //       }
 
-        setUser(result.data);
-        return { success: true, message: 'Perfil actualizado con éxito', data: result.data };
-    } catch (error: any) {
-        return { success: false, message: error.message };
-    }
-  }, [user, apiFetch]);
+  //       setUser(result.data);
+  //       return { success: true, message: 'Perfil actualizado con éxito', data: result.data };
+  //   } catch (error: any) {
+  //       return { success: false, message: error.message };
+  //   }
+  // }, [user, apiFetch]);
 
-  const deleteAccount = useCallback(async (): Promise<AuthResult> => {
-    if (!user) return { success: false, message: 'No autenticado.' };
+  // const deleteAccount = useCallback(async (): Promise<AuthResult> => {
+  //   if (!user) return { success: false, message: 'No autenticado.' };
     
-    const userIndex = allUsers.findIndex(u => u.id === user.id);
-    if(userIndex > -1) {
-        allUsers.splice(userIndex, 1);
-    }
+  //   const userIndex = allUsers.findIndex(u => u.id === user.id);
+  //   if(userIndex > -1) {
+  //       allUsers.splice(userIndex, 1);
+  //   }
     
-    await signOut(auth);
-    return { success: true, message: "Cuenta eliminada" };
-  }, [user]);
+  //   await signOut(auth);
+  //   return { success: true, message: "Cuenta eliminada" };
+  // }, [user]);
   
-  const changePassword = async (currentPass: string, newPass: string): Promise<AuthResult> => {
-    if (!auth.currentUser || !auth.currentUser.email) return { success: false, message: 'No autenticado.' };
+  // const changePassword = async (currentPass: string, newPass: string): Promise<AuthResult> => {
+  //   if (!auth.currentUser || !auth.currentUser.email) return { success: false, message: 'No autenticado.' };
 
-    try {
-        const credential = EmailAuthProvider.credential(auth.currentUser.email, currentPass);
-        await reauthenticateWithCredential(auth.currentUser, credential);
-        await updatePassword(auth.currentUser, newPass);
+  //   try {
+  //       const credential = EmailAuthProvider.credential(auth.currentUser.email, currentPass);
+  //       await reauthenticateWithCredential(auth.currentUser, credential);
+  //       await updatePassword(auth.currentUser, newPass);
 
-        const response = await apiFetch('/api/users/change-password', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ newPassword: newPass }),
-        });
+  //       const response = await apiFetch('/api/users/change-password', {
+  //           method: 'POST',
+  //           headers: { 'Content-Type': 'application/json' },
+  //           body: JSON.stringify({ newPassword: newPass }),
+  //       });
 
-        if (!response.ok) {
-            throw new Error('La contraseña se cambió en Firebase, pero falló la sincronización con la base de datos.');
-        }
+  //       if (!response.ok) {
+  //           throw new Error('La contraseña se cambió en Firebase, pero falló la sincronización con la base de datos.');
+  //       }
 
-        return { success: true, message: 'Contraseña cambiada con éxito.'};
-    } catch (error: any) {
-        console.error("Password change error:", error);
-        let message = 'Ocurrió un error al cambiar la contraseña.';
-        if (error.code === 'auth/wrong-password') {
-            message = 'La contraseña actual es incorrecta.';
-        }
-        return { success: false, message, errorCode: error.code };
-    }
-  };
+  //       return { success: true, message: 'Contraseña cambiada con éxito.'};
+  //   } catch (error: any) {
+  //       console.error("Password change error:", error);
+  //       let message = 'Ocurrió un error al cambiar la contraseña.';
+  //       if (error.code === 'auth/wrong-password') {
+  //           message = 'La contraseña actual es incorrecta.';
+  //       }
+  //       return { success: false, message, errorCode: error.code };
+  //   }
+  // };
 
   const getOrders = async (): Promise<Order[]> => {
     if (!user) return [];
@@ -338,9 +358,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login, 
       logout, 
       register,
-      updateUser,
-      deleteAccount,
-      changePassword,
+      // updateUser,
+      // deleteAccount,
+      // changePassword,
       addAddress, 
       updateAddress, 
       deleteAddress,
