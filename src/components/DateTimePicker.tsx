@@ -1,3 +1,4 @@
+
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -102,16 +103,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const pricePrefix = product.has_variants ? 'Desde ' : '';
   const currentPrice = displaySalePrice ?? displayPrice;
 
-  // Set initial date/time from cart if available
-  useEffect(() => {
-    const firstItem = cart.find(item => item.deliveryDate && item.deliveryTime);
-    if (firstItem) {
-      const dateParts = firstItem.deliveryDate.split('-').map(Number);
-      setDate(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
-      setSelectedTime(firstItem.deliveryTime);
-    }
-  }, [cart, product.slug]); // Rerun when product changes to get latest cart data context
-
   useEffect(() => {
     if (editCartItemId) {
       const itemToEdit = cart.find(item => item.cartItemId === editCartItemId);
@@ -141,8 +132,17 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             setCustomPhotoPreview(itemToEdit.customPhotoUrl);
         }
       }
+    } else {
+        // Clear fields for new products
+        setDate(undefined);
+        setSelectedTime(undefined);
+        setSelectedVariant(null);
+        setSelectedComplements([]);
+        setPhotoOption('Sin Foto');
+        setCustomPhoto(null);
+        setCustomPhotoPreview(null);
     }
-  }, [editCartItemId, cart, complementProducts, product.variants, setSelectedVariant]);
+  }, [editCartItemId, cart, complementProducts, product, setSelectedVariant]);
 
 
   const totalComplementsPrice = useMemo(() => {
@@ -382,7 +382,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
               <div className="flex items-center gap-4">
                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
                   <CarouselContent className="-ml-2">
-                    {complementProducts && complementProducts.filter(c => c.stock > 0).map(complement => (
+                    {complementProducts.filter(c => c.stock > 0).map(complement => (
                       <CarouselItem key={complement.id} className="basis-1/2 md:basis-1/3 pl-2">
                         <Card className={cn("relative group overflow-hidden h-full flex flex-col", displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60")} onClick={() => displayStock > 0 && handleComplementClick(complement)}>
                           <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
