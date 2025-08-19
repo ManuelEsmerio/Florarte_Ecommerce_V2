@@ -35,7 +35,8 @@ export const userRepository = {
   async create(data: Omit<CreateUserDTO, 'password'>): Promise<number> {
     const columns = Object.keys(data);
     const values = Object.values(data);
-    const sql = `INSERT INTO users (${columns.join(', ')}) VALUES (${Array(values.length).fill('?').join(', '))})`;
+    const placeholders = Array(values.length).fill('?').join(', ');
+    const sql = `INSERT INTO users (${columns.join(', ')}) VALUES (${placeholders})`;
     const [result] = await db.query<ResultSetHeader>(sql, values);
     return result.insertId;
   },
