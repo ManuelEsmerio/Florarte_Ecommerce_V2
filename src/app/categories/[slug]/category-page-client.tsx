@@ -50,7 +50,7 @@ export function CategoryPageClient({
   const { currentCategory, initialProducts, subcategories } = useMemo(() => {
     const currentCategory = categorySlug
       ? allCategories.find(c => c.slug === categorySlug)
-      : null;
+      : (pageType === 'secondary' ? allCategories.find(c => c.slug === 'complemento') : null);
     
     const subcategories = currentCategory 
       ? allCategories.filter(c => c.parent_id === currentCategory.id)
@@ -60,16 +60,6 @@ export function CategoryPageClient({
   
     if (pageType === "all") {
       initialProducts = allProducts;
-    } 
-    else if (pageType === "secondary") {
-      const complementoCategory = allCategories.find(c => c.slug === "complemento");
-      if (complementoCategory) {
-        const categoryIdsToShow = [
-          complementoCategory.id,
-          ...allCategories.filter(c => c.parent_id === complementoCategory.id).map(c => c.id)
-        ];
-        initialProducts = allProducts.filter(p => categoryIdsToShow.includes(p.category.id));
-      }
     } 
     else if (currentCategory) {
       const categoryIdsToShow = [
@@ -95,12 +85,12 @@ export function CategoryPageClient({
   useEffect(() => {
     setPriceRange([maxPrice]);
     // Reset local filters when the main data changes
-    if(pageType === 'all' || pageType === 'secondary') {
+    if(pageType === 'all') {
         setSelectedCategories([]);
     } else {
-        setSelectedCategories(categorySlug ? [categorySlug, ...subcategories.map(s => s.slug)] : []);
+        setSelectedCategories(currentCategory ? [currentCategory.slug, ...subcategories.map(s => s.slug)] : [])
     }
-  }, [maxPrice, categorySlug, pageType, subcategories]);
+  }, [maxPrice, currentCategory, subcategories, pageType]);
   
   useEffect(() => {
     const expandedSelectedCategories = selectedCategories.flatMap(slug => {
@@ -110,9 +100,9 @@ export function CategoryPageClient({
       return [slug, ...descendants];
     });
 
-    const categoriesToFilter = pageType !== 'all' && selectedCategories.length > 0
-        ? selectedCategories.filter(slug => slug !== categorySlug)
-        : expandedSelectedCategories;
+    const categoriesToFilter = pageType === 'all'
+      ? expandedSelectedCategories
+      : selectedCategories;
 
     const filtered = initialProducts.filter(product => {
       const searchMatch =
@@ -133,7 +123,7 @@ export function CategoryPageClient({
     });
   
     setFilteredClientProducts(filtered);
-  }, [searchTerm, priceRange, selectedCategories, initialProducts, allCategories, pageType, categorySlug]);
+  }, [searchTerm, priceRange, selectedCategories, initialProducts, allCategories, pageType]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -149,12 +139,20 @@ export function CategoryPageClient({
             if (isParent) newSelection = newSelection.filter(s => !childrenSlugs.includes(s));
             else {
                  const parent = allCategories.find(p => p.id === categoryClicked?.parent_id);
-                 if (parent) newSelection = newSelection.filter(s => s !== parent.slug);
+                 if (parent) {
+                    const allSiblingsSelected = allCategories
+                        .filter(s => s.parent_id === parent.id)
+                        .every(s => newSelection.includes(s.slug));
+                    if (!allSiblingsSelected) {
+                        newSelection = newSelection.filter(s => s !== parent.slug);
+                    }
+                 }
             }
         } else {
             newSelection.push(slug);
-            if (isParent) newSelection.push(...childrenSlugs);
-            else {
+            if (isParent) {
+                newSelection.push(...childrenSlugs);
+            } else {
                  const parent = allCategories.find(p => p.id === categoryClicked?.parent_id);
                  if (parent) {
                     const siblings = allCategories.filter(s => s.parent_id === parent.id);
@@ -169,23 +167,25 @@ export function CategoryPageClient({
   
    const handleSubcategoryChange = (slug: string) => {
     setSelectedCategories(prev => {
-      const baseCategories = [categorySlug, ...subcategories.map(s => s.slug)];
-      
-      const isSelected = prev.includes(slug);
+      const baseCategorySlug = currentCategory?.slug;
+      if (!baseCategorySlug) return prev;
+
+      let currentSelection = prev.filter(s => s !== baseCategorySlug);
+
+      const isSelected = currentSelection.includes(slug);
       
       let newSelection;
       if (isSelected) {
-        newSelection = prev.filter(s => s !== slug);
+        newSelection = currentSelection.filter(s => s !== slug);
       } else {
-        newSelection = [...prev, slug];
+        newSelection = [...currentSelection, slug];
       }
 
-      // If all subcategories are deselected, revert to showing all products of the parent.
-      if (newSelection.filter(s => s !== categorySlug).length === 0) {
-        return baseCategories;
+      if (newSelection.length === 0) {
+        return [baseCategorySlug, ...subcategories.map(s => s.slug)];
       }
       
-      return newSelection;
+      return [baseCategorySlug, ...newSelection];
     });
   };
 
@@ -207,8 +207,11 @@ export function CategoryPageClient({
   const clearFilters = () => {
     setSearchTerm('');
     setPriceRange([maxPrice]);
-    if(pageType === 'all' || pageType === 'secondary') setSelectedCategories([]);
-    else setSelectedCategories(categorySlug ? [categorySlug, ...subcategories.map(s => s.slug)] : [])
+    if(pageType === 'all') {
+        setSelectedCategories([]);
+    } else {
+        setSelectedCategories(currentCategory ? [currentCategory.slug, ...subcategories.map(s => s.slug)] : [])
+    }
   }
 
   const mainCategories = useMemo(() => allCategories.filter(c => !c.parent_id), [allCategories]);
@@ -216,18 +219,9 @@ export function CategoryPageClient({
 
   const getTitle = () => {
     if (pageType === 'all') return 'Todos los Productos';
-    if (pageType === 'secondary') return 'Complementos';
     return currentCategory?.name || 'Categoría';
   }
   
-  const showAllFilters = pageType === 'all';
-  const showSubcategoryFilters = pageType === 'category' || pageType === 'secondary';
-  const categoryFilterTitle = pageType === 'all' ? 'Categoría' : currentCategory?.name;
-
-  const categoriesForFilter = showAllFilters 
-    ? mainCategories 
-    : (currentCategory ? [currentCategory] : []);
-
   return (
     <>
       <div className="container mx-auto px-4 py-8 md:px-6 md:py-12">
@@ -269,46 +263,52 @@ export function CategoryPageClient({
                         />
                     </div>
                   
-                  <div className="space-y-4">
-                    <h3 className="font-semibold -mb-2">{categoryFilterTitle}</h3>
-                    <div className="space-y-2">
-                        {categoriesForFilter.map(cat => {
-                            const subCats = getSubcategories(cat.id);
-                            const allChildrenSelected = subCats.length > 0 && subCats.every(s => selectedCategories.includes(s.slug));
-                            const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
-
-                            return (
-                                <div key={cat.id}>
-                                    {showAllFilters ? (
+                   {pageType === 'all' ? (
+                     <div className="space-y-4">
+                        <h3 className="font-semibold -mb-2">Categoría</h3>
+                        <div className="space-y-2">
+                           {mainCategories.map(cat => {
+                               const subCats = getSubcategories(cat.id);
+                               const allChildrenSelected = subCats.length > 0 && subCats.every(s => selectedCategories.includes(s.slug));
+                               const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
+                                return (
+                                    <div key={cat.id}>
                                         <div className="flex items-center space-x-2">
-                                            <Checkbox
-                                                id={cat.slug}
-                                                checked={isParentSelected}
-                                                onCheckedChange={() => handleCategoryChange(cat.slug)}
-                                            />
+                                            <Checkbox id={cat.slug} checked={isParentSelected} onCheckedChange={() => handleCategoryChange(cat.slug)} />
                                             <Label htmlFor={cat.slug} className="font-semibold">{cat.name}</Label>
                                         </div>
-                                    ) : null}
-
-                                    {subCats.length > 0 && (
-                                        <div className={cn(showAllFilters && "pl-6 mt-2 space-y-2")}>
-                                            {subCats.map(sub => (
-                                                <div key={sub.id} className="flex items-center space-x-2">
-                                                    <Checkbox
-                                                        id={sub.slug}
-                                                        checked={selectedCategories.includes(sub.slug)}
-                                                        onCheckedChange={() => handleCategoryChange(sub.slug)}
-                                                    />
-                                                    <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
+                                         {subCats.length > 0 && (
+                                            <div className="pl-6 mt-2 space-y-2">
+                                                {subCats.map(sub => (
+                                                    <div key={sub.id} className="flex items-center space-x-2">
+                                                        <Checkbox id={sub.slug} checked={selectedCategories.includes(sub.slug)} onCheckedChange={() => handleCategoryChange(sub.slug)} />
+                                                        <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )
+                           })}
+                        </div>
+                     </div>
+                   ) : subcategories.length > 0 && (
+                      <div className="space-y-4">
+                          <h3 className="font-semibold">{currentCategory?.name}</h3>
+                           <div className="space-y-2">
+                            {subcategories.map(sub => (
+                                <div key={sub.id} className="flex items-center space-x-2">
+                                    <Checkbox 
+                                        id={sub.slug}
+                                        checked={selectedCategories.includes(sub.slug)}
+                                        onCheckedChange={() => handleSubcategoryChange(sub.slug)}
+                                    />
+                                    <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
                                 </div>
-                            )
-                        })}
-                    </div>
-                  </div>
+                            ))}
+                           </div>
+                      </div>
+                   )}
 
                   <div>
                     <h3 className="font-semibold mb-4">Precio</h3>
