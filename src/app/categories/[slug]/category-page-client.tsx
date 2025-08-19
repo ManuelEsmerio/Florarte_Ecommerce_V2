@@ -48,29 +48,47 @@ export function CategoryPageClient({
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const { currentCategory, initialProducts } = useMemo(() => {
-    const currentCategory = categorySlug ? allCategories.find(c => c.slug === categorySlug) : null;
+    const currentCategory = categorySlug
+      ? allCategories.find(c => c.slug === categorySlug)
+      : null;
+  
     let initialProducts: Product[] = [];
-
-    if (pageType === 'all') {
+  
+    if (pageType === "all") {
+      // ✅ Traer todos los productos
       initialProducts = allProducts;
-    } else if (pageType === 'secondary') {
-      const secondaryCategorySlugs = allCategories
-        .filter(c => c.slug === 'complemento' || c.parent_id === allCategories.find(pc => pc.slug === 'complemento')?.id)
-        .map(c => c.slug);
-      initialProducts = allProducts.filter(p => secondaryCategorySlugs.includes(p.category.slug));
-    } else if (currentCategory) {
-        // Corrected Logic: Find all child category IDs and include the parent ID itself.
-        const childCategoryIds = allCategories
-            .filter(c => c.parent_id === currentCategory.id)
-            .map(c => c.id);
-        const categoryIdsToShow = [currentCategory.id, ...childCategoryIds];
-
-        initialProducts = allProducts.filter(p => categoryIdsToShow.includes(p.category.id));
+    } 
+    else if (pageType === "secondary") {
+      // ✅ Buscar id de la categoría 'complemento'
+      const complementoCategory = allCategories.find(c => c.slug === "complemento");
+  
+      if (complementoCategory) {
+        // Tomar la categoría complemento + sus hijos
+        const secondaryCategoryIds = [
+          complementoCategory.id,
+          ...allCategories.filter(c => c.parent_id === complementoCategory.id).map(c => c.id),
+        ];
+  
+        initialProducts = allProducts.filter(p =>
+          secondaryCategoryIds.includes(p.category.id)
+        );
+      }
+    } 
+    else if (currentCategory) {
+      // ✅ Tomar la categoría actual + sus hijos
+      const categoryIdsToShow = [
+        currentCategory.id,
+        ...allCategories.filter(c => c.parent_id === currentCategory.id).map(c => c.id),
+      ];
+  
+      initialProducts = allProducts.filter(p =>
+        categoryIdsToShow.includes(p.category.id)
+      );
     }
-    
+  
     return { currentCategory, initialProducts };
   }, [categorySlug, allProducts, allCategories, pageType]);
-
+  
   const maxPrice = useMemo(() => {
     if (isLoading || allProducts.length === 0) return 5000;
     const allPrices = allProducts.flatMap(p => 
@@ -84,14 +102,43 @@ export function CategoryPageClient({
   }, [maxPrice]);
   
   useEffect(() => {
-    const filtered = initialProducts.filter(product => {
-        const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.category.slug) || (product.category.parent_id && selectedCategories.includes(allCategories.find(c=>c.id === product.category.parent_id)?.slug || ''));
-        const searchMatch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.code.toLowerCase().includes(searchTerm.toLowerCase());
-        const productPrice = product.sale_price ?? (product.variants?.[0]?.sale_price ?? product.variants?.[0]?.price ?? product.price);
-        const priceMatch = productPrice <= priceRange[0];
-        
-        return categoryMatch && searchMatch && priceMatch;
+    // Función recursiva para obtener hijos
+    const getDescendants = (categoryId: number): string[] => {
+      const children = allCategories.filter(c => c.parent_id === categoryId);
+      const childSlugs = children.map(c => c.slug);
+      return childSlugs.concat(
+        children.flatMap(c => getDescendants(c.id))
+      );
+    };
+  
+    const expandedSelectedCategories = selectedCategories.flatMap(slug => {
+      const category = allCategories.find(c => c.slug === slug);
+      if (!category) return [];
+      // incluir el slug de la categoría + todos sus hijos
+      return [slug, ...getDescendants(category.id)];
     });
+  
+    const filtered = initialProducts.filter(product => {
+      const productCategorySlug = product.category.slug;
+      const categoryMatch =
+        expandedSelectedCategories.length === 0 ||
+        expandedSelectedCategories.includes(productCategorySlug);
+  
+      const searchMatch =
+        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.code.toLowerCase().includes(searchTerm.toLowerCase());
+  
+      const productPrice =
+        product.sale_price ??
+        product.variants?.[0]?.sale_price ??
+        product.variants?.[0]?.price ??
+        product.price;
+  
+      const priceMatch = productPrice <= priceRange[0];
+  
+      return categoryMatch && searchMatch && priceMatch;
+    });
+  
     setFilteredClientProducts(filtered);
   }, [searchTerm, priceRange, selectedCategories, initialProducts, allCategories]);
 
@@ -147,7 +194,7 @@ export function CategoryPageClient({
     if(pageType === 'all' || pageType === 'secondary') setSelectedCategories([]);
   }
 
-  const mainCategories = useMemo(() => allCategories.filter(c => !c.parent_id && c.slug !== 'complemento'), [allCategories]);
+  const mainCategories = useMemo(() => allCategories.filter(c => !c.parent_id), [allCategories]);
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
 
   const getTitle = () => {
