@@ -263,7 +263,7 @@ export function CategoryPageClient({
                             className="pl-10"
                         />
                     </div>
-                  {showAllFilters && (
+                  {showAllFilters ? (
                     <div className="space-y-4">
                       <h3 className="font-semibold -mb-2">Categoría</h3>
                         <div className="space-y-2">
@@ -300,8 +300,7 @@ export function CategoryPageClient({
                            })}
                         </div>
                     </div>
-                  )}
-                  {showSubcategoryFilters && (
+                  ) : showSubcategoryFilters ? (
                       <div className="space-y-4">
                         <h3 className="font-semibold -mb-2">Filtrar por tipo</h3>
                         <div className="space-y-2">
@@ -317,7 +316,7 @@ export function CategoryPageClient({
                           ))}
                         </div>
                       </div>
-                    )}
+                    ) : null}
                   <div>
                     <h3 className="font-semibold mb-4">Precio</h3>
                     <Slider
@@ -377,4 +376,3 @@ export function CategoryPageClient({
     </>
   );
 }
-
