@@ -1,59 +1,74 @@
-
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product, DbProduct } from '@/lib/definitions';
 import { allProducts } from '@/lib/data/product-data';
 
-// Helper function to enrich a product with related data (this would be more complex in a real app)
+// Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
-  // In a real app, you'd fetch tags, occasions, images, etc. from their respective repositories here.
-  // For this simulation, we'll find the full product from the mock data to get all its properties.
-  const fullProduct = allProducts.find(p => p.id === dbProduct.id);
+  const [variants, images, tags, occasions] = await Promise.all([
+    productRepository.findVariantsByProductId(dbProduct.id),
+    productRepository.findImagesByProductId(dbProduct.id),
+    productRepository.findTagsByProductId(dbProduct.id),
+    productRepository.findOccasionsByProductId(dbProduct.id),
+  ]);
+  
   const mappedProduct = mapDbProductToProduct(dbProduct);
+  const primaryImage = images.find(img => img.is_primary) || images[0] || null;
 
   return {
     ...mappedProduct,
-    category: fullProduct?.category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
-    image: fullProduct?.image || 'https://placehold.co/400x400.png', // Fallback image
-    images: fullProduct?.images || [],
-    tags: fullProduct?.tags || [],
-    variants: fullProduct?.variants || [],
-    occasions: fullProduct?.occasions || [],
+    category: allProducts.find(p => p.id === dbProduct.id)?.category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
+    image: primaryImage?.src || 'https://placehold.co/400x400.png',
+    images: images,
+    tags: tags.map(t => t.name),
+    variants,
+    occasions,
   };
 }
 
 
 export const productService = {
   /**
-   * Obtiene los productos recomendados para la página de inicio.
-   * Ahora consulta la base de datos a través del repositorio.
+   * Obtiene los productos recomendados.
    */
-  async getRecommendedProducts(): Promise<Product[]> {
-    const dbProducts = await productRepository.findRecommended(4);
-    // Enrich each product with its full details (images, category object, etc.)
-    const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
-    return products;
+  async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {
+    const dbProducts = await productRepository.findRecommended(limit, excludeSlug);
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
 
   /**
    * Obtiene todos los productos publicados con stock para el catálogo.
-   * @returns Una promesa que resuelve a un array de Product.
    */
   async getPublishedProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findAllPublishedWithStock();
-    const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
-    return products;
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
 
   /**
    * Obtiene los productos de una categoría específica.
-   * @param categorySlug - El slug de la categoría.
-   * @returns Una promesa que resuelve a un array de Product.
    */
   async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
     const dbProducts = await productRepository.findByCategorySlug(categorySlug);
-    const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
-    return products;
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+  },
+  
+  /**
+   * Obtiene todos los detalles de un producto por su slug.
+   */
+  async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {
+    const dbProduct = await productRepository.findBySlug(slug);
+    if (!dbProduct) {
+      return null;
+    }
+    return enrichProduct(dbProduct);
+  },
+
+  /**
+   * Obtiene todos los productos de la categoría 'complemento' y sus subcategorías.
+   */
+  async getComplementProducts(): Promise<Product[]> {
+    const dbProducts = await productRepository.findComplements();
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
 };

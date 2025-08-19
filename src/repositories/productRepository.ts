@@ -1,36 +1,93 @@
-
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
-import type { DbProduct } from '@/lib/definitions';
+import type { DbProduct, ProductVariant, Occasion } from '@/lib/definitions';
 import type { RowDataPacket } from 'mysql2/promise';
+
+type TagRow = { name: string } & RowDataPacket;
+type ImageRow = { src: string; alt: string; is_primary: boolean } & RowDataPacket;
+
 
 export const productRepository = {
   /**
-   * Obtiene una lista de productos recomendados.
-   * En esta implementación simulada, se basa en la etiqueta "más vendido".
-   * @param limit - El número máximo de productos a devolver.
-   * @returns Una promesa que resuelve a un array de DbProduct.
+   * Obtiene productos recomendados, excluyendo opcionalmente un slug específico.
    */
-  async findRecommended(limit: number = 4): Promise<DbProduct[]> {
-    // Esta consulta busca productos que tengan la etiqueta 'más vendido'
-    // y los ordena de forma descendente por fecha de creación para mostrar los más nuevos primero.
-    const sql = `
+  async findRecommended(limit: number = 4, excludeSlug?: string): Promise<DbProduct[]> {
+    let sql = `
       SELECT p.*
       FROM products p
       INNER JOIN product_tags pt ON p.id = pt.product_id
       INNER JOIN tags t ON pt.tag_id = t.id
       WHERE t.name = 'más vendido' AND p.status = 'publicado'
-      ORDER BY p.created_at DESC
-      LIMIT ?
     `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [limit]);
+    const params: (string | number)[] = [];
+    if (excludeSlug) {
+      sql += ' AND p.slug != ?';
+      params.push(excludeSlug);
+    }
+    sql += ' ORDER BY p.created_at DESC LIMIT ?';
+    params.push(limit);
+
+    const [rows] = await db.query<RowDataPacket[]>(sql, params);
     return rows as DbProduct[];
+  },
+  
+  /**
+   * Encuentra un producto por su slug.
+   */
+  async findBySlug(slug: string): Promise<DbProduct | null> {
+    const sql = `SELECT * FROM products WHERE slug = ? AND status = 'publicado' LIMIT 1`;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [slug]);
+    return (rows[0] as DbProduct) || null;
+  },
+  
+  /**
+   * Encuentra las variantes de un producto.
+   */
+  async findVariantsByProductId(productId: number): Promise<ProductVariant[]> {
+    const sql = `SELECT id, name, price, sale_price, stock, code, description, dimensions FROM product_variants WHERE product_id = ? ORDER BY price ASC`;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
+    return rows as ProductVariant[];
+  },
+
+  /**
+   * Encuentra las imágenes de un producto.
+   */
+  async findImagesByProductId(productId: number): Promise<ImageRow[]> {
+    const sql = `SELECT image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, id ASC`;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
+    return rows as ImageRow[];
+  },
+  
+  /**
+   * Encuentra las etiquetas de un producto.
+   */
+  async findTagsByProductId(productId: number): Promise<TagRow[]> {
+    const sql = `
+      SELECT t.name
+      FROM tags t
+      INNER JOIN product_tags pt ON t.id = pt.tag_id
+      WHERE pt.product_id = ?
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
+    return rows as TagRow[];
+  },
+  
+  /**
+   * Encuentra las ocasiones de un producto.
+   */
+  async findOccasionsByProductId(productId: number): Promise<Occasion[]> {
+    const sql = `
+      SELECT o.id, o.name, o.slug, o.description
+      FROM occasions o
+      INNER JOIN product_occasions po ON o.id = po.occasion_id
+      WHERE po.product_id = ?
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
+    return rows as Occasion[];
   },
 
   /**
    * Encuentra todos los productos que están publicados y tienen existencias.
-   * Si un producto tiene variantes, se incluye si al menos una variante tiene stock.
-   * @returns Una promesa que resuelve a un array de DbProduct.
    */
   async findAllPublishedWithStock(): Promise<DbProduct[]> {
     const sql = `
@@ -52,8 +109,6 @@ export const productRepository = {
   
   /**
    * Encuentra todos los productos de una categoría específica que están publicados y con stock.
-   * @param categorySlug - El slug de la categoría por la cual filtrar.
-   * @returns Una promesa que resuelve a un array de DbProduct.
    */
   async findByCategorySlug(categorySlug: string): Promise<DbProduct[]> {
     const sql = `
@@ -73,6 +128,23 @@ export const productRepository = {
       ORDER BY p.created_at DESC;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [categorySlug]);
+    return rows as DbProduct[];
+  },
+  
+  /**
+   * Encuentra todos los productos que son complementos (categoría 'complemento' o sus hijas).
+   */
+  async findComplements(): Promise<DbProduct[]> {
+    const sql = `
+      SELECT p.*
+      FROM products p
+      JOIN categories c ON p.category_id = c.id
+      WHERE 
+        (c.slug = 'complemento' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complemento'))
+        AND p.status = 'publicado' AND p.stock > 0
+      ORDER BY c.id, p.price;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbProduct[];
   }
 };

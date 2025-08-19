@@ -1,5 +1,3 @@
-
-
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -31,7 +29,6 @@ import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from './ui/skeleton';
 import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
-import { allComplements, allComplementCategories } from '@/lib/data/product-data';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Input } from './ui/input';
 
@@ -48,6 +45,7 @@ const deliveryTimes: DeliveryTimeSlot[] = [
 
 interface DateTimePickerProps {
   product: Product;
+  complementProducts: Product[];
   selectedVariant: ProductVariant | null;
   setSelectedVariant: (variant: ProductVariant | null) => void;
   onProductAdded?: () => void; // Callback to close modal
@@ -55,7 +53,7 @@ interface DateTimePickerProps {
 
 type PhotoOption = 'Sin Foto' | 'Con Foto';
 
-const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
+const DateTimePicker = ({ product, complementProducts, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
@@ -74,8 +72,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const [customPhoto, setCustomPhoto] = useState<File | null>(null);
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
   
-  const complements = allComplements;
-  const complementCategories = allComplementCategories;
   const isLoadingComplements = false; // Data is now local
 
   const { name } = product;
@@ -99,7 +95,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     return selectedVariant?.code || product.code;
   }, [product.code, selectedVariant]);
 
-  const pricePrefix = product.has_variants ? '' : ''; // No longer need 'Desde'
+  const pricePrefix = product.has_variants ? 'Desde ' : '';
   const currentPrice = displaySalePrice ?? displayPrice;
 
   // Set initial date/time from cart if available
@@ -130,8 +126,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         );
         const complementIds = associatedComplements.map(comp => comp.id);
         
-        if (complements.length > 0) {
-            setSelectedComplements(complements.filter(comp => complementIds.includes(comp.id)));
+        if (complementProducts.length > 0) {
+            setSelectedComplements(complementProducts.filter(comp => complementIds.includes(comp.id)));
         }
 
         if (itemToEdit.photoOption) {
@@ -142,7 +138,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         }
       }
     }
-  }, [editCartItemId, cart, complements, product.variants, setSelectedVariant]);
+  }, [editCartItemId, cart, complementProducts, product.variants, setSelectedVariant]);
 
 
   const totalComplementsPrice = useMemo(() => {
@@ -382,7 +378,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
               <div className="flex items-center gap-4">
                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
                   <CarouselContent className="-ml-2">
-                    {complements.filter(c => c.stock > 0).map(complement => (
+                    {complementProducts.filter(c => c.stock > 0).map(complement => (
                       <CarouselItem key={complement.id} className="basis-1/2 md:basis-1/3 pl-2">
                         <Card className={cn("relative group overflow-hidden h-full flex flex-col", displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60")} onClick={() => displayStock > 0 && handleComplementClick(complement)}>
                           <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
@@ -409,7 +405,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
       {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} isSelected={isComplementSelected(selectedComplement.id)} onToggleComplement={handleComplementToggle}/>)}
-      <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={complementCategories} selectedComplements={selectedComplements} onConfirm={(newSelection) => setSelectedComplements(newSelection)}/>
+      <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={allComplementCategories} selectedComplements={selectedComplements} onConfirm={(newSelection) => setSelectedComplements(newSelection)}/>
     </>
   );
 };

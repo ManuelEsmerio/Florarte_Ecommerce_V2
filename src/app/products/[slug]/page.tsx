@@ -2,16 +2,16 @@
 'use client';
 
 import { notFound, usePathname } from 'next/navigation';
-import { Metadata } from 'next';
 import { ProductDetail } from '@/components/ProductDetail';
 import ProductCarousel from '@/components/ProductCarousel';
 import RecentlyViewedProducts from '@/components/RecentlyViewedProducts';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import type { Product } from '@/lib/definitions';
-import { allProducts, recommendedProducts as allRecommended } from '@/lib/data/product-data';
+import type { Product, Occasion } from '@/lib/definitions';
 import { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import DateTimePicker from '@/components/DateTimePicker';
 
 const ProductPageSkeleton = () => (
     <div className="container mx-auto px-4 py-12">
@@ -30,28 +30,51 @@ const ProductPageSkeleton = () => (
     </div>
 );
 
+interface ProductPageData {
+  product: Product;
+  recommendedProducts: Product[];
+  complementProducts: Product[];
+}
+
 export default function ProductPage() {
   const pathname = usePathname();
   const slug = pathname.split('/').pop();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
+  const { toast } = useToast();
+  
+  const [data, setData] = useState<ProductPageData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    setIsLoading(true);
-    if (slug) {
-        const foundProduct = allProducts.find(p => p.slug === slug);
-        if (foundProduct) {
-            setProduct(foundProduct);
-            const recommended = allRecommended.filter(p => p.slug !== slug && p.category.slug === foundProduct.category.slug).slice(0, 4);
-            setRecommendedProducts(recommended);
+    const fetchProductData = async () => {
+      if (!slug) return;
+      setIsLoading(true);
+      try {
+        const response = await fetch(`/api/products/${slug}`);
+        if (!response.ok) {
+          if (response.status === 404) {
+            setData(null); // Esto provocará un notFound()
+          } else {
+            throw new Error('Failed to fetch product data');
+          }
         } else {
-            setProduct(null); // Will trigger notFound()
+          const result = await response.json();
+          setData(result.data);
         }
-    }
-    // Simulate loading
-    setTimeout(() => setIsLoading(false), 200);
-  }, [slug]);
+      } catch (error) {
+        toast({
+          title: 'Error al cargar el producto',
+          description: 'No se pudo obtener la información. Por favor, intenta de nuevo.',
+          variant: 'destructive',
+        });
+        console.error(error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProductData();
+  }, [slug, toast]);
+
 
   if (isLoading) {
     return (
@@ -65,9 +88,11 @@ export default function ProductPage() {
     );
   }
 
-  if (!product) {
+  if (!data || !data.product) {
     notFound();
   }
+
+  const { product, recommendedProducts, complementProducts } = data;
   
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -94,7 +119,10 @@ export default function ProductPage() {
       />
       <Header />
       <main>
-        <ProductDetail product={product} />
+        <ProductDetail 
+          product={product}
+          complementProducts={complementProducts}
+        />
         <ProductCarousel
           title="También te podría interesar"
           subtitle={`Otros productos en la categoría ${product.category.name}`}

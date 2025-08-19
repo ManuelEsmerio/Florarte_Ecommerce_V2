@@ -15,15 +15,15 @@ import { useRouter } from "next/navigation";
 
 interface ProductDetailProps {
     product: Product;
+    complementProducts: Product[];
 }
 
-export function ProductDetail({ product }: ProductDetailProps) {
+export function ProductDetail({ product, complementProducts }: ProductDetailProps) {
     const router = useRouter();
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
         if (!product.has_variants || !product.variants || product.variants.length === 0) {
             return null;
         }
-        // Select the first variant that is in stock, or the very first one if all are out of stock.
         return product.variants.find(v => v.stock > 0) || product.variants[0];
     });
 
@@ -31,7 +31,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
     return (
         <div className="container mx-auto px-4 py-12">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
-                {/* Left Column: Image Carousel */}
                 <div className="w-full relative">
                      <Button 
                         variant="ghost" 
@@ -50,11 +49,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     )}
                 </div>
 
-                {/* Right Column: Product Information */}
                 <div className="w-full">
                     <Badge variant="outline" className="mb-2 capitalize">{product.category.name}</Badge>
                     <DateTimePicker 
                         product={product} 
+                        complementProducts={complementProducts}
                         selectedVariant={selectedVariant}
                         setSelectedVariant={setSelectedVariant}
                         onProductAdded={() => {}} 
@@ -62,7 +61,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 </div>
             </div>
 
-             {/* Full-width Tabs Section */}
             <div className="mt-16 pt-12 border-t">
                  <Tabs defaultValue="details" className="w-full max-w-4xl mx-auto">
                     <TabsList className="grid w-full grid-cols-3">
