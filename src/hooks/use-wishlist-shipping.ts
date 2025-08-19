@@ -1,3 +1,4 @@
+
 // src/hooks/useAppData.ts
 import { apiFetch } from "@/app/api/apiFetch";
 import { handleApiResponse } from "@/utils/handleApiResponse";
@@ -17,13 +18,14 @@ export function useAppData({ setWishlist, setShippingZones }: any) {
         throw new Error("No autorizado. Inicia sesión nuevamente.");
       }
 
-      const wishlist = await handleApiResponse(wishlistRes, []);
+      // Se extrae la propiedad `wishlistItems` de la respuesta
+      const wishlistData = await handleApiResponse(wishlistRes, { wishlistItems: [] });
       const shipping = await handleApiResponse(shippingRes, []);
 
-      setWishlist(wishlist || []);
+      setWishlist(wishlistData.wishlistItems || []);
       setShippingZones(shipping);
 
-      return { success: true, wishlist, shipping };
+      return { success: true, wishlist: wishlistData.wishlistItems, shipping };
     } catch (error: any) {
       console.error("❌ Error al cargar datos de la app:", error);
       toast({
