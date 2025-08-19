@@ -4,23 +4,23 @@ import type { User, Address } from '../definitions';
 export const allUsers: User[] = [
   {
     id: 1,
+    dbId: 1,
+    uid: 'admin_uid',
     name: 'Admin Florarte',
     email: 'admin@florarte.com',
-    password: 'password123',
     role: 'admin',
     profilePic: 'https://i.pravatar.cc/150?img=10',
-    created_at: '2024-01-10T10:00:00Z',
     loyalty_points: 0,
   },
   {
     id: 2,
+    dbId: 2,
+    uid: 'juan_perez_uid',
     name: 'Juan Pérez',
     email: 'juan.perez@example.com',
-    password: 'password123',
     phone: '3312345678',
     role: 'customer',
     profilePic: 'https://i.pravatar.cc/150?img=11',
-    created_at: '2024-06-15T11:30:00Z',
     loyalty_points: 150,
     addresses: [
       {
@@ -56,13 +56,13 @@ export const allUsers: User[] = [
   },
   {
     id: 3,
+    dbId: 3,
+    uid: 'maria_garcia_uid',
     name: 'Maria Garcia',
     email: 'maria.garcia@example.com',
-    password: 'password123',
     role: 'customer',
     phone: '3322334455',
     profilePic: 'https://i.pravatar.cc/150?img=12',
-    created_at: '2024-07-01T15:00:00Z',
     loyalty_points: 325,
     addresses: [
       {
@@ -84,20 +84,22 @@ export const allUsers: User[] = [
   },
   {
     id: 10,
+    dbId: 10,
+    uid: 'pedro_paramo_uid',
     name: 'Pedro Páramo',
     email: 'pedro.paramo@florarte.com',
-    password: 'password123',
     role: 'delivery',
     profilePic: 'https://i.pravatar.cc/150?img=13',
-    created_at: '2024-02-01T09:00:00Z',
+    loyalty_points: 0,
   },
   {
     id: 11,
+    dbId: 11,
+    uid: 'juan_rulfo_uid',
     name: 'Juan Rulfo',
     email: 'juan.rulfo@florarte.com',
-    password: 'password123',
     role: 'delivery',
     profilePic: 'https://i.pravatar.cc/150?img=14',
-    created_at: '2024-03-01T09:00:00Z',
+    loyalty_points: 0,
   },
-];
+].map(u => ({...u, is_deleted: false, created_at: new Date().toISOString() } as any));

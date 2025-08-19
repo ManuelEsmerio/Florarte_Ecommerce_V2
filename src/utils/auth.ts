@@ -1,10 +1,7 @@
 // src/lib/utils/auth.ts
 import { NextRequest } from 'next/server';
-// 1. Importamos el objeto 'auth' directamente desde nuestro módulo auto-inicializado.
 import { auth as firebaseAdminAuth } from '@/lib/firebase-admin';
-import { userService } from '@/services/userService'; // Asegúrate de que esta ruta sea correcta
-import type { User } from '@/lib/definitions';
-import { getAuth } from 'firebase-admin/auth';
+import { userRepository } from '@/repositories/userRepository';
 
 /**
  * Representa la sesión completa del usuario, combinando
@@ -14,7 +11,7 @@ import { getAuth } from 'firebase-admin/auth';
 export interface UserSession {
   firebaseUid: string;
   email?: string | null;
-  dbId: string;
+  dbId: number; // ID numérico de tu base de datos
 }
 
 /**
@@ -31,16 +28,19 @@ export async function getDecodedToken(req: NextRequest): Promise<UserSession | n
 
     const idToken = authHeader.split(" ")[1];
 
-    // Firebase Admin valida la firma y devuelve el token decodificado
-    const decodedToken = await getAuth().verifyIdToken(idToken);
+    const decodedToken = await firebaseAdminAuth.verifyIdToken(idToken);
     
-    console.log('decodedToken: ', decodedToken)
-    // Aquí ya tienes los datos del usuario: uid, email, etc.
+    // Buscar al usuario en tu BD usando el UID de Firebase
+    const dbUser = await userRepository.findByFirebaseUid(decodedToken.uid);
+    if (!dbUser) {
+      console.warn(`Usuario de Firebase con UID ${decodedToken.uid} no encontrado en la base de datos local.`);
+      return null;
+    }
+    
     return {
       firebaseUid: decodedToken.uid,
       email: decodedToken.email,
-      // cualquier otro campo que necesites
-      dbId: decodedToken.uid, // normalmente relacionas con tu tabla usando firebase_uid
+      dbId: dbUser.id, // Usamos el ID de nuestra base de datos
     };
   } catch (err) {
     console.error("Token inválido o expirado", err);

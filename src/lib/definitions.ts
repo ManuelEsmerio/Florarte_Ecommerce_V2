@@ -19,9 +19,9 @@ export type DbUser = {
 
 // Este es el objeto de usuario que usará tu aplicación
 export type User = {
-  id: number;
-  dbId: number;
-  uid: string;
+  id: number; // User ID from your database
+  dbId: number; // Same as id, for consistency with other parts of the app
+  uid: string; // Firebase UID
   name: string;
   email: string;
   phone?: string | null;
@@ -43,8 +43,9 @@ export type CreateUserDTO = {
 // DTO para actualizar un usuario
 export type UpdateUserDTO = {
   name?: string;
-  phone?: string;
-  profile_pic_url?: string;
+  email?: string;
+  phone?: string | null;
+  profilePic?: string; // The frontend will send a base64 string or a URL
 };
 
 export interface Address {

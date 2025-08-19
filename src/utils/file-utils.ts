@@ -1,13 +1,11 @@
-
-import fs from 'fs';
-import path from 'path';
-import sharp from 'sharp';
+// src/utils/file-utils.ts
+import { storage as adminStorage } from '@/lib/firebase-admin';
 
 /**
- * Saves a base64 encoded image to the filesystem, converting it to WebP.
+ * Saves a base64 encoded image to Firebase Storage.
  * @param base64Data The base64 data URI (e.g., "data:image/png;base64,iVBORw0KGgo...")
  * @param userId The ID of the user to create a unique folder.
- * @returns The public URL path of the saved .webp image.
+ * @returns The public, signed URL of the saved image.
  */
 export async function saveProfilePicture(base64Data: string, userId: number): Promise<string> {
     const match = base64Data.match(/^data:(image\/[a-z]+);base64,(.*)$/);
@@ -15,23 +13,28 @@ export async function saveProfilePicture(base64Data: string, userId: number): Pr
         throw new Error('Invalid base64 image data');
     }
 
+    const mimeType = match[1];
     const base64Image = match[2];
     const imageBuffer = Buffer.from(base64Image, 'base64');
     
-    const filename = `profile_${Date.now()}.webp`;
-    const userDirPath = path.join(process.cwd(), 'public', 'assets', 'users', String(userId));
-    const filePath = path.join(userDirPath, filename);
+    const bucket = adminStorage.bucket();
+    const filename = `users/${userId}/profile_${Date.now()}.${mimeType.split('/')[1]}`;
+    const file = bucket.file(filename);
 
-    // Ensure the directory exists
-    fs.mkdirSync(userDirPath, { recursive: true });
+    await file.save(imageBuffer, {
+        metadata: {
+            contentType: mimeType,
+            cacheControl: 'public, max-age=31536000', // Cache por 1 año
+        },
+    });
 
-    // Convert to WebP and save
-    await sharp(imageBuffer)
-        .webp({ quality: 80 })
-        .toFile(filePath);
-
-    // Return the public URL path
-    return `/assets/users/${String(userId)}/${filename}`;
+    // Devolvemos la URL firmada para acceso público
+    const [url] = await file.getSignedUrl({
+        action: 'read',
+        expires: '03-09-2491', // Una fecha muy lejana en el futuro
+    });
+    
+    return url;
 }
 
 

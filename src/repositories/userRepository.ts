@@ -1,5 +1,6 @@
+// src/repositories/userRepository.ts
 import db from '@/lib/db';
-import type { DbUser, CreateUserDTO, UpdateUserDTO } from '@/lib/definitions';
+import type { DbUser, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 export const userRepository = {
@@ -17,20 +18,41 @@ export const userRepository = {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE id = ? AND is_deleted = 0 LIMIT 1', [id]);
     return (rows[0] as DbUser) || null;
   },
+  
+  async findAddressesByUserId(userId: number): Promise<Address[]> {
+    const sql = `
+      SELECT id, name, recipient_name as recipientName, phone, street_name as streetName, 
+             street_number as streetNumber, interior_number as interiorNumber, neighborhood, 
+             city, state, postal_code as postalCode, address_type as addressType, reference_notes
+      FROM addresses 
+      WHERE user_id = ? AND is_deleted = 0
+      ORDER BY id DESC
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
+    return rows as Address[];
+  },
 
   async create(data: CreateUserDTO): Promise<number> {
-    const columns = Object.keys(data);
-    const values = Object.values(data);
+    const { password, ...insertData } = data; // Excluimos el password
+    const columns = Object.keys(insertData);
+    const values = Object.values(insertData);
     const sql = `INSERT INTO users (${columns.join(', ')}) VALUES (${Array(values.length).fill('?').join(', ')})`;
     const [result] = await db.query<ResultSetHeader>(sql, values);
     return result.insertId;
   },
 
-  async update(id: number, data: Partial<UpdateUserDTO>): Promise<void> {
+  async update(id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic'>> & { profile_pic_url?: string }): Promise<void> {
     const fields = Object.keys(data);
     const values = Object.values(data);
+    if (fields.length === 0) return;
+
     const setClause = fields.map(field => `${field} = ?`).join(', ');
-    const sql = `UPDATE users SET ${setClause} WHERE id = ?`;
+    const sql = `UPDATE users SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
     await db.query(sql, [...values, id]);
+  },
+  
+  async softDelete(id: number): Promise<void> {
+    const sql = `UPDATE users SET is_deleted = 1, email = CONCAT(email, '_del_${id}'), firebase_uid = NULL WHERE id = ?`;
+    await db.query(sql, [id]);
   },
 };
