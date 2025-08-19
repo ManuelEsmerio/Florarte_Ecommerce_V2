@@ -23,7 +23,11 @@ import {
   signOut,
   GoogleAuthProvider,
   signInWithPopup,
-  updateProfile
+  updateProfile,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  updatePassword as firebaseUpdatePassword,
+  deleteUser
 } from 'firebase/auth';
 import { auth as firebaseAuth } from '@/lib/firebase'; 
 import { handleApiResponse } from '@/utils/handleApiResponse';
@@ -128,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
       });
       return () => unsubscribe();
-    }, [user, clearSession]);
+    }, [user, clearSession, fetchWishlistShipping]);
 
    // --- login y register ahora son los orquestadores principales ---
    const login = async (email: string, pass: string): Promise<AuthResult> => {
@@ -159,7 +163,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
       isActionRunning.current = false;
-      wishlistLoaded.current = false;
     }
   };
   
@@ -191,79 +194,90 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
       isActionRunning.current = false;
-      wishlistLoaded.current = false;
     }
   };
 
   const logout = useCallback(async () => {
     await signOut(firebaseAuth);
     clearSession();
+    wishlistLoaded.current = false; // Reset the flag on logout
     router.push('/login');
     toast({ title: 'Has cerrado sesión' });
   }, [clearSession, router, toast]);
   
-  // const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
-  //   if (!user) return { success: false, message: 'No autenticado.'};
+  const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
+    if (!user) return { success: false, message: 'No autenticado.'};
     
-  //   try {
-  //       const response = await apiFetch(`/api/users/${user.id}`, {
-  //           method: 'PUT',
-  //           headers: { 'Content-Type': 'application/json' },
-  //           body: JSON.stringify(updatedUserData),
-  //       });
+    try {
+        const response = await apiFetch(`/api/users/${user.dbId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedUserData),
+        });
 
-  //       const result = await response.json();
-  //       if (!response.ok) {
-  //           throw new Error(result.message || 'Error al actualizar el perfil.');
-  //       }
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.message || 'Error al actualizar el perfil.');
+        }
 
-  //       setUser(result.data);
-  //       return { success: true, message: 'Perfil actualizado con éxito', data: result.data };
-  //   } catch (error: any) {
-  //       return { success: false, message: error.message };
-  //   }
-  // }, [user, apiFetch]);
+        setUser(result.data);
+        return { success: true, message: 'Perfil actualizado con éxito', data: result.data };
+    } catch (error: any) {
+        return { success: false, message: error.message };
+    }
+  }, [user, apiFetch]);
 
-  // const deleteAccount = useCallback(async (): Promise<AuthResult> => {
-  //   if (!user) return { success: false, message: 'No autenticado.' };
+  const deleteAccount = useCallback(async (): Promise<AuthResult> => {
+    if (!firebaseAuth.currentUser) return { success: false, message: 'No autenticado.' };
     
-  //   const userIndex = allUsers.findIndex(u => u.id === user.id);
-  //   if(userIndex > -1) {
-  //       allUsers.splice(userIndex, 1);
-  //   }
-    
-  //   await signOut(auth);
-  //   return { success: true, message: "Cuenta eliminada" };
-  // }, [user]);
+    try {
+        const response = await apiFetch(`/api/users/${user?.dbId}`, {
+            method: 'DELETE'
+        });
+        
+        if (!response.ok) {
+            const result = await response.json();
+            throw new Error(result.message || 'Error en el servidor al eliminar cuenta.');
+        }
+        
+        await deleteUser(firebaseAuth.currentUser);
+        await logout();
+        return { success: true, message: "Cuenta eliminada" };
+
+    } catch (error: any) {
+        console.error("Delete account error:", error);
+        return { success: false, message: error.message || 'Error al eliminar la cuenta.'};
+    }
+  }, [user, apiFetch, logout]);
   
-  // const changePassword = async (currentPass: string, newPass: string): Promise<AuthResult> => {
-  //   if (!auth.currentUser || !auth.currentUser.email) return { success: false, message: 'No autenticado.' };
+  const changePassword = async (currentPass: string, newPass: string): Promise<AuthResult> => {
+    if (!firebaseAuth.currentUser || !firebaseAuth.currentUser.email) return { success: false, message: 'No autenticado.' };
 
-  //   try {
-  //       const credential = EmailAuthProvider.credential(auth.currentUser.email, currentPass);
-  //       await reauthenticateWithCredential(auth.currentUser, credential);
-  //       await updatePassword(auth.currentUser, newPass);
+    try {
+        const credential = EmailAuthProvider.credential(firebaseAuth.currentUser.email, currentPass);
+        await reauthenticateWithCredential(firebaseAuth.currentUser, credential);
+        await firebaseUpdatePassword(firebaseAuth.currentUser, newPass);
 
-  //       const response = await apiFetch('/api/users/change-password', {
-  //           method: 'POST',
-  //           headers: { 'Content-Type': 'application/json' },
-  //           body: JSON.stringify({ newPassword: newPass }),
-  //       });
+        const response = await apiFetch('/api/users/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ newPassword: newPass }),
+        });
 
-  //       if (!response.ok) {
-  //           throw new Error('La contraseña se cambió en Firebase, pero falló la sincronización con la base de datos.');
-  //       }
+        if (!response.ok) {
+            throw new Error('La contraseña se cambió en Firebase, pero falló la sincronización con la base de datos.');
+        }
 
-  //       return { success: true, message: 'Contraseña cambiada con éxito.'};
-  //   } catch (error: any) {
-  //       console.error("Password change error:", error);
-  //       let message = 'Ocurrió un error al cambiar la contraseña.';
-  //       if (error.code === 'auth/wrong-password') {
-  //           message = 'La contraseña actual es incorrecta.';
-  //       }
-  //       return { success: false, message, errorCode: error.code };
-  //   }
-  // };
+        return { success: true, message: 'Contraseña cambiada con éxito.'};
+    } catch (error: any) {
+        console.error("Password change error:", error);
+        let message = 'Ocurrió un error al cambiar la contraseña.';
+        if (error.code === 'auth/wrong-password') {
+            message = 'La contraseña actual es incorrecta.';
+        }
+        return { success: false, message, errorCode: error.code };
+    }
+  };
 
   const getOrders = async (): Promise<Order[]> => {
     if (!user) return [];
@@ -355,7 +369,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [user, router, toast]);
 
-  const contextValue = { 
+  const contextValue: AuthContextType = { 
       user,
       loading,
       wishlist,
@@ -364,9 +378,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login, 
       logout, 
       register,
-      // updateUser,
-      // deleteAccount,
-      // changePassword,
+      updateUser,
+      deleteAccount,
+      changePassword,
       addAddress, 
       updateAddress, 
       deleteAddress,
