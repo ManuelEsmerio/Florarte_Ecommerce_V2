@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -49,7 +48,7 @@ export function Categories({
       }
     };
     fetchCategories();
-  }, [toast]);
+  }, []);
 
   return (
     <section className="py-16 bg-secondary">

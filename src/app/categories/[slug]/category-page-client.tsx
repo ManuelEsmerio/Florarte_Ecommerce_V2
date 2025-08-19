@@ -52,10 +52,10 @@ export function CategoryPageClient({
     let initialProducts: Product[] = [];
 
     if (pageType === 'all') {
-      initialProducts = allProducts.filter(p => p.category.slug !== 'complemento');
+      initialProducts = allProducts;
     } else if (pageType === 'secondary') {
       const secondaryCategorySlugs = allCategories
-        .filter(c => c.slug === 'complemento' || c.parent_id === allCategories.find(pc => pc.slug === 'paquetes')?.id)
+        .filter(c => c.slug === 'complemento' || c.parent_id === allCategories.find(pc => pc.slug === 'complemento')?.id)
         .map(c => c.slug);
       initialProducts = allProducts.filter(p => secondaryCategorySlugs.includes(p.category.slug));
     } else if (currentCategory) {
