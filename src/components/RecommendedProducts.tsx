@@ -1,3 +1,4 @@
+
 // src/components/RecommendedProducts.tsx
 'use client';
 
@@ -30,7 +31,7 @@ export function RecommendedProducts() {
       }
     };
     fetchProducts();
-  }, []);
+  }, [toast]);
 
   return (
     <ProductCarousel

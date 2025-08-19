@@ -1,3 +1,4 @@
+
 // src/components/Testimonials.tsx
 'use client';
 
@@ -58,7 +59,7 @@ export function Testimonials() {
         }
     }
     fetchTestimonials();
-  }, []);
+  }, [toast]);
 
   if (isLoading) {
     return (

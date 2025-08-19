@@ -1,3 +1,4 @@
+
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct } from '@/lib/definitions';
