@@ -49,4 +49,30 @@ export const productRepository = {
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbProduct[];
   },
+  
+  /**
+   * Encuentra todos los productos de una categoría específica que están publicados y con stock.
+   * @param categorySlug - El slug de la categoría por la cual filtrar.
+   * @returns Una promesa que resuelve a un array de DbProduct.
+   */
+  async findByCategorySlug(categorySlug: string): Promise<DbProduct[]> {
+    const sql = `
+      SELECT p.*
+      FROM products p
+      JOIN categories c ON p.category_id = c.id
+      WHERE
+        c.slug = ? AND
+        p.status = 'publicado' AND (
+          (p.has_variants = 0 AND p.stock > 0)
+          OR
+          (p.has_variants = 1 AND EXISTS (
+            SELECT 1 FROM product_variants pv 
+            WHERE pv.product_id = p.id AND pv.stock > 0
+          ))
+        )
+      ORDER BY p.created_at DESC;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [categorySlug]);
+    return rows as DbProduct[];
+  }
 };

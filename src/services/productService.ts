@@ -45,4 +45,15 @@ export const productService = {
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
     return products;
   },
+
+  /**
+   * Obtiene los productos de una categoría específica.
+   * @param categorySlug - El slug de la categoría.
+   * @returns Una promesa que resuelve a un array de Product.
+   */
+  async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
+    const dbProducts = await productRepository.findByCategorySlug(categorySlug);
+    const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
+    return products;
+  },
 };

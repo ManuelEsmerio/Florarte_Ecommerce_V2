@@ -1,18 +1,30 @@
 
 // src/app/api/products/route.ts
-import { NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { productService } from '@/services/productService';
 import { categoryService } from '@/services/categoryService';
 
 /**
  * GET /api/products
- * Endpoint público para obtener todos los productos y categorías para el catálogo.
+ * Endpoint público para obtener productos y categorías.
+ * Acepta un parámetro opcional `category` para filtrar por slug de categoría.
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const { searchParams } = new URL(req.url);
+    const categorySlug = searchParams.get('category');
+
+    let productsPromise;
+
+    if (categorySlug) {
+      productsPromise = productService.getPublishedProductsByCategory(categorySlug);
+    } else {
+      productsPromise = productService.getPublishedProducts();
+    }
+    
     const [products, categories] = await Promise.all([
-      productService.getPublishedProducts(),
+      productsPromise,
       categoryService.getAllCategories(),
     ]);
 

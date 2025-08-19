@@ -1,15 +1,14 @@
+
 // src/app/categories/[slug]/page.tsx
 'use client'
 
 import { Footer } from '@/components/Footer';
 import Header from '@/components/Header';
 import { notFound, usePathname } from 'next/navigation';
-import type { Product, ProductCategory } from '@/lib/data/product-data';
-import { allProducts } from '@/lib/data/product-data';
-import { productCategories } from '@/lib/data/categories-data';
+import type { Product, ProductCategory } from '@/lib/definitions';
 import { CategoryPageClient } from './category-page-client';
-import { useEffect, useState } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useEffect, useState, useCallback } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function CategoryPage() {
   const pathname = usePathname();
@@ -17,42 +16,50 @@ export default function CategoryPage() {
   
   const [category, setCategory] = useState<ProductCategory | null | undefined>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchCategoryData = useCallback(async () => {
+    if (!slug) return;
+    setIsLoading(true);
+
+    try {
+      const response = await fetch(`/api/products?category=${slug}`);
+      if (!response.ok) {
+        if(response.status === 404) {
+          setCategory(null); // This will trigger the notFound() call later
+        } else {
+          throw new Error('Failed to fetch category data');
+        }
+      }
+      const data = await response.json();
+      
+      const foundCategory = data.data.categories.find((c: ProductCategory) => c.slug === slug);
+      
+      setCategory(foundCategory || null);
+      setProducts(data.data.products || []);
+      setAllCategories(data.data.categories || []);
+
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Error al cargar la categoría",
+        description: "No se pudieron cargar los datos. Intenta de nuevo más tarde.",
+        variant: "destructive"
+      });
+      setCategory(null); // Set to null to trigger notFound on error
+    } finally {
+      setIsLoading(false);
+    }
+  }, [slug, toast]);
 
   useEffect(() => {
-    setIsLoading(true);
-    if (slug) {
-        const foundCategory = productCategories.find(c => c.slug === slug);
-        if (foundCategory) {
-            setCategory(foundCategory);
-            const categoryProducts = allProducts.filter(p => p.category.slug === slug && p.status === 'publicado');
-            setProducts(categoryProducts);
-        } else {
-            setCategory(null);
-        }
-    }
-    // Simulate loading delay
-    setTimeout(() => setIsLoading(false), 300);
-  }, [slug]);
+    fetchCategoryData();
+  }, [fetchCategoryData]);
 
-  if (isLoading) {
-    return (
-        <>
-            <Header />
-            <main className="flex-grow">
-                 <div className="container mx-auto px-4 py-8 md:px-6 md:py-12">
-                    <Skeleton className="h-6 w-48 mb-8" />
-                    <Skeleton className="h-10 w-3/4 mb-4" />
-                    <Skeleton className="h-6 w-full mb-12" />
-                    <CategoryPageClient initialProducts={[]} initialCategories={[]} isLoading={true} pageType="category" />
-                </div>
-            </main>
-            <Footer />
-        </>
-    );
-  }
 
-  if (!category) {
+  if (!isLoading && !category) {
     notFound();
   }
 
@@ -63,8 +70,8 @@ export default function CategoryPage() {
         <CategoryPageClient 
             initialCategory={category} 
             initialProducts={products}
-            initialCategories={productCategories} 
-            isLoading={false}
+            initialCategories={allCategories} 
+            isLoading={isLoading}
             pageType="category"
         />
       </main>
