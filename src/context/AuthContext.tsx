@@ -180,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // 🔥 Solo llamamos fetchWishlistShipping si no se ha cargado aún
       if (!wishlistLoaded.current) {
-        wishlistLoaded.current = true;s
+        wishlistLoaded.current = true;
         await fetchWishlistShipping();
       }
       return { success: true, message: 'Registro exitoso.' };
