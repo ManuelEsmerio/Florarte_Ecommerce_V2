@@ -24,7 +24,7 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
             <Card className="overflow-hidden rounded-lg">
               <CardContent className="flex aspect-square items-center justify-center p-0">
                 <Image
-                  src={image.src}
+                  src={image.src || 'https://placehold.co/600x600.png'}
                   alt={image.alt}
                   width={600}
                   height={600}
