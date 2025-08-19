@@ -19,4 +19,18 @@ export const categoryRepository = {
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbCategory[];
   },
+
+  /**
+   * Obtiene todas las categorías de la base de datos.
+   * @returns Una promesa que resuelve a un array de todas las DbCategory.
+   */
+  async findAll(): Promise<DbCategory[]> {
+    const sql = `
+      SELECT id, name, slug, prefix, description, image_url, parent_id 
+      FROM categories
+      ORDER BY parent_id, id;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql);
+    return rows as DbCategory[];
+  },
 };

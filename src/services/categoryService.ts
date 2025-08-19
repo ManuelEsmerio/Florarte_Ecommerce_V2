@@ -12,4 +12,12 @@ export const categoryService = {
     const dbCategories = await categoryRepository.findMainCategories();
     return dbCategories;
   },
+
+  /**
+   * Obtiene todas las categorías para los filtros.
+   */
+  async getAllCategories(): Promise<ProductCategory[]> {
+    const dbCategories = await categoryRepository.findAll();
+    return dbCategories;
+  },
 };

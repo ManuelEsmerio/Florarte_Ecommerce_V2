@@ -29,7 +29,7 @@ import { Search } from 'lucide-react';
 interface CategoryPageClientProps {
   initialCategory?: ProductCategory | null;
   initialProducts: Product[];
-  initialCategories?: ProductCategory[];
+  initialCategories: ProductCategory[];
   isLoading: boolean;
   pageType: 'category' | 'all' | 'secondary';
 }
@@ -63,10 +63,12 @@ export function CategoryPageClient({
   }, [initialProducts, initialCategory, initialCategories, pageType]);
   
   const maxPrice = useMemo(() => {
-    const allProducts = initialProducts || [];
-    if (allProducts.length === 0) return 5000;
-    return Math.ceil(Math.max(...allProducts.map(p => p.price || 0), 0) / 100) * 100;
-  }, [initialProducts]);
+    if (isLoading || initialProducts.length === 0) return 5000;
+    const allPrices = initialProducts.flatMap(p => 
+      p.has_variants && p.variants ? p.variants.map(v => v.price) : [p.price]
+    );
+    return Math.ceil(Math.max(...allPrices, 0) / 100) * 100;
+  }, [initialProducts, isLoading]);
 
   useEffect(() => {
     setPriceRange([maxPrice]);
@@ -120,7 +122,8 @@ export function CategoryPageClient({
     return products.filter(product => {
         const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.category.slug) || (product.category.parent_id && selectedCategories.includes(categories.find(c=>c.id === product.category.parent_id)?.slug || ''));
         const searchMatch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.code.toLowerCase().includes(searchTerm.toLowerCase());
-        const priceMatch = (product.price || product.variants?.[0]?.price || 0) <= priceRange[0];
+        const productPrice = product.sale_price ?? (product.variants?.[0]?.sale_price ?? product.variants?.[0]?.price ?? product.price);
+        const priceMatch = productPrice <= priceRange[0];
         
         return categoryMatch && searchMatch && priceMatch;
     });
@@ -176,7 +179,7 @@ export function CategoryPageClient({
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbPage>
-                    {getTitle()}
+                    {isLoading ? <Skeleton className="h-5 w-32" /> : getTitle()}
                 </BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>

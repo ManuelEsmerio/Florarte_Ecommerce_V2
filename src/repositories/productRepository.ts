@@ -26,4 +26,27 @@ export const productRepository = {
     const [rows] = await db.query<RowDataPacket[]>(sql, [limit]);
     return rows as DbProduct[];
   },
+
+  /**
+   * Encuentra todos los productos que están publicados y tienen existencias.
+   * Si un producto tiene variantes, se incluye si al menos una variante tiene stock.
+   * @returns Una promesa que resuelve a un array de DbProduct.
+   */
+  async findAllPublishedWithStock(): Promise<DbProduct[]> {
+    const sql = `
+      SELECT * FROM products p
+      WHERE
+        p.status = 'publicado' AND (
+          (p.has_variants = 0 AND p.stock > 0)
+          OR
+          (p.has_variants = 1 AND EXISTS (
+            SELECT 1 FROM product_variants pv 
+            WHERE pv.product_id = p.id AND pv.stock > 0
+          ))
+        )
+      ORDER BY p.created_at DESC;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql);
+    return rows as DbProduct[];
+  },
 };

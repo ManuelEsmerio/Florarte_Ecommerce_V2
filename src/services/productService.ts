@@ -35,4 +35,14 @@ export const productService = {
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
     return products;
   },
+
+  /**
+   * Obtiene todos los productos publicados con stock para el catálogo.
+   * @returns Una promesa que resuelve a un array de Product.
+   */
+  async getPublishedProducts(): Promise<Product[]> {
+    const dbProducts = await productRepository.findAllPublishedWithStock();
+    const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
+    return products;
+  },
 };
