@@ -59,7 +59,13 @@ export function CategoryPageClient({
         .map(c => c.slug);
       initialProducts = allProducts.filter(p => secondaryCategorySlugs.includes(p.category.slug));
     } else if (currentCategory) {
-      initialProducts = allProducts.filter(p => p.category.id === currentCategory.id || p.category.parent_id === currentCategory.id);
+        // Corrected Logic: Find all child category IDs and include the parent ID itself.
+        const childCategoryIds = allCategories
+            .filter(c => c.parent_id === currentCategory.id)
+            .map(c => c.id);
+        const categoryIdsToShow = [currentCategory.id, ...childCategoryIds];
+
+        initialProducts = allProducts.filter(p => categoryIdsToShow.includes(p.category.id));
     }
     
     return { currentCategory, initialProducts };
