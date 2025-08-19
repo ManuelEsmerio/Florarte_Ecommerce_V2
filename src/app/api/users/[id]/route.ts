@@ -8,28 +8,28 @@ interface RouteParams {
   params: { id: string };
 }
 
-export async function PUT(req: NextRequest, { params }: RouteParams) {
-  try {
-    const token = await getDecodedToken(req);
-    if (!token || !token.dbId) {
-      return errorHandler(new Error('No autorizado.'), 401);
-    }
+// export async function PUT(req: NextRequest, { params }: RouteParams) {
+//   try {
+//     const token = await getDecodedToken(req);
+//     if (!token || !token.dbId) {
+//       return errorHandler(new Error('No autorizado.'), 401);
+//     }
     
-    const userId = parseInt(params.id, 10);
-    if (isNaN(userId) || userId !== token.dbId) {
-      return errorHandler(new Error('Acción no permitida. Solo puedes modificar tu propio perfil.'), 403);
-    }
+//     const userId = parseInt(params.id, 10);
+//     if (isNaN(userId) || userId !== token.dbId) {
+//       return errorHandler(new Error('Acción no permitida. Solo puedes modificar tu propio perfil.'), 403);
+//     }
 
-    const body = await req.json();
+//     const body = await req.json();
     
-    const updatedUser = await userService.updateUser(userId, body);
+//     const updatedUser = await userService.updateUser(userId, body);
 
-    return successResponse(updatedUser, 200);
+//     return successResponse(updatedUser, 200);
 
-  } catch (error: any) {
-    if (error.message.includes('ya está en uso')) {
-      return errorHandler(error, 409);
-    }
-    return errorHandler(error, 500);
-  }
-}
+//   } catch (error: any) {
+//     if (error.message.includes('ya está en uso')) {
+//       return errorHandler(error, 409);
+//     }
+//     return errorHandler(error, 500);
+//   }
+// }

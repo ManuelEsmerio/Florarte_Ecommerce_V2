@@ -4,39 +4,45 @@ import type { User, CreateUserDTO } from '@/lib/definitions';
 import { DecodedIdToken } from 'firebase-admin/auth';
 
 export const userService = {
-  /**
-   * Lógica central de "Find or Create" para la sincronización.
-   * Es la única función que interactúa con el repositorio para autenticación.
+  
+    /**
+   * Lógica de LOGIN: Solo busca al usuario. Si no existe, falla.
    */
-  async syncUser(decodedToken: DecodedIdToken): Promise<User> {
-    const { uid, email, name: tokenName } = decodedToken;
-    if (!uid || !email) {
-      throw new Error('El token de Firebase es inválido.');
+  async loginUser(decodedToken: DecodedIdToken): Promise<User> {
+    const { uid } = decodedToken;
+    const dbUser = await userRepository.findByFirebaseUid(uid);
+    
+    if (!dbUser || dbUser.is_deleted) {
+      throw new Error('Usuario no encontrado o inactivo en nuestra base de datos.');
     }
 
-    // 1. Intentar encontrar al usuario por su UID.
-    let dbUser = await userRepository.findByFirebaseUid(uid);
-    if (dbUser) {
-      return mapDbUserToUser(dbUser);
+    return mapDbUserToUser(dbUser);
+  },
+
+  /**
+   * Lógica de REGISTRO: Valida que no exista y crea.
+   */
+  async registerUser(decodedToken: DecodedIdToken): Promise<User> {
+    const { uid, email, name } = decodedToken;
+    if (!uid || !email) throw new Error('Token de Firebase inválido para registro.');
+
+    const existingUser = await userRepository.findByEmail(email);
+    if (existingUser) {
+      throw new Error(`El correo ${email} ya está registrado.`);
     }
-    
-    // 2. Si no se encuentra, lo creamos.
+
     const userToCreate: CreateUserDTO = {
       firebase_uid: uid,
       email,
-      // Usamos el 'displayName' del token de Firebase, o un fallback.
-      name: tokenName || email.split('@')[0] || 'Nuevo Usuario',
-      password: 'managed_by_firebase', 
+      name: name || email.split('@')[0] || 'Nuevo Usuario',
+      password: 'managed_by_firebase',
       role: 'customer',
     };
-
+    
     const newUserId = await userRepository.create(userToCreate);
     const newUser = await userRepository.findById(newUserId);
-
-    if (!newUser) {
-      throw new Error('Fallo crítico: No se pudo encontrar al usuario recién creado.');
-    }
-
+    if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
+    
     return mapDbUserToUser(newUser);
-  }
+  },
 };

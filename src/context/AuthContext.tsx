@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [shippingZones, setShippingZones] = useState<ShippingZone[]>([]);
   const { toast } = useToast();
   const router = useRouter();
-  const listenerInitialized = useRef(false);
+  const isActionRunning = useRef(false);
 
   const clearSession = useCallback(() => {
     setUser(null);
@@ -105,62 +105,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
     // --- useEffect con onIdTokenChanged: Ahora solo para sesiones persistentes ---
     useEffect(() => {
-      if (!firebaseAuth || listenerInitialized.current) return;
-      listenerInitialized.current = true;
-      
-      // Este listener ahora solo se encarga de mantener la sesión al recargar la página.
       const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
-          if (firebaseUser) {
-              // Refresca los datos del usuario silenciosamente en segundo plano.
-              // La lógica de sync/setUser se moverá a las funciones de acción.
+        // Si el guardia está activo (porque un login/register está en curso), no hacemos nada.
+        if (isActionRunning.current) {
+          return;
+        }
+
+        if (firebaseUser && !user) { // Solo actúa si hay sesión de Firebase pero no en el estado de React
               setLoading(true);
               try {
                   const idToken = await firebaseUser.getIdToken(true);
-                  const syncResponse = await fetch('/api/users/sync', { method: 'POST', body: JSON.stringify({ idToken }) });
-                  if (syncResponse.ok) {
-                      const responseData = await syncResponse.json();
-                      setUser(responseData.data);
-                  } else {
-                      // Si el sync falla en segundo plano, cerramos la sesión para evitar inconsistencias.
-                      await signOut(firebaseAuth);
-                  }
-              } catch (error) {
-                  await signOut(firebaseAuth);
-              } finally {
-                  setLoading(false);
-              }
-          } else {
+                  const response = await fetch('/api/users/login', { // Usa la ruta de LOGIN para re-validar
+                      method: 'POST', body: JSON.stringify({ idToken })
+                  });
+                  if (response.ok) {
+                      const result = await response.json();
+                      setUser(result.data);
+                  } else { await signOut(firebaseAuth); }
+              } catch (error) { await signOut(firebaseAuth); }
+              finally { setLoading(false); }
+          } else if (!firebaseUser) {
+              setUser(null);
               setLoading(false);
           }
       });
       return () => unsubscribe();
     }, [user]);
 
-  // La función de sync ahora es una utilidad interna.
-const syncAndSetUser = async (firebaseUser: FirebaseUser): Promise<User> => {
-    const idToken = await firebaseUser.getIdToken();
-    const syncResponse = await fetch('/api/users/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken }),
-    });
-    const result = await syncResponse.json();
-    if (!syncResponse.ok) {
-      throw new Error(result.message || 'Falló la sincronización con la base de datos.');
-    }
-    setUser(result.data);
-    await fetchAppData();
-    return result.data;
-  };
-  
    // --- login y register ahora son los orquestadores principales ---
    const login = async (email: string, pass: string): Promise<AuthResult> => {
     if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.'};
     setLoading(true);
+    isActionRunning.current = true;
     try {
       const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
-      const syncedUser = await syncAndSetUser(userCredential.user);
-      toast({ title: `¡Bienvenido de vuelta, ${syncedUser.name}!`, variant: 'default' });
+      const idToken = await userCredential.user.getIdToken();
+      const response = await fetch('/api/users/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+      setUser(result.data);
       return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
       const message = error.code === 'auth/invalid-credential' ? 'Credenciales incorrectas.' : error.message;
@@ -168,17 +153,24 @@ const syncAndSetUser = async (firebaseUser: FirebaseUser): Promise<User> => {
       return { success: false, message, errorCode: error.code };
     } finally {
       setLoading(false);
+      isActionRunning.current = false;
     }
   };
   
   const register = async (name: string, email: string, pass: string): Promise<AuthResult> => {
     if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.'};
     setLoading(true);
+    isActionRunning.current = true;
     try {
       const userCredential = await createUserWithEmailAndPassword(firebaseAuth, email, pass);
       await updateProfile(userCredential.user, { displayName: name });
-      const syncedUser = await syncAndSetUser(userCredential.user);
-      toast({ title: `¡Bienvenido, ${syncedUser.name}!`, description: 'Tu cuenta ha sido creada.', variant: 'default' });
+      const idToken = await userCredential.user.getIdToken();
+      const response = await fetch('/api/users/register', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+      setUser(result.data);
       return { success: true, message: 'Registro exitoso.' };
     } catch (error: any) {
       const message = error.code === 'auth/email-already-in-use' ? 'El correo ya está registrado.' : error.message;
@@ -186,6 +178,7 @@ const syncAndSetUser = async (firebaseUser: FirebaseUser): Promise<User> => {
       return { success: false, message, errorCode: error.code };
     } finally {
       setLoading(false);
+      isActionRunning.current = false;
     }
   };
 
