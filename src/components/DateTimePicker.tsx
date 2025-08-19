@@ -74,6 +74,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [customPhoto, setCustomPhoto] = useState<File | null>(null);
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
   
+  const { categories } = useProductContext();
+
   const { name } = product;
   
   const displayPrice = useMemo(() => {
@@ -266,6 +268,12 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     setCustomPhotoPreview(null);
   }
   
+  const complementCategories = useMemo(() => {
+    const parentCategory = categories.find(c => c.slug === 'complemento');
+    if (!parentCategory) return [];
+    return categories.filter(c => c.parent_id === parentCategory.id);
+  }, [categories]);
+
   return (
     <>
       <div className="space-y-3">
@@ -400,7 +408,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
       {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} isSelected={isComplementSelected(selectedComplement.id)} onToggleComplement={handleComplementToggle}/>)}
-      <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={allComplementCategories} selectedComplements={selectedComplements} onConfirm={(newSelection) => setSelectedComplements(newSelection)}/>
+      <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={complementCategories} selectedComplements={selectedComplements} onConfirm={(newSelection) => setSelectedComplements(newSelection)}/>
     </>
   );
 };

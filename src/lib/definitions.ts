@@ -28,6 +28,7 @@ export type User = {
   role: 'customer' | 'admin' | 'delivery';
   profilePic?: string | null;
   loyalty_points: number;
+  addresses?: Address[];
 };
 
 // Este DTO (Data Transfer Object) se usa para crear un nuevo usuario
@@ -175,9 +176,11 @@ export interface ProductCategory {
   parent_id?: number | null;
 }
 
-export interface CartItem {
-  productId: string;
+export interface CartItem extends Product {
+  cartItemId: string;
   quantity: number;
+  deliveryDate?: string;
+  deliveryTime?: string;
   photoOption?: 'Sin Foto' | 'Con Foto';
   photoPrice?: number;
   customPhotoUrl?: string;
