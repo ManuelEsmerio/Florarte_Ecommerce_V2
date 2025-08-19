@@ -58,12 +58,15 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
   const handleWishlistToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    await toggleWishlist(product.id, product);
-    toast({
-        title: isProductInWishlist ? 'Eliminado de la wishlist' : 'Añadido a la wishlist',
-        description: `${product.name} ha sido ${isProductInWishlist ? 'eliminado de' : 'añadido a'} tu lista de deseos.`,
-        action: <ToastAction altText="Ver Wishlist" asChild><Link href="/wishlist">Ver Wishlist</Link></ToastAction>,
-    })
+    const result = await toggleWishlist(product.id, product);
+    
+    if (result.success) {
+      toast({
+          title: result.type === 'added' ? 'Añadido a la wishlist' : 'Eliminado de la wishlist',
+          description: `${product.name} ha sido ${result.type === 'added' ? 'añadido a' : 'eliminado de'} tu lista de deseos.`,
+          action: <ToastAction altText="Ver Wishlist" asChild><Link href="/wishlist">Ver Wishlist</Link></ToastAction>,
+      })
+    }
   }
 
   const handleQuickViewClick = (e: React.MouseEvent) => {

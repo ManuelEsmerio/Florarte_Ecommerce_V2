@@ -41,6 +41,11 @@ interface AuthResult {
   data?: any;
 }
 
+interface ToggleWishlistResult {
+  success: boolean;
+  type?: 'added' | 'removed';
+}
+
 interface AuthContextType {
   user: User | null;
   loading: boolean;
@@ -58,7 +63,7 @@ interface AuthContextType {
   deleteAddress: (addressId: number) => Promise<AuthResult>;
   getOrders: () => Promise<Order[]>;
   getCoupons: () => Promise<Coupon[]>;
-  toggleWishlist: (productId: number, product: Product) => Promise<void>;
+  toggleWishlist: (productId: number, product: Product) => Promise<ToggleWishlistResult>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -356,18 +361,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, apiFetch]);
   
-  const toggleWishlist = useCallback(async (productId: number, product: Product) => {
+  const toggleWishlist = useCallback(async (productId: number, product: Product): Promise<ToggleWishlistResult> => {
     if (!user) {
-      toast({ title: 'Inicia sesión para guardar tus favoritos', variant: 'destructive' });
-      router.push('/login?redirect=/wishlist');
-      return;
+      toast({ title: 'Inicia sesión para guardar tus favoritos', variant: 'destructive', action: <ToastAction altText="Login" onClick={() => router.push('/login?redirect=/wishlist')}>Login</ToastAction> });
+      return { success: false };
     }
-
-    setWishlist(prev => {
-        const isCurrentlyInWishlist = prev.some(item => item.id === productId);
-        return isCurrentlyInWishlist ? prev.filter(item => item.id !== productId) : [...prev, product];
-    });
-  }, [user, router, toast]);
+  
+    const isCurrentlyInWishlist = wishlist.some(item => item.id === productId);
+  
+    // Optimistic UI update
+    setWishlist(prev => 
+      isCurrentlyInWishlist
+        ? prev.filter(item => item.id !== productId)
+        : [...prev, product]
+    );
+  
+    try {
+      const response = await apiFetch('/api/wishlist', {
+        method: isCurrentlyInWishlist ? 'DELETE' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: productId }),
+      });
+  
+      if (!response.ok) {
+        const errorData = await response.json();
+        // Revert optimistic UI update on failure
+        setWishlist(wishlist);
+        toast({ title: 'Error', description: errorData.message || 'No se pudo actualizar la wishlist.', variant: 'destructive'});
+        return { success: false };
+      }
+      return { success: true, type: isCurrentlyInWishlist ? 'removed' : 'added' };
+    } catch (error) {
+      // Revert optimistic UI update on failure
+      setWishlist(wishlist);
+      toast({ title: 'Error de Red', description: 'No se pudo conectar con el servidor.', variant: 'destructive'});
+      return { success: false };
+    }
+  }, [user, wishlist, apiFetch, router, toast]);
 
   const contextValue: AuthContextType = { 
       user,
