@@ -38,6 +38,7 @@ export type CreateUserDTO = {
   email: string;
   password?: string; // Marcado como opcional
   role: 'customer' | 'admin' | 'delivery';
+  profile_pic_url?: string | null;
 };
 
 // DTO para actualizar un usuario

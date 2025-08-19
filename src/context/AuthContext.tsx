@@ -10,7 +10,7 @@ import { userCoupons } from '@/lib/data/user-coupon-data';
 import { Product, Address, allProducts } from '@/lib/data/product-data';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { ShippingZone, allShippingZones } from '@/lib/data/shipping-zones';
-import { User, allUsers } from '@/lib/data/user-data';
+import { User } from '@/lib/definitions';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
@@ -32,7 +32,6 @@ import {
 import { auth as firebaseAuth } from '@/lib/firebase'; 
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAppData } from '@/hooks/use-wishlist-shipping';
-import { saveToken } from '@/utils/tokenManager';
 
 interface AuthResult {
   success: boolean;
@@ -51,6 +50,7 @@ interface AuthContextType {
   loading: boolean;
   wishlist: Product[];
   shippingZones: ShippingZone[];
+  fetchUserData: () => Promise<User | null>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
   login: (email: string, pass: string) => Promise<AuthResult>;
   logout: () => void;
@@ -100,29 +100,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setShippingZones,
   });
   
-    // --- useEffect con onIdTokenChanged: Ahora solo para sesiones persistentes ---
     useEffect(() => {
       if (!firebaseAuth || listenerInitialized.current) return;
       listenerInitialized.current = true;
 
       const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
-        // Si el guardia está activo (porque un login/register está en curso), no hacemos nada.
-        if (isActionRunning.current) {
-          return;
-        }
+        if (isActionRunning.current) return;
 
-        if (firebaseUser && !user) { // Solo actúa si hay sesión de Firebase pero no en el estado de React
+        if (firebaseUser && !user) {
               setLoading(true);
               try {
                   const idToken = await firebaseUser.getIdToken(true);
-                  const response = await fetch('/api/users/login', { // Usa la ruta de LOGIN para re-validar
-                      method: 'POST', body: JSON.stringify({ idToken })
+                  const response = await fetch('/api/users/login', {
+                      method: 'POST', body: JSON.stringify({ idToken }), headers: { 'Content-Type': 'application/json' }
                   });
                   if (response.ok) {
                       const result = await response.json();
                       setUser(result.data);
-                      
-                      // 🔥 Solo llamamos fetchWishlistShipping si no se ha cargado aún
                       if (!wishlistLoaded.current) {
                         wishlistLoaded.current = true;
                         await fetchWishlistShipping();
@@ -133,13 +127,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           } else if (!firebaseUser) {
               setUser(null);
               setLoading(false);
-              wishlistLoaded.current = false; // reset si se cierra sesión
+              wishlistLoaded.current = false;
           }
       });
       return () => unsubscribe();
     }, [user, clearSession, fetchWishlistShipping]);
 
-   // --- login y register ahora son los orquestadores principales ---
    const login = async (email: string, pass: string): Promise<AuthResult> => {
     if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.'};
     setLoading(true);
@@ -155,7 +148,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error(result.message);
       setUser(result.data);
       
-      // 🔥 Solo llamamos fetchWishlistShipping si no se ha cargado aún
       if (!wishlistLoaded.current) {
         wishlistLoaded.current = true;
         await fetchWishlistShipping();
@@ -186,7 +178,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error(result.message);
       setUser(result.data);
       
-      // 🔥 Solo llamamos fetchWishlistShipping si no se ha cargado aún
       if (!wishlistLoaded.current) {
         wishlistLoaded.current = true;
         await fetchWishlistShipping();
@@ -205,10 +196,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await signOut(firebaseAuth);
     clearSession();
-    wishlistLoaded.current = false; // Reset the flag on logout
+    wishlistLoaded.current = false;
     router.push('/login');
     toast({ title: 'Has cerrado sesión' });
   }, [clearSession, router, toast]);
+
+  const fetchUserData = useCallback(async (): Promise<User | null> => {
+    if (!user?.dbId) return null;
+
+    try {
+      const response = await apiFetch(`/api/users/${user.dbId}`);
+      if (!response.ok) throw new Error('No se pudo obtener la información del usuario.');
+      const result = await response.json();
+      setUser(result.data); // Actualizamos el estado global del usuario
+      return result.data;
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      return null;
+    }
+  }, [user, apiFetch, toast]);
   
   const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado.'};
@@ -369,7 +375,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
     const isCurrentlyInWishlist = wishlist.some(item => item.id === productId);
   
-    // Optimistic UI update
     setWishlist(prev => 
       isCurrentlyInWishlist
         ? prev.filter(item => item.id !== productId)
@@ -385,14 +390,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
       if (!response.ok) {
         const errorData = await response.json();
-        // Revert optimistic UI update on failure
         setWishlist(wishlist);
         toast({ title: 'Error', description: errorData.message || 'No se pudo actualizar la wishlist.', variant: 'destructive'});
         return { success: false };
       }
       return { success: true, type: isCurrentlyInWishlist ? 'removed' : 'added' };
     } catch (error) {
-      // Revert optimistic UI update on failure
       setWishlist(wishlist);
       toast({ title: 'Error de Red', description: 'No se pudo conectar con el servidor.', variant: 'destructive'});
       return { success: false };
@@ -404,6 +407,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       wishlist,
       shippingZones,
+      fetchUserData,
       apiFetch,
       login, 
       logout, 

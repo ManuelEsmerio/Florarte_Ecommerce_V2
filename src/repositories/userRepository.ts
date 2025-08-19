@@ -32,16 +32,15 @@ export const userRepository = {
     return rows as Address[];
   },
 
-  async create(data: CreateUserDTO): Promise<number> {
-    const { password, ...insertData } = data; // Excluimos el password
-    const columns = Object.keys(insertData);
-    const values = Object.values(insertData);
-    const sql = `INSERT INTO users (${columns.join(', ')}) VALUES (${Array(values.length).fill('?').join(', ')})`;
+  async create(data: Omit<CreateUserDTO, 'password'>): Promise<number> {
+    const columns = Object.keys(data);
+    const values = Object.values(data);
+    const sql = `INSERT INTO users (${columns.join(', ')}) VALUES (${Array(values.length).fill('?').join(', '))})`;
     const [result] = await db.query<ResultSetHeader>(sql, values);
     return result.insertId;
   },
 
-  async update(id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic'>> & { profile_pic_url?: string }): Promise<void> {
+  async update(id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic' | 'password'>> & { profile_pic_url?: string, password?: string }): Promise<void> {
     const fields = Object.keys(data);
     const values = Object.values(data);
     if (fields.length === 0) return;

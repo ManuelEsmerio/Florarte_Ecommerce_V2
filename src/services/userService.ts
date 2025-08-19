@@ -39,14 +39,14 @@ export const userService = {
       email,
       name: name || email.split('@')[0] || 'Nuevo Usuario',
       role: 'customer',
-      profile_pic_url: picture || null,
     };
     
     const newUserId = await userRepository.create(userToCreate);
     const newUser = await userRepository.findById(newUserId);
     if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
     
-    return mapDbUserToUser(newUser);
+    const userWithPic = { ...newUser, profile_pic_url: picture || null };
+    return mapDbUserToUser(userWithPic);
   },
   
   /**
@@ -56,7 +56,6 @@ export const userService = {
     const dbUser = await userRepository.findById(id);
     if (!dbUser) return null;
     
-    // Aquí puedes enriquecer con más datos si es necesario, como las direcciones.
     const addresses = await userRepository.findAddressesByUserId(id);
     const user = mapDbUserToUser(dbUser);
     user.addresses = addresses;
@@ -76,24 +75,21 @@ export const userService = {
       if (existing && existing.id !== userId) {
         throw new Error("El correo electrónico ya está en uso por otra cuenta.");
       }
-      // Actualizar email en Firebase Auth
       await getAuth().updateUser(user.firebase_uid, { email: data.email });
     }
 
-    // Manejar la carga de la imagen de perfil
     let profilePicUrl: string | undefined = undefined;
     if (data.profilePic && data.profilePic.startsWith('data:image')) {
       profilePicUrl = await saveProfilePicture(data.profilePic, userId);
     }
     
-    const dataToUpdate = {
+    const dataToUpdate: Partial<any> = {
       name: data.name,
       email: data.email,
       phone: data.phone,
       profile_pic_url: profilePicUrl,
     };
 
-    // Filtramos los campos undefined para no intentar actualizar valores nulos
     Object.keys(dataToUpdate).forEach(key => dataToUpdate[key as keyof typeof dataToUpdate] === undefined && delete dataToUpdate[key as keyof typeof dataToUpdate]);
     
     if (Object.keys(dataToUpdate).length > 0) {
@@ -116,5 +112,13 @@ export const userService = {
     }
     
     await userRepository.softDelete(userId);
-  }
+  },
+
+  /**
+   * Cambia la contraseña de un usuario en la base de datos (si se almacena localmente).
+   */
+  async changePassword(userId: number, newPasswordHash: string): Promise<boolean> {
+    await userRepository.update(userId, { password: newPasswordHash });
+    return true;
+  },
 };
