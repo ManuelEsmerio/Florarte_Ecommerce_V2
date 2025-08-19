@@ -31,6 +31,8 @@ import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Input } from './ui/input';
+import { useProductContext } from '@/context/ProductContext';
+import { allComplementCategories } from '@/lib/data/product-data';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -45,7 +47,6 @@ const deliveryTimes: DeliveryTimeSlot[] = [
 
 interface DateTimePickerProps {
   product: Product;
-  complementProducts: Product[];
   selectedVariant: ProductVariant | null;
   setSelectedVariant: (variant: ProductVariant | null) => void;
   onProductAdded?: () => void; // Callback to close modal
@@ -53,7 +54,8 @@ interface DateTimePickerProps {
 
 type PhotoOption = 'Sin Foto' | 'Con Foto';
 
-const DateTimePicker = ({ product, complementProducts, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
+const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
+  const { products: allProducts, isLoading: isContextLoading } = useProductContext();
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
@@ -72,8 +74,10 @@ const DateTimePicker = ({ product, complementProducts, selectedVariant, setSelec
   const [customPhoto, setCustomPhoto] = useState<File | null>(null);
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
   
-  const isLoadingComplements = false; // Data is now local
-
+  const complementProducts = useMemo(() => {
+    return allProducts.filter(p => p.category.slug === 'complemento' || p.category.parent_id === 9);
+  }, [allProducts]);
+  
   const { name } = product;
   
   const displayPrice = useMemo(() => {
@@ -374,11 +378,11 @@ const DateTimePicker = ({ product, complementProducts, selectedVariant, setSelec
             <div className="flex justify-between items-center mb-2">
                 <Label className="text-base font-semibold">{product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)</Label>
             </div>
-            {isLoadingComplements ? (<div className="space-y-2"><Skeleton className="h-24 w-full" /></div>) : (
+            {isContextLoading ? (<div className="space-y-2"><Skeleton className="h-24 w-full" /></div>) : (
               <div className="flex items-center gap-4">
                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
                   <CarouselContent className="-ml-2">
-                    {complementProducts.filter(c => c.stock > 0).map(complement => (
+                    {complementProducts && complementProducts.filter(c => c.stock > 0).map(complement => (
                       <CarouselItem key={complement.id} className="basis-1/2 md:basis-1/3 pl-2">
                         <Card className={cn("relative group overflow-hidden h-full flex flex-col", displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60")} onClick={() => displayStock > 0 && handleComplementClick(complement)}>
                           <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>

@@ -1,4 +1,4 @@
-
+// src/components/ProductDetail.tsx
 'use client';
 
 import { useState } from "react";
@@ -15,10 +15,9 @@ import { useRouter } from "next/navigation";
 
 interface ProductDetailProps {
     product: Product;
-    complementProducts: Product[];
 }
 
-export function ProductDetail({ product, complementProducts }: ProductDetailProps) {
+export function ProductDetail({ product }: ProductDetailProps) {
     const router = useRouter();
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
         if (!product.has_variants || !product.variants || product.variants.length === 0) {
@@ -53,7 +52,6 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                     <Badge variant="outline" className="mb-2 capitalize">{product.category.name}</Badge>
                     <DateTimePicker 
                         product={product} 
-                        complementProducts={complementProducts}
                         selectedVariant={selectedVariant}
                         setSelectedVariant={setSelectedVariant}
                         onProductAdded={() => {}} 

@@ -76,6 +76,18 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'www.floreria.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.floreriaflorarte.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
   async headers() {

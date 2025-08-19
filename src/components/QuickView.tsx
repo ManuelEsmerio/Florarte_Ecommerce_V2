@@ -1,8 +1,9 @@
 // src/components/QuickView.tsx
 'use client';
 
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { Product } from '@/lib/definitions';
+import type { Product, ProductVariant } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
 import DateTimePicker from './DateTimePicker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
@@ -21,6 +22,13 @@ interface QuickViewProps {
  * to see details and add to cart without navigating to the product page.
  */
 const QuickView = ({ isOpen, onOpenChange, product }: QuickViewProps) => {
+    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
+        if (!product.has_variants || !product.variants || product.variants.length === 0) {
+            return null;
+        }
+        return product.variants.find(v => v.stock > 0) || product.variants[0];
+    });
+
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
@@ -35,7 +43,7 @@ const QuickView = ({ isOpen, onOpenChange, product }: QuickViewProps) => {
                            <ProductImageCarousel images={product.images || [{ src: product.image, alt: product.name, hint: '' }]} />
                            {product.code && (
                                 <p className="text-center text-sm text-muted-foreground mt-4 font-mono">
-                                    Código: {product.code}
+                                    Código: {selectedVariant?.code || product.code}
                                 </p>
                             )}
                             <div className="mt-8 md:hidden">
@@ -46,7 +54,9 @@ const QuickView = ({ isOpen, onOpenChange, product }: QuickViewProps) => {
                         {/* Right Column: Purchase Options */}
                         <div className="flex flex-col space-y-6">
                             <DateTimePicker 
-                                product={product} 
+                                product={product}
+                                selectedVariant={selectedVariant}
+                                setSelectedVariant={setSelectedVariant}
                                 onProductAdded={() => onOpenChange(false)}
                             />
                              <div className="hidden md:block">

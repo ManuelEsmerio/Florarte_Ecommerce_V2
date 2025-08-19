@@ -11,7 +11,6 @@ import type { Product, Occasion } from '@/lib/definitions';
 import { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import DateTimePicker from '@/components/DateTimePicker';
 
 const ProductPageSkeleton = () => (
     <div className="container mx-auto px-4 py-12">
@@ -33,7 +32,6 @@ const ProductPageSkeleton = () => (
 interface ProductPageData {
   product: Product;
   recommendedProducts: Product[];
-  complementProducts: Product[];
 }
 
 export default function ProductPage() {
@@ -92,7 +90,7 @@ export default function ProductPage() {
     notFound();
   }
 
-  const { product, recommendedProducts, complementProducts } = data;
+  const { product, recommendedProducts } = data;
   
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -121,7 +119,6 @@ export default function ProductPage() {
       <main>
         <ProductDetail 
           product={product}
-          complementProducts={complementProducts}
         />
         <ProductCarousel
           title="También te podría interesar"
