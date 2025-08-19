@@ -1,4 +1,3 @@
-
 // src/hooks/useAppData.ts
 import { apiFetch } from "@/app/api/apiFetch";
 import { handleApiResponse } from "@/utils/handleApiResponse";
