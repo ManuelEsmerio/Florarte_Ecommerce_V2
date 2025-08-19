@@ -25,6 +25,8 @@ import {
   updateProfile
 } from 'firebase/auth';
 import { auth as firebaseAuth } from '@/lib/firebase'; 
+import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useAppData } from '@/hooks/use-wishlist-shipping';
 
 interface AuthResult {
   success: boolean;
@@ -63,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const router = useRouter();
   const isActionRunning = useRef(false);
+  const listenerInitialized = useRef(false);
 
   const clearSession = useCallback(() => {
     setUser(null);
@@ -80,31 +83,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return fetch(url, options);
   }, []);
 
-  // --- CORRECCIÓN #1: Creamos la función que faltaba ---
-  const fetchAppData = useCallback(async () => {
-    try {
-        console.log("Fetching app data (wishlist, shipping)...");
-        const [wishlistRes, shippingRes] = await Promise.all([
-            apiFetch('/api/wishlist'),
-            apiFetch('/api/shipping')
-        ]);
-        
-        if (wishlistRes.ok) {
-            const data = await wishlistRes.json();
-            setWishlist(data.data.wishlistItems || []);
-        }
-        if (shippingRes.ok) {
-            const data = await shippingRes.json();
-            setShippingZones(data.data || []);
-        }
-    } catch (error) {
-      console.error("Failed to fetch app data:", error);
-      // Opcional: mostrar un toast si falla la carga de datos secundarios
-    }
-  }, [apiFetch]);
+  const { fetchWishlistShipping } = useAppData({
+    setWishlist,
+    setShippingZones,
+  });
   
     // --- useEffect con onIdTokenChanged: Ahora solo para sesiones persistentes ---
     useEffect(() => {
+      if (!firebaseAuth || listenerInitialized.current) return;
+      listenerInitialized.current = true;
+
       const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
         // Si el guardia está activo (porque un login/register está en curso), no hacemos nada.
         if (isActionRunning.current) {
@@ -121,6 +109,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   if (response.ok) {
                       const result = await response.json();
                       setUser(result.data);
+                      // 🔥 Llamamos a la carga de datos de la app
+                      await fetchWishlistShipping();
                   } else { await signOut(firebaseAuth); }
               } catch (error) { await signOut(firebaseAuth); }
               finally { setLoading(false); }
@@ -130,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
       });
       return () => unsubscribe();
-    }, [user]);
+    }, [user, clearSession, fetchWishlistShipping]);
 
    // --- login y register ahora son los orquestadores principales ---
    const login = async (email: string, pass: string): Promise<AuthResult> => {
@@ -146,6 +136,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
       setUser(result.data);
+      
+      // 🔥 Llamamos a la carga de datos de la app
+      await fetchWishlistShipping();
       return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
       const message = error.code === 'auth/invalid-credential' ? 'Credenciales incorrectas.' : error.message;
@@ -171,6 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
       setUser(result.data);
+      // 🔥 Llamamos a la carga de datos de la app
+      await fetchWishlistShipping();
       return { success: true, message: 'Registro exitoso.' };
     } catch (error: any) {
       const message = error.code === 'auth/email-already-in-use' ? 'El correo ya está registrado.' : error.message;

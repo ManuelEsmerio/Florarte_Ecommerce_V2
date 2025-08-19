@@ -142,6 +142,29 @@ export interface Product {
   photo_image?: string;
 }
 
+export type DbProduct = {
+  id: number;
+  name: string;
+  slug: string;
+  code: string;
+  description: string | null;
+  price: number | null; // Nulable si tiene variantes
+  sale_price: number | null;
+  stock: number | null; // Nulable si tiene variantes
+  has_variants: boolean;
+  status: ProductStatus;
+  category_id: number; // Clave foránea en lugar del objeto `category`
+  care_instructions: string | null; // Mapeado desde `care`
+  includes_description: string | null; // Mapeado desde `includes`
+  dimensions: string | null;
+  quantity_description: string | null;
+  color_description: string | null;
+  allow_photo: boolean;
+  photo_price: number | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
 export interface ProductCategory {
   id: number;
   name: string;
@@ -165,21 +188,36 @@ export interface Cart {
   items: CartItem[];
 }
 
-export interface WishlistItem {
+// --- Definiciones para la Lista de Deseos (Wishlist) ---
+
+// Representa una fila de la tabla `wishlist`
+export type DbWishlistItem = {
+  user_id: number;
   product_id: number;
-}
+  added_at: Date;
+};
 
-export interface Wishlist {
-  user_id: string;
-  items: WishlistItem[];
-}
+// La wishlist en la aplicación es una lista de productos completos, no solo IDs.
+// Reutilizamos el tipo `Product` que ya debes tener definido.
+export type Wishlist = {
+  products: Product[];
+};
 
-export interface ShippingZone {
-    id: number;
-    postal_code: string;
-    locality: string;
-    shipping_cost: number;
-}
+// Representa una fila de la tabla `shipping_zones`
+export type DbShippingZone = {
+  id: number;
+  postal_code: string;
+  locality: string;
+  shipping_cost: number;
+};
+
+// El objeto `ShippingZone` limpio que usará tu aplicación
+export type ShippingZone = {
+  id: number;
+  postalCode: string;
+  locality: string;
+  shippingCost: number;
+};
 
 export interface Testimonial {
   id: number;

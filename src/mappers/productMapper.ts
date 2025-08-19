@@ -1,0 +1,44 @@
+import type { DbProduct, Product, ProductCategory } from '@/lib/definitions';
+
+/**
+ * Mapea una fila de la tabla `products` a un objeto `Product` limpio.
+ *
+ * NOTA IMPORTANTE: Este mapper solo transforma los campos directos de la tabla `products`.
+ * Las propiedades complejas como `category`, `images`, `tags`, `variants`, y `occasions`
+ * deben ser añadidas al objeto resultante en la capa de SERVICIO, después de
+ * haber hecho las consultas JOIN correspondientes.
+ *
+ * @param row El objeto DbProduct que viene directamente del repositorio.
+ * @returns Un objeto Product parcial, listo para ser enriquecido en la capa de servicio.
+ */
+export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' | 'image' | 'images'> {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    code: row.code,
+    description: row.description,
+    // El tipo Product espera 'price' y 'stock' como number. Si son null (porque hay variantes),
+    // devolvemos 0 como un valor seguro por defecto. La lógica de la UI debe manejar esto.
+    price: row.price ?? 0,
+    sale_price: row.sale_price,
+    stock: row.stock ?? 0,
+    has_variants: row.has_variants,
+    status: row.status,
+    // Mapeamos los nombres de columna de snake_case a camelCase.
+    care: row.care_instructions,
+    includes: row.includes_description,
+    dimensions: row.dimensions,
+    quantity_description: row.quantity_description,
+    color_description: row.color_description,
+    allow_photo: row.allow_photo,
+    photo_price: row.photo_price ?? undefined,
+    
+    // Las siguientes propiedades son RELACIONES y deben ser añadidas por el servicio
+    // después de realizar las consultas correspondientes a otras tablas.
+    // Se inicializan como vacías o nulas.
+    tags: [],
+    variants: [],
+    occasions: [],
+  };
+}
