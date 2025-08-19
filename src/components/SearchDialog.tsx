@@ -13,17 +13,18 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Loader2 } from 'lucide-react';
 import { Product } from '@/lib/definitions';
-import { allProducts } from '@/lib/data/product-data';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from './ui/badge';
 import { useDebounce } from '@/hooks/use-debounce';
+import { useProductContext } from '@/context/ProductContext';
 
 export function SearchDialog() {
+  const { products, isLoading: isContextLoading } = useProductContext();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
@@ -34,27 +35,25 @@ export function SearchDialog() {
     }
   }, [isOpen]);
 
-  const fetchResults = useCallback(async (term: string) => {
-    if (term.length < 3) {
+  const filterProducts = useCallback((term: string) => {
+    if (term.length < 2) {
       setResults([]);
       return;
     }
-    setIsLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 300));
+    setIsSearching(true);
     const lowercasedTerm = term.toLowerCase();
-    const filtered = allProducts.filter(p => 
+    const filtered = products.filter(p => 
       p.name.toLowerCase().includes(lowercasedTerm) || 
       p.code.toLowerCase().includes(lowercasedTerm) ||
       p.tags?.some(t => t.toLowerCase().includes(lowercasedTerm))
     );
     setResults(filtered);
-    setIsLoading(false);
-  }, []);
+    setIsSearching(false);
+  }, [products]);
 
   useEffect(() => {
-    fetchResults(debouncedSearchTerm);
-  }, [debouncedSearchTerm, fetchResults]);
+    filterProducts(debouncedSearchTerm);
+  }, [debouncedSearchTerm, filterProducts]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -73,9 +72,10 @@ export function SearchDialog() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pr-10"
+            disabled={isContextLoading}
           />
           <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-            {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <Search className="h-5 w-5 text-muted-foreground" />}
+            {isSearching || isContextLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <Search className="h-5 w-5 text-muted-foreground" />}
           </div>
         </div>
         <div className="mt-4 max-h-[60vh] overflow-y-auto">
@@ -114,7 +114,7 @@ export function SearchDialog() {
               ))}
             </div>
           ) : (
-            !isLoading && searchTerm.length >= 3 && (
+            !isSearching && searchTerm.length >= 2 && (
               <p className="text-center text-muted-foreground py-8">No se encontraron resultados para "{searchTerm}".</p>
             )
           )}
