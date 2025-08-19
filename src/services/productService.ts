@@ -1,23 +1,37 @@
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
-import { allProducts } from '@/lib/data/product-data'; // Usamos datos de prueba
-import type { Product } from '@/lib/definitions';
+import type { Product, DbProduct } from '@/lib/definitions';
+import { allProducts } from '@/lib/data/product-data';
+
+// Helper function to enrich a product with related data (this would be more complex in a real app)
+async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
+  // In a real app, you'd fetch tags, occasions, images, etc. from their respective repositories here.
+  // For this simulation, we'll find the full product from the mock data to get all its properties.
+  const fullProduct = allProducts.find(p => p.id === dbProduct.id);
+  const mappedProduct = mapDbProductToProduct(dbProduct);
+
+  return {
+    ...mappedProduct,
+    category: fullProduct?.category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
+    image: fullProduct?.image || 'https://placehold.co/400x400.png', // Fallback image
+    images: fullProduct?.images || [],
+    tags: fullProduct?.tags || [],
+    variants: fullProduct?.variants || [],
+    occasions: fullProduct?.occasions || [],
+  };
+}
+
 
 export const productService = {
   /**
    * Obtiene los productos recomendados para la página de inicio.
-   * En un entorno real, esto consultaría la base de datos.
+   * Ahora consulta la base de datos a través del repositorio.
    */
-  async getRecommendedProducts(): Promise<Partial<Product>[]> {
-    // Simulación: en un caso real, la lógica sería similar a esto:
-    // const dbProducts = await productRepository.findRecommended(4);
-    // const products = await Promise.all(dbProducts.map(p => this.enrichProduct(p)));
-    // return products;
-
-    // Para la simulación, usamos datos de prueba directamente.
-    // Filtramos los productos que tienen la etiqueta 'más vendido' o cuyo ID es par.
-    const recommended = allProducts.filter(p => p.tags?.includes('más vendido') || p.id % 2 === 0).slice(0, 4);
-    return recommended;
+  async getRecommendedProducts(): Promise<Product[]> {
+    const dbProducts = await productRepository.findRecommended(4);
+    // Enrich each product with its full details (images, category object, etc.)
+    const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
+    return products;
   },
 };

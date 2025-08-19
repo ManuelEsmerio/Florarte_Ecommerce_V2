@@ -244,8 +244,6 @@ export const allProducts: Product[] = [
   },
 ];
 
-export const recommendedProducts = allProducts.filter(p => p.tags?.includes('más vendido') || p.id % 2 === 0).slice(0, 4);
-
 export const allComplements: Product[] = [
   {
     id: 101,

@@ -20,40 +20,24 @@ import { useToast } from '@/hooks/use-toast';
 interface CategoriesProps {
   title?: string;
   subtitle?: string;
-  initialData?: ProductCategory[];
 }
 
 export function Categories({ 
   title = "Explora Nuestras Colecciones",
   subtitle = "Encuentra el detalle perfecto para cada momento especial.",
-  initialData = []
 }: CategoriesProps) {
-  const [categories, setCategories] = useState<ProductCategory[]>(initialData);
-  const [isLoading, setIsLoading] = useState(initialData.length === 0);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
-     if (initialData.length > 0) return;
-
     const fetchCategories = async () => {
       setIsLoading(true);
       try {
         const response = await fetch('/api/home');
         if (!response.ok) throw new Error('Failed to fetch data');
         const data = await response.json();
-        const mainCategories = (data.data.categories || []).filter((c: ProductCategory) => !c.parent_id);
-        
-        const desiredOrder = ["arreglos", "plantas", "paquetes"];
-        const sortedData = mainCategories.sort((a: ProductCategory, b: ProductCategory) => {
-            const indexA = desiredOrder.indexOf(a.slug);
-            const indexB = desiredOrder.indexOf(b.slug);
-            if (indexA === -1 && indexB === -1) return 0;
-            if (indexA === -1) return 1;
-            if (indexB === -1) return -1;
-            return indexA - indexB;
-        });
-
-        setCategories(sortedData.filter((c: ProductCategory) => c.slug !== 'complemento'));
+        setCategories(data.data.categories || []);
       } catch (error) {
           toast({
             title: "Error al cargar categorías",
@@ -65,7 +49,7 @@ export function Categories({
       }
     };
     fetchCategories();
-  }, [initialData]);
+  }, []);
 
   return (
     <section className="py-16 bg-secondary">
