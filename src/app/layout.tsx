@@ -1,10 +1,12 @@
 
+
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
+import { ProductProvider } from '@/context/ProductContext';
 import { Alegreya, Alegreya_Sans } from 'next/font/google';
 import GlobalComponents from '@/components/GlobalComponents';
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -93,11 +95,13 @@ export default function RootLayout({
           storageKey="florarte-theme"
         >
           <AuthProvider>
-            <CartProvider>
-                {children}
-                <Toaster />
-                <GlobalComponents />
-            </CartProvider>
+            <ProductProvider>
+              <CartProvider>
+                  {children}
+                  <Toaster />
+                  <GlobalComponents />
+              </CartProvider>
+            </ProductProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>
