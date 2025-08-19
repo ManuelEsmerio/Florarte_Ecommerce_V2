@@ -1,9 +1,8 @@
-
 // src/components/DateTimePicker.tsx
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { format, isToday, setHours, setMinutes, parse, getYear, getMonth, getDate } from 'date-fns';
+import { format, isToday, setHours, setMinutes, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera, ImageUp, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -50,19 +49,19 @@ interface DateTimePickerProps {
   product: Product;
   selectedVariant: ProductVariant | null;
   setSelectedVariant: (variant: ProductVariant | null) => void;
+  complementProducts: Product[];
   onProductAdded?: () => void; // Callback to close modal
 }
 
 type PhotoOption = 'Sin Foto' | 'Con Foto';
 
-const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
-  const { products: allProducts, isLoading: isContextLoading } = useProductContext();
+const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, complementProducts, onProductAdded } : DateTimePickerProps) => {
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const [selectedComplements, setSelectedComplements] = useState<Product[]>([]);
   const { toast } = useToast();
-  const { cart, addToCart, editCartItem, setCartOpen, updateShippingDetails } = useCart();
+  const { cart, addToCart, editCartItem, setCartOpen } = useCart();
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -74,10 +73,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const [photoOption, setPhotoOption] = useState<PhotoOption>('Sin Foto');
   const [customPhoto, setCustomPhoto] = useState<File | null>(null);
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
-  
-  const complementProducts = useMemo(() => {
-    return allProducts.filter(p => p.category.slug === 'complemento' || p.category.parent_id === 9);
-  }, [allProducts]);
   
   const { name } = product;
   
@@ -170,10 +165,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     if (photoOption === 'Con Foto' && !customPhoto && !customPhotoPreview) {
         toast({ title: "Foto requerida", description: "Por favor, sube una foto para personalizar tu producto.", variant: 'destructive'});
         return;
-    }
-
-    if (updateShippingDetails) {
-        updateShippingDetails(format(date, 'yyyy-MM-dd'), selectedTime);
     }
 
     const productForCart = {
@@ -378,7 +369,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             <div className="flex justify-between items-center mb-2">
                 <Label className="text-base font-semibold">{product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)</Label>
             </div>
-            {isContextLoading ? (<div className="space-y-2"><Skeleton className="h-24 w-full" /></div>) : (
+            {complementProducts && complementProducts.length > 0 ? (
               <div className="flex items-center gap-4">
                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
                   <CarouselContent className="-ml-2">
@@ -401,7 +392,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                   <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2" /><CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2" />
                 </Carousel>
               </div>
-            )}
+            ) : (<div className="space-y-2"><Skeleton className="h-24 w-full" /></div>) }
         </div>
       </div>
       <div className="mt-8">

@@ -32,6 +32,7 @@ const ProductPageSkeleton = () => (
 interface ProductPageData {
   product: Product;
   recommendedProducts: Product[];
+  complementProducts: Product[];
 }
 
 export default function ProductPage() {
@@ -50,7 +51,7 @@ export default function ProductPage() {
         const response = await fetch(`/api/products/${slug}`);
         if (!response.ok) {
           if (response.status === 404) {
-            setData(null); // Esto provocará un notFound()
+            setData(null);
           } else {
             throw new Error('Failed to fetch product data');
           }
@@ -90,7 +91,7 @@ export default function ProductPage() {
     notFound();
   }
 
-  const { product, recommendedProducts } = data;
+  const { product, recommendedProducts, complementProducts } = data;
   
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -119,6 +120,7 @@ export default function ProductPage() {
       <main>
         <ProductDetail 
           product={product}
+          complementProducts={complementProducts}
         />
         <ProductCarousel
           title="También te podría interesar"

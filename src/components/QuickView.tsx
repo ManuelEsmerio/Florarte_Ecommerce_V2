@@ -1,76 +1,120 @@
 // src/components/QuickView.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Product, ProductVariant } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
 import DateTimePicker from './DateTimePicker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { Ruler, Package, Flower2 } from 'lucide-react';
+import { Ruler, Package, Flower2, Loader2 } from 'lucide-react';
 import ShippingPolicyDisplay from './ShippingPolicyDisplay';
 import SubstitutionPolicyDisplay from './SubstitutionPolicyDisplay';
+import { Skeleton } from './ui/skeleton';
 
 interface QuickViewProps {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
-    product: Product;
+    product: Product; // We still receive the basic product to get the slug
 }
 
-/**
- * A modal component to display a "quick view" of a product, allowing users
- * to see details and add to cart without navigating to the product page.
- */
-const QuickView = ({ isOpen, onOpenChange, product }: QuickViewProps) => {
-    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
-        if (!product.has_variants || !product.variants || product.variants.length === 0) {
-            return null;
-        }
-        return product.variants.find(v => v.stock > 0) || product.variants[0];
-    });
+const QuickViewSkeleton = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        <div className="w-full space-y-4">
+             <Skeleton className="aspect-square w-full" />
+             <Skeleton className="h-6 w-1/4" />
+        </div>
+        <div className="w-full space-y-6">
+            <Skeleton className="h-10 w-3/4" />
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-14 w-full" />
+        </div>
+    </div>
+)
+
+const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewProps) => {
+    const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
+    const [complementProducts, setComplementProducts] = useState<Product[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+
+    useEffect(() => {
+        const fetchDetailedProduct = async () => {
+            if (isOpen && initialProduct) {
+                setIsLoading(true);
+                setDetailedProduct(null); // Clear previous data
+                try {
+                    const res = await fetch(`/api/products/${initialProduct.slug}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        setDetailedProduct(data.data.product);
+                        setComplementProducts(data.data.complementProducts || []);
+                        // Initialize selected variant
+                        const productData = data.data.product;
+                        if (productData.has_variants && productData.variants && productData.variants.length > 0) {
+                             setSelectedVariant(productData.variants.find((v: ProductVariant) => v.stock > 0) || productData.variants[0]);
+                        } else {
+                            setSelectedVariant(null);
+                        }
+                    }
+                } catch (error) {
+                    console.error("Failed to fetch detailed product for QuickView", error);
+                } finally {
+                    setIsLoading(false);
+                }
+            }
+        };
+        fetchDetailedProduct();
+    }, [isOpen, initialProduct]);
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
                  <DialogHeader>
-                    {/* This title is for screen readers. The visual title is the h1 in DateTimePicker. */}
-                    <DialogTitle className="sr-only">{product.name}</DialogTitle>
+                    <DialogTitle className="sr-only">{initialProduct.name}</DialogTitle>
                 </DialogHeader>
                 <div className="flex-grow overflow-y-auto pr-4 -mr-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-                        {/* Left Column: Image & Details */}
-                        <div className="w-full">
-                           <ProductImageCarousel images={product.images || [{ src: product.image, alt: product.name, hint: '' }]} />
-                           {product.code && (
-                                <p className="text-center text-sm text-muted-foreground mt-4 font-mono">
-                                    Código: {selectedVariant?.code || product.code}
-                                </p>
-                            )}
-                            <div className="mt-8 md:hidden">
-                                <InfoTabs product={product}/>
+                    {isLoading ? (
+                        <QuickViewSkeleton />
+                    ) : !detailedProduct ? (
+                         <div className="text-center py-10">No se pudo cargar la información del producto.</div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                            <div className="w-full">
+                               <ProductImageCarousel images={detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name, hint: '' }]} />
+                               {detailedProduct.code && (
+                                    <p className="text-center text-sm text-muted-foreground mt-4 font-mono">
+                                        Código: {selectedVariant?.code || detailedProduct.code}
+                                    </p>
+                                )}
+                                <div className="mt-8 md:hidden">
+                                    <InfoTabs product={detailedProduct}/>
+                                </div>
                             </div>
-                        </div>
 
-                        {/* Right Column: Purchase Options */}
-                        <div className="flex flex-col space-y-6">
-                            <DateTimePicker 
-                                product={product}
-                                selectedVariant={selectedVariant}
-                                setSelectedVariant={setSelectedVariant}
-                                onProductAdded={() => onOpenChange(false)}
-                            />
-                             <div className="hidden md:block">
-                                <InfoTabs product={product}/>
+                            <div className="flex flex-col space-y-6">
+                                <DateTimePicker 
+                                    product={detailedProduct}
+                                    selectedVariant={selectedVariant}
+                                    setSelectedVariant={setSelectedVariant}
+                                    complementProducts={complementProducts}
+                                    onProductAdded={() => onOpenChange(false)}
+                                />
+                                 <div className="hidden md:block">
+                                    <InfoTabs product={detailedProduct}/>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
                 </div>
             </DialogContent>
         </Dialog>
     );
 };
 
-// Internal component to render the info tabs, preventing re-renders.
 const InfoTabs = ({ product }: { product: Product }) => (
     <Tabs defaultValue="details" className="w-full">
         <TabsList className="grid w-full grid-cols-3">

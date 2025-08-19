@@ -15,9 +15,10 @@ import { useRouter } from "next/navigation";
 
 interface ProductDetailProps {
     product: Product;
+    complementProducts: Product[];
 }
 
-export function ProductDetail({ product }: ProductDetailProps) {
+export function ProductDetail({ product, complementProducts }: ProductDetailProps) {
     const router = useRouter();
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
         if (!product.has_variants || !product.variants || product.variants.length === 0) {
@@ -54,6 +55,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         product={product} 
                         selectedVariant={selectedVariant}
                         setSelectedVariant={setSelectedVariant}
+                        complementProducts={complementProducts}
                         onProductAdded={() => {}} 
                     />
                 </div>
