@@ -72,11 +72,12 @@ export default function ProductPage() {
       }
     };
 
+    // This block prevents re-fetching on component re-renders in development's Strict Mode.
     if (!fetchInitiated.current) {
         fetchInitiated.current = true;
         fetchProductData();
     }
-  }, [slug, toast]);
+  }, [slug]);
 
 
   if (isLoading) {
