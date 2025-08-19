@@ -30,7 +30,7 @@ export function RecommendedProducts() {
       }
     };
     fetchProducts();
-  }, [toast]);
+  }, []);
 
   return (
     <ProductCarousel

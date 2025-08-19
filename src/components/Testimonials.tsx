@@ -58,7 +58,7 @@ export function Testimonials() {
         }
     }
     fetchTestimonials();
-  }, [toast]);
+  }, []);
 
   if (isLoading) {
     return (

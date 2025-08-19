@@ -65,7 +65,7 @@ export function Categories({
       }
     };
     fetchCategories();
-  }, [initialData, toast]);
+  }, [initialData]);
 
   return (
     <section className="py-16 bg-secondary">
