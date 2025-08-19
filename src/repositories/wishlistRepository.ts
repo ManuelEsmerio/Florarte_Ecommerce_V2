@@ -3,6 +3,19 @@ import type { DbProduct } from '@/lib/definitions'; // Usamos DbProduct para el 
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 export const wishlistRepository = {
+
+  async findByFirebaseUid(firebaseUid: string): Promise<DbProduct[]> {
+    const sql = `
+      SELECT p.*
+      FROM wishlist w
+      JOIN products p ON w.product_id = p.id
+      JOIN users u ON w.user_id = u.id
+      WHERE u.firebase_uid = ?
+      ORDER BY w.added_at DESC;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [firebaseUid]);
+    return rows as DbProduct[];
+  },
   /**
    * Obtiene todos los productos en la wishlist de un usuario.
    * @param userId - El ID del usuario.

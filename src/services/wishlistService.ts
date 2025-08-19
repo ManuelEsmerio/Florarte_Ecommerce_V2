@@ -13,6 +13,13 @@ type WishlistResponse = {
 };
 
 export const wishlistService = {
+
+  async getWishlistByFirebaseUid(uid: string): Promise<WishlistResponse> {
+    const dbProducts = await wishlistRepository.findByFirebaseUid(uid);
+    const wishlistItems = dbProducts.map(mapDbProductToProduct);
+    const productIds = wishlistItems.map(item => item.id);
+    return { wishlistItems, productIds };
+  },
   /**
    * Obtiene la lista de deseos completa de un usuario.
    */

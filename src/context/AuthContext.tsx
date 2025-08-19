@@ -15,6 +15,7 @@ import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
 import { 
+  getAuth,
   onIdTokenChanged, 
   User as FirebaseUser,
   createUserWithEmailAndPassword,
@@ -27,6 +28,7 @@ import {
 import { auth as firebaseAuth } from '@/lib/firebase'; 
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAppData } from '@/hooks/use-wishlist-shipping';
+import { saveToken } from '@/utils/tokenManager';
 
 interface AuthResult {
   success: boolean;
@@ -66,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isActionRunning = useRef(false);
   const listenerInitialized = useRef(false);
+  const wishlistLoaded = useRef(false);
 
   const clearSession = useCallback(() => {
     setUser(null);
@@ -109,18 +112,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   if (response.ok) {
                       const result = await response.json();
                       setUser(result.data);
-                      // 🔥 Llamamos a la carga de datos de la app
-                      await fetchWishlistShipping();
+                      
+                      // 🔥 Solo llamamos fetchWishlistShipping si no se ha cargado aún
+                      if (!wishlistLoaded.current) {
+                        wishlistLoaded.current = true;
+                        await fetchWishlistShipping();
+                      }
                   } else { await signOut(firebaseAuth); }
               } catch (error) { await signOut(firebaseAuth); }
               finally { setLoading(false); }
           } else if (!firebaseUser) {
               setUser(null);
               setLoading(false);
+              wishlistLoaded.current = false; // reset si se cierra sesión
           }
       });
       return () => unsubscribe();
-    }, [user, clearSession, fetchWishlistShipping]);
+    }, [user, clearSession]);
 
    // --- login y register ahora son los orquestadores principales ---
    const login = async (email: string, pass: string): Promise<AuthResult> => {
@@ -130,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
       const idToken = await userCredential.user.getIdToken();
+
       const response = await fetch('/api/users/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
       });
@@ -137,8 +146,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error(result.message);
       setUser(result.data);
       
-      // 🔥 Llamamos a la carga de datos de la app
-      await fetchWishlistShipping();
+      // 🔥 Solo llamamos fetchWishlistShipping si no se ha cargado aún
+      if (!wishlistLoaded.current) {
+        wishlistLoaded.current = true;
+        await fetchWishlistShipping();
+      }
       return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
       const message = error.code === 'auth/invalid-credential' ? 'Credenciales incorrectas.' : error.message;
@@ -147,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
       isActionRunning.current = false;
+      wishlistLoaded.current = false;
     }
   };
   
@@ -164,8 +177,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
       setUser(result.data);
-      // 🔥 Llamamos a la carga de datos de la app
-      await fetchWishlistShipping();
+      
+      // 🔥 Solo llamamos fetchWishlistShipping si no se ha cargado aún
+      if (!wishlistLoaded.current) {
+        wishlistLoaded.current = true;s
+        await fetchWishlistShipping();
+      }
       return { success: true, message: 'Registro exitoso.' };
     } catch (error: any) {
       const message = error.code === 'auth/email-already-in-use' ? 'El correo ya está registrado.' : error.message;
@@ -174,6 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
       isActionRunning.current = false;
+      wishlistLoaded.current = false;
     }
   };
 
