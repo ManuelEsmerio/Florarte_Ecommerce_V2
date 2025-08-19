@@ -1,4 +1,3 @@
-
 // src/lib/data/product-data.ts
 
 import type { Address, Product, ProductCategory, Occasion } from "../definitions";
