@@ -39,13 +39,22 @@ export const productCategories: ProductCategory[] = [
     parent_id: null,
   },
   {
+    id: 9,
+    name: 'Complementos',
+    slug: 'complemento',
+    prefix: 'COM',
+    description: 'Añade un toque extra a tu regalo con nuestra selección de complementos.',
+    image_url: 'https://placehold.co/400x300.png',
+    parent_id: null,
+  },
+  {
     id: 5,
     name: 'Globos',
     slug: 'globos',
     prefix: 'GLO',
     description: 'Añade un toque de celebración a tu regalo con nuestra selección de globos.',
     image_url: '/assets/categories/globos.webp',
-    parent_id: 4, // Subcategoría de Paquetes y Regalos
+    parent_id: 9, // Subcategoría de Complementos
   },
   {
     id: 6,
@@ -54,7 +63,7 @@ export const productCategories: ProductCategory[] = [
     prefix: 'CHO',
     description: 'Endulza su día con nuestra variedad de chocolates y dulces gourmet.',
     image_url: '/assets/categories/chocolates.webp',
-    parent_id: 4, // Subcategoría de Paquetes y Regalos
+    parent_id: 9, // Subcategoría de Complementos
   },
   {
     id: 7,
@@ -63,7 +72,7 @@ export const productCategories: ProductCategory[] = [
     prefix: 'PEL',
     description: 'Un compañero suave y tierno para acompañar tus flores.',
     image_url: '/assets/categories/peluches.webp',
-    parent_id: 4, // Subcategoría de Paquetes y Regalos
+    parent_id: 9, // Subcategoría de Complementos
   },
   {
     id: 8,
@@ -72,16 +81,7 @@ export const productCategories: ProductCategory[] = [
     prefix: 'PAS',
     description: 'Celebra con un delicioso pastel para complementar tu arreglo floral.',
     image_url: 'https://placehold.co/400x300.png',
-    parent_id: 4, // Subcategoría de Paquetes y Regalos
-  },
-  {
-    id: 9,
-    name: 'Complementos',
-    slug: 'complemento',
-    prefix: 'COM',
-    description: 'Categoría interna para complementos. No mostrar en la UI principal.',
-    image_url: 'https://placehold.co/400x300.png',
-    parent_id: null,
+    parent_id: 9, // Subcategoría de Complementos
   },
   {
     id: 10,

@@ -55,15 +55,12 @@ export function CategoryPageClient({
     let initialProducts: Product[] = [];
   
     if (pageType === "all") {
-      // ✅ Traer todos los productos
       initialProducts = allProducts;
     } 
     else if (pageType === "secondary") {
-      // ✅ Buscar id de la categoría 'complemento'
       const complementoCategory = allCategories.find(c => c.slug === "complemento");
   
       if (complementoCategory) {
-        // Tomar la categoría complemento + sus hijos
         const secondaryCategoryIds = [
           complementoCategory.id,
           ...allCategories.filter(c => c.parent_id === complementoCategory.id).map(c => c.id),
@@ -75,7 +72,6 @@ export function CategoryPageClient({
       }
     } 
     else if (currentCategory) {
-      // ✅ Tomar la categoría actual + sus hijos
       const categoryIdsToShow = [
         currentCategory.id,
         ...allCategories.filter(c => c.parent_id === currentCategory.id).map(c => c.id),
@@ -102,7 +98,6 @@ export function CategoryPageClient({
   }, [maxPrice]);
   
   useEffect(() => {
-    // Función recursiva para obtener hijos
     const getDescendants = (categoryId: number): string[] => {
       const children = allCategories.filter(c => c.parent_id === categoryId);
       const childSlugs = children.map(c => c.slug);
@@ -114,7 +109,6 @@ export function CategoryPageClient({
     const expandedSelectedCategories = selectedCategories.flatMap(slug => {
       const category = allCategories.find(c => c.slug === slug);
       if (!category) return [];
-      // incluir el slug de la categoría + todos sus hijos
       return [slug, ...getDescendants(category.id)];
     });
   
