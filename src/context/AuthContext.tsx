@@ -94,6 +94,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return fetch(url, options);
   }, []);
+  
+  const fetchUserData = useCallback(async (firebaseUser: FirebaseUser): Promise<User | null> => {
+    try {
+      const idToken = await firebaseUser.getIdToken(true);
+      const response = await fetch('/api/users/login', {
+          method: 'POST', body: JSON.stringify({ idToken }), headers: { 'Content-Type': 'application/json' }
+      });
+
+      if (!response.ok) {
+          const errorData = await response.json();
+          // Si el usuario no está en la BD, lo deslogueamos de Firebase
+          if(response.status === 404 || response.status === 401) {
+             await signOut(firebaseAuth);
+          }
+          throw new Error(errorData.message || 'Error al verificar usuario en la base de datos.');
+      }
+      const result = await response.json();
+      return result.data;
+    } catch (error: any) {
+        console.error("Error fetching user data from DB:", error.message);
+        return null;
+    }
+  }, []);
+
 
   const { fetchWishlistShipping } = useAppData({
     setWishlist,
@@ -107,31 +131,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
         if (isActionRunning.current) return;
 
-        if (firebaseUser && !user) {
+        if (firebaseUser) {
               setLoading(true);
-              try {
-                  const idToken = await firebaseUser.getIdToken(true);
-                  const response = await fetch('/api/users/login', {
-                      method: 'POST', body: JSON.stringify({ idToken }), headers: { 'Content-Type': 'application/json' }
-                  });
-                  if (response.ok) {
-                      const result = await response.json();
-                      setUser(result.data);
-                      if (!wishlistLoaded.current) {
-                        wishlistLoaded.current = true;
-                        await fetchWishlistShipping();
-                      }
-                  } else { await signOut(firebaseAuth); }
-              } catch (error) { await signOut(firebaseAuth); }
-              finally { setLoading(false); }
-          } else if (!firebaseUser) {
-              setUser(null);
+              const appUser = await fetchUserData(firebaseUser);
+              if (appUser) {
+                  setUser(appUser);
+                  if (!wishlistLoaded.current) {
+                    wishlistLoaded.current = true;
+                    await fetchWishlistShipping();
+                  }
+              } else {
+                  clearSession();
+              }
+              setLoading(false);
+          } else {
+              clearSession();
               setLoading(false);
               wishlistLoaded.current = false;
           }
       });
       return () => unsubscribe();
-    }, [user, clearSession, fetchWishlistShipping]);
+    }, [clearSession, fetchWishlistShipping, fetchUserData]);
 
    const login = async (email: string, pass: string): Promise<AuthResult> => {
     if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.'};
@@ -139,15 +159,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isActionRunning.current = true;
     try {
       const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
-      const idToken = await userCredential.user.getIdToken();
-
-      const response = await fetch('/api/users/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message);
-      setUser(result.data);
+      const appUser = await fetchUserData(userCredential.user);
+      if (!appUser) throw new Error('Usuario de Firebase no encontrado en la base de datos local.');
       
+      setUser(appUser);
       if (!wishlistLoaded.current) {
         wishlistLoaded.current = true;
         await fetchWishlistShipping();
@@ -200,21 +215,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/login');
     toast({ title: 'Has cerrado sesión' });
   }, [clearSession, router, toast]);
-
-  const fetchUserData = useCallback(async (): Promise<User | null> => {
-    if (!user?.dbId) return null;
-
-    try {
-      const response = await apiFetch(`/api/users/${user.dbId}`);
-      if (!response.ok) throw new Error('No se pudo obtener la información del usuario.');
-      const result = await response.json();
-      setUser(result.data); // Actualizamos el estado global del usuario
-      return result.data;
-    } catch (error: any) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
-      return null;
-    }
-  }, [user, apiFetch, toast]);
   
   const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado.'};
@@ -407,7 +407,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       wishlist,
       shippingZones,
-      fetchUserData,
+      fetchUserData: useCallback(async () => {
+        if (firebaseAuth.currentUser) {
+            return fetchUserData(firebaseAuth.currentUser);
+        }
+        return null;
+      }, [fetchUserData]),
       apiFetch,
       login, 
       logout, 
@@ -425,7 +430,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={contextValue}>
-      {loading ? (
+      {loading && !user ? (
         <div className="flex h-screen w-full items-center justify-center">
             <LoadingSpinner />
         </div>

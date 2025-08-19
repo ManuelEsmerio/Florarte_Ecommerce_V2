@@ -87,12 +87,11 @@ const ProfileSkeleton = () => (
 )
 
 export default function ProfilePageContent() {
-  const { user, updateUser, deleteAccount, changePassword, loading: authLoading, logout, fetchUserData } = useAuth();
+  const { user, updateUser, deleteAccount, changePassword, loading: authLoading, logout } = useAuth();
   const { clearCart } = useCart();
   const { toast } = useToast();
   const router = useRouter();
 
-  const [isLoading, setIsLoading] = useState(true);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -113,31 +112,17 @@ export default function ProfilePageContent() {
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/login?redirect=/profile');
+    } else if (user) {
+        form.reset({
+            name: user.name,
+            email: user.email,
+            phone: user.phone || '',
+            profilePic: user.profilePic || '',
+        });
     }
-  }, [user, authLoading, router]);
-
-  useEffect(() => {
-    const loadData = async () => {
-        if (user && fetchUserData) {
-            setIsLoading(true);
-            const fetchedUser = await fetchUserData();
-            if (fetchedUser) {
-                form.reset({
-                    name: fetchedUser.name,
-                    email: fetchedUser.email,
-                    phone: fetchedUser.phone || '',
-                    profilePic: fetchedUser.profilePic || '',
-                });
-            }
-            setIsLoading(false);
-        } else if (!authLoading) {
-            setIsLoading(false);
-        }
-    }
-    loadData();
-  }, [user, authLoading, form, fetchUserData]);
+  }, [user, authLoading, router, form]);
   
-  if (authLoading || isLoading) {
+  if (authLoading || !user) {
     return (
         <div className="flex-1 space-y-8 p-4 md:p-8 pt-6">
             <h1 className="text-3xl font-bold font-headline">Mi Perfil</h1>
@@ -145,8 +130,6 @@ export default function ProfilePageContent() {
         </div>
     );
   }
-  
-  if (!user) return null;
 
   const handleUpdateProfile = async (data: ProfileFormValues) => {
     if (!updateUser || !user) return;
