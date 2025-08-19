@@ -220,8 +220,13 @@ export function CategoryPageClient({
     return currentCategory?.name || 'Categoría';
   }
   
-  const showAllFilters = pageType === 'all' || pageType === 'secondary';
-  const showSubcategoryFilters = pageType === 'category' && subcategories.length > 0;
+  const showAllFilters = pageType === 'all';
+  const showSubcategoryFilters = pageType === 'category' || pageType === 'secondary';
+  const categoryFilterTitle = pageType === 'all' ? 'Categoría' : currentCategory?.name;
+
+  const categoriesForFilter = showAllFilters 
+    ? mainCategories 
+    : (currentCategory ? [currentCategory] : []);
 
   return (
     <>
@@ -263,16 +268,18 @@ export function CategoryPageClient({
                             className="pl-10"
                         />
                     </div>
-                  {showAllFilters ? (
-                    <div className="space-y-4">
-                      <h3 className="font-semibold -mb-2">Categoría</h3>
-                        <div className="space-y-2">
-                           {mainCategories.map(cat => {
-                                const subcategories = getSubcategories(cat.id);
-                                const allChildrenSelected = subcategories.length > 0 && subcategories.every(s => selectedCategories.includes(s.slug));
-                                const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
-                                return (
-                                    <div key={cat.id}>
+                  
+                  <div className="space-y-4">
+                    <h3 className="font-semibold -mb-2">{categoryFilterTitle}</h3>
+                    <div className="space-y-2">
+                        {categoriesForFilter.map(cat => {
+                            const subCats = getSubcategories(cat.id);
+                            const allChildrenSelected = subCats.length > 0 && subCats.every(s => selectedCategories.includes(s.slug));
+                            const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
+
+                            return (
+                                <div key={cat.id}>
+                                    {showAllFilters ? (
                                         <div className="flex items-center space-x-2">
                                             <Checkbox
                                                 id={cat.slug}
@@ -281,42 +288,28 @@ export function CategoryPageClient({
                                             />
                                             <Label htmlFor={cat.slug} className="font-semibold">{cat.name}</Label>
                                         </div>
-                                        {subcategories.length > 0 && (
-                                            <div className="pl-6 mt-2 space-y-2">
-                                                {subcategories.map(sub => (
-                                                    <div key={sub.id} className="flex items-center space-x-2">
-                                                        <Checkbox
-                                                            id={sub.slug}
-                                                            checked={selectedCategories.includes(sub.slug)}
-                                                            onCheckedChange={() => handleCategoryChange(sub.slug)}
-                                                        />
-                                                        <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                )
-                           })}
-                        </div>
+                                    ) : null}
+
+                                    {subCats.length > 0 && (
+                                        <div className={cn(showAllFilters && "pl-6 mt-2 space-y-2")}>
+                                            {subCats.map(sub => (
+                                                <div key={sub.id} className="flex items-center space-x-2">
+                                                    <Checkbox
+                                                        id={sub.slug}
+                                                        checked={selectedCategories.includes(sub.slug)}
+                                                        onCheckedChange={() => handleCategoryChange(sub.slug)}
+                                                    />
+                                                    <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )
+                        })}
                     </div>
-                  ) : showSubcategoryFilters ? (
-                      <div className="space-y-4">
-                        <h3 className="font-semibold -mb-2">Filtrar por tipo</h3>
-                        <div className="space-y-2">
-                          {subcategories.map(sub => (
-                            <div key={sub.id} className="flex items-center space-x-2">
-                              <Checkbox
-                                id={sub.slug}
-                                checked={selectedCategories.includes(sub.slug)}
-                                onCheckedChange={() => handleSubcategoryChange(sub.slug)}
-                              />
-                              <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
+                  </div>
+
                   <div>
                     <h3 className="font-semibold mb-4">Precio</h3>
                     <Slider
