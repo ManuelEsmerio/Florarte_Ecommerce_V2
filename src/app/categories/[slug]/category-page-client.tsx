@@ -48,23 +48,24 @@ export function CategoryPageClient({
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const { currentCategory, initialProducts, subcategories } = useMemo(() => {
-    const currentCategory = categorySlug
-      ? allCategories.find(c => c.slug === categorySlug)
-      : (pageType === 'secondary' ? allCategories.find(c => c.slug === 'complemento') : null);
-    
-    const subcategories = currentCategory 
-      ? allCategories.filter(c => c.parent_id === currentCategory.id)
+    let currentCategory: ProductCategory | null = null;
+    if (pageType === 'secondary') {
+      currentCategory = allCategories.find(c => c.slug === 'complemento') || null;
+    } else if (categorySlug) {
+      currentCategory = allCategories.find(c => c.slug === categorySlug) || null;
+    }
+  
+    const subcategories = currentCategory
+      ? allCategories.filter(c => c.parent_id === currentCategory!.id)
       : [];
   
     let initialProducts: Product[] = [];
-  
     if (pageType === "all") {
       initialProducts = allProducts;
-    } 
-    else if (currentCategory) {
+    } else if (currentCategory) {
       const categoryIdsToShow = [
         currentCategory.id,
-        ...allCategories.filter(c => c.parent_id === currentCategory.id).map(c => c.id),
+        ...subcategories.map(c => c.id),
       ];
       initialProducts = allProducts.filter(p =>
         categoryIdsToShow.includes(p.category.id)
@@ -84,46 +85,55 @@ export function CategoryPageClient({
 
   useEffect(() => {
     setPriceRange([maxPrice]);
-    // Reset local filters when the main data changes
-    if(pageType === 'all') {
-        setSelectedCategories([]);
-    } else {
-        setSelectedCategories(currentCategory ? [currentCategory.slug, ...subcategories.map(s => s.slug)] : [])
-    }
+    setSelectedCategories([]); // Reset subcategory selections on page change
   }, [maxPrice, currentCategory, subcategories, pageType]);
   
   useEffect(() => {
-    const expandedSelectedCategories = selectedCategories.flatMap(slug => {
-      const category = allCategories.find(c => c.slug === slug);
-      if (!category || category.parent_id) return [slug]; // Only expand parent categories
-      const descendants = allCategories.filter(c => c.parent_id === category.id).map(c => c.slug);
-      return [slug, ...descendants];
-    });
+    const filterProducts = () => {
+        let categoriesToFilter: string[] = [];
 
-    const categoriesToFilter = pageType === 'all'
-      ? expandedSelectedCategories
-      : selectedCategories;
+        // Determine which categories to use for filtering based on the page type and selections
+        if (pageType === 'all') {
+            categoriesToFilter = selectedCategories.flatMap(slug => {
+                const category = allCategories.find(c => c.slug === slug);
+                if (!category || category.parent_id) return [slug];
+                const descendants = allCategories.filter(c => c.parent_id === category.id).map(c => c.slug);
+                return [slug, ...descendants];
+            });
+        } else {
+            categoriesToFilter = selectedCategories;
+        }
+        
+        const isFilteringSubcategories = pageType !== 'all' && categoriesToFilter.length > 0 && categoriesToFilter.length < subcategories.length;
 
-    const filtered = initialProducts.filter(product => {
-      const searchMatch =
-        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.code.toLowerCase().includes(searchTerm.toLowerCase());
-  
-      const productPrice =
-        product.sale_price ??
-        product.variants?.[0]?.sale_price ??
-        product.variants?.[0]?.price ??
-        product.price;
-  
-      const priceMatch = productPrice <= priceRange[0];
-      
-      const categoryMatch = categoriesToFilter.length === 0 || categoriesToFilter.includes(product.category.slug);
+        const filtered = initialProducts.filter(product => {
+            const searchMatch =
+                product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                product.code.toLowerCase().includes(searchTerm.toLowerCase());
+            
+            const productPrice =
+                product.sale_price ??
+                product.variants?.[0]?.sale_price ??
+                product.variants?.[0]?.price ??
+                product.price;
+            
+            const priceMatch = productPrice <= priceRange[0];
 
-      return searchMatch && priceMatch && categoryMatch;
-    });
-  
-    setFilteredClientProducts(filtered);
-  }, [searchTerm, priceRange, selectedCategories, initialProducts, allCategories, pageType]);
+            let categoryMatch = true;
+            if (pageType === 'all') {
+                categoryMatch = categoriesToFilter.length === 0 || categoriesToFilter.includes(product.category.slug);
+            } else if (isFilteringSubcategories) {
+                categoryMatch = categoriesToFilter.includes(product.category.slug);
+            }
+
+            return searchMatch && priceMatch && categoryMatch;
+        });
+
+        setFilteredClientProducts(filtered);
+    };
+
+    filterProducts();
+  }, [searchTerm, priceRange, selectedCategories, initialProducts, allCategories, pageType, subcategories.length]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -164,30 +174,6 @@ export function CategoryPageClient({
         return [...new Set(newSelection)];
     });
   };
-  
-   const handleSubcategoryChange = (slug: string) => {
-    setSelectedCategories(prev => {
-      const baseCategorySlug = currentCategory?.slug;
-      if (!baseCategorySlug) return prev;
-
-      let currentSelection = prev.filter(s => s !== baseCategorySlug);
-
-      const isSelected = currentSelection.includes(slug);
-      
-      let newSelection;
-      if (isSelected) {
-        newSelection = currentSelection.filter(s => s !== slug);
-      } else {
-        newSelection = [...currentSelection, slug];
-      }
-
-      if (newSelection.length === 0) {
-        return [baseCategorySlug, ...subcategories.map(s => s.slug)];
-      }
-      
-      return [baseCategorySlug, ...newSelection];
-    });
-  };
 
   const itemsWithAds = useMemo(() => {
     if (pageType !== 'all') return filteredClientProducts;
@@ -207,11 +193,7 @@ export function CategoryPageClient({
   const clearFilters = () => {
     setSearchTerm('');
     setPriceRange([maxPrice]);
-    if(pageType === 'all') {
-        setSelectedCategories([]);
-    } else {
-        setSelectedCategories(currentCategory ? [currentCategory.slug, ...subcategories.map(s => s.slug)] : [])
-    }
+    setSelectedCategories([]);
   }
 
   const mainCategories = useMemo(() => allCategories.filter(c => !c.parent_id), [allCategories]);
@@ -219,6 +201,7 @@ export function CategoryPageClient({
 
   const getTitle = () => {
     if (pageType === 'all') return 'Todos los Productos';
+    if (pageType === 'secondary') return 'Complementos';
     return currentCategory?.name || 'Categoría';
   }
   
@@ -243,7 +226,7 @@ export function CategoryPageClient({
             {isLoading ? <Skeleton className="h-10 w-3/4" /> : getTitle()}
           </h1>
           <div className="text-lg text-muted-foreground mb-12 max-w-2xl">
-            {isLoading ? <Skeleton className="h-6 w-full" /> : (pageType === 'all' ? 'Explora nuestra colección completa de arreglos y regalos.' : currentCategory?.description)}
+            {isLoading ? <Skeleton className="h-6 w-full" /> : (pageType === 'all' || pageType === 'secondary' ? 'Explora nuestra colección completa.' : currentCategory?.description)}
           </div>
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -301,7 +284,7 @@ export function CategoryPageClient({
                                     <Checkbox 
                                         id={sub.slug}
                                         checked={selectedCategories.includes(sub.slug)}
-                                        onCheckedChange={() => handleSubcategoryChange(sub.slug)}
+                                        onCheckedChange={() => handleCategoryChange(sub.slug)}
                                     />
                                     <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
                                 </div>
