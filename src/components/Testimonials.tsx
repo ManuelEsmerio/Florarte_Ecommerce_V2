@@ -13,7 +13,7 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
-import { testimonials as mockTestimonials } from "@/lib/data/testimonials-data";
+import { useToast } from "@/hooks/use-toast";
 
 const TestimonialSkeleton = () => (
     <Card className="border-border/50 shadow-sm bg-card">
@@ -33,6 +33,7 @@ const TestimonialSkeleton = () => (
 export function Testimonials() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
   const autoplayPlugin = useRef(
     Autoplay({ delay: 5000, stopOnInteraction: true, stopOnMouseEnter: true })
@@ -41,13 +42,23 @@ export function Testimonials() {
   useEffect(() => {
     const fetchTestimonials = async () => {
         setIsLoading(true);
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 800));
-        setTestimonials(mockTestimonials.filter(t => t.status === 'approved'));
-        setIsLoading(false);
+        try {
+            const response = await fetch('/api/home');
+            if (!response.ok) throw new Error('Failed to fetch testimonials');
+            const data = await response.json();
+            setTestimonials(data.data.testimonials || []);
+        } catch (error) {
+            toast({
+                title: "Error al cargar testimonios",
+                description: "No se pudieron obtener las opiniones de los clientes.",
+                variant: "destructive"
+            });
+        } finally {
+            setIsLoading(false);
+        }
     }
     fetchTestimonials();
-  }, []);
+  }, [toast]);
 
   if (isLoading) {
     return (

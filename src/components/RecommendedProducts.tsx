@@ -2,24 +2,35 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Product } from '@/lib/data/product-data';
+import { Product } from '@/lib/definitions';
 import ProductCarousel from './ProductCarousel';
-import { recommendedProducts as mockProducts } from '@/lib/data/product-data';
+import { useToast } from '@/hooks/use-toast';
 
 export function RecommendedProducts() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchProducts = async () => {
       setIsLoading(true);
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 500));
-      setProducts(mockProducts);
-      setIsLoading(false);
+      try {
+        const response = await fetch('/api/home');
+        if (!response.ok) throw new Error('Failed to fetch data');
+        const data = await response.json();
+        setProducts(data.data.recommendedProducts || []);
+      } catch (error) {
+        toast({
+            title: "Error al cargar productos",
+            description: "No se pudieron cargar las recomendaciones. Intenta de nuevo más tarde.",
+            variant: "destructive"
+        })
+      } finally {
+        setIsLoading(false);
+      }
     };
     fetchProducts();
-  }, []);
+  }, [toast]);
 
   return (
     <ProductCarousel
