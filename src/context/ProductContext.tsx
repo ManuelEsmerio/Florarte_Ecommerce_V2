@@ -1,7 +1,7 @@
 
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import type { Product, ProductCategory } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -18,6 +18,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const fetchInitiated = useRef(false);
 
   const fetchProductsAndCategories = useCallback(async () => {
     setIsLoading(true);
@@ -40,7 +41,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [toast]);
 
   useEffect(() => {
-    fetchProductsAndCategories();
+    if (!fetchInitiated.current) {
+        fetchInitiated.current = true;
+        fetchProductsAndCategories();
+    }
   }, [fetchProductsAndCategories]);
 
   return (

@@ -8,7 +8,7 @@ import RecentlyViewedProducts from '@/components/RecentlyViewedProducts';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import type { Product, Occasion } from '@/lib/definitions';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
@@ -42,6 +42,7 @@ export default function ProductPage() {
   
   const [data, setData] = useState<ProductPageData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const fetchInitiated = useRef(false);
 
   useEffect(() => {
     const fetchProductData = async () => {
@@ -71,7 +72,10 @@ export default function ProductPage() {
       }
     };
 
-    fetchProductData();
+    if (!fetchInitiated.current) {
+        fetchInitiated.current = true;
+        fetchProductData();
+    }
   }, [slug, toast]);
 
 
