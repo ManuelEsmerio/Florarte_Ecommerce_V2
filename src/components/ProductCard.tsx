@@ -122,7 +122,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
                          <Link href={`/products/${product.slug}`} passHref>
                             <div className="aspect-square w-full h-full relative">
                                 <Image
-                                    src={image.src}
+                                    src={image.src || 'https://placehold.co/400x400.png'}
                                     alt={image.alt}
                                     fill
                                     className="object-cover transition-transform duration-500 group-hover:scale-110"
