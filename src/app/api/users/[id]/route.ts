@@ -1,7 +1,7 @@
 // src/app/api/users/[id]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
-import * as userService from '@/services/userService';
+import { userService } from '@/services/userService';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 
 interface RouteParams {
@@ -18,7 +18,6 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     }
     
     const user = await userService.getUserById(session.dbId);
-    
     return successResponse(user, 200);
 
   } catch (error: any) {

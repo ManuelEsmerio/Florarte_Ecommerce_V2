@@ -18,14 +18,14 @@ export const userRepository = {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE id = ? AND is_deleted = 0 LIMIT 1', [id]);
     return (rows[0] as DbUser) || null;
   },
-  
+
   async findAddressesByUserId(userId: number): Promise<Address[]> {
     const sql = `
-      SELECT id, name, recipient_name as recipientName, phone, street_name as streetName, 
+      SELECT id, address_name as addressName, recipient_name as recipientName, recipient_phone, street_name as streetName, 
              street_number as streetNumber, interior_number as interiorNumber, neighborhood, 
              city, state, postal_code as postalCode, address_type as addressType, reference_notes
       FROM addresses 
-      WHERE user_id = ? AND is_deleted = 0
+      WHERE user_id = ?
       ORDER BY id DESC
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
