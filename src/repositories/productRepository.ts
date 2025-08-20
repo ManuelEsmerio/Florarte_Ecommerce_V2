@@ -1,3 +1,4 @@
+
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion } from '@/lib/definitions';
@@ -189,7 +190,10 @@ export const productRepository = {
           productData.occasion_names || ''
         ]
       );
-      const newProductId = result[0][0].new_product_id;
+      
+      const resultSet = result[0] as RowDataPacket[];
+      const newProductId = resultSet[0].new_product_id;
+
       if (!newProductId) {
         throw new Error('Failed to create product: Could not retrieve new product ID.');
       }
