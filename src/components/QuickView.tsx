@@ -1,3 +1,4 @@
+
 // src/components/QuickView.tsx
 'use client';
 
@@ -50,12 +51,15 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                     const res = await fetch(`/api/products/${initialProduct.slug}`);
                     if (res.ok) {
                         const data = await res.json();
-                        setDetailedProduct(data.data.product);
-                        setComplementProducts(data.data.complementProducts || []);
-                        // Initialize selected variant
                         const productData = data.data.product;
+                        setDetailedProduct(productData);
+                        setComplementProducts(data.data.complementProducts || []);
+                        
+                        // Initialize selected variant
                         if (productData.has_variants && productData.variants && productData.variants.length > 0) {
-                             setSelectedVariant(productData.variants.find((v: ProductVariant) => v.stock > 0) || productData.variants[0]);
+                            const sortedVariants = [...productData.variants].sort((a: ProductVariant, b: ProductVariant) => a.price - b.price);
+                            const defaultVariant = sortedVariants.find((v: ProductVariant) => v.stock > 0) || null;
+                            setSelectedVariant(defaultVariant);
                         } else {
                             setSelectedVariant(null);
                         }

@@ -1,3 +1,4 @@
+
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -97,7 +98,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return selectedVariant?.code || product.code;
   }, [product.code, selectedVariant]);
 
-  const pricePrefix = product.has_variants ? 'Desde ' : '';
   const currentPrice = displaySalePrice ?? displayPrice;
 
   useEffect(() => {
@@ -133,7 +133,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         // Clear fields for new products
         setDate(undefined);
         setSelectedTime(undefined);
-        setSelectedVariant(null);
+        const defaultVariant = product.has_variants ? product.variants?.find(v => v.stock > 0) || null : null;
+        setSelectedVariant(defaultVariant);
         setSelectedComplements([]);
         setPhotoOption('Sin Foto');
         setCustomPhoto(null);
@@ -281,7 +282,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         {selectedVariant && (<p className="text-sm text-muted-foreground font-mono -mt-2">{selectedVariant.name}</p>)}
         {displayStock <= 0 && (<Badge variant="destructive" className="text-base">Sin existencias</Badge>)}
         <div className="flex items-baseline gap-4">
-            <p className="text-4xl font-bold text-primary">{pricePrefix}{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}</p>
+            <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}</p>
             {displaySalePrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
         </div>
       </div>
