@@ -1,11 +1,12 @@
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
+import { categoryRepository } from '@/repositories/categoryRepository';
+import { occasionRepository } from '@/repositories/occasionRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
-import type { Product, DbProduct } from '@/lib/definitions';
-import { allProducts } from '@/lib/data/product-data';
+import type { Product, DbProduct, ProductCategory, Occasion } from '@/lib/definitions';
 
 // Helper function to enrich a product with related data
-async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
+async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
   const [variants, images, tags, occasions] = await Promise.all([
     productRepository.findVariantsByProductId(dbProduct.id),
     productRepository.findImagesByProductId(dbProduct.id),
@@ -15,10 +16,11 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
   
   const mappedProduct = mapDbProductToProduct(dbProduct);
   const primaryImage = images.find(img => img.is_primary) || images[0] || null;
+  const category = allCategories.find(c => c.id === dbProduct.category_id);
 
   return {
     ...mappedProduct,
-    category: allProducts.find(p => p.id === dbProduct.id)?.category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
+    category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
     image: primaryImage?.src || 'https://placehold.co/400x400.png',
     images: images,
     tags: tags.map(t => t.name),
@@ -30,11 +32,27 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
 
 export const productService = {
   /**
+   * Obtiene la lista completa de productos para el panel de administración.
+   */
+  async getAdminProductList() {
+    const [dbProducts, categories, occasions] = await Promise.all([
+      productRepository.findAllForAdmin(),
+      categoryRepository.findAll(),
+      occasionRepository.findAll(),
+    ]);
+
+    const products = await Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+
+    return { products, categories, occasions };
+  },
+
+  /**
    * Obtiene los productos recomendados.
    */
   async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {
     const dbProducts = await productRepository.findRecommended(limit, excludeSlug);
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    const categories = await categoryRepository.findAll();
+    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
   /**
@@ -42,7 +60,8 @@ export const productService = {
    */
   async getPublishedProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findAllPublishedWithStock();
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    const categories = await categoryRepository.findAll();
+    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
   /**
@@ -50,18 +69,22 @@ export const productService = {
    */
   async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
     const dbProducts = await productRepository.findByCategorySlug(categorySlug);
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    const categories = await categoryRepository.findAll();
+    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
   
   /**
    * Obtiene todos los detalles de un producto por su slug.
    */
   async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {
-    const dbProduct = await productRepository.findBySlug(slug);
+    const [dbProduct, categories] = await Promise.all([
+      productRepository.findBySlug(slug),
+      categoryRepository.findAll()
+    ]);
     if (!dbProduct) {
       return null;
     }
-    return enrichProduct(dbProduct);
+    return enrichProduct(dbProduct, categories);
   },
 
   /**
@@ -69,6 +92,7 @@ export const productService = {
    */
   async getComplementProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findComplements();
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    const categories = await categoryRepository.findAll();
+    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 };

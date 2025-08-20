@@ -1,3 +1,4 @@
+
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductVariant, Occasion } from '@/lib/definitions';
@@ -8,6 +9,15 @@ type ImageRow = { src: string; alt: string; is_primary: boolean } & RowDataPacke
 
 
 export const productRepository = {
+  /**
+   * Obtiene todos los productos para el panel de administración, sin filtrar por estado.
+   */
+  async findAllForAdmin(): Promise<DbProduct[]> {
+    const sql = `SELECT * FROM products ORDER BY created_at DESC;`;
+    const [rows] = await db.query<RowDataPacket[]>(sql);
+    return rows as DbProduct[];
+  },
+  
   /**
    * Obtiene productos recomendados, excluyendo opcionalmente un slug específico.
    */
