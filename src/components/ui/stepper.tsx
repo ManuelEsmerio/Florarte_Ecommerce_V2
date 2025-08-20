@@ -1,3 +1,4 @@
+
 "use client"
       
 import * as React from "react"
@@ -45,10 +46,19 @@ const Navigation = () => {
       <ol role="list" className="flex items-center">
         {steps.map((step, index) => (
           <li key={step.label} className={cn("relative flex-1", index < steps.length - 1 ? "pr-8 sm:pr-12" : "")}>
-            <div className="flex items-center text-sm font-medium">
+             {index < steps.length - 1 && (
+              <div
+                className={cn(
+                  "absolute left-5 top-5 -ml-px mt-0.5 h-0.5 w-full bg-border transition-colors duration-300",
+                  index < activeStep && "bg-primary"
+                )}
+                aria-hidden="true"
+              />
+            )}
+            <div className="relative flex items-center text-sm font-medium">
               <span
                 className={cn(
-                  "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-colors duration-300",
+                  "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-colors duration-300 z-10",
                   index < activeStep
                     ? "bg-primary text-primary-foreground"
                     : index === activeStep
@@ -69,15 +79,6 @@ const Navigation = () => {
                 {step.label}
               </span>
             </div>
-            {index < steps.length - 1 && (
-              <div
-                className={cn(
-                  "absolute left-5 top-5 -ml-px mt-0.5 h-0.5 w-full bg-border transition-colors duration-300",
-                  index < activeStep && "bg-primary"
-                )}
-                aria-hidden="true"
-              />
-            )}
           </li>
         ))}
       </ol>
