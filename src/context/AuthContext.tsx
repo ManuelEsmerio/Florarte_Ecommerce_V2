@@ -424,7 +424,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={contextValue}>
       {loading && !user ? (
-        <div class="flex h-screen w-full items-center justify-center">
+        <div className="flex h-screen w-full items-center justify-center">
             <LoadingSpinner />
         </div>
       ) : (
