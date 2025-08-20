@@ -247,36 +247,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             method: 'DELETE'
         });
         
+        const result = await response.json();
+
         if (!response.ok) {
-            const result = await response.json();
             throw new Error(result.message || 'Error en el servidor al eliminar cuenta.');
         }
         
-        await deleteUser(firebaseAuth.currentUser);
-        await logout();
         return { success: true, message: "Cuenta eliminada" };
 
     } catch (error: any) {
         console.error("Delete account error:", error);
         return { success: false, message: error.message || 'Error al eliminar la cuenta.'};
     }
-  }, [apiFetch, logout]);
+  }, [apiFetch]);
   
   const changePassword = async (newPass: string): Promise<AuthResult> => {
     if (!firebaseAuth.currentUser) return { success: false, message: 'No autenticado.' };
 
     try {
-        const response = await apiFetch('/api/users/change-password', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ newPassword: newPass }),
-        });
-        
-        const result = await response.json();
-        if (!response.ok) {
-            throw new Error(result.message);
-        }
-
+        await firebaseUpdatePassword(firebaseAuth.currentUser, newPass);
         return { success: true, message: 'Contraseña cambiada con éxito.'};
     } catch (error: any) {
         console.error("Password change error:", error);

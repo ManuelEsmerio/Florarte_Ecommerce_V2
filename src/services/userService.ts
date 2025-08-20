@@ -126,6 +126,12 @@ export const userService = {
       throw new Error("No puedes eliminar tu cuenta porque tienes pedidos en proceso. Por favor, contacta a soporte.");
     }
     
+    const user = await userRepository.findById(userId);
+    if (!user) {
+      throw new Error("Usuario no encontrado para eliminar.");
+    }
+
+    await getAuth().updateUser(user.firebase_uid, { disabled: true });
     await userRepository.softDelete(userId);
   },
 
