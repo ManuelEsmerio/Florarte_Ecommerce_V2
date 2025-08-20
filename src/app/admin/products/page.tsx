@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -96,7 +97,6 @@ export default function ProductsPage() {
         });
         if (!response.ok) throw new Error('Failed to update status');
         
-        // Optimistic UI update
         setProducts(prevProducts =>
             prevProducts.map(p => 
                 p.slug === product.slug ? { ...p, status: newStatus } : p

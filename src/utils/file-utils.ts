@@ -1,8 +1,8 @@
+
+
 // src/utils/file-utils.ts
 import { storage as adminStorage } from '@/lib/firebase-admin';
 import sharp from 'sharp';
-import path from 'path';
-import fs from 'fs';
 
 /**
  * Saves a base64 encoded image to Firebase Storage as a public WebP file.
@@ -30,16 +30,42 @@ export async function saveProfilePicture(base64Data: string, userId: number): Pr
     await file.save(webpBuffer, {
         metadata: {
             contentType: 'image/webp',
-            // Opcional: añade un control de caché para que los navegadores actualicen la imagen.
             cacheControl: 'public, max-age=300',
         },
-        // Hacemos el archivo públicamente legible.
         public: true,
     });
     
-    // Devolvemos la URL pública del archivo.
     return getPublicUrlForPath(filePath);
 }
+
+/**
+ * Saves an uploaded product image file to Firebase Storage.
+ * @param file The file object from FormData.
+ * @param filename A unique name for the file (e.g., product-slug-timestamp).
+ * @returns The public URL of the saved WebP image.
+ */
+export async function saveProductImage(file: File, filename: string): Promise<string> {
+    const imageBuffer = Buffer.from(await file.arrayBuffer());
+
+    const webpBuffer = await sharp(imageBuffer)
+        .webp({ quality: 80 })
+        .toBuffer();
+
+    const bucket = adminStorage.bucket();
+    const filePath = `products/${filename}.webp`;
+    const fileRef = bucket.file(filePath);
+
+    await fileRef.save(webpBuffer, {
+        metadata: {
+            contentType: 'image/webp',
+            cacheControl: 'public, max-age=3600',
+        },
+        public: true,
+    });
+
+    return getPublicUrlForPath(filePath);
+}
+
 
 /**
  * Constructs the public URL for a file in a Firebase Storage bucket.
@@ -49,52 +75,6 @@ export async function saveProfilePicture(base64Data: string, userId: number): Pr
 export function getPublicUrlForPath(filePath: string): string {
     if (!filePath) return "";
     const bucketName = adminStorage.bucket().name;
+    // Note: Standard public URL format, requires object to be publicly accessible.
     return `https://storage.googleapis.com/${bucketName}/${filePath}`;
-}
-
-
-/**
- * Saves an uploaded image file to the filesystem for products, converting it to WebP.
- * @param file The file object (e.g., from FormData).
- * @param filename The desired filename without extension.
- * @returns The public URL path of the saved .webp image.
- */
-export async function saveProductImage(file: File, filename: string): Promise<string> {
-    const imageBuffer = Buffer.from(await file.arrayBuffer());
-
-    const finalFilename = `${filename}.webp`;
-    
-    const dirPath = path.join(process.cwd(), 'public', 'assets', 'products');
-    const filePath = path.join(dirPath, finalFilename);
-
-    fs.mkdirSync(dirPath, { recursive: true });
-
-    await sharp(imageBuffer)
-        .webp({ quality: 80 })
-        .toFile(filePath);
-
-    return `/assets/products/${finalFilename}`;
-}
-
-/**
- * Saves an uploaded image file to the filesystem for categories, converting it to WebP.
- * @param file The file object (e.g., from FormData).
- * @param filename The desired filename without extension.
- * @returns The public URL path of the saved .webp image.
- */
-export async function saveCategoryImage(file: File, filename: string): Promise<string> {
-    const imageBuffer = Buffer.from(await file.arrayBuffer());
-
-    const finalFilename = `${filename}.webp`;
-    
-    const dirPath = path.join(process.cwd(), 'public', 'assets', 'categories');
-    const filePath = path.join(dirPath, finalFilename);
-
-    fs.mkdirSync(dirPath, { recursive: true });
-
-    await sharp(imageBuffer)
-        .webp({ quality: 80 })
-        .toFile(filePath);
-
-    return `/assets/categories/${finalFilename}`;
 }

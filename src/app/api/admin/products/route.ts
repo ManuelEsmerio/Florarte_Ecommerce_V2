@@ -1,10 +1,13 @@
 
+
 // src/app/api/admin/products/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { productService } from '@/services/productService';
+import { ZodError } from 'zod';
+
 
 /**
  * GET /api/admin/products
@@ -33,6 +36,52 @@ export async function GET(req: NextRequest) {
     return errorHandler(error);
   }
 }
+
+/**
+ * POST /api/admin/products
+ * Endpoint protegido para crear un nuevo producto.
+ */
+export async function POST(req: NextRequest) {
+    try {
+        const session: UserSession | null = await getDecodedToken(req);
+        if (!session?.dbId) {
+            return errorHandler(new Error('Acceso denegado.'), 401);
+        }
+        const user = await userService.getUserById(session.dbId);
+        if (user?.role !== 'admin') {
+            return errorHandler(new Error('Acceso prohibido.'), 403);
+        }
+
+        const formData = await req.formData();
+        const productDataString = formData.get('productData') as string;
+        const images = formData.getAll('images') as File[];
+
+        if (!productDataString) {
+            return errorHandler(new Error('No se proporcionaron datos del producto.'), 400);
+        }
+        
+        const productData = JSON.parse(productDataString);
+        
+        // Aquí puedes añadir validación con Zod si lo deseas.
+        // const validation = productSchema.safeParse(productData);
+        // if (!validation.success) { ... }
+
+        const newProduct = await productService.createProduct(productData, images, session.dbId);
+
+        return successResponse(newProduct, 201);
+
+    } catch (error) {
+        if (error instanceof ZodError) {
+          return errorHandler(error, 400);
+        }
+        if (error instanceof SyntaxError) { // JSON.parse error
+          return errorHandler(new Error('Los datos del producto tienen un formato JSON inválido.'), 400);
+        }
+        console.error('[API_ADMIN_PRODUCTS_POST_ERROR]', error);
+        return errorHandler(error);
+    }
+}
+
 
 /**
  * PUT /api/admin/products
@@ -66,5 +115,3 @@ export async function PUT(req: NextRequest) {
     return errorHandler(error);
   }
 }
-
-// TODO: Implementar POST, PUT, DELETE para la gestión completa de productos.

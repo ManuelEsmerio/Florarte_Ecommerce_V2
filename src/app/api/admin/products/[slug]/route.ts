@@ -1,4 +1,5 @@
 
+
 // src/app/api/admin/products/[slug]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -6,6 +7,7 @@ import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { productService } from '@/services/productService';
 import type { ProductStatus } from '@/lib/definitions';
+import { ZodError } from 'zod';
 
 interface RouteParams {
   params: { slug: string };
@@ -13,33 +15,44 @@ interface RouteParams {
 
 /**
  * PUT /api/admin/products/[slug]
- * Endpoint protegido para actualizar un producto. Por ahora, solo actualiza el estado.
+ * Endpoint protegido para actualizar un producto.
  */
 export async function PUT(req: NextRequest, { params }: RouteParams) {
   try {
     const session: UserSession | null = await getDecodedToken(req);
-    if (session?.dbId === undefined) {
-      return errorHandler(new Error('Acceso denegado. Se requiere autenticación.'), 401);
+    if (!session?.dbId) {
+      return errorHandler(new Error('Acceso denegado.'), 401);
     }
-    
     const user = await userService.getUserById(session.dbId);
     if (user?.role !== 'admin') {
-      return errorHandler(new Error('Acceso prohibido. No tienes permisos de administrador.'), 403);
+      return errorHandler(new Error('Acceso prohibido.'), 403);
     }
 
     const { slug } = params;
-    const body = await req.json();
-    const { status } = body;
+    const formData = await req.formData();
+    const productDataString = formData.get('productData') as string;
+    const images = formData.getAll('images') as File[];
 
-    if (!status || !['publicado', 'oculto', 'borrador'].includes(status)) {
-        return errorHandler(new Error('Estado inválido.'), 400);
+    if (!productDataString) {
+      return errorHandler(new Error('No se proporcionaron datos del producto.'), 400);
     }
+
+    const productData = JSON.parse(productDataString);
     
-    await productService.updateProductStatus(slug, status as ProductStatus);
+    // Aquí puedes añadir validación con Zod si lo deseas.
+    // const validation = productSchema.safeParse(productData);
+    // if (!validation.success) { ... }
 
-    return successResponse({ message: `Producto ${slug} actualizado a ${status}` });
+    const updatedProduct = await productService.updateProduct(slug, productData, images);
 
+    return successResponse(updatedProduct);
   } catch (error) {
+    if (error instanceof ZodError) {
+      return errorHandler(error, 400);
+    }
+    if (error instanceof SyntaxError) { // JSON.parse error
+      return errorHandler(new Error('Los datos del producto tienen un formato JSON inválido.'), 400);
+    }
     console.error(`[API_ADMIN_PRODUCT_UPDATE_ERROR] Slug: ${params.slug}`, error);
     return errorHandler(error);
   }

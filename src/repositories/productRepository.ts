@@ -1,4 +1,5 @@
 
+
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion } from '@/lib/definitions';
@@ -39,6 +40,12 @@ export const productRepository = {
 
     const [rows] = await db.query<RowDataPacket[]>(sql, params);
     return rows as DbProduct[];
+  },
+
+  async findById(id: number): Promise<DbProduct | null> {
+    const sql = `SELECT * FROM products WHERE id = ? LIMIT 1`;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [id]);
+    return (rows[0] as DbProduct) || null;
   },
   
   /**
@@ -156,6 +163,144 @@ export const productRepository = {
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbProduct[];
+  },
+
+   /**
+   * Crea un nuevo producto y sus relaciones.
+   */
+  async create(productData: any, imageUrls: string[], creatorId: number): Promise<number> {
+    const connection = await db.getConnection();
+    await connection.beginTransaction();
+    try {
+      // 1. Insertar el producto principal
+      const [result] = await connection.query<ResultSetHeader>(
+        'CALL CreateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          productData.name,
+          productData.slug,
+          productData.description || null,
+          productData.category_id,
+          productData.price ?? null,
+          productData.stock ?? null,
+          productData.code || null,
+          productData.has_variants || false,
+          'publicado', // O el estado por defecto que prefieras
+          productData.care || null,
+          productData.includes || null,
+        ]
+      );
+      const newProductId = result.insertId;
+
+      // 2. Insertar variantes si existen
+      if (productData.has_variants && productData.variants?.length > 0) {
+        for (const variant of productData.variants) {
+          await connection.query(
+            'INSERT INTO product_variants (product_id, name, price, stock, code) VALUES (?, ?, ?, ?, ?)',
+            [newProductId, variant.name, variant.price, variant.stock, variant.code || null]
+          );
+        }
+      }
+
+      // 3. Insertar imágenes
+      if (imageUrls.length > 0) {
+        for (let i = 0; i < imageUrls.length; i++) {
+          await connection.query(
+            'INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)',
+            [newProductId, imageUrls[i], productData.name, i === 0]
+          );
+        }
+      }
+
+      // 4. Insertar ocasiones
+      if (productData.occasion_ids?.length > 0) {
+        for (const occasionId of productData.occasion_ids) {
+          await connection.query(
+            'INSERT INTO product_occasions (product_id, occasion_id) VALUES (?, ?)',
+            [newProductId, occasionId]
+          );
+        }
+      }
+      
+      // 5. Insertar etiquetas
+      if (productData.tags?.length > 0) {
+          // Lógica para manejar etiquetas (crear si no existen, luego asociar)
+      }
+
+      await connection.commit();
+      return newProductId;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  },
+
+  /**
+   * Actualiza un producto existente y sus relaciones.
+   */
+  async update(productId: number, productData: any, allImageUrls: string[]): Promise<void> {
+    const connection = await db.getConnection();
+    await connection.beginTransaction();
+    try {
+        // 1. Actualizar el producto principal
+        await connection.query<ResultSetHeader>(
+            'CALL UpdateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              productId,
+              productData.name,
+              productData.slug,
+              productData.description || null,
+              productData.category_id,
+              productData.price ?? null,
+              productData.stock ?? null,
+              productData.code || null,
+              productData.has_variants || false,
+              productData.care || null,
+              productData.includes || null,
+            ]
+        );
+        
+        // 2. Sincronizar imágenes
+        await connection.query('DELETE FROM product_images WHERE product_id = ?', [productId]);
+        if (allImageUrls.length > 0) {
+            for (let i = 0; i < allImageUrls.length; i++) {
+                await connection.query(
+                  'INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)',
+                  [productId, allImageUrls[i], productData.name, i === 0]
+                );
+            }
+        }
+        
+        // 3. Sincronizar variantes
+        await connection.query('DELETE FROM product_variants WHERE product_id = ?', [productId]);
+        if (productData.has_variants && productData.variants?.length > 0) {
+            for (const variant of productData.variants) {
+                await connection.query(
+                    'INSERT INTO product_variants (product_id, name, price, stock, code) VALUES (?, ?, ?, ?, ?)',
+                    [productId, variant.name, variant.price, variant.stock, variant.code || null]
+                );
+            }
+        }
+        
+        // 4. Sincronizar ocasiones
+        await connection.query('DELETE FROM product_occasions WHERE product_id = ?', [productId]);
+        if (productData.occasion_ids?.length > 0) {
+            for (const occasionId of productData.occasion_ids) {
+                await connection.query(
+                    'INSERT INTO product_occasions (product_id, occasion_id) VALUES (?, ?)',
+                    [productId, occasionId]
+                );
+            }
+        }
+
+        await connection.commit();
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
   },
 
   /**

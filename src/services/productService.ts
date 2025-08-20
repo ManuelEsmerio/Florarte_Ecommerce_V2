@@ -1,10 +1,13 @@
 
+
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
 import { occasionRepository } from '@/repositories/occasionRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
-import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus } from '@/lib/definitions';
+import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant } from '@/lib/definitions';
+import { saveProductImage } from '@/utils/file-utils';
+import slugify from 'slugify';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
@@ -45,6 +48,68 @@ export const productService = {
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
 
     return { products, categories, occasions };
+  },
+
+  /**
+   * Crea un nuevo producto, sube sus imágenes y guarda las relaciones.
+   */
+  async createProduct(productData: any, files: File[], creatorId: number): Promise<Product> {
+    const slug = slugify(productData.name, { lower: true, strict: true });
+    
+    // Subir imágenes primero para obtener URLs
+    const imageUrls = await Promise.all(
+      files.map((file, index) => 
+        saveProductImage(file, `${slug}-${Date.now()}-${index}`)
+      )
+    );
+
+    // Preparar datos para la base de datos
+    const productToCreate = {
+      ...productData,
+      slug,
+      // aquí más campos si son necesarios
+    };
+
+    const newProductId = await productRepository.create(productToCreate, imageUrls, creatorId);
+    
+    // Devolvemos el producto completo recién creado
+    const newDbProduct = await productRepository.findById(newProductId);
+    if (!newDbProduct) throw new Error("Fallo al recuperar el producto recién creado.");
+    
+    const categories = await categoryRepository.findAll();
+    return enrichProduct(newDbProduct, categories);
+  },
+
+  /**
+   * Actualiza un producto existente.
+   */
+  async updateProduct(slug: string, productData: any, files: File[]): Promise<Product> {
+    const existingProduct = await productRepository.findBySlug(slug);
+    if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
+    
+    const newSlug = productData.name ? slugify(productData.name, { lower: true, strict: true }) : slug;
+
+    // Subir nuevas imágenes
+    const newImageUrls = await Promise.all(
+      files.map((file, index) => 
+        saveProductImage(file, `${newSlug}-${Date.now()}-${index}`)
+      )
+    );
+
+    const allImageUrls = [...(productData.existingImages?.map((img: any) => img.src) || []), ...newImageUrls];
+
+    const productToUpdate = {
+        ...productData,
+        slug: newSlug,
+    };
+    
+    await productRepository.update(existingProduct.id, productToUpdate, allImageUrls);
+    
+    const updatedDbProduct = await productRepository.findById(existingProduct.id);
+    if (!updatedDbProduct) throw new Error("Fallo al recuperar el producto actualizado.");
+
+    const categories = await categoryRepository.findAll();
+    return enrichProduct(updatedDbProduct, categories);
   },
 
   /**
