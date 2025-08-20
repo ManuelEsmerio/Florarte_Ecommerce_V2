@@ -44,7 +44,7 @@ const Navigation = () => {
     <nav aria-label="Progress" className="w-full">
       <ol role="list" className="flex items-center">
         {steps.map((step, index) => (
-          <li key={step.label} className={cn("relative flex-1")}>
+          <li key={step.label} className={cn("relative flex-1", {'pr-8 sm:pr-20': index < steps.length - 1 })}>
             <div className="flex items-center text-sm font-medium">
               <span
                 className={cn(
