@@ -1,5 +1,3 @@
-
-
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion } from '@/lib/definitions';
@@ -174,20 +172,21 @@ export const productRepository = {
     try {
       // 1. Insertar el producto principal usando el Stored Procedure
       const [result] = await connection.query<any[]>(
-        'CALL CreateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'CALL CreateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [
           productData.name,
-          productData.slug,
+          productData.code || null,
           productData.description || null,
           productData.category_id,
+          productData.status || 'publicado',
+          productData.has_variants || false,
           productData.price ?? null,
           productData.stock ?? null,
-          productData.code || null,
-          productData.has_variants || false,
-          'publicado', // O el estado por defecto que prefieras
-          productData.care || null,
-          productData.includes || null,
           productData.dimensions || null,
+          productData.includes || null,
+          productData.care || null,
+          productData.tag_names || '',
+          productData.occasion_names || ''
         ]
       );
       const newProductId = result[0][0].new_product_id;
@@ -199,8 +198,8 @@ export const productRepository = {
       if (productData.has_variants && productData.variants?.length > 0) {
         for (const variant of productData.variants) {
           await connection.query(
-            'INSERT INTO product_variants (product_id, name, price, stock, code) VALUES (?, ?, ?, ?, ?)',
-            [newProductId, variant.name, variant.price, variant.stock, variant.code || null]
+            'INSERT INTO product_variants (product_id, name, price, stock, code, sale_price, description, dimensions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [newProductId, variant.name, variant.price, variant.stock, variant.code || null, variant.sale_price || null, variant.description || null, variant.dimensions || null]
           );
         }
       }
@@ -213,21 +212,6 @@ export const productRepository = {
             [newProductId, imageUrls[i], productData.name, i === 0]
           );
         }
-      }
-
-      // 4. Insertar ocasiones
-      if (productData.occasion_ids?.length > 0) {
-        for (const occasionId of productData.occasion_ids) {
-          await connection.query(
-            'INSERT INTO product_occasions (product_id, occasion_id) VALUES (?, ?)',
-            [newProductId, occasionId]
-          );
-        }
-      }
-      
-      // 5. Insertar etiquetas
-      if (productData.tags?.length > 0) {
-          // Lógica para manejar etiquetas (crear si no existen, luego asociar)
       }
 
       await connection.commit();
@@ -249,20 +233,22 @@ export const productRepository = {
     try {
         // 1. Actualizar el producto principal usando el Stored Procedure
         await connection.query<ResultSetHeader>(
-            'CALL UpdateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'CALL UpdateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
               productId,
               productData.name,
-              productData.slug,
+              productData.code || null,
               productData.description || null,
               productData.category_id,
+              productData.status || 'publicado',
+              productData.has_variants || false,
               productData.price ?? null,
               productData.stock ?? null,
-              productData.code || null,
-              productData.has_variants || false,
-              productData.care || null,
-              productData.includes || null,
               productData.dimensions || null,
+              productData.includes || null,
+              productData.care || null,
+              productData.tag_names || '',
+              productData.occasion_names || ''
             ]
         );
         
@@ -282,19 +268,8 @@ export const productRepository = {
         if (productData.has_variants && productData.variants?.length > 0) {
             for (const variant of productData.variants) {
                 await connection.query(
-                    'INSERT INTO product_variants (product_id, name, price, stock, code) VALUES (?, ?, ?, ?, ?)',
-                    [productId, variant.name, variant.price, variant.stock, variant.code || null]
-                );
-            }
-        }
-        
-        // 4. Sincronizar ocasiones
-        await connection.query('DELETE FROM product_occasions WHERE product_id = ?', [productId]);
-        if (productData.occasion_ids?.length > 0) {
-            for (const occasionId of productData.occasion_ids) {
-                await connection.query(
-                    'INSERT INTO product_occasions (product_id, occasion_id) VALUES (?, ?)',
-                    [productId, occasionId]
+                    'INSERT INTO product_variants (product_id, name, price, stock, code, sale_price, description, dimensions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [productId, variant.name, variant.price, variant.stock, variant.code || null, variant.sale_price || null, variant.description || null, variant.dimensions || null]
                 );
             }
         }

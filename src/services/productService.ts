@@ -1,5 +1,3 @@
-
-
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -62,12 +60,22 @@ export const productService = {
         saveProductImage(file, `${slug}-${Date.now()}-${index}`)
       )
     );
+    
+    // Obtener nombres de ocasiones
+    const allOccasions = await occasionRepository.findAll();
+    const occasionNames = productData.occasion_ids
+      ?.map((id: number) => allOccasions.find(o => o.id === id)?.name)
+      .filter(Boolean)
+      .join(',') || '';
+
+    const tagNames = productData.tags?.join(',') || '';
 
     // Preparar datos para la base de datos
     const productToCreate = {
       ...productData,
       slug,
-      // aquí más campos si son necesarios
+      tag_names: tagNames,
+      occasion_names: occasionNames,
     };
 
     const newProductId = await productRepository.create(productToCreate, imageUrls, creatorId);
@@ -98,9 +106,20 @@ export const productService = {
 
     const allImageUrls = [...(productData.existingImages?.map((img: any) => img.src) || []), ...newImageUrls];
 
+    // Obtener nombres de ocasiones
+    const allOccasions = await occasionRepository.findAll();
+    const occasionNames = productData.occasion_ids
+      ?.map((id: number) => allOccasions.find(o => o.id === id)?.name)
+      .filter(Boolean)
+      .join(',') || '';
+
+    const tagNames = productData.tags?.join(',') || '';
+    
     const productToUpdate = {
         ...productData,
         slug: newSlug,
+        tag_names: tagNames,
+        occasion_names: occasionNames,
     };
     
     await productRepository.update(existingProduct.id, productToUpdate, allImageUrls);
