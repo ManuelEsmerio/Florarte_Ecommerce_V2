@@ -193,7 +193,7 @@ export const productRepository = {
       );
       
       const resultSet = result[0] as RowDataPacket[];
-      const newProductId = resultSet[0].new_product_id;
+      const newProductId = resultSet[0].id;
 
 
       if (!newProductId) {

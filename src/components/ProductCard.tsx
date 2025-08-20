@@ -89,9 +89,9 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
   
   const productImages = product.images && product.images.length > 0 
     ? product.images 
-    : [{ src: product.image, alt: product.name }];
+    : [{ src: product.image, alt: product.name, is_primary: true }];
 
-  const tagToDisplay = hasSale ? 'Oferta' : (product.tags?.[0] || null);
+  const tagToDisplay = hasSale ? 'Oferta' : (product.tags?.[0]?.name || null);
   
   const getTagColorClass = (tag: string | null): string => {
     if (!tag) return 'bg-secondary text-secondary-foreground';
