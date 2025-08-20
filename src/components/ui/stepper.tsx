@@ -44,11 +44,11 @@ const Navigation = () => {
     <nav aria-label="Progress" className="w-full">
       <ol role="list" className="flex items-center">
         {steps.map((step, index) => (
-          <li key={step.label} className={cn("relative flex-1", {'pr-8 sm:pr-20': index < steps.length - 1 })}>
+          <li key={step.label} className={cn("relative flex-1", index < steps.length - 1 ? "pr-8 sm:pr-12" : "")}>
             <div className="flex items-center text-sm font-medium">
               <span
                 className={cn(
-                  "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full",
+                  "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-colors duration-300",
                   index < activeStep
                     ? "bg-primary text-primary-foreground"
                     : index === activeStep
@@ -57,27 +57,27 @@ const Navigation = () => {
                 )}
               >
                 {index < activeStep ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M20 6 9 17l-5-5"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6"><path d="M20 6 9 17l-5-5"/></svg>
                 ) : (
                   step.icon || <span>{index + 1}</span>
                 )}
               </span>
               <span className={cn(
-                "ml-4 hidden font-medium md:inline-flex",
+                "ml-4 hidden font-medium md:inline-flex transition-colors duration-300",
                 index <= activeStep ? "text-primary" : "text-muted-foreground"
               )}>
                 {step.label}
               </span>
             </div>
-            {index !== steps.length - 1 ? (
+            {index < steps.length - 1 && (
               <div
                 className={cn(
-                  "absolute left-4 top-4 -ml-px mt-0.5 h-0.5 w-full",
-                  index < activeStep ? "bg-primary" : "bg-border"
+                  "absolute left-5 top-5 -ml-px mt-0.5 h-0.5 w-full bg-border transition-colors duration-300",
+                  index < activeStep && "bg-primary"
                 )}
                 aria-hidden="true"
               />
-            ) : null}
+            )}
           </li>
         ))}
       </ol>
