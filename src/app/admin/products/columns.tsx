@@ -1,3 +1,4 @@
+
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -29,6 +30,8 @@ import { Switch } from '@/components/ui/switch';
 import React, { useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+
 
 const getStatusVariant = (status: ProductStatus): 'success' | 'destructive' | 'secondary' => {
   switch (status) {
