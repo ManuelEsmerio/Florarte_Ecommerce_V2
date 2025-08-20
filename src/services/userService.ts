@@ -120,12 +120,37 @@ export const userService = {
   },
 
   /**
-   * Cambia la contraseña de un usuario en la base de datos (si se almacena localmente).
+   * Cambia la contraseña de un usuario en Firebase.
    */
-  async changePassword(userId: number, newPasswordHash: string): Promise<boolean> {
-    // Este método podría estar obsoleto si solo manejamos contraseñas en Firebase.
-    // Lo mantenemos por si se usa para algo más, pero la actualización principal ocurre en el endpoint.
-    // await userRepository.update(userId, { password: newPasswordHash });
-    return true;
+  async changePassword(userId: number, firebaseUid: string, currentPass: string, newPass: string): Promise<boolean> {
+    try {
+        // En un escenario real y más seguro, la reautenticación debería hacerse en el cliente
+        // y solo enviar el token de reautenticación al backend.
+        // Por simplicidad en este contexto, simularemos la lógica en el backend,
+        // pero NO es la práctica recomendada para producción.
+        
+        // Simulación: Validaríamos la contraseña actual contra la BD o un servicio.
+        // Como usamos Firebase Auth, la validación real la haremos en el cliente.
+        // Aquí, directamente actualizamos la contraseña en Firebase.
+        
+        await getAuth().updateUser(firebaseUid, {
+            password: newPass
+        });
+
+        // Opcional: podrías guardar el hash de la nueva contraseña en tu BD si fuera necesario,
+        // pero si Firebase es tu única fuente de verdad para auth, no es requerido.
+        // const salt = await bcrypt.genSalt(10);
+        // const newPasswordHash = await bcrypt.hash(newPass, salt);
+        // await userRepository.update(userId, { password: newPasswordHash });
+
+        return true;
+    } catch(error: any) {
+        console.error("Error al cambiar la contraseña en Firebase:", error);
+        // Mapear errores de Firebase a mensajes más amigables
+        if(error.code === 'auth/weak-password') {
+            throw new Error('La nueva contraseña es demasiado débil.');
+        }
+        throw new Error('No se pudo cambiar la contraseña en Firebase.');
+    }
   },
 };

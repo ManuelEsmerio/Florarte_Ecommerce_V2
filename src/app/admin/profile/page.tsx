@@ -87,7 +87,7 @@ const ProfileSkeleton = () => (
 )
 
 export default function ProfilePageContent() {
-  const { user, updateUser, deleteAccount, changePassword, loading: authLoading, logout } = useAuth();
+  const { user, updateUser, deleteAccount, changePassword, loading: authLoading, logout, fetchUserData } = useAuth();
   const { clearCart } = useCart();
   const { toast } = useToast();
   const router = useRouter();
@@ -108,11 +108,15 @@ export default function ProfilePageContent() {
     resolver: zodResolver(passwordSchema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   });
-  
+
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login?redirect=/profile');
-    } else if (user) {
+        router.push('/login?redirect=/profile');
+    }
+  }, [user, authLoading, router]);
+  
+  useEffect(() => {
+    if (user) {
         form.reset({
             name: user.name,
             email: user.email,
@@ -120,7 +124,7 @@ export default function ProfilePageContent() {
             profilePic: user.profilePic || '',
         });
     }
-  }, [user, authLoading, router, form]);
+  }, [user, form]);
   
   if (authLoading || !user) {
     return (

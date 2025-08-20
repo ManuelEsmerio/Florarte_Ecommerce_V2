@@ -95,28 +95,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return fetch(url, options);
   }, []);
   
-  const fetchUserData = useCallback(async (firebaseUser: FirebaseUser): Promise<User | null> => {
-    try {
-      const idToken = await firebaseUser.getIdToken(true);
-      const response = await fetch('/api/users/login', {
-          method: 'POST', body: JSON.stringify({ idToken }), headers: { 'Content-Type': 'application/json' }
-      });
+  const fetchUserData = useCallback(async (forceRefresh = false): Promise<User | null> => {
+    if (!firebaseAuth.currentUser) return null;
 
+    try {
+      if (forceRefresh) {
+        // This forces a refresh of the ID token
+        await firebaseAuth.currentUser.getIdToken(true);
+      }
+      
+      const response = await apiFetch(`/api/users/${firebaseAuth.currentUser.uid}`);
       if (!response.ok) {
-          const errorData = await response.json();
-          // Si el usuario no está en la BD, lo deslogueamos de Firebase
-          if(response.status === 404 || response.status === 401) {
-             await signOut(firebaseAuth);
-          }
-          throw new Error(errorData.message || 'Error al verificar usuario en la base de datos.');
+        const errorData = await response.json();
+        if (response.status === 401 || response.status === 404) {
+          await logout();
+        }
+        throw new Error(errorData.message || 'Error al obtener los datos del usuario.');
       }
       const result = await response.json();
+      setUser(result.data);
       return result.data;
     } catch (error: any) {
-        console.error("Error fetching user data from DB:", error.message);
-        return null;
+      console.error("Error fetching user data from DB:", error.message);
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      return null;
     }
-  }, []);
+  }, [apiFetch]);
 
 
   const { fetchWishlistShipping } = useAppData({
@@ -133,9 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (firebaseUser) {
               setLoading(true);
-              const appUser = await fetchUserData(firebaseUser);
+              const appUser = await fetchUserData();
               if (appUser) {
-                  setUser(appUser);
                   if (!wishlistLoaded.current) {
                     wishlistLoaded.current = true;
                     await fetchWishlistShipping();
@@ -159,10 +162,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isActionRunning.current = true;
     try {
       const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
-      const appUser = await fetchUserData(userCredential.user);
+      const appUser = await fetchUserData();
       if (!appUser) throw new Error('Usuario de Firebase no encontrado en la base de datos local.');
       
-      setUser(appUser);
       if (!wishlistLoaded.current) {
         wishlistLoaded.current = true;
         await fetchWishlistShipping();
@@ -226,13 +228,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             body: JSON.stringify(updatedUserData),
         });
 
-        const result = await response.json();
+        const result = await handleApiResponse(response, null);
         if (!response.ok) {
-            throw new Error(result.message || 'Error al actualizar el perfil.');
+            throw new Error(result?.message || 'Error al actualizar el perfil.');
         }
 
-        setUser(result.data);
-        return { success: true, message: 'Perfil actualizado con éxito', data: result.data };
+        setUser(result);
+        return { success: true, message: 'Perfil actualizado con éxito', data: result };
     } catch (error: any) {
         return { success: false, message: error.message };
     }
@@ -265,25 +267,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!firebaseAuth.currentUser || !firebaseAuth.currentUser.email) return { success: false, message: 'No autenticado.' };
 
     try {
+        // La reautenticación en el cliente es más segura.
         const credential = EmailAuthProvider.credential(firebaseAuth.currentUser.email, currentPass);
         await reauthenticateWithCredential(firebaseAuth.currentUser, credential);
-        await firebaseUpdatePassword(firebaseAuth.currentUser, newPass);
-
+        
+        // Si la reautenticación es exitosa, procedemos a llamar a nuestra API para que cambie la contraseña en Firebase.
         const response = await apiFetch('/api/users/change-password', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ newPassword: newPass }),
+            body: JSON.stringify({ currentPassword: currentPass, newPassword: newPass }),
         });
-
+        
+        const result = await response.json();
         if (!response.ok) {
-            throw new Error('La contraseña se cambió en Firebase, pero falló la sincronización con la base de datos.');
+            throw new Error(result.message);
         }
 
         return { success: true, message: 'Contraseña cambiada con éxito.'};
     } catch (error: any) {
         console.error("Password change error:", error);
         let message = 'Ocurrió un error al cambiar la contraseña.';
-        if (error.code === 'auth/wrong-password') {
+        if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             message = 'La contraseña actual es incorrecta.';
         }
         return { success: false, message, errorCode: error.code };
@@ -407,12 +411,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       wishlist,
       shippingZones,
-      fetchUserData: useCallback(async () => {
-        if (firebaseAuth.currentUser) {
-            return fetchUserData(firebaseAuth.currentUser);
-        }
-        return null;
-      }, [fetchUserData]),
+      fetchUserData,
       apiFetch,
       login, 
       logout, 
