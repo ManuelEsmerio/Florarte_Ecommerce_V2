@@ -138,29 +138,7 @@ export default function ProductsPage() {
         setIsSaving(false);
     }
   }, [apiFetch, fetchData, toast]);
-
-  const handleBulkUpdateStatus = useCallback(async (newStatus: ProductStatus) => {
-    const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
-    if (selectedSlugs.length === 0) return;
-    
-    try {
-      const response = await apiFetch(`/api/admin/products`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slugs: selectedSlugs, status: newStatus }),
-      });
-       if (!response.ok) throw new Error('Failed to bulk update status');
-       toast({
-        title: '¡Acción en lote exitosa!',
-        description: `${selectedSlugs.length} productos se actualizaron a "${newStatus}".`
-      });
-      table.resetRowSelection();
-      await fetchData();
-    } catch (error) {
-       toast({ title: 'Error', description: 'No se pudo realizar la actualización en lote.', variant: 'destructive' });
-    }
-  }, [apiFetch, fetchData, toast, table]);
-
+  
   const tableColumns = useMemo(() => columns({
       onEdit: handleEditProduct,
       onDelete: handleDeleteProduct,
@@ -185,6 +163,28 @@ export default function ProductsPage() {
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
+
+  const handleBulkUpdateStatus = useCallback(async (newStatus: ProductStatus) => {
+    const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
+    if (selectedSlugs.length === 0) return;
+    
+    try {
+      const response = await apiFetch(`/api/admin/products`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slugs: selectedSlugs, status: newStatus }),
+      });
+       if (!response.ok) throw new Error('Failed to bulk update status');
+       toast({
+        title: '¡Acción en lote exitosa!',
+        description: `${selectedSlugs.length} productos se actualizaron a "${newStatus}".`
+      });
+      table.resetRowSelection();
+      await fetchData();
+    } catch (error) {
+       toast({ title: 'Error', description: 'No se pudo realizar la actualización en lote.', variant: 'destructive' });
+    }
+  }, [apiFetch, fetchData, toast, table]);
 
   if (isLoading) {
     return (
