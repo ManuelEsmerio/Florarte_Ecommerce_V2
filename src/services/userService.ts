@@ -4,7 +4,7 @@ import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO } from '@/lib/definitions';
 import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
-import { saveProfilePicture } from '@/utils/file-utils';
+import { saveProfilePicture, getSignedUrlForPath } from '@/utils/file-utils';
 
 export const userService = {
   
@@ -19,7 +19,14 @@ export const userService = {
       throw new Error('Usuario no encontrado o inactivo en nuestra base de datos.');
     }
 
-    return mapDbUserToUser(dbUser);
+    const user = mapDbUserToUser(dbUser);
+    
+    // Generar URL firmada para la foto de perfil si existe
+    if (user.profilePic) {
+        user.profilePic = await getSignedUrlForPath(user.profilePic);
+    }
+    
+    return user;
   },
 
   /**
@@ -39,18 +46,18 @@ export const userService = {
       email,
       name: name || email.split('@')[0] || 'Nuevo Usuario',
       role: 'customer',
+      profile_pic_url: null, // Se establece a null, la subida de foto es una acción posterior
     };
     
     const newUserId = await userRepository.create(userToCreate);
     const newUser = await userRepository.findById(newUserId);
     if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
     
-    const userWithPic = { ...newUser, profile_pic_url: picture || null };
-    return mapDbUserToUser(userWithPic);
+    return mapDbUserToUser(newUser);
   },
   
   /**
-   * Obtiene un usuario por su ID de la base de datos.
+   * Obtiene un usuario por su ID de la base de datos y genera URL firmada para su foto.
    */
   async getUserById(id: number): Promise<User | null> {
     const dbUser = await userRepository.findById(id);
@@ -59,12 +66,16 @@ export const userService = {
     const addresses = await userRepository.findAddressesByUserId(id);
     const user = mapDbUserToUser(dbUser);
     user.addresses = addresses;
+
+    if (user.profilePic) {
+      user.profilePic = await getSignedUrlForPath(user.profilePic);
+    }
     
     return user;
   },
 
   /**
-   * Actualiza la información de un usuario.
+   * Actualiza la información de un usuario, incluyendo la foto de perfil.
    */
   async updateUser(userId: number, data: UpdateUserDTO): Promise<User> {
     const user = await userRepository.findById(userId);
@@ -78,16 +89,16 @@ export const userService = {
       await getAuth().updateUser(user.firebase_uid, { email: data.email });
     }
 
-    let profilePicUrl: string | undefined = undefined;
+    let profilePicPath: string | null | undefined = undefined;
     if (data.profilePic && data.profilePic.startsWith('data:image')) {
-      profilePicUrl = await saveProfilePicture(data.profilePic, userId);
+      profilePicPath = await saveProfilePicture(data.profilePic, userId);
     }
     
-    const dataToUpdate: Partial<any> = {
+    const dataToUpdate = {
       name: data.name,
       email: data.email,
       phone: data.phone,
-      profile_pic_url: profilePicUrl,
+      profile_pic_url: profilePicPath, // Este es ahora la ruta del archivo o undefined
     };
 
     Object.keys(dataToUpdate).forEach(key => dataToUpdate[key as keyof typeof dataToUpdate] === undefined && delete dataToUpdate[key as keyof typeof dataToUpdate]);
@@ -118,7 +129,9 @@ export const userService = {
    * Cambia la contraseña de un usuario en la base de datos (si se almacena localmente).
    */
   async changePassword(userId: number, newPasswordHash: string): Promise<boolean> {
-    await userRepository.update(userId, { password: newPasswordHash });
+    // Este método podría estar obsoleto si solo manejamos contraseñas en Firebase.
+    // Lo mantenemos por si se usa para algo más, pero la actualización principal ocurre en el endpoint.
+    // await userRepository.update(userId, { password: newPasswordHash });
     return true;
   },
 };

@@ -21,7 +21,7 @@ export const userRepository = {
 
   async findAddressesByUserId(userId: number): Promise<Address[]> {
     const sql = `
-      SELECT id, address_name as addressName, recipient_name as recipientName, recipient_phone, street_name as streetName, 
+      SELECT id, name, recipient_name as recipientName, phone, street_name as streetName, 
              street_number as streetNumber, interior_number as interiorNumber, neighborhood, 
              city, state, postal_code as postalCode, address_type as addressType, reference_notes
       FROM addresses 
@@ -32,7 +32,7 @@ export const userRepository = {
     return rows as Address[];
   },
 
-  async create(data: Omit<CreateUserDTO, 'password'>): Promise<number> {
+  async create(data: CreateUserDTO): Promise<number> {
     const columns = Object.keys(data);
     const values = Object.values(data);
     const placeholders = Array(values.length).fill('?').join(', ');
@@ -41,7 +41,7 @@ export const userRepository = {
     return result.insertId;
   },
 
-  async update(id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic' | 'password'>> & { profile_pic_url?: string, password?: string }): Promise<void> {
+  async update(id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic' | 'password'>> & { profile_pic_url?: string | null, password?: string }): Promise<void> {
     const fields = Object.keys(data);
     const values = Object.values(data);
     if (fields.length === 0) return;
