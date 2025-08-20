@@ -1,9 +1,10 @@
+
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
 import { occasionRepository } from '@/repositories/occasionRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
-import type { Product, DbProduct, ProductCategory, Occasion } from '@/lib/definitions';
+import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus } from '@/lib/definitions';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
@@ -94,5 +95,19 @@ export const productService = {
     const dbProducts = await productRepository.findComplements();
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+  },
+
+  /**
+   * Actualiza el estado de un producto.
+   */
+  async updateProductStatus(slug: string, status: ProductStatus): Promise<boolean> {
+    return productRepository.updateStatus(slug, status);
+  },
+
+  /**
+   * Actualiza el estado de múltiples productos en lote.
+   */
+  async bulkUpdateStatus(slugs: string[], status: ProductStatus): Promise<number> {
+    return productRepository.bulkUpdateStatus(slugs, status);
   },
 };

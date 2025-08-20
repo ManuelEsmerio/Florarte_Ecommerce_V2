@@ -1,8 +1,8 @@
 
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
-import type { DbProduct, ProductVariant, Occasion } from '@/lib/definitions';
-import type { RowDataPacket } from 'mysql2/promise';
+import type { DbProduct, ProductStatus, ProductVariant, Occasion } from '@/lib/definitions';
+import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 type TagRow = { name: string } & RowDataPacket;
 type ImageRow = { src: string; alt: string; is_primary: boolean } & RowDataPacket;
@@ -156,5 +156,23 @@ export const productRepository = {
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbProduct[];
-  }
+  },
+
+  /**
+   * Actualiza el estado de un único producto por su slug.
+   */
+  async updateStatus(slug: string, status: ProductStatus): Promise<boolean> {
+    const sql = 'UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?';
+    const [result] = await db.query<ResultSetHeader>(sql, [status, slug]);
+    return result.affectedRows > 0;
+  },
+  
+  /**
+   * Actualiza el estado de múltiples productos por sus slugs.
+   */
+  async bulkUpdateStatus(slugs: string[], status: ProductStatus): Promise<number> {
+    const sql = 'UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE slug IN (?)';
+    const [result] = await db.query<ResultSetHeader>(sql, [status, slugs]);
+    return result.affectedRows;
+  },
 };

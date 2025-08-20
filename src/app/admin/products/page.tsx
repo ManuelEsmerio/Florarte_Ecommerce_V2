@@ -139,6 +139,27 @@ export default function ProductsPage() {
     }
   }, [apiFetch, fetchData, toast]);
 
+  const handleBulkUpdateStatus = useCallback(async (newStatus: ProductStatus) => {
+    const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
+    if (selectedSlugs.length === 0) return;
+    
+    try {
+      const response = await apiFetch(`/api/admin/products`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slugs: selectedSlugs, status: newStatus }),
+      });
+       if (!response.ok) throw new Error('Failed to bulk update status');
+       toast({
+        title: '¡Acción en lote exitosa!',
+        description: `${selectedSlugs.length} productos se actualizaron a "${newStatus}".`
+      });
+      table.resetRowSelection();
+      await fetchData();
+    } catch (error) {
+       toast({ title: 'Error', description: 'No se pudo realizar la actualización en lote.', variant: 'destructive' });
+    }
+  }, [apiFetch, fetchData, toast, table]);
 
   const tableColumns = useMemo(() => columns({
       onEdit: handleEditProduct,
@@ -153,7 +174,7 @@ export default function ProductsPage() {
     pageCount: Math.ceil(totalRows / pagination.pageSize),
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
-    manualPagination: false, // Cambiado a false si la paginación es del lado del cliente
+    manualPagination: false, 
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -164,20 +185,6 @@ export default function ProductsPage() {
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
-
-  const handleBulkUpdateStatus = async (newStatus: ProductStatus) => {
-    const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
-    if (selectedSlugs.length === 0) return;
-    
-    // Aquí iría la llamada a un endpoint de bulk update
-    console.log('Bulk update to:', newStatus, 'for slugs:', selectedSlugs);
-    
-    toast({
-      title: '¡Acción en lote (Simulada)!',
-      description: `${selectedSlugs.length} productos se actualizarían a "${newStatus}".`
-    });
-    table.resetRowSelection();
-  }
 
   if (isLoading) {
     return (
