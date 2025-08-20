@@ -52,7 +52,7 @@ export const productRepository = {
    * Encuentra un producto por su slug.
    */
   async findBySlug(slug: string): Promise<DbProduct | null> {
-    const sql = `SELECT * FROM products WHERE slug = ? AND is_deleted = 0 LIMIT 1`;
+    const sql = `SELECT * FROM products WHERE slug = ? LIMIT 1`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [slug]);
     return (rows[0] as DbProduct) || null;
   },
@@ -110,7 +110,7 @@ export const productRepository = {
     const sql = `
       SELECT * FROM products p
       WHERE
-        p.status = 'publicado' AND p.is_deleted = 0 AND (
+        p.status = 'publicado' AND (
           (p.has_variants = 0 AND p.stock > 0)
           OR
           (p.has_variants = 1 AND EXISTS (
@@ -134,7 +134,7 @@ export const productRepository = {
       JOIN categories c ON p.category_id = c.id
       WHERE
         c.slug = ? AND
-        p.status = 'publicado' AND p.is_deleted = 0 AND (
+        p.status = 'publicado' AND (
           (p.has_variants = 0 AND p.stock > 0)
           OR
           (p.has_variants = 1 AND EXISTS (
@@ -158,7 +158,7 @@ export const productRepository = {
       JOIN categories c ON p.category_id = c.id
       WHERE 
         (c.slug = 'complemento' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complemento'))
-        AND p.status = 'publicado' AND p.is_deleted = 0 AND p.stock > 0
+        AND p.status = 'publicado' AND p.stock > 0
       ORDER BY c.id, p.price;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
