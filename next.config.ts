@@ -105,7 +105,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: '/(.*)',
+        // Apply these headers to all routes in your application.
+        source: '/((?!_next/image|favicon.ico|assets).*)',
         headers: securityHeaders,
       },
     ];
