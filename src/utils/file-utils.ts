@@ -1,8 +1,11 @@
 // src/utils/file-utils.ts
 import { storage as adminStorage } from '@/lib/firebase-admin';
+import sharp from 'sharp';
+import path from 'path';
+import fs from 'fs';
 
 /**
- * Saves a base64 encoded image to Firebase Storage.
+ * Saves a base64 encoded image to Firebase Storage, converting it to WebP.
  * @param base64Data The base64 data URI (e.g., "data:image/png;base64,iVBORw0KGgo...")
  * @param userId The ID of the user to create a unique folder.
  * @returns The public, signed URL of the saved image.
@@ -13,17 +16,21 @@ export async function saveProfilePicture(base64Data: string, userId: number): Pr
         throw new Error('Invalid base64 image data');
     }
 
-    const mimeType = match[1];
     const base64Image = match[2];
     const imageBuffer = Buffer.from(base64Image, 'base64');
     
+    // Convert to WebP using sharp
+    const webpBuffer = await sharp(imageBuffer)
+      .webp({ quality: 80 }) // Adjust quality as needed
+      .toBuffer();
+
     const bucket = adminStorage.bucket();
-    const filename = `users/${userId}/profile_${Date.now()}.${mimeType.split('/')[1]}`;
+    const filename = `users/${userId}/profile_${Date.now()}.webp`;
     const file = bucket.file(filename);
 
-    await file.save(imageBuffer, {
+    await file.save(webpBuffer, {
         metadata: {
-            contentType: mimeType,
+            contentType: 'image/webp',
             cacheControl: 'public, max-age=31536000', // Cache por 1 año
         },
     });

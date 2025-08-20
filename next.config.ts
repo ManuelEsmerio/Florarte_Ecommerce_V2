@@ -6,7 +6,7 @@ const ContentSecurityPolicy = `
   script-src 'self' 'unsafe-eval' 'unsafe-inline' *.googletagmanager.com;
   child-src 'self' *.google.com;
   style-src 'self' 'unsafe-inline' fonts.googleapis.com;
-  img-src 'self' https://placehold.co data: blob:;
+  img-src 'self' https://placehold.co data: blob: https://firebasestorage.googleapis.com;
   font-src 'self' fonts.gstatic.com;
   connect-src 'self' *.googleapis.com *.google.com;
   frame-src 'self' *.google.com;
@@ -85,6 +85,12 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'www.floreriaflorarte.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'firebasestorage.googleapis.com',
         port: '',
         pathname: '/**',
       },
