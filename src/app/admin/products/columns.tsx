@@ -1,7 +1,7 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown, Eye } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Eye, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -28,6 +28,7 @@ import Image from 'next/image';
 import { Switch } from '@/components/ui/switch';
 import React, { useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
 
 const getStatusVariant = (status: ProductStatus): 'success' | 'destructive' | 'secondary' => {
   switch (status) {
@@ -48,9 +49,10 @@ type ProductColumnsProps = {
   onDelete: (slug: string) => void;
   onToggleStatus: (product: Product) => void;
   onViewDetails: (product: Product) => void;
+  updatingStatusId: string | null;
 };
 
-const ToggleStatusCell = ({ product, onToggleStatus }: { product: Product, onToggleStatus: (product: Product) => void }) => {
+const ToggleStatusCell = ({ product, onToggleStatus, isUpdating }: { product: Product, onToggleStatus: (product: Product) => void, isUpdating: boolean }) => {
     const isPublished = product.status === 'publicado';
     const [isAlertOpen, setIsAlertOpen] = useState(false);
 
@@ -59,22 +61,41 @@ const ToggleStatusCell = ({ product, onToggleStatus }: { product: Product, onTog
         setIsAlertOpen(false);
     }
     
-    const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
         e.preventDefault();
+        if (isUpdating) return;
         setIsAlertOpen(true);
     };
 
     return (
         <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
-            <div onClick={handleClick} className="inline-block">
-                <Switch
-                    id={`status-switch-${product.slug}`}
-                    checked={isPublished}
-                    aria-readonly
-                    className="cursor-pointer"
-                />
-            </div>
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                         <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 relative"
+                            onClick={handleClick}
+                            disabled={isUpdating}
+                            aria-label={isUpdating ? "Actualizando estado..." : `Cambiar estado de ${product.name}`}
+                        >
+                            {isUpdating && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+                            <Switch
+                                id={`status-switch-${product.slug}`}
+                                checked={isPublished}
+                                aria-readonly
+                                className={cn("cursor-pointer", isUpdating && "opacity-50")}
+                            />
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>{isPublished ? "Ocultar en la tienda" : "Publicar en la tienda"}</p>
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
+
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>¿Confirmar cambio de estado?</AlertDialogTitle>
@@ -104,6 +125,7 @@ export const columns = ({
   onDelete,
   onToggleStatus,
   onViewDetails,
+  updatingStatusId,
 }: ProductColumnsProps): ColumnDef<Product>[] => [
    {
     id: "select",
@@ -249,21 +271,22 @@ export const columns = ({
     header: 'Publicado',
     cell: ({ row }) => {
       const product = row.original;
-      return <ToggleStatusCell product={product} onToggleStatus={onToggleStatus} />;
+      return <ToggleStatusCell product={product} onToggleStatus={onToggleStatus} isUpdating={updatingStatusId === product.slug} />;
     },
   },
   {
     id: 'actions',
     cell: ({ row }) => {
       const product = row.original;
+      const isUpdating = updatingStatusId === product.slug;
 
       return (
         <div className="text-right">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
+              <Button variant="ghost" className="h-8 w-8 p-0" disabled={isUpdating}>
                 <span className="sr-only">Abrir menú</span>
-                <MoreHorizontal className="h-4 w-4" />
+                {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

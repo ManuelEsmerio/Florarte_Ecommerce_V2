@@ -28,6 +28,7 @@ export default function ProductsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
   const [rowSelection, setRowSelection] = useState({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
@@ -86,6 +87,7 @@ export default function ProductsPage() {
 
   const handleToggleStatus = useCallback(async (product: Product) => {
     const newStatus = product.status === 'publicado' ? 'oculto' : 'publicado';
+    setUpdatingStatusId(product.slug);
     try {
         const response = await apiFetch(`/api/admin/products/${product.slug}`, {
             method: 'PUT',
@@ -93,12 +95,21 @@ export default function ProductsPage() {
             body: JSON.stringify({ status: newStatus }),
         });
         if (!response.ok) throw new Error('Failed to update status');
+        
+        // Optimistic UI update
+        setProducts(prevProducts =>
+            prevProducts.map(p => 
+                p.slug === product.slug ? { ...p, status: newStatus } : p
+            )
+        );
+        
         toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
-        await fetchData();
     } catch (error) {
         toast({ title: 'Error', description: 'No se pudo actualizar el estado.', variant: 'destructive' });
+    } finally {
+        setUpdatingStatusId(null);
     }
-  }, [apiFetch, fetchData, toast]);
+  }, [apiFetch, toast]);
 
   const handleSaveProduct = useCallback(async (productData: any, imageFiles: File[]) => {
     setIsSaving(true);
@@ -117,7 +128,6 @@ export default function ProductsPage() {
         const response = await apiFetch(url, {
             method: method,
             body: formData,
-            // No establezcas 'Content-Type', el navegador lo hará por ti con el boundary correcto para multipart/form-data
         });
         
         if (!response.ok) {
@@ -138,17 +148,16 @@ export default function ProductsPage() {
         setIsSaving(false);
     }
   }, [apiFetch, fetchData, toast]);
-  
-  const tableColumns = useMemo(() => columns({
+
+  const table = useReactTable({
+    data: products,
+    columns: useMemo(() => columns({
       onEdit: handleEditProduct,
       onDelete: handleDeleteProduct,
       onToggleStatus: handleToggleStatus,
       onViewDetails: handleViewDetails,
-  }), [handleDeleteProduct, handleToggleStatus]);
-
-  const table = useReactTable({
-    data: products,
-    columns: tableColumns,
+      updatingStatusId,
+    }), [handleDeleteProduct, handleToggleStatus, handleEditProduct, handleViewDetails, updatingStatusId]),
     pageCount: Math.ceil(totalRows / pagination.pageSize),
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
@@ -163,7 +172,7 @@ export default function ProductsPage() {
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
-
+  
   const handleBulkUpdateStatus = useCallback(async (newStatus: ProductStatus) => {
     const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
     if (selectedSlugs.length === 0) return;
@@ -235,7 +244,13 @@ export default function ProductsPage() {
       
       <DataTable 
         table={table} 
-        columns={tableColumns} 
+        columns={columns({
+          onEdit: handleEditProduct,
+          onDelete: handleDeleteProduct,
+          onToggleStatus: handleToggleStatus,
+          onViewDetails: handleViewDetails,
+          updatingStatusId,
+        })} 
         data={products} 
         toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} 
         isLoading={isLoading}
