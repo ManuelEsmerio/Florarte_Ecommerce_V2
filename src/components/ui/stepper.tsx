@@ -1,9 +1,9 @@
 "use client"
       
 import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { Check, type LucideIcon } from "lucide-react"
+import { type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Button } from "./button"
 
 // --- Contexto y Hooks ---
 interface StepperContextProps { activeStep: number; steps: { label: string, icon?: React.ReactNode }[]; }
@@ -41,63 +41,42 @@ function Stepper({ initialStep = 0, steps, children }: StepperProps) {
 const Navigation = () => {
   const { activeStep, steps } = useStepperContext();
   return (
-    <nav aria-label="Progress">
+    <nav aria-label="Progress" className="w-full">
       <ol role="list" className="flex items-center">
         {steps.map((step, index) => (
-          <li key={step.label} className={cn("relative", index !== steps.length - 1 ? "flex-1" : "")}>
-            {index < activeStep ? (
-              // Completed Step
-              <div className="group flex w-full items-center">
-                <span className="flex items-center px-6 py-2 text-sm font-medium">
-                  <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary group-hover:bg-primary/80">
-                    <Check className="h-6 w-6 text-white" aria-hidden="true" />
-                  </span>
-                  <span className="ml-4 hidden text-sm font-medium text-foreground md:inline-flex">{step.label}</span>
-                </span>
-              </div>
-            ) : index === activeStep ? (
-              // Current Step
-              <div className="group flex w-full items-center" aria-current="step">
-                <span className="flex items-center px-6 py-2 text-sm font-medium">
-                  <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border-2 border-primary">
-                    <span className="text-primary">{step.icon || index + 1}</span>
-                  </span>
-                  <span className="ml-4 hidden text-sm font-medium text-primary md:inline-flex">{step.label}</span>
-                </span>
-              </div>
-            ) : (
-              // Upcoming Step
-              <div className="group flex w-full items-center">
-                <span className="flex items-center px-6 py-2 text-sm font-medium">
-                  <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/30 group-hover:border-muted-foreground/80">
-                    <span className="text-muted-foreground/80 group-hover:text-muted-foreground">{step.icon || index + 1}</span>
-                  </span>
-                  <span className="ml-4 hidden text-sm font-medium text-muted-foreground/80 group-hover:text-muted-foreground md:inline-flex">{step.label}</span>
-                </span>
-              </div>
-            )}
-             {/* Separator */}
+          <li key={step.label} className={cn("relative flex-1")}>
+            <div className="flex items-center text-sm font-medium">
+              <span
+                className={cn(
+                  "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full",
+                  index < activeStep
+                    ? "bg-primary text-primary-foreground"
+                    : index === activeStep
+                    ? "border-2 border-primary bg-background text-primary"
+                    : "border-2 border-border bg-background text-muted-foreground"
+                )}
+              >
+                {index < activeStep ? (
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M20 6 9 17l-5-5"/></svg>
+                ) : (
+                  step.icon || <span>{index + 1}</span>
+                )}
+              </span>
+              <span className={cn(
+                "ml-4 hidden font-medium md:inline-flex",
+                index <= activeStep ? "text-primary" : "text-muted-foreground"
+              )}>
+                {step.label}
+              </span>
+            </div>
             {index !== steps.length - 1 ? (
               <div
-                className={cn("absolute right-0 top-0 hidden h-full w-5 md:block")}
+                className={cn(
+                  "absolute left-4 top-4 -ml-px mt-0.5 h-0.5 w-full",
+                  index < activeStep ? "bg-primary" : "bg-border"
+                )}
                 aria-hidden="true"
-              >
-                <svg
-                  className={cn(
-                    "h-full w-full",
-                    index < activeStep ? "text-primary" : "text-muted-foreground/30"
-                  )}
-                  viewBox="0 0 22 80"
-                  fill="none"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    d="M0.5 0V30L10.5 40L0.5 50V80"
-                    stroke="currentcolor"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                </svg>
-              </div>
+              />
             ) : null}
           </li>
         ))}
@@ -119,7 +98,7 @@ const Step = ({ index, children }: StepProps) => {
 }
 Step.displayName = "StepperStep"
 
-// --- CORRECCIÓN CLAVE: Adjuntamos los sub-componentes al componente principal ---
+// --- Adjuntamos los sub-componentes al componente principal ---
 Stepper.Navigation = Navigation;
 Stepper.Step = Step;
 

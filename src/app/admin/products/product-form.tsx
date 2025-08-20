@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Badge } from '@/components/ui/badge';
-import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List } from 'lucide-react';
+import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, Image as ImageIcon } from 'lucide-react';
 import { DndContext, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -35,18 +35,20 @@ const variantSchema = z.object({
 });
 
 const productFormSchema = z.object({
+  id: z.number().optional(),
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
+  slug: z.string().optional(),
   code: z.string().optional(),
   description: z.string().optional(),
   category_id: z.coerce.number({ required_error: "Debes seleccionar una categoría." }).gt(0, "Debes seleccionar una categoría."),
-  occasion_ids: z.array(z.number()).optional(),
-  tags: z.array(z.string()).optional(),
+  occasion_ids: z.array(z.number()).optional().default([]),
+  tags: z.array(z.string()).optional().default([]),
   
   has_variants: z.boolean().default(false),
   price: z.coerce.number().optional(),
   sale_price: z.coerce.number().optional(),
   stock: z.coerce.number().int().optional(),
-  variants: z.array(variantSchema).optional(),
+  variants: z.array(variantSchema).optional().default([]),
 
   dimensions: z.string().optional(),
   includes: z.string().optional(),
@@ -67,7 +69,7 @@ const productFormSchema = z.object({
 });
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
-type ImageObject = { id: string; file: File; preview: string };
+type ImageObject = { id: string; file?: File; preview: string; isNew: boolean };
 
 // --- Sub-components for Stepper ---
 
@@ -150,7 +152,7 @@ function VariantsField() {
     const variants = watch('variants', []);
 
     const addVariant = () => {
-        const newVariant = { name: '', price: 0, sale_price: null, stock: 0, description: '' };
+        const newVariant = { name: '', price: 0, sale_price: undefined, stock: 0, description: '' };
         setValue('variants', [...(variants || []), newVariant]);
     };
 
@@ -196,7 +198,8 @@ function MediaFields({ imageObjects, setImageObjects, isSaving }: { imageObjects
         const newImageObjects = files.map(file => ({
             id: `${file.name}-${Date.now()}`,
             file,
-            preview: URL.createObjectURL(file)
+            preview: URL.createObjectURL(file),
+            isNew: true,
         }));
         setImageObjects((prev: ImageObject[]) => [...prev, ...newImageObjects]);
     };
@@ -376,12 +379,14 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     useEffect(() => {
       if (isOpen) {
         const defaultValues: Partial<ProductFormValues> = {
+          id: product?.id,
           name: product?.name || '',
+          slug: product?.slug,
           code: product?.code || '',
           description: product?.description || '',
           category_id: product?.category.id,
           occasion_ids: product?.occasions?.map(o => o.id) || [],
-          tags: product?.tags?.map(t => typeof t === 'string' ? t : t.name) || [],
+          tags: product?.tags?.map(t => typeof t === 'string' ? t : (t as any).name) || [],
           has_variants: product?.has_variants || false,
           price: product?.has_variants ? undefined : product?.price,
           stock: product?.has_variants ? undefined : product?.stock,
@@ -394,8 +399,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         if (product?.images) {
             const existingImages = product.images.map(img => ({
               id: String(img.id || img.src),
-              file: new File([], img.src),
+              file: undefined,
               preview: img.src,
+              isNew: false,
             }));
             setImageObjects(existingImages);
         } else {
@@ -405,13 +411,21 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     }, [product, isOpen, reset]);
   
     const onSubmit = (data: ProductFormValues) => {
-        const imageFiles = imageObjects.map(imgObj => imgObj.file);
-        onSave(data, imageFiles, product?.id);
+        const imageFiles = imageObjects.filter(img => img.isNew && img.file).map(imgObj => imgObj.file!);
+        
+        const finalData = {
+          ...data,
+          // Guardamos las imágenes existentes que no se han eliminado
+          existingImages: imageObjects.filter(img => !img.isNew).map(img => ({ src: img.preview, alt: data.name }))
+        };
+
+        onSave(finalData, imageFiles, product?.id);
     };
   
     const steps = [
         { label: "Información", icon: <Info /> }, 
-        { label: "Precio y Multimedia", icon: <DollarSign /> }, 
+        { label: "Precio y Variantes", icon: <DollarSign /> }, 
+        { label: "Multimedia", icon: <ImageIcon />},
         { label: "Detalles", icon: <List /> }
     ];
   
@@ -427,7 +441,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
               {product ? "Modifica los detalles del producto." : "Completa los pasos para crear un nuevo producto."}
             </DialogDescription>
           </DialogHeader>
-          <form id="productForm" onSubmit={handleSubmit(onSubmit)} onKeyDown={(e) => { /* ... */ }} className="flex-1 flex flex-col min-h-0">
+          <form id="productForm" onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
             <div className="overflow-y-auto flex-1">
               <Stepper initialStep={0} steps={steps}>
                 {(stepperProps) => (
@@ -436,19 +450,14 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                       <Stepper.Navigation />
                     </div>
                     <div className="p-6">
-                      <Stepper.Step index={0}>
-                        <Step1_Info categories={categories} occasions={occasions} />
-                      </Stepper.Step>
-                      <Stepper.Step index={1}>
-                        <Step2_PriceAndMedia imageObjects={imageObjects} setImageObjects={setImageObjects} isSaving={isSaving} />
-                      </Stepper.Step>
-                      <Stepper.Step index={2}>
-                        <Step3_Details />
-                      </Stepper.Step>
+                      <Stepper.Step index={0}><Step1_Info categories={categories} occasions={occasions} /></Stepper.Step>
+                      <Stepper.Step index={1}><PriceFields /></Stepper.Step>
+                      <Stepper.Step index={2}><MediaFields imageObjects={imageObjects} setImageObjects={setImageObjects} isSaving={isSaving} /></Stepper.Step>
+                      <Stepper.Step index={3}><Step3_Details /></Stepper.Step>
                     </div>
-                    <DialogFooter className="p-6 border-t sticky bottom-0 bg-background">
-                      <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-                      <div className="flex gap-2 mb-2 justify-between">
+                    <DialogFooter className="p-6 border-t sticky bottom-0 bg-background flex-col sm:flex-row sm:justify-between">
+                       <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
+                      <div className="flex gap-2 sm:justify-end">
                         {!stepperProps.isFirstStep && (
                           <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>
                         )}
@@ -456,28 +465,21 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                           type="button"
                           disabled={isSaving}
                           onClick={async () => {
-                            // Si NO es el último paso, validamos y avanzamos.
-                            if (!stepperProps.isLastStep) {
-                              let fieldsToValidate: (keyof ProductFormValues)[] = [];
-                              if (stepperProps.activeStep === 0) {
-                                fieldsToValidate = ["name", "category_id"];
-                              }
-                              if (stepperProps.activeStep === 1) {
-                                fieldsToValidate = ["has_variants", "price", "stock", "variants"];
-                              }
-  
-                              // Disparamos la validación de los campos del paso actual.
-                              const isValid = await trigger(fieldsToValidate, { shouldFocus: true });
-                              
-                              // Si es válido, avanzamos al siguiente paso.
-                              if (isValid) {
-                                stepperProps.nextStep();
-                              }
-                              return; // Detenemos la ejecución aquí.
+                            let fieldsToValidate: (keyof ProductFormValues)[] = [];
+                            switch(stepperProps.activeStep) {
+                                case 0: fieldsToValidate = ["name", "category_id"]; break;
+                                case 1: fieldsToValidate = ["has_variants", "price", "stock", "variants"]; break;
                             }
   
-                            // Si SÍ es el último paso, ejecutamos el submit del formulario completo.
-                            await handleSubmit(onSubmit)();
+                            const isValid = fieldsToValidate.length > 0 ? await trigger(fieldsToValidate, { shouldFocus: true }) : true;
+                            
+                            if (isValid) {
+                                if (stepperProps.isLastStep) {
+                                    await handleSubmit(onSubmit)();
+                                } else {
+                                    stepperProps.nextStep();
+                                }
+                            }
                           }}
                         >
                           {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar Producto') : "Siguiente"}
@@ -494,7 +496,5 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
-
-    
 
     

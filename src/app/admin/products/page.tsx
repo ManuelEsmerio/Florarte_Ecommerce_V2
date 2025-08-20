@@ -1,11 +1,8 @@
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Product, ProductCategory, ProductStatus } from '@/lib/definitions';
-import { allProducts } from '@/lib/data/product-data';
-import { productCategories } from '@/lib/data/categories-data';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle } from 'lucide-react';
 import { columns } from './columns';
@@ -14,12 +11,13 @@ import { ProductTableToolbar } from './product-table-toolbar';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, SortingState, ColumnFiltersState, VisibilityState, RowSelectionState, PaginationState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { ProductDetailModal } from './product-detail-modal';
-import { occasions as allOccasions } from '@/lib/data/occasions-data';
 import type { Occasion } from '@/lib/definitions';
 import { ProductForm } from './product-form';
+import { useAuth } from '@/context/AuthContext';
 
 
 export default function ProductsPage() {
+  const { apiFetch } = useAuth();
   const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
@@ -35,32 +33,25 @@ export default function ProductsPage() {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])
   
-  const pagination = useMemo<PaginationState>(
-    () => ({ pageIndex: 0, pageSize: 10 }),
-    []
-  );
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [totalRows, setTotalRows] = useState(0);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    const { pageIndex, pageSize } = pagination;
-    const nameFilter = (columnFilters.find(f => f.id === 'name')?.value as string) || '';
-    const categoryFilter = (columnFilters.find(f => f.id === 'category')?.value as string[]) || [];
-
-    const filteredData = allProducts.filter(product => {
-      const nameMatch = nameFilter ? product.name.toLowerCase().includes(nameFilter.toLowerCase()) || product.code.toLowerCase().includes(nameFilter.toLowerCase()) : true;
-      const categoryMatch = categoryFilter.length > 0 ? categoryFilter.includes(product.category.name) : true;
-      return nameMatch && categoryMatch;
-    });
-
-    setProducts(filteredData.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
-    setTotalRows(filteredData.length);
-    setCategories(productCategories);
-    setOccasions(allOccasions);
-    setIsLoading(false);
-  }, [pagination, columnFilters]);
+    try {
+        const response = await apiFetch('/api/admin/products');
+        if (!response.ok) throw new Error('Failed to fetch data');
+        const data = await response.json();
+        setProducts(data.data.products);
+        setCategories(data.data.categories);
+        setOccasions(data.data.occasions);
+        setTotalRows(data.data.products.length); // Ajustar si hay paginación del backend
+    } catch (error) {
+        toast({ title: 'Error', description: 'No se pudieron cargar los datos.', variant: 'destructive' });
+    } finally {
+        setIsLoading(false);
+    }
+  }, [apiFetch, toast]);
 
   useEffect(() => {
     fetchData();
@@ -82,86 +73,70 @@ export default function ProductsPage() {
   };
 
   const handleDeleteProduct = useCallback(async (slug: string) => {
-    const productIndex = allProducts.findIndex(p => p.slug === slug);
-    if (productIndex > -1) {
-        allProducts.splice(productIndex, 1);
+    try {
+        const response = await apiFetch(`/api/admin/products/${slug}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error('Failed to delete product');
         toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
         await fetchData();
-    } else {
-        toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
+    } catch (error) {
+        toast({ title: 'Error', description: 'No se pudo eliminar el producto.', variant: 'destructive'});
     }
-  }, [fetchData, toast]);
+  }, [apiFetch, fetchData, toast]);
 
   const handleToggleStatus = useCallback(async (product: Product) => {
-    const { slug, status: currentStatus } = product;
-    const newStatus = currentStatus === 'publicado' ? 'oculto' : 'publicado';
-
-    const productIndex = allProducts.findIndex(p => p.slug === slug);
-    if(productIndex > -1) {
-        allProducts[productIndex].status = newStatus;
-        await fetchData();
+    const newStatus = product.status === 'publicado' ? 'oculto' : 'publicado';
+    try {
+        const response = await apiFetch(`/api/admin/products/${product.slug}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus }),
+        });
+        if (!response.ok) throw new Error('Failed to update status');
         toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
-    } else {
-         toast({ title: 'Error', description: 'Producto no encontrado', variant: 'destructive'});
+        await fetchData();
+    } catch (error) {
+        toast({ title: 'Error', description: 'No se pudo actualizar el estado.', variant: 'destructive' });
     }
-  }, [fetchData, toast]);
+  }, [apiFetch, fetchData, toast]);
 
-  const handleSaveProduct = useCallback(async (productData: any, imageFiles: File[], id?: number) => {
+  const handleSaveProduct = useCallback(async (productData: any, imageFiles: File[]) => {
     setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    const uploadedImageUrls = imageFiles.map(file => ({
-        src: URL.createObjectURL(file), 
-        alt: productData.name,
-        is_primary: false,
-    }));
     
-    const existingImages = selectedProduct?.images?.filter(img => typeof img.src === 'string' && !imageFiles.some(f => f.name === img.src.split('/').pop())) || [];
-    const allImages = [...existingImages, ...uploadedImageUrls];
-    if (allImages.length > 0) allImages[0].is_primary = true;
-
-    const category = categories.find(c => c.id === productData.category_id);
-    if (!category) {
-        toast({ title: 'Error', description: 'Categoría no válida.', variant: 'destructive' });
-        setIsSaving(false);
-        return;
-    }
-    
-    const slug = productData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-
-    const completeProductData = {
-        ...productData,
-        slug,
-        code: productData.code || (category.prefix + String(Math.floor(Math.random() * 1000)).padStart(3, '0')),
-        category,
-        occasions: occasions.filter(o => productData.occasion_ids.includes(o.id)),
-        images: allImages,
-        image: allImages.length > 0 ? allImages[0].src : 'https://placehold.co/600x600.png',
-        status: selectedProduct?.status || 'borrador',
-    };
-
-    if (id) {
-        const index = allProducts.findIndex(p => p.id === id);
-        if (index > -1) {
-            allProducts[index] = { ...allProducts[index], ...completeProductData };
-        }
-    } else {
-        const newProduct: Product = {
-            id: Math.max(0, ...allProducts.map(p => p.id)) + 1,
-            ...completeProductData
-        };
-        allProducts.push(newProduct);
-    }
-
-    await fetchData();
-    toast({
-        title: id ? '¡Producto Actualizado!' : '¡Producto Creado!',
-        description: `El producto "${productData.name}" se ha guardado exitosamente.`,
+    const formData = new FormData();
+    formData.append('productData', JSON.stringify(productData));
+    imageFiles.forEach(file => {
+        formData.append('images', file);
     });
-    setIsFormOpen(false);
-    setIsSaving(false);
-    setSelectedProduct(null);
-  }, [fetchData, toast, categories, occasions, selectedProduct]);
+
+    const isEditing = !!productData.id;
+    const url = isEditing ? `/api/admin/products/${productData.slug}` : '/api/admin/products';
+    const method = isEditing ? 'PUT' : 'POST';
+
+    try {
+        const response = await apiFetch(url, {
+            method: method,
+            body: formData,
+            // No establezcas 'Content-Type', el navegador lo hará por ti con el boundary correcto para multipart/form-data
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Error al guardar el producto');
+        }
+
+        toast({
+            title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
+            description: `El producto "${productData.name}" se ha guardado exitosamente.`,
+        });
+        setIsFormOpen(false);
+        await fetchData();
+
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsSaving(false);
+    }
+  }, [apiFetch, fetchData, toast]);
 
 
   const tableColumns = useMemo(() => columns({
@@ -177,40 +152,33 @@ export default function ProductsPage() {
     pageCount: Math.ceil(totalRows / pagination.pageSize),
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
-    manualPagination: true,
-    manualFiltering: true,
-    manualSorting: true,
+    manualPagination: false, // Cambiado a false si la paginación es del lado del cliente
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: (updater) => {
-        const newState = typeof updater === 'function' ? updater(pagination) : updater;
-        table.setPagination(newState);
-    },
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
   });
 
   const handleBulkUpdateStatus = async (newStatus: ProductStatus) => {
     const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
     if (selectedSlugs.length === 0) return;
-
-    selectedSlugs.forEach(slug => {
-        const index = allProducts.findIndex(p => p.slug === slug);
-        if(index > -1) {
-            allProducts[index].status = newStatus;
-        }
-    });
     
-    await fetchData();
-    table.resetRowSelection();
+    // Aquí iría la llamada a un endpoint de bulk update
+    console.log('Bulk update to:', newStatus, 'for slugs:', selectedSlugs);
+    
     toast({
-      title: '¡Productos Actualizados!',
-      description: `${selectedSlugs.length} productos se han actualizado a "${newStatus}".`
+      title: '¡Acción en lote (Simulada)!',
+      description: `${selectedSlugs.length} productos se actualizarían a "${newStatus}".`
     });
+    table.resetRowSelection();
   }
 
-  if (isLoading && products.length === 0) {
+  if (isLoading) {
     return (
        <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">
