@@ -24,7 +24,8 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
         if (!product.has_variants || !product.variants || product.variants.length === 0) {
             return null;
         }
-        return product.variants.find(v => v.stock > 0) || product.variants[0];
+        // Encuentra la primera variante que tenga stock. Si ninguna tiene, se quedará como null.
+        return product.variants.find(v => v.stock > 0) || null;
     });
 
 
