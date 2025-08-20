@@ -115,6 +115,11 @@ export interface Occasion {
   description: string;
 }
 
+export interface Tag {
+  id: number;
+  name: string;
+}
+
 export interface Product {
   id: number;
   name: string;
@@ -127,7 +132,7 @@ export interface Product {
   has_variants: boolean;
   status: ProductStatus;
   category: ProductCategory;
-  tags?: string[] | null;
+  tags?: Tag[];
   care?: string | null;
   includes?: string | null;
   dimensions?: string | null;

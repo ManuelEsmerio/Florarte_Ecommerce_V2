@@ -1,10 +1,11 @@
 
+
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
-import type { DbProduct, ProductStatus, ProductVariant, Occasion } from '@/lib/definitions';
+import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
-type TagRow = { name: string } & RowDataPacket;
+type TagRow = { id: number; name: string } & RowDataPacket;
 type ImageRow = { src: string; alt: string; is_primary: boolean } & RowDataPacket;
 
 
@@ -79,7 +80,7 @@ export const productRepository = {
    */
   async findTagsByProductId(productId: number): Promise<TagRow[]> {
     const sql = `
-      SELECT t.name
+      SELECT t.id, t.name
       FROM tags t
       INNER JOIN product_tags pt ON t.id = pt.tag_id
       WHERE pt.product_id = ?
@@ -192,7 +193,8 @@ export const productRepository = {
       );
       
       const resultSet = result[0] as RowDataPacket[];
-      const newProductId = resultSet[0].id;
+      const newProductId = resultSet[0].new_product_id;
+
 
       if (!newProductId) {
         throw new Error('Failed to create product: Could not retrieve new product ID.');

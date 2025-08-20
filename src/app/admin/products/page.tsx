@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Product, ProductCategory, ProductStatus } from '@/lib/definitions';
+import { Product, ProductCategory, ProductStatus, Tag } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle } from 'lucide-react';
 import { columns } from './columns';
@@ -24,6 +24,7 @@ export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -48,6 +49,7 @@ export default function ProductsPage() {
         setProducts(data.data.products);
         setCategories(data.data.categories);
         setOccasions(data.data.occasions);
+        setTags(data.data.tags);
         setTotalRows(data.data.products.length); // Ajustar si hay paginación del backend
     } catch (error) {
         toast({ title: 'Error', description: 'No se pudieron cargar los datos.', variant: 'destructive' });
@@ -231,6 +233,7 @@ export default function ProductsPage() {
         product={selectedProduct}
         categories={categories}
         occasions={occasions}
+        tags={tags}
         isSaving={isSaving}
       />
       

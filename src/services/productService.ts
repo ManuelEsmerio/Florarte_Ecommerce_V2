@@ -2,8 +2,9 @@
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
 import { occasionRepository } from '@/repositories/occasionRepository';
+import { tagRepository } from '@/repositories/tagRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
-import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant } from '@/lib/definitions';
+import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage } from '@/utils/file-utils';
 import slugify from 'slugify';
 
@@ -25,7 +26,7 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
     category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
     image: primaryImage?.src || 'https://placehold.co/400x400.png',
     images: images,
-    tags: tags.map(t => t.name),
+    tags: tags.map(t => ({ id: t.id, name: t.name })), // Mapper
     variants,
     occasions,
   };
@@ -37,15 +38,16 @@ export const productService = {
    * Obtiene la lista completa de productos para el panel de administración.
    */
   async getAdminProductList() {
-    const [dbProducts, categories, occasions] = await Promise.all([
+    const [dbProducts, categories, occasions, tags] = await Promise.all([
       productRepository.findAllForAdmin(),
       categoryRepository.findAll(),
       occasionRepository.findAll(),
+      tagRepository.findAll(),
     ]);
 
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
 
-    return { products, categories, occasions };
+    return { products, categories, occasions, tags };
   },
 
   /**
@@ -61,14 +63,17 @@ export const productService = {
       )
     );
     
-    // Obtener nombres de ocasiones
     const allOccasions = await occasionRepository.findAll();
     const occasionNames = productData.occasion_ids
       ?.map((id: number) => allOccasions.find(o => o.id === id)?.name)
       .filter(Boolean)
       .join(',') || '';
 
-    const tagNames = productData.tags?.join(',') || '';
+    const allTags = await tagRepository.findAll();
+    const tagNames = productData.tag_ids
+        ?.map((id: number) => allTags.find(t => t.id === id)?.name)
+        .filter(Boolean)
+        .join(',') || '';
 
     // Preparar datos para la base de datos
     const productToCreate = {
@@ -105,15 +110,18 @@ export const productService = {
     );
 
     const allImageUrls = [...(productData.existingImages?.map((img: any) => img.src) || []), ...newImageUrls];
-
-    // Obtener nombres de ocasiones
+    
     const allOccasions = await occasionRepository.findAll();
     const occasionNames = productData.occasion_ids
       ?.map((id: number) => allOccasions.find(o => o.id === id)?.name)
       .filter(Boolean)
       .join(',') || '';
 
-    const tagNames = productData.tags?.join(',') || '';
+    const allTags = await tagRepository.findAll();
+    const tagNames = productData.tag_ids
+        ?.map((id: number) => allTags.find(t => t.id === id)?.name)
+        .filter(Boolean)
+        .join(',') || '';
     
     const productToUpdate = {
         ...productData,
