@@ -81,7 +81,6 @@ const ToggleStatusCell = ({ product, onToggleStatus, isUpdating }: { product: Pr
                             onClick={handleClick}
                             className={cn(
                                 "h-8 w-8 relative flex items-center justify-center rounded-md",
-                                !isUpdating && "hover:bg-accent",
                                 isUpdating && "cursor-not-allowed"
                             )}
                             aria-label={isUpdating ? "Actualizando estado..." : `Cambiar estado de ${product.name}`}
