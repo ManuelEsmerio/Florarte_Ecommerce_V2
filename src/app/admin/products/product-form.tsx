@@ -75,6 +75,8 @@ type ImageObject = { id: string; file?: File; preview: string; isNew: boolean };
 
 function Step1_Info({ categories, occasions }: { categories: ProductCategory[], occasions: Occasion[] }) {
     const { control } = useFormContext<ProductFormValues>();
+    
+    const mainCategories = useMemo(() => categories.filter(cat => !cat.parent_id), [categories]);
 
     return (
         <div className="space-y-4">
@@ -85,7 +87,21 @@ function Step1_Info({ categories, occasions }: { categories: ProductCategory[], 
                     <FormItem><FormLabel>Categoría</FormLabel>
                         <Select onValueChange={(value) => field.onChange(Number(value))} value={field.value?.toString()}>
                             <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
-                            <SelectContent>{categories.map((cat: ProductCategory) => (<SelectItem key={cat.id} value={String(cat.id)}>{cat.name}</SelectItem>))}</SelectContent>
+                            <SelectContent>
+                                {mainCategories.map(mainCat => {
+                                    const subCats = categories.filter(c => c.parent_id === mainCat.id);
+                                    return (
+                                        <React.Fragment key={mainCat.id}>
+                                            <SelectItem value={String(mainCat.id)} className="font-bold">{mainCat.name}</SelectItem>
+                                            {subCats.map(subCat => (
+                                                 <SelectItem key={subCat.id} value={String(subCat.id)} className="pl-8">
+                                                    ↳ {subCat.name}
+                                                </SelectItem>
+                                            ))}
+                                        </React.Fragment>
+                                    )
+                                })}
+                            </SelectContent>
                         </Select><FormMessage />
                     </FormItem>)} />
                 <FormField control={control} name="code" render={({ field }) => (<FormItem><FormLabel>SKU (Código)</FormLabel><FormControl><Input placeholder="ARR001" {...field} /></FormControl><FormMessage /></FormItem>)} />
