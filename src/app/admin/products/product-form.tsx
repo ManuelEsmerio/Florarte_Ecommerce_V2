@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -360,7 +361,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
       }
     });
   
-    const { handleSubmit, reset, trigger } = form;
+    const { handleSubmit, reset, trigger, watch } = form;
   
     useEffect(() => {
       if (isOpen) {
@@ -414,6 +415,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         { label: "Multimedia", icon: <ImageIcon />},
         { label: "Detalles", icon: <List /> }
     ];
+
+    const hasVariants = watch('has_variants');
   
     return (
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -452,8 +455,18 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     onClick={async () => {
                                         let fieldsToValidate: (keyof ProductFormValues)[] = [];
                                         switch(stepperProps.activeStep) {
-                                            case 0: fieldsToValidate = ["name", "category_id"]; break;
-                                            case 1: fieldsToValidate = ["has_variants", "price", "stock", "variants"]; break;
+                                            case 0: 
+                                                fieldsToValidate = ["name", "category_id"]; 
+                                                break;
+                                            case 1:
+                                                fieldsToValidate = hasVariants ? ["variants"] : ["price", "stock"];
+                                                break;
+                                            case 2:
+                                                // No hay campos obligatorios que validar aquí
+                                                break;
+                                            case 3:
+                                                // No hay campos obligatorios que validar aquí
+                                                break;
                                         }
             
                                         const isValid = fieldsToValidate.length > 0 ? await trigger(fieldsToValidate, { shouldFocus: true }) : true;
@@ -480,3 +493,4 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
+
