@@ -6,7 +6,6 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 import * as z from 'zod';
 
 const passwordSchema = z.object({
-  currentPassword: z.string().min(1, 'La contraseña actual es requerida.'),
   newPassword: z.string().min(6, 'La nueva contraseña debe tener al menos 6 caracteres.'),
 });
 
@@ -24,9 +23,9 @@ export async function POST(req: NextRequest) {
       return errorHandler(new Error(errorMessages), 400);
     }
     
-    const { currentPassword, newPassword } = validation.data;
+    const { newPassword } = validation.data;
 
-    await userService.changePassword(session.dbId, session.firebaseUid, currentPassword, newPassword);
+    await userService.changePassword(session.firebaseUid, newPassword);
     
     return successResponse({ message: 'Contraseña actualizada correctamente.' }, 200);
 

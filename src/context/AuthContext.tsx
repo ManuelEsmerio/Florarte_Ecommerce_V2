@@ -57,7 +57,7 @@ interface AuthContextType {
   register: (name: string, email: string, pass: string) => Promise<AuthResult>;
   updateUser: (user: Partial<User>) => Promise<AuthResult>;
   deleteAccount: () => Promise<AuthResult>;
-  changePassword: (currentPass: string, newPass: string) => Promise<AuthResult>;
+  changePassword: (newPass: string) => Promise<AuthResult>;
   addAddress: (address: Omit<Address, 'id'>) => Promise<AuthResult>;
   updateAddress: (address: Address) => Promise<AuthResult>;
   deleteAddress: (addressId: number) => Promise<AuthResult>;
@@ -262,17 +262,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [apiFetch, logout]);
   
-  const changePassword = async (currentPass: string, newPass: string): Promise<AuthResult> => {
-    if (!firebaseAuth.currentUser || !firebaseAuth.currentUser.email) return { success: false, message: 'No autenticado.' };
+  const changePassword = async (newPass: string): Promise<AuthResult> => {
+    if (!firebaseAuth.currentUser) return { success: false, message: 'No autenticado.' };
 
     try {
-        const credential = EmailAuthProvider.credential(firebaseAuth.currentUser.email, currentPass);
-        await reauthenticateWithCredential(firebaseAuth.currentUser, credential);
-        
         const response = await apiFetch('/api/users/change-password', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ currentPassword: currentPass, newPassword: newPass }),
+            body: JSON.stringify({ newPassword: newPass }),
         });
         
         const result = await response.json();
@@ -284,8 +281,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
         console.error("Password change error:", error);
         let message = 'Ocurrió un error al cambiar la contraseña.';
-        if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-            message = 'La contraseña actual es incorrecta.';
+        if (error.code === 'auth/weak-password') {
+            message = 'La nueva contraseña es demasiado débil.';
         }
         return { success: false, message, errorCode: error.code };
     }
@@ -427,7 +424,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={contextValue}>
       {loading && !user ? (
-        <div className="flex h-screen w-full items-center justify-center">
+        <div class="flex h-screen w-full items-center justify-center">
             <LoadingSpinner />
         </div>
       ) : (

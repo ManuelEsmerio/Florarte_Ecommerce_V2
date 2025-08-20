@@ -4,7 +4,7 @@ import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO } from '@/lib/definitions';
 import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
-import { saveProfilePicture, getPublicUrlForPath } from '@/utils/file-utils';
+import { getPublicUrlForPath, saveProfilePicture } from '@/utils/file-utils';
 
 export const userService = {
   
@@ -21,7 +21,10 @@ export const userService = {
 
     const user = mapDbUserToUser(dbUser);
     
-    // El profilePic ya es la URL pública, no se necesita URL firmada.
+    // Si hay una ruta de imagen de perfil, generamos una URL firmada.
+    if(user.profilePic) {
+      user.profilePic = getPublicUrlForPath(user.profilePic);
+    }
     return user;
   },
 
@@ -53,7 +56,7 @@ export const userService = {
   },
   
   /**
-   * Obtiene un usuario por su ID de la base de datos. La URL de la foto ya es pública.
+   * Obtiene un usuario por su ID de la base de datos.
    */
   async getUserById(id: number): Promise<User | null> {
     const dbUser = await userRepository.findById(id);
@@ -62,6 +65,11 @@ export const userService = {
     const addresses = await userRepository.findAddressesByUserId(id);
     const user = mapDbUserToUser(dbUser);
     user.addresses = addresses;
+    
+    // Si hay una ruta de imagen de perfil, generamos una URL firmada.
+    if(user.profilePic) {
+      user.profilePic = getPublicUrlForPath(user.profilePic);
+    }
     
     return user;
   },
@@ -83,7 +91,6 @@ export const userService = {
 
     let publicProfileUrl: string | undefined = undefined;
     if (data.profilePic && data.profilePic.startsWith('data:image')) {
-      // La función ahora devuelve la URL pública directamente.
       publicProfileUrl = await saveProfilePicture(data.profilePic, userId);
     }
     
@@ -125,31 +132,14 @@ export const userService = {
   /**
    * Cambia la contraseña de un usuario en Firebase.
    */
-  async changePassword(userId: number, firebaseUid: string, currentPass: string, newPass: string): Promise<boolean> {
+  async changePassword(firebaseUid: string, newPass: string): Promise<boolean> {
     try {
-        // En un escenario real y más seguro, la reautenticación debería hacerse en el cliente
-        // y solo enviar el token de reautenticación al backend.
-        // Por simplicidad en este contexto, simularemos la lógica en el backend,
-        // pero NO es la práctica recomendada para producción.
-        
-        // Simulación: Validaríamos la contraseña actual contra la BD o un servicio.
-        // Como usamos Firebase Auth, la validación real la haremos en el cliente.
-        // Aquí, directamente actualizamos la contraseña en Firebase.
-        
         await getAuth().updateUser(firebaseUid, {
             password: newPass
         });
-
-        // Opcional: podrías guardar el hash de la nueva contraseña en tu BD si fuera necesario,
-        // pero si Firebase es tu única fuente de verdad para auth, no es requerido.
-        // const salt = await bcrypt.genSalt(10);
-        // const newPasswordHash = await bcrypt.hash(newPass, salt);
-        // await userRepository.update(userId, { password: newPasswordHash });
-
         return true;
     } catch(error: any) {
         console.error("Error al cambiar la contraseña en Firebase:", error);
-        // Mapear errores de Firebase a mensajes más amigables
         if(error.code === 'auth/weak-password') {
             throw new Error('La nueva contraseña es demasiado débil.');
         }
