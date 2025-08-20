@@ -57,19 +57,26 @@ interface SheetContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, ...props }, ref) => (
+>(({ side = "right", className, children, ...props }, ref) => {
+  const contentRef = React.useRef<HTMLDivElement>(null)
+  
+  React.useImperativeHandle(ref, () => contentRef.current!);
+
+  const handleInteractOutside = (e: Event) => {
+      e.preventDefault();
+      if (contentRef.current) {
+          contentRef.current.classList.remove('animate-shake');
+          void contentRef.current.offsetWidth; // Trigger reflow
+          contentRef.current.classList.add('animate-shake');
+      }
+  };
+
+  return (
   <SheetPortal>
     <SheetOverlay />
     <SheetPrimitive.Content
-      ref={ref}
-      onInteractOutside={(e) => {
-        const content = ref as React.RefObject<HTMLDivElement>;
-        if (content.current) {
-          content.current.classList.remove('animate-shake');
-          void content.current.offsetWidth; // Trigger reflow
-          content.current.classList.add('animate-shake');
-        }
-      }}
+      ref={contentRef}
+      onInteractOutside={handleInteractOutside}
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >
@@ -80,7 +87,7 @@ const SheetContent = React.forwardRef<
       </SheetPrimitive.Close>
     </SheetPrimitive.Content>
   </SheetPortal>
-))
+)})
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 const SheetHeader = ({
