@@ -26,7 +26,7 @@ export const allUsers: User[] = [
       {
         id: 1,
         user_id: 2,
-        name: 'Casa',
+        alias: 'Casa',
         recipientName: 'Juan Pérez',
         phone: '3312345678',
         streetName: 'Calle Ficticia',
@@ -41,7 +41,7 @@ export const allUsers: User[] = [
       {
         id: 2,
         user_id: 2,
-        name: 'Oficina',
+        alias: 'Oficina',
         recipientName: 'Juan Pérez (Recepción)',
         phone: '3387654321',
         streetName: 'Avenida Principal',
@@ -68,7 +68,7 @@ export const allUsers: User[] = [
       {
         id: 3,
         user_id: 3,
-        name: 'Casa de mis papás',
+        alias: 'Casa de mis papás',
         recipientName: 'Señora Garcia',
         phone: '3322334455',
         streetName: 'Privada Girasol',

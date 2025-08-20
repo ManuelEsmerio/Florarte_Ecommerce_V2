@@ -29,6 +29,8 @@ export type User = {
   profilePic?: string | null;
   loyalty_points: number;
   addresses?: Address[];
+  is_deleted?: boolean;
+  created_at?: string;
 };
 
 // Este DTO (Data Transfer Object) se usa para crear un nuevo usuario
@@ -52,7 +54,7 @@ export type UpdateUserDTO = {
 export interface Address {
   id: number;
   user_id?: number;
-  name: string; // e.g., "Casa", "Oficina"
+  alias: string; // e.g., "Casa", "Oficina"
   recipientName: string;
   phone: string;
   streetName: string;

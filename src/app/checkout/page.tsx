@@ -109,10 +109,10 @@ const CheckoutPageContent = () => {
   
     if (!postalCode) return;
   
-    const zone = shippingZones.find(z => z.postal_code === postalCode);
+    const zone = shippingZones.find(z => z.postalCode === postalCode);
   
     if (zone) {
-      const cost = cleanNumber(zone.shipping_cost);
+      const cost = cleanNumber(zone.shippingCost);
       setShippingCost(cost);
     } else {
       const errorMsg = 'Por el momento no contamos con envíos a esa zona.';
@@ -224,7 +224,7 @@ const CheckoutPageContent = () => {
             
             if (!isEditing) {
                 const newAddress = newAddressList.find((a: Address) => 
-                    a.name === address.name && a.recipientName === address.recipientName && a.streetName === address.streetName
+                    a.alias === address.alias && a.recipientName === address.recipientName && a.streetName === address.streetName
                 );
                 if(newAddress) handleAddressSelect(newAddress);
             } else {
@@ -353,7 +353,7 @@ const CheckoutPageContent = () => {
                             <Separator />
                             <div>
                             <Label>Dirección de envío</Label>
-                            <Card className="mt-2"><CardContent className="p-4">{selectedAddress ? (<div className="flex items-start justify-between gap-4"><div className="flex items-start gap-4"><MapPin className="w-5 h-5 text-primary mt-1 flex-shrink-0" /><div className="text-sm"><p className="font-bold">{selectedAddress.name} <span className="font-normal text-muted-foreground capitalize">({selectedAddress.addressType ? selectedAddress.addressType.replace('-', ' ') : ''})</span></p><p className="text-muted-foreground">Destinatario: {selectedAddress.recipientName}</p><p className="text-muted-foreground">{`${selectedAddress.streetName} ${selectedAddress.streetNumber}${selectedAddress.interiorNumber ? `, int. ${selectedAddress.interiorNumber}` : ''}`}</p><p className="text-muted-foreground">{`${selectedAddress.neighborhood}, ${selectedAddress.city}, ${selectedAddress.state} ${selectedAddress.postalCode}`}</p></div></div><Button type="button" variant="outline" size="sm" onClick={() => setIsAddressModalOpen(true)}>Cambiar</Button></div>) : (<div className="flex flex-col items-center justify-center text-center py-4"><p className="text-muted-foreground mb-4">No has seleccionado una dirección de envío.</p><Button type="button" variant="secondary" onClick={() => setIsAddressModalOpen(true)}>Seleccionar o Agregar Dirección</Button></div>)}</CardContent></Card>
+                            <Card className="mt-2"><CardContent className="p-4">{selectedAddress ? (<div className="flex items-start justify-between gap-4"><div className="flex items-start gap-4"><MapPin className="w-5 h-5 text-primary mt-1 flex-shrink-0" /><div className="text-sm"><p className="font-bold">{selectedAddress.alias} <span className="font-normal text-muted-foreground capitalize">({selectedAddress.addressType ? selectedAddress.addressType.replace('-', ' ') : ''})</span></p><p className="text-muted-foreground">Destinatario: {selectedAddress.recipientName}</p><p className="text-muted-foreground">{`${selectedAddress.streetName} ${selectedAddress.streetNumber}${selectedAddress.interiorNumber ? `, int. ${selectedAddress.interiorNumber}` : ''}`}</p><p className="text-muted-foreground">{`${selectedAddress.neighborhood}, ${selectedAddress.city}, ${selectedAddress.state} ${selectedAddress.postalCode}`}</p></div></div><Button type="button" variant="outline" size="sm" onClick={() => setIsAddressModalOpen(true)}>Cambiar</Button></div>) : (<div className="flex flex-col items-center justify-center text-center py-4"><p className="text-muted-foreground mb-4">No has seleccionado una dirección de envío.</p><Button type="button" variant="secondary" onClick={() => setIsAddressModalOpen(true)}>Seleccionar o Agregar Dirección</Button></div>)}</CardContent></Card>
                             {selectedAddress && (<p className="text-xs text-destructive mt-2 text-center font-semibold">IMPORTANTE: Si la información es incorrecta, no podemos garantizar la entrega.</p>)}
                             </div>
                             <div className="mt-2 h-64 md:h-96 rounded-lg bg-muted flex items-center justify-center text-muted-foreground overflow-hidden">

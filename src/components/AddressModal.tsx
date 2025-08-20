@@ -45,7 +45,7 @@ export function AddressModal({
         if (!searchTerm) return addresses;
         const lowercasedTerm = searchTerm.toLowerCase();
         return addresses.filter(addr => 
-            addr.name.toLowerCase().includes(lowercasedTerm) ||
+            addr.alias.toLowerCase().includes(lowercasedTerm) ||
             addr.recipientName.toLowerCase().includes(lowercasedTerm) ||
             addr.streetName.toLowerCase().includes(lowercasedTerm)
         );
@@ -122,7 +122,7 @@ export function AddressModal({
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input 
-                                    placeholder="Buscar por nombre, destinatario, calle..."
+                                    placeholder="Buscar por alias, destinatario, calle..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     className="pl-10"
@@ -144,7 +144,7 @@ export function AddressModal({
                                             <div className="flex items-start gap-4 flex-1">
                                                 <RadioGroupItem value={String(address.id)} id={`modal-addr-${address.id}`} className="mt-1" />
                                                 <div className="text-sm">
-                                                    <p className="font-bold">{address.name} <span className="font-normal text-muted-foreground capitalize">({address.addressType ? address.addressType.replace('-', ' ') : ''})</span></p>
+                                                    <p className="font-bold">{address.alias} <span className="font-normal text-muted-foreground capitalize">({address.addressType ? address.addressType.replace('-', ' ') : ''})</span></p>
                                                     <div className="text-muted-foreground mt-1 space-y-0.5">
                                                         <p>Destinatario: {address.recipientName}</p>
                                                         <p>{`${address.streetName} ${address.streetNumber}${address.interiorNumber ? `, int. ${address.interiorNumber}` : ''}`}</p>
@@ -166,7 +166,7 @@ export function AddressModal({
                                                     <AlertDialogContent>
                                                         <AlertDialogHeader>
                                                             <AlertDialogTitle>¿Eliminar esta dirección?</AlertDialogTitle>
-                                                            <AlertDialogDescription>Esta acción es permanente. La dirección "{address.name}" será eliminada.</AlertDialogDescription>
+                                                            <AlertDialogDescription>Esta acción es permanente. La dirección "{address.alias}" será eliminada.</AlertDialogDescription>
                                                         </AlertDialogHeader>
                                                         <AlertDialogFooter>
                                                             <AlertDialogCancel>Cancelar</AlertDialogCancel>

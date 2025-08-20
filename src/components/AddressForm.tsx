@@ -14,7 +14,7 @@ import type { Address } from '@/lib/definitions';
 
 const addressFormSchema = z.object({
   id: z.number().optional(),
-  name: z.string().min(3, 'El nombre de la dirección es requerido.'),
+  alias: z.string().min(3, 'El alias de la dirección es requerido.'),
   recipientName: z.string().min(3, 'El nombre del destinatario es requerido.'),
   phone: z.string().min(10, 'El teléfono debe tener al menos 10 dígitos.').max(10, 'El teléfono debe tener 10 dígitos.'),
   streetName: z.string().min(3, 'El nombre de la calle es requerido.'),
@@ -43,7 +43,7 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
     defaultValues: {
-        name: '',
+        alias: '',
         recipientName: '',
         phone: '',
         streetName: '',
@@ -68,7 +68,7 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
     } else {
       form.reset({
         id: undefined,
-        name: '',
+        alias: '',
         recipientName: '',
         phone: '',
         streetName: '',
@@ -94,7 +94,7 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
-          name="name"
+          name="alias"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Identificador de la dirección <span className="text-destructive">*</span></FormLabel>
