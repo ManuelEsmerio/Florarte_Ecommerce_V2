@@ -4,38 +4,49 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 import { userService } from '@/services/userService';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 
-interface RouteParams {
-  params: { id: string };
-}
-
-export async function GET(req: NextRequest, { params }: RouteParams) {
+/**
+ * GET /api/users/profile
+ * Obtiene los datos del usuario autenticado.
+ * El ID del usuario se obtiene del token, no de la URL.
+ */
+export async function GET(req: NextRequest) {
   try {
     const session: UserSession | null = await getDecodedToken(req);
-    const requestedUserId = parseInt(params.id, 10);
 
-    if (!session || isNaN(requestedUserId) || session.dbId !== requestedUserId) {
-      return errorHandler(new Error('No autorizado.'), 403);
+    // Si no hay sesión o no se encontró el usuario en la BD, no está autorizado.
+    if (!session?.dbId) {
+      return errorHandler(new Error('No autorizado. Sesión inválida.'), 401);
     }
     
+    // Usamos el ID de la base de datos (obtenido a través del UID de Firebase) para buscar al usuario.
     const user = await userService.getUserById(session.dbId);
-    return successResponse(user, 200);
+
+    if (!user) {
+        return errorHandler(new Error('Usuario no encontrado.'), 404);
+    }
+
+    return successResponse(user);
 
   } catch (error: any) {
-    return errorHandler(error, 500);
+    console.error('[API_GET_USER_PROFILE_ERROR]', error);
+    return errorHandler(error);
   }
 }
 
-export async function PUT(req: NextRequest, { params }: RouteParams) {
+/**
+ * PUT /api/users/profile
+ * Actualiza los datos del usuario autenticado.
+ */
+export async function PUT(req: NextRequest) {
   try {
     const session: UserSession | null = await getDecodedToken(req);
-    const requestedUserId = parseInt(params.id, 10);
-
-    if (!session || isNaN(requestedUserId) || session.dbId !== requestedUserId) {
-      return errorHandler(new Error('Acción no permitida. Solo puedes modificar tu propio perfil.'), 403);
+    if (!session?.dbId) {
+      return errorHandler(new Error('No autorizado. Sesión inválida.'), 401);
     }
 
     const body = await req.json();
     
+    // El servicio se encarga de la lógica de actualización usando el ID de la sesión.
     const updatedUser = await userService.updateUser(session.dbId, body);
 
     return successResponse(updatedUser, 200);
@@ -44,17 +55,19 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (error.message.includes('ya está en uso')) {
       return errorHandler(error, 409); // Conflict
     }
-    return errorHandler(error, 500);
+    return errorHandler(error);
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: RouteParams) {
+/**
+ * DELETE /api/users/profile
+ * Elimina la cuenta del usuario autenticado.
+ */
+export async function DELETE(req: NextRequest) {
   try {
     const session: UserSession | null = await getDecodedToken(req);
-    const requestedUserId = parseInt(params.id, 10);
-
-    if (!session || isNaN(requestedUserId) || session.dbId !== requestedUserId) {
-      return errorHandler(new Error('Acción no permitida.'), 403);
+    if (!session?.dbId) {
+       return errorHandler(new Error('No autorizado. Sesión inválida.'), 401);
     }
 
     await userService.deleteUser(session.dbId);

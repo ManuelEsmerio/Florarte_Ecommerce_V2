@@ -87,7 +87,7 @@ const ProfileSkeleton = () => (
 )
 
 export default function ProfilePageContent() {
-  const { user, updateUser, deleteAccount, changePassword, loading: authLoading, logout, fetchUserData } = useAuth();
+  const { user, updateUser, deleteAccount, changePassword, loading: authLoading, logout } = useAuth();
   const { clearCart } = useCart();
   const { toast } = useToast();
   const router = useRouter();

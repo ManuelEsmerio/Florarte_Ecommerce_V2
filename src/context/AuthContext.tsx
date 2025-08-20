@@ -85,6 +85,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setShippingZones([]);
   }, []);
 
+  const logout = useCallback(async () => {
+    await signOut(firebaseAuth);
+    clearSession();
+    wishlistLoaded.current = false;
+    router.push('/login');
+    toast({ title: 'Has cerrado sesión' });
+  }, [clearSession, router, toast]);
+
   const apiFetch = useCallback(async (url: string, options: RequestInit = {}) => {
     if (firebaseAuth.currentUser) {
         const idToken = await firebaseAuth.currentUser.getIdToken();
@@ -100,11 +108,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       if (forceRefresh) {
-        // This forces a refresh of the ID token
         await firebaseAuth.currentUser.getIdToken(true);
       }
       
-      const response = await apiFetch(`/api/users/${firebaseAuth.currentUser.uid}`);
+      const response = await apiFetch(`/api/users/profile`);
       if (!response.ok) {
         const errorData = await response.json();
         if (response.status === 401 || response.status === 404) {
@@ -120,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
       return null;
     }
-  }, [apiFetch]);
+  }, [apiFetch, logout, toast]);
 
 
   const { fetchWishlistShipping } = useAppData({
@@ -209,20 +216,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isActionRunning.current = false;
     }
   };
-
-  const logout = useCallback(async () => {
-    await signOut(firebaseAuth);
-    clearSession();
-    wishlistLoaded.current = false;
-    router.push('/login');
-    toast({ title: 'Has cerrado sesión' });
-  }, [clearSession, router, toast]);
   
   const updateUser = useCallback(async (updatedUserData: Partial<User>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado.'};
     
     try {
-        const response = await apiFetch(`/api/users/${user.dbId}`, {
+        const response = await apiFetch(`/api/users/profile`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(updatedUserData),
@@ -244,7 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!firebaseAuth.currentUser) return { success: false, message: 'No autenticado.' };
     
     try {
-        const response = await apiFetch(`/api/users/${user?.dbId}`, {
+        const response = await apiFetch(`/api/users/profile`, {
             method: 'DELETE'
         });
         
@@ -261,17 +260,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Delete account error:", error);
         return { success: false, message: error.message || 'Error al eliminar la cuenta.'};
     }
-  }, [user, apiFetch, logout]);
+  }, [apiFetch, logout]);
   
   const changePassword = async (currentPass: string, newPass: string): Promise<AuthResult> => {
     if (!firebaseAuth.currentUser || !firebaseAuth.currentUser.email) return { success: false, message: 'No autenticado.' };
 
     try {
-        // La reautenticación en el cliente es más segura.
         const credential = EmailAuthProvider.credential(firebaseAuth.currentUser.email, currentPass);
         await reauthenticateWithCredential(firebaseAuth.currentUser, credential);
         
-        // Si la reautenticación es exitosa, procedemos a llamar a nuestra API para que cambie la contraseña en Firebase.
         const response = await apiFetch('/api/users/change-password', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

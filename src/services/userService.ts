@@ -87,14 +87,17 @@ export const userService = {
       publicProfileUrl = await saveProfilePicture(data.profilePic, userId);
     }
     
-    const dataToUpdate = {
+    const dataToUpdate: Partial<UpdateUserDTO & { profile_pic_url?: string }> = {
       name: data.name,
       email: data.email,
       phone: data.phone,
-      // Guardamos la URL pública en la columna correspondiente.
-      profile_pic_url: publicProfileUrl, 
     };
 
+    if (publicProfileUrl) {
+      dataToUpdate.profile_pic_url = publicProfileUrl;
+    }
+    
+    // Remove undefined fields before updating
     Object.keys(dataToUpdate).forEach(key => dataToUpdate[key as keyof typeof dataToUpdate] === undefined && delete dataToUpdate[key as keyof typeof dataToUpdate]);
     
     if (Object.keys(dataToUpdate).length > 0) {
