@@ -178,9 +178,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
-      const message = error.code === 'auth/invalid-credential' ? 'Credenciales incorrectas.' : error.message;
-      toast({ title: 'Error de Login', description: message, variant: 'destructive' });
-      return { success: false, message, errorCode: error.code };
+        let message = 'Ocurrió un error inesperado.';
+        if (error.code === 'auth/user-disabled') {
+            message = 'Esta cuenta ha sido deshabilitada. Por favor, crea una nueva cuenta o contacta a soporte.';
+        } else if (error.code === 'auth/invalid-credential') {
+            message = 'Correo y/o contraseña incorrectos. Por favor, intenta nuevamente.';
+        }
+        
+        toast({ title: 'Error de Autenticación', description: message, variant: 'destructive' });
+        return { success: false, message, errorCode: error.code };
     } finally {
       setLoading(false);
       isActionRunning.current = false;
