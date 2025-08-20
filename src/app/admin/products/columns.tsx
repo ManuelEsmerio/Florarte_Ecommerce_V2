@@ -64,7 +64,7 @@ const ToggleStatusCell = ({ product, onToggleStatus, isUpdating }: { product: Pr
         setIsAlertOpen(false);
     }
     
-    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
         e.stopPropagation();
         e.preventDefault();
         if (isUpdating) return;
@@ -76,12 +76,14 @@ const ToggleStatusCell = ({ product, onToggleStatus, isUpdating }: { product: Pr
             <TooltipProvider>
                 <Tooltip>
                     <TooltipTrigger asChild>
-                         <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 relative"
+                         <div
+                            role="button"
                             onClick={handleClick}
-                            disabled={isUpdating}
+                            className={cn(
+                                "h-8 w-8 relative flex items-center justify-center rounded-md",
+                                !isUpdating && "hover:bg-accent",
+                                isUpdating && "cursor-not-allowed"
+                            )}
                             aria-label={isUpdating ? "Actualizando estado..." : `Cambiar estado de ${product.name}`}
                         >
                             {isUpdating && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
@@ -91,7 +93,7 @@ const ToggleStatusCell = ({ product, onToggleStatus, isUpdating }: { product: Pr
                                 aria-readonly
                                 className={cn("cursor-pointer", isUpdating && "opacity-50")}
                             />
-                        </Button>
+                        </div>
                     </TooltipTrigger>
                     <TooltipContent>
                         <p>{isPublished ? "Ocultar en la tienda" : "Publicar en la tienda"}</p>
