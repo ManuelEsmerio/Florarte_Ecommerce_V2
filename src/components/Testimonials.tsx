@@ -1,12 +1,10 @@
-
 // src/components/Testimonials.tsx
 'use client';
 
-import { useState, useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Star } from "lucide-react";
-import { Testimonial } from "@/lib/definitions";
 import { Skeleton } from "./ui/skeleton";
 import {
   Carousel,
@@ -14,7 +12,7 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
-import { useToast } from "@/hooks/use-toast";
+import { useProductContext } from "@/context/ProductContext";
 
 const TestimonialSkeleton = () => (
     <Card className="border-border/50 shadow-sm bg-card">
@@ -32,34 +30,11 @@ const TestimonialSkeleton = () => (
 )
 
 export function Testimonials() {
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
+  const { testimonials, isLoading } = useProductContext();
 
   const autoplayPlugin = useRef(
     Autoplay({ delay: 5000, stopOnInteraction: true, stopOnMouseEnter: true })
   );
-
-  useEffect(() => {
-    const fetchTestimonials = async () => {
-        setIsLoading(true);
-        try {
-            const response = await fetch('/api/home');
-            if (!response.ok) throw new Error('Failed to fetch testimonials');
-            const data = await response.json();
-            setTestimonials(data.data.testimonials || []);
-        } catch (error) {
-            toast({
-                title: "Error al cargar testimonios",
-                description: "No se pudieron obtener las opiniones de los clientes.",
-                variant: "destructive"
-            });
-        } finally {
-            setIsLoading(false);
-        }
-    }
-    fetchTestimonials();
-  }, []);
 
   if (isLoading) {
     return (

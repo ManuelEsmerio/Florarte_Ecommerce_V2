@@ -1,11 +1,9 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
-import type { ProductCategory } from '@/lib/definitions';
 import { Skeleton } from './ui/skeleton';
 import {
   Carousel,
@@ -14,7 +12,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
-import { useToast } from '@/hooks/use-toast';
+import { useProductContext } from '@/context/ProductContext';
 
 interface CategoriesProps {
   title?: string;
@@ -25,30 +23,7 @@ export function Categories({
   title = "Explora Nuestras Colecciones",
   subtitle = "Encuentra el detalle perfecto para cada momento especial.",
 }: CategoriesProps) {
-  const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    const fetchCategories = async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch('/api/home');
-        if (!response.ok) throw new Error('Failed to fetch data');
-        const data = await response.json();
-        setCategories(data.data.categories || []);
-      } catch (error) {
-          toast({
-            title: "Error al cargar categorías",
-            description: "No se pudieron cargar las colecciones. Intenta de nuevo más tarde.",
-            variant: "destructive"
-          })
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchCategories();
-  }, []);
+  const { categories, isLoading } = useProductContext();
 
   return (
     <section className="py-16 bg-secondary">

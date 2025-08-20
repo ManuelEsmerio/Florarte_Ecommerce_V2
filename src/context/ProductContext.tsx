@@ -1,13 +1,15 @@
-
+// src/context/ProductContext.tsx
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
-import type { Product, ProductCategory } from '@/lib/definitions';
+import type { Product, ProductCategory, Testimonial } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 
 interface ProductContextType {
   products: Product[];
   categories: ProductCategory[];
+  recommendedProducts: Product[];
+  testimonials: Testimonial[];
   isLoading: boolean;
 }
 
@@ -16,22 +18,35 @@ const ProductContext = createContext<ProductContextType | undefined>(undefined);
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const fetchInitiated = useRef(false);
 
-  const fetchProductsAndCategories = useCallback(async () => {
+  const fetchAppData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await fetch('/api/products');
-      if (!response.ok) throw new Error('Failed to fetch initial product data');
-      const data = await response.json();
-      setProducts(data.data.products || []);
-      setCategories(data.data.categories || []);
+      // Fetch all initial data in one go
+      const [productsRes, homeRes] = await Promise.all([
+          fetch('/api/products'),
+          fetch('/api/home')
+      ]);
+      
+      if (!productsRes.ok || !homeRes.ok) throw new Error('Failed to fetch initial app data');
+
+      const productsData = await productsRes.json();
+      const homeData = await homeRes.json();
+      
+      setProducts(productsData.data.products || []);
+      setCategories(homeData.data.categories || []);
+      setRecommendedProducts(homeData.data.recommendedProducts || []);
+      setTestimonials(homeData.data.testimonials || []);
+
     } catch (error) {
       toast({
         title: "Error al cargar datos de la tienda",
-        description: "No se pudieron obtener los productos y categorías. Por favor, recarga la página.",
+        description: "No se pudieron obtener los datos iniciales. Por favor, recarga la página.",
         variant: "destructive",
         duration: Infinity
       });
@@ -43,12 +58,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!fetchInitiated.current) {
         fetchInitiated.current = true;
-        fetchProductsAndCategories();
+        fetchAppData();
     }
-  }, [fetchProductsAndCategories]);
+  }, [fetchAppData]);
 
   return (
-    <ProductContext.Provider value={{ products, categories, isLoading }}>
+    <ProductContext.Provider value={{ products, categories, recommendedProducts, testimonials, isLoading }}>
       {children}
     </ProductContext.Provider>
   );
