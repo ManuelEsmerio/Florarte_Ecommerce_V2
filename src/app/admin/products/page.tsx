@@ -95,7 +95,7 @@ export default function ProductsPage() {
         const response = await apiFetch(`/api/admin/products/${product.slug}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: newStatus }),
+            body: JSON.stringify({ productData: { status: newStatus }, isStatusUpdate: true }),
         });
         if (!response.ok) throw new Error('Failed to update status');
         

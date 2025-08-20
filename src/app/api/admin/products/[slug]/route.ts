@@ -60,6 +60,18 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     }
 
     const { slug } = params;
+    
+    // Check if it's a simple status update (from toggle) or a full form update
+    const contentType = req.headers.get('content-type');
+    if (contentType?.includes('application/json')) {
+        const body = await req.json();
+        if (body.isStatusUpdate && body.productData?.status) {
+             const updatedProduct = await productService.updateProductStatus(slug, body.productData.status);
+             return successResponse(updatedProduct);
+        }
+    }
+
+    // Handle full form update with FormData
     const formData = await req.formData();
     const productDataString = formData.get('productData') as string;
     const images = formData.getAll('images') as File[];
@@ -70,10 +82,6 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
 
     const productData = JSON.parse(productDataString);
     
-    // Aquí puedes añadir validación con Zod si lo deseas.
-    // const validation = productSchema.safeParse(productData);
-    // if (!validation.success) { ... }
-
     const updatedProduct = await productService.updateProduct(slug, productData, images);
 
     return successResponse(updatedProduct);
@@ -105,7 +113,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     }
 
     const { slug } = params;
-    // Llama al servicio para cambiar el estado a 'borrador' o similar
+    // Llama al servicio para cambiar el estado a 'borrador'
     const success = await productService.updateProductStatus(slug, 'borrador');
 
     if (!success) {
