@@ -23,8 +23,8 @@ export const userRepository = {
 
   async findAddressesByUserId(userId: number): Promise<Address[]> {
     const sql = `
-      SELECT id, alias, recipient_name as recipientName, phone, street_name as streetName, 
-             street_number as streetNumber, apartment_number as interiorNumber, neighborhood, 
+      SELECT id, recipient_name as recipientName, recipient_phone, street_name as streetName, 
+             street_number as streetNumber, interior_number as interiorNumber, neighborhood, 
              city, state, postal_code as postalCode, address_type as addressType, reference_notes
       FROM addresses 
       WHERE user_id = ?

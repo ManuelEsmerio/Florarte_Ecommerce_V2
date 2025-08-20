@@ -4,7 +4,7 @@ import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO } from '@/lib/definitions';
 import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
-import { saveProfilePicture, getSignedUrlForPath } from '@/utils/file-utils';
+import { saveProfilePicture, getPublicUrlForPath } from '@/utils/file-utils';
 
 export const userService = {
   
@@ -21,11 +21,7 @@ export const userService = {
 
     const user = mapDbUserToUser(dbUser);
     
-    // Generar URL firmada para la foto de perfil si existe
-    if (user.profilePic) {
-        user.profilePic = await getSignedUrlForPath(user.profilePic);
-    }
-    
+    // El profilePic ya es la URL pública, no se necesita URL firmada.
     return user;
   },
 
@@ -57,7 +53,7 @@ export const userService = {
   },
   
   /**
-   * Obtiene un usuario por su ID de la base de datos y genera URL firmada para su foto.
+   * Obtiene un usuario por su ID de la base de datos. La URL de la foto ya es pública.
    */
   async getUserById(id: number): Promise<User | null> {
     const dbUser = await userRepository.findById(id);
@@ -66,10 +62,6 @@ export const userService = {
     const addresses = await userRepository.findAddressesByUserId(id);
     const user = mapDbUserToUser(dbUser);
     user.addresses = addresses;
-
-    if (user.profilePic) {
-      user.profilePic = await getSignedUrlForPath(user.profilePic);
-    }
     
     return user;
   },
@@ -89,16 +81,18 @@ export const userService = {
       await getAuth().updateUser(user.firebase_uid, { email: data.email });
     }
 
-    let profilePicPath: string | null | undefined = undefined;
+    let publicProfileUrl: string | undefined = undefined;
     if (data.profilePic && data.profilePic.startsWith('data:image')) {
-      profilePicPath = await saveProfilePicture(data.profilePic, userId);
+      // La función ahora devuelve la URL pública directamente.
+      publicProfileUrl = await saveProfilePicture(data.profilePic, userId);
     }
     
     const dataToUpdate = {
       name: data.name,
       email: data.email,
       phone: data.phone,
-      profile_pic_url: profilePicPath, // Este es ahora la ruta del archivo o undefined
+      // Guardamos la URL pública en la columna correspondiente.
+      profile_pic_url: publicProfileUrl, 
     };
 
     Object.keys(dataToUpdate).forEach(key => dataToUpdate[key as keyof typeof dataToUpdate] === undefined && delete dataToUpdate[key as keyof typeof dataToUpdate]);
