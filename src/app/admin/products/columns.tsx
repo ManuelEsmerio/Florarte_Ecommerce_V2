@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -318,9 +319,9 @@ export const columns = ({
                       ¿Estás seguro de que quieres eliminar este producto?
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                      Esta acción es reversible (borrado lógico). El producto{' '}
+                      Esta acción no se puede deshacer. El producto{' '}
                       <span className="font-medium">{product.name}</span>{' '}
-                      será ocultado de la vista pública y de la administración.
+                      será marcado como eliminado y ocultado de la vista pública.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

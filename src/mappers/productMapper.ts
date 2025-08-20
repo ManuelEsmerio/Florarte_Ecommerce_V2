@@ -26,6 +26,7 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     stock: row.stock ?? 0,
     has_variants: !!row.has_variants, // Coerce 0/1 to boolean
     status: row.status,
+    is_deleted: !!row.is_deleted,
     // Mapeamos los nombres de columna de snake_case a camelCase.
     care: row.care_instructions,
     includes: row.includes_description,

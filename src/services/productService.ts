@@ -23,6 +23,7 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
 
   return {
     ...mappedProduct,
+    is_deleted: dbProduct.is_deleted,
     category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
     image: primaryImage?.src || 'https://placehold.co/400x400.png',
     images: images,
@@ -194,6 +195,13 @@ export const productService = {
    */
   async updateProductStatus(slug: string, status: ProductStatus): Promise<boolean> {
     return productRepository.updateStatus(slug, status);
+  },
+
+  /**
+   * Realiza un borrado lógico de un producto.
+   */
+  async softDeleteProduct(slug: string): Promise<boolean> {
+    return productRepository.softDelete(slug);
   },
 
   /**

@@ -131,6 +131,7 @@ export interface Product {
   stock: number;
   has_variants: boolean;
   status: ProductStatus;
+  is_deleted?: boolean;
   category: ProductCategory;
   tags?: Tag[];
   care?: string | null;
@@ -163,6 +164,7 @@ export type DbProduct = {
   stock: number | null; // Nulable si tiene variantes
   has_variants: boolean;
   status: ProductStatus;
+  is_deleted: boolean;
   category_id: number; // Clave foránea en lugar del objeto `category`
   care_instructions: string | null; // Mapeado desde `care`
   includes_description: string | null; // Mapeado desde `includes`

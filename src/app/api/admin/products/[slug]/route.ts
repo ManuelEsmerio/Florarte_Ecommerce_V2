@@ -113,8 +113,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     }
 
     const { slug } = params;
-    // Llama al servicio para cambiar el estado a 'borrador'
-    const success = await productService.updateProductStatus(slug, 'borrador');
+    const success = await productService.softDeleteProduct(slug);
 
     if (!success) {
       return errorHandler(new Error('No se pudo eliminar el producto.'), 404);
