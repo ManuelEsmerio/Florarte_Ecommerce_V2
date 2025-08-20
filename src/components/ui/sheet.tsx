@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -61,6 +62,14 @@ const SheetContent = React.forwardRef<
     <SheetOverlay />
     <SheetPrimitive.Content
       ref={ref}
+      onInteractOutside={(e) => {
+        const content = ref as React.RefObject<HTMLDivElement>;
+        if (content.current) {
+          content.current.classList.remove('animate-shake');
+          void content.current.offsetWidth; // Trigger reflow
+          content.current.classList.add('animate-shake');
+        }
+      }}
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >
