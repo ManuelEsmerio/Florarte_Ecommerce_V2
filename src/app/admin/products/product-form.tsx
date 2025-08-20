@@ -453,24 +453,13 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     type="button"
                                     disabled={isSaving}
                                     onClick={async () => {
-                                        let fieldsToValidate: (keyof ProductFormValues)[] = [];
-                                        switch(stepperProps.activeStep) {
-                                            case 0: 
-                                                fieldsToValidate = ["name", "category_id"]; 
-                                                break;
-                                            case 1:
-                                                fieldsToValidate = hasVariants ? ["variants"] : ["price", "stock"];
-                                                break;
-                                            case 2:
-                                                // No hay campos obligatorios que validar aquí
-                                                break;
-                                            case 3:
-                                                // No hay campos obligatorios que validar aquí
-                                                break;
+                                        let isValid = true;
+                                        if (stepperProps.activeStep === 0) {
+                                            isValid = await trigger(["name", "category_id"], { shouldFocus: true });
+                                        } else if (stepperProps.activeStep === 1) {
+                                            isValid = true; // No validar en este paso, permitir avanzar.
                                         }
             
-                                        const isValid = fieldsToValidate.length > 0 ? await trigger(fieldsToValidate, { shouldFocus: true }) : true;
-                                        
                                         if (isValid) {
                                             if (stepperProps.isLastStep) {
                                                 await handleSubmit(onSubmit)();
@@ -493,5 +482,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
+
 
 
