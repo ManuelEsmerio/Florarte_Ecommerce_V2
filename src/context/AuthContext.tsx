@@ -84,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setWishlist([]);
     setShippingZones([]);
   }, []);
-
+  
   const logout = useCallback(async () => {
     await signOut(firebaseAuth);
     clearSession();
@@ -169,9 +169,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isActionRunning.current = true;
     try {
       const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
-      const appUser = await fetchUserData();
-      if (!appUser) throw new Error('Usuario de Firebase no encontrado en la base de datos local.');
+      const idToken = await userCredential.user.getIdToken();
       
+      const response = await fetch('/api/users/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+      
+      setUser(result.data);
       if (!wishlistLoaded.current) {
         wishlistLoaded.current = true;
         await fetchWishlistShipping();
@@ -183,6 +189,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             message = 'Esta cuenta ha sido deshabilitada. Por favor, crea una nueva cuenta o contacta a soporte.';
         } else if (error.code === 'auth/invalid-credential') {
             message = 'Correo y/o contraseña incorrectos. Por favor, intenta nuevamente.';
+        } else {
+            message = error.message;
         }
         
         toast({ title: 'Error de Autenticación', description: message, variant: 'destructive' });
@@ -271,15 +279,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!firebaseAuth.currentUser) return { success: false, message: 'No autenticado.' };
 
     try {
-        await firebaseUpdatePassword(firebaseAuth.currentUser, newPass);
-        return { success: true, message: 'Contraseña cambiada con éxito.'};
+      const response = await apiFetch('/api/users/change-password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newPassword: newPass })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+      
+      return { success: true, message: 'Contraseña cambiada con éxito.'};
     } catch (error: any) {
-        console.error("Password change error:", error);
-        let message = 'Ocurrió un error al cambiar la contraseña.';
-        if (error.code === 'auth/weak-password') {
-            message = 'La nueva contraseña es demasiado débil.';
-        }
-        return { success: false, message, errorCode: error.code };
+      console.error("Password change error:", error);
+      let message = error.message || 'Ocurrió un error al cambiar la contraseña.';
+      return { success: false, message };
     }
   };
 
