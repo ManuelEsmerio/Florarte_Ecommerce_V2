@@ -3,6 +3,8 @@ import db from '@/lib/db';
 import type { DbUser, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
+const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url', 'password'];
+
 export const userRepository = {
   async findByFirebaseUid(uid: string): Promise<DbUser | null> {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE firebase_uid = ? AND is_deleted = 0 LIMIT 1', [uid]);
@@ -42,8 +44,17 @@ export const userRepository = {
   },
 
   async update(id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic' | 'password'>> & { profile_pic_url?: string | null, password?: string }): Promise<void> {
-    const fields = Object.keys(data);
-    const values = Object.values(data);
+    const validData: { [key: string]: any } = {};
+
+    for (const key of userTableColumns) {
+        if (data.hasOwnProperty(key)) {
+            validData[key] = data[key as keyof typeof data];
+        }
+    }
+    
+    const fields = Object.keys(validData);
+    const values = Object.values(validData);
+
     if (fields.length === 0) return;
 
     const setClause = fields.map(field => `${field} = ?`).join(', ');
