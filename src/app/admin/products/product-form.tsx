@@ -6,7 +6,7 @@ import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -105,7 +105,16 @@ function Step1_Info({ categories, occasions }: { categories: ProductCategory[], 
                             </SelectContent>
                         </Select><FormMessage />
                     </FormItem>)} />
-                <FormField control={control} name="code" render={({ field }) => (<FormItem><FormLabel>SKU (Código)</FormLabel><FormControl><Input placeholder="ARR001" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={control} name="code" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>SKU (Código)</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Se genera automáticamente" {...field} disabled />
+                        </FormControl>
+                        <FormDescription>Se genera automáticamente al guardar.</FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                )} />
             </div>
              <FormField control={control} name="occasion_ids" render={({ field }) => (
                 <FormItem><FormLabel>Ocasiones</FormLabel><FormControl>
@@ -407,7 +416,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           has_variants: product?.has_variants || false,
           price: product?.has_variants ? undefined : product?.price,
           stock: product?.has_variants ? undefined : product?.stock,
-          variants: product?.has_variants ? product.variants : [],
+          variants: product?.has_variants ? product.variants?.map(v => ({...v, sale_price: v.sale_price || null})) : [],
           dimensions: product?.dimensions || '',
           includes: product?.includes || '',
           care: product?.care || '',
@@ -515,3 +524,4 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     
 
     
+
