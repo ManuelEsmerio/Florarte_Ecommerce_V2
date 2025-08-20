@@ -13,6 +13,37 @@ interface RouteParams {
   params: { slug: string };
 }
 
+
+/**
+ * GET /api/admin/products/[slug]
+ * Endpoint protegido para obtener los detalles completos de un producto.
+ */
+export async function GET(req: NextRequest, { params }: RouteParams) {
+  try {
+    const session: UserSession | null = await getDecodedToken(req);
+    if (!session?.dbId) {
+      return errorHandler(new Error('Acceso denegado.'), 401);
+    }
+    const user = await userService.getUserById(session.dbId);
+    if (user?.role !== 'admin') {
+      return errorHandler(new Error('Acceso prohibido.'), 403);
+    }
+
+    const { slug } = params;
+    const product = await productService.getCompleteProductDetailsBySlug(slug);
+
+    if (!product) {
+      return errorHandler(new Error('Producto no encontrado.'), 404);
+    }
+
+    return successResponse(product);
+  } catch (error) {
+    console.error(`[API_ADMIN_PRODUCT_GET_ERROR] Slug: ${params.slug}`, error);
+    return errorHandler(error);
+  }
+}
+
+
 /**
  * PUT /api/admin/products/[slug]
  * Endpoint protegido para actualizar un producto.
@@ -54,6 +85,36 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       return errorHandler(new Error('Los datos del producto tienen un formato JSON inválido.'), 400);
     }
     console.error(`[API_ADMIN_PRODUCT_UPDATE_ERROR] Slug: ${params.slug}`, error);
+    return errorHandler(error);
+  }
+}
+
+/**
+ * DELETE /api/admin/products/[slug]
+ * Endpoint protegido para realizar un borrado lógico de un producto.
+ */
+export async function DELETE(req: NextRequest, { params }: RouteParams) {
+  try {
+    const session: UserSession | null = await getDecodedToken(req);
+    if (!session?.dbId) {
+      return errorHandler(new Error('Acceso denegado.'), 401);
+    }
+    const user = await userService.getUserById(session.dbId);
+    if (user?.role !== 'admin') {
+      return errorHandler(new Error('Acceso prohibido.'), 403);
+    }
+
+    const { slug } = params;
+    // Llama al servicio para cambiar el estado a 'borrador' o similar
+    const success = await productService.updateProductStatus(slug, 'borrador');
+
+    if (!success) {
+      return errorHandler(new Error('No se pudo eliminar el producto.'), 404);
+    }
+
+    return successResponse({ message: 'Producto eliminado correctamente (borrado lógico).' });
+  } catch (error) {
+    console.error(`[API_ADMIN_PRODUCT_DELETE_ERROR] Slug: ${params.slug}`, error);
     return errorHandler(error);
   }
 }
