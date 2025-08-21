@@ -44,8 +44,6 @@ export const categoryService = {
 
     const dataToCreate = {
         name: data.name,
-        slug,
-        prefix: data.name.substring(0, 3).toUpperCase(),
         description: data.description,
         image_url: imageUrl,
         parent_id: data.parent_id || null
@@ -71,15 +69,19 @@ export const categoryService = {
         throw new Error('Ya existe otra categoría con este nombre/slug.');
     }
     
-    let imageUrl = data.image_url; // Keep existing image by default
+    let imageUrl = data.image_url;
     if (imageFile) {
         imageUrl = await saveProductImage(imageFile, `category-${slug}`);
+    } else if (imageUrl) {
+        // Remove base url if it exists, only path should be in DB
+        const baseUrl = `https://storage.googleapis.com/${process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/`;
+        if (imageUrl.startsWith(baseUrl)) {
+            imageUrl = imageUrl.substring(baseUrl.length);
+        }
     }
     
     const dataToUpdate = {
         name: data.name,
-        slug,
-        prefix: data.name.substring(0, 3).toUpperCase(),
         description: data.description,
         image_url: imageUrl,
         parent_id: data.parent_id || null
@@ -105,3 +107,5 @@ export const categoryService = {
     await categoryRepository.delete(id);
   }
 };
+
+    

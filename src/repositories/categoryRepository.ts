@@ -41,17 +41,27 @@ export const categoryRepository = {
     return (rows[0] as DbCategory) || null;
   },
   
-  async create(data: Omit<DbCategory, 'id'>): Promise<number> {
-    const sql = 'INSERT INTO categories (name, slug, prefix, description, image_url, parent_id) VALUES (?, ?, ?, ?, ?, ?)';
-    const [result] = await db.query<ResultSetHeader>(sql, [data.name, data.slug, data.prefix, data.description, data.image_url, data.parent_id]);
-    return result.insertId;
+  async create(data: Omit<DbCategory, 'id' | 'slug' | 'prefix'>): Promise<number> {
+    const sql = 'CALL InsertCategory(?, ?, ?, ?)';
+    const [result] = await db.query<ResultSetHeader[]>(sql, [
+        data.parent_id, 
+        data.name, 
+        data.description, 
+        data.image_url
+    ]);
+    const resultSet = (result as any)[0] as RowDataPacket[];
+    return resultSet[0].new_category_id;
   },
   
-  async update(id: number, data: Partial<Omit<DbCategory, 'id'>>): Promise<boolean> {
-    const fields = Object.keys(data).map(key => `${key} = ?`).join(', ');
-    const values = Object.values(data);
-    const sql = `UPDATE categories SET ${fields} WHERE id = ?`;
-    const [result] = await db.query<ResultSetHeader>(sql, [...values, id]);
+  async update(id: number, data: Omit<DbCategory, 'id' | 'slug' | 'prefix'>): Promise<boolean> {
+    const sql = 'CALL UpdateCategory(?, ?, ?, ?, ?)';
+    const [result] = await db.query<ResultSetHeader>(sql, [
+        id, 
+        data.parent_id,
+        data.name,
+        data.description,
+        data.image_url
+    ]);
     return result.affectedRows > 0;
   },
   
@@ -70,3 +80,5 @@ export const categoryRepository = {
       return rows[0].count > 0;
   }
 };
+
+    
