@@ -99,7 +99,7 @@ export const couponRepository = {
   async update(id: number, data: Partial<Omit<DbCoupon, 'id' | 'created_at' | 'updated_at'>>): Promise<boolean> {
     const fields = Object.keys(data).map(key => `${key} = ?`).join(', ');
     const values = Object.values(data);
-    const sql = `UPDATE coupons SET ${fields}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
+    const sql = `UPDATE coupons SET ${fields} WHERE id = ?`;
     const [result] = await db.query<ResultSetHeader>(sql, [...values, id]);
     return result.affectedRows > 0;
   },
