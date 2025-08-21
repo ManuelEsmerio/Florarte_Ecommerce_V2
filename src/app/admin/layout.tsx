@@ -29,6 +29,7 @@ import {
   MessageSquare,
   LayoutDashboard,
   CalendarHeart,
+  Tags,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -89,6 +90,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/admin/shipping', label: 'Zonas de Envío', icon: MapPin },
     { href: '/admin/categories', label: 'Categorías', icon: LayoutList },
     { href: '/admin/occasions', label: 'Ocasiones', icon: CalendarHeart },
+    { href: '/admin/tags', label: 'Etiquetas', icon: Tags },
   ];
 
   const allAdminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
