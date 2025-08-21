@@ -8,6 +8,6 @@ export function mapDbShippingZoneToShippingZone(row: DbShippingZone): ShippingZo
     id: row.id,
     postalCode: row.postal_code,
     locality: row.locality,
-    shippingCost: row.shipping_cost,
+    shippingCost: Number(row.shipping_cost),
   };
 }
