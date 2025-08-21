@@ -1,4 +1,3 @@
-
 // src/repositories/userRepository.ts
 import db from '@/lib/db';
 import type { DbUser, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
@@ -18,7 +17,11 @@ export const userRepository = {
     } else if (filters.status === 'deleted') {
         conditions.push('is_deleted = 1');
     }
-    // Si es 'all', no se añade condición de is_deleted.
+    
+    // For coupons, we only want customers
+    if (filters.status === 'active') {
+        conditions.push("role = 'customer'");
+    }
 
     if (filters.searchTerm) {
         conditions.push('(name LIKE ? OR email LIKE ?)');
