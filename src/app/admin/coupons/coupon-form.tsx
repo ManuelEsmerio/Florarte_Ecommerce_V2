@@ -35,10 +35,10 @@ import {
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Check, ChevronsUpDown, Dices, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Coupon, CouponScope, DiscountType } from '@/lib/coupon-data';
+import type { Coupon, User } from '@/lib/definitions';
+import { CouponScope, DiscountType } from '@/lib/definitions';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import type { User } from '@/lib/definitions';
 import {
   Command,
   CommandEmpty,
@@ -80,7 +80,7 @@ const couponSchema = z.object({
             path: ['discount_value'],
         });
     }
-     if (data.scope === 'specific' && !data.user_id) {
+     if (data.scope === 'specific_user' && !data.user_id) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Debes seleccionar un cliente.',

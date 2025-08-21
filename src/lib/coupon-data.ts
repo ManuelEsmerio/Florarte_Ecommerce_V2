@@ -4,7 +4,7 @@ import type { Coupon } from './definitions';
 
 export enum CouponScope {
   GLOBAL = 'global',
-  SPECIFIC = 'specific',
+  SPECIFIC = 'specific_user',
 }
 
 export enum DiscountType {
