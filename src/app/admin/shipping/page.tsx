@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -17,9 +16,7 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 
 export default function ShippingPage() {
   const { toast } = useToast();
-  const { apiFetch } = useAuth();
-  const [shippingZones, setShippingZones] = useState<ShippingZone[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { apiFetch, shippingZones, fetchWishlistShipping, loading: authLoading } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedZone, setSelectedZone] = useState<ShippingZone | null>(null);
@@ -27,24 +24,6 @@ export default function ShippingPage() {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'postalCode', desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const response = await apiFetch('/api/admin/shipping');
-      const data = await handleApiResponse(response, []);
-      setShippingZones(data);
-    } catch (error: any) {
-      toast({ title: 'Error', description: 'No se pudieron cargar las zonas de envío.', variant: 'destructive'});
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiFetch, toast]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
 
   const handleAdd = () => {
     setSelectedZone(null);
@@ -61,7 +40,7 @@ export default function ShippingPage() {
       const response = await apiFetch(`/api/admin/shipping/${id}`, { method: 'DELETE' });
       await handleApiResponse(response);
       toast({ title: '¡Zona Eliminada!', description: 'La zona de envío ha sido eliminada.' });
-      await fetchData();
+      if (fetchWishlistShipping) await fetchWishlistShipping();
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive'});
     }
@@ -87,7 +66,7 @@ export default function ShippingPage() {
       
       toast({ title: isEditing ? '¡Zona Actualizada!' : '¡Zona Creada!', description: 'La zona de envío ha sido guardada.'});
       setIsFormOpen(false);
-      await fetchData();
+      if (fetchWishlistShipping) await fetchWishlistShipping();
     } catch (error: any) {
       toast({ title: 'Error al guardar', description: error.message, variant: 'destructive'});
     } finally {
@@ -109,7 +88,7 @@ export default function ShippingPage() {
     state: { pagination, sorting, rowSelection },
   });
 
-  if (isLoading) {
+  if (authLoading) {
     return (
       <div className="flex-1 space-y-4 p-8 pt-6">
         <div className="flex items-center justify-between">
@@ -140,7 +119,7 @@ export default function ShippingPage() {
         zone={selectedZone}
         isSaving={isSaving}
       />
-      <DataTable table={table} columns={tableColumns} data={shippingZones} isLoading={isLoading} />
+      <DataTable table={table} columns={tableColumns} data={shippingZones} isLoading={authLoading} />
     </div>
   );
 }
