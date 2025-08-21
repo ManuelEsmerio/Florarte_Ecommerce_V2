@@ -192,30 +192,30 @@ export function CustomerForm({
         if (!open && isSaving) return;
         onOpenChange(open);
     }}>
-      <DialogContent className="sm:max-w-xl" onInteractOutside={(e) => {
+      <DialogContent className="sm:max-w-xl flex flex-col min-h-0 p-0" onInteractOutside={(e) => {
         if (isSaving) e.preventDefault();
       }}>
-        <DialogHeader>
+        <DialogHeader className="p-6 pb-0">
           <DialogTitle className="font-headline text-2xl">{isEditing ? 'Editar Usuario' : 'Crear Usuario'}</DialogTitle>
           <DialogDescription>{isEditing ? 'Modifica los detalles del usuario.' : 'Completa el formulario para crear un nuevo usuario.'}</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
             <Stepper initialStep={0} steps={steps}>
               {(stepperProps) => (
-                  <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full">
-                    <div className="p-4 border-b">
+                  <div className="flex flex-col h-full">
+                    <div className="p-6 pt-4 border-b flex-shrink-0">
                         <Stepper.Navigation />
                     </div>
-                    <div className="flex-grow overflow-y-auto p-6 min-h-[300px]">
+                     <form id="customerForm" onSubmit={handleSubmit(onSubmit)} className="flex-grow overflow-y-auto p-6 min-h-[300px]">
                         <StepperForm isEditing={isEditing} />
-                    </div>
-                    <DialogFooter className="p-4 border-t flex-shrink-0 flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
+                    </form>
+                    <DialogFooter className="p-6 border-t flex-shrink-0 flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
                          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
                          <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
                             {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
                             
                             {stepperProps.isLastStep ? (
-                                <Button type="submit" loading={isSaving} className="w-full sm:w-auto">Guardar</Button>
+                                <Button type="submit" form="customerForm" loading={isSaving} className="w-full sm:w-auto">Guardar</Button>
                             ) : (
                                 <Button 
                                     type="button" 
@@ -233,7 +233,7 @@ export function CustomerForm({
                             )}
                         </div>
                     </DialogFooter>
-                  </form>
+                  </div>
               )}
             </Stepper>
         </FormProvider>
@@ -241,4 +241,3 @@ export function CustomerForm({
     </Dialog>
   );
 }
-
