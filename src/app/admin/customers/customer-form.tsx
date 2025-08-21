@@ -200,42 +200,51 @@ export function CustomerForm({
           <DialogDescription>{isEditing ? 'Modifica los detalles del usuario.' : 'Completa el formulario para crear un nuevo usuario.'}</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
-            <Stepper initialStep={0} steps={steps}>
-              {(stepperProps) => (
-                  <div className="flex flex-col h-full">
-                    <div className="p-6 pt-4 border-b flex-shrink-0">
-                        <Stepper.Navigation />
-                    </div>
-                     <form onSubmit={handleSubmit(onSubmit)} id="customer-form" className="flex-grow overflow-y-auto p-6 min-h-[300px]">
-                        <StepperForm isEditing={isEditing} />
-                    </form>
-                    <DialogFooter className="p-6 border-t flex-shrink-0 flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
-                         <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
-                         <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
-                            {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
-                            
-                            {stepperProps.isLastStep ? (
-                                <Button type="submit" form="customer-form" loading={isSaving} className="w-full sm:w-auto">Guardar</Button>
-                            ) : (
-                                <Button 
-                                    type="button" 
-                                    className="w-full sm:w-auto" 
+            <form onSubmit={handleSubmit(onSubmit)}>
+                <Stepper initialStep={0} steps={steps}>
+                {(stepperProps) => (
+                    <div className="flex flex-col h-full">
+                        <div className="p-6 pt-4 border-b flex-shrink-0">
+                            <Stepper.Navigation />
+                        </div>
+                        <div className="flex-grow overflow-y-auto p-6 min-h-[300px]">
+                            <StepperForm isEditing={isEditing} />
+                        </div>
+                        <DialogFooter className="p-6 border-t flex-shrink-0 flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
+                            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
+                            <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
+                                {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
+                                
+                                <Button
+                                    type="button"
+                                    loading={isSaving && stepperProps.isLastStep}
+                                    disabled={isSaving}
                                     onClick={async () => {
-                                        const fields: (keyof z.infer<typeof customerSchema>)[] = ["name", "email", "phone"];
-                                        const isValid = await trigger(fields);
+                                        let fieldsToValidate: (keyof z.infer<typeof customerSchema>)[];
+                                        if (stepperProps.activeStep === 0) {
+                                            fieldsToValidate = ["name", "email", "phone"];
+                                        } else {
+                                            fieldsToValidate = ["role", "password"];
+                                        }
+                                        const isValid = await trigger(fieldsToValidate);
                                         if (isValid) {
-                                            stepperProps.nextStep();
+                                            if (stepperProps.isLastStep) {
+                                                handleSubmit(onSubmit)();
+                                            } else {
+                                                stepperProps.nextStep();
+                                            }
                                         }
                                     }}
+                                    className="w-full sm:w-auto"
                                 >
-                                    Siguiente
+                                    {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar') : 'Siguiente'}
                                 </Button>
-                            )}
-                        </div>
-                    </DialogFooter>
-                  </div>
-              )}
-            </Stepper>
+                            </div>
+                        </DialogFooter>
+                    </div>
+                )}
+                </Stepper>
+            </form>
         </FormProvider>
       </DialogContent>
     </Dialog>
