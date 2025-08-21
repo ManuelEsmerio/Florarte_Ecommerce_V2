@@ -2,7 +2,7 @@
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
-import { saveProductImage, getPublicUrlForPath } from '@/utils/file-utils';
+import { saveCategoryImage, getPublicUrlForPath } from '@/utils/file-utils';
 import slugify from 'slugify';
 
 export const categoryService = {
@@ -37,19 +37,24 @@ export const categoryService = {
     const existing = await categoryRepository.findBySlug(slug);
     if(existing) throw new Error('Ya existe una categoría con este nombre/slug.');
     
-    let imageUrl = 'https://placehold.co/400x300.png';
-    if (imageFile) {
-        imageUrl = await saveProductImage(imageFile, `category-${slug}`);
-    }
-
+    // Primero, creamos la categoría sin imagen para obtener el ID.
     const dataToCreate = {
         name: data.name,
         description: data.description,
-        image_url: imageUrl,
+        image_url: 'https://placehold.co/400x300.png', // URL temporal
         parent_id: data.parent_id || null
     };
 
     const newId = await categoryRepository.create(dataToCreate);
+    
+    let finalImageUrl = dataToCreate.image_url;
+    // Si hay archivo de imagen, ahora lo guardamos con el ID correcto.
+    if (imageFile) {
+        finalImageUrl = await saveCategoryImage(imageFile, newId);
+        // Actualizamos el registro de la categoría con la URL de la imagen.
+        await categoryRepository.update(newId, { image_url: finalImageUrl });
+    }
+
     const newCategory = await categoryRepository.findById(newId);
     if(!newCategory) throw new Error('No se pudo crear la categoría.');
 
@@ -71,7 +76,7 @@ export const categoryService = {
     
     let imageUrl = data.image_url;
     if (imageFile) {
-        imageUrl = await saveProductImage(imageFile, `category-${slug}`);
+        imageUrl = await saveCategoryImage(imageFile, id);
     } else if (imageUrl) {
         // Remove base url if it exists, only path should be in DB
         const baseUrl = `https://storage.googleapis.com/${process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/`;
@@ -107,5 +112,3 @@ export const categoryService = {
     await categoryRepository.delete(id);
   }
 };
-
-    

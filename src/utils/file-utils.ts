@@ -35,7 +35,7 @@ export async function saveProfilePicture(base64Data: string, userId: number): Pr
         public: true,
     });
     
-    return getPublicUrlForPath(filePath);
+    return filePath;
 }
 
 /**
@@ -63,7 +63,35 @@ export async function saveProductImage(file: File, filename: string): Promise<st
         public: true,
     });
 
-    return getPublicUrlForPath(filePath);
+    return filePath;
+}
+
+/**
+ * Saves an uploaded category image file to Firebase Storage.
+ * @param file The file object from FormData.
+ * @param categoryId The ID of the category.
+ * @returns The storage path of the saved WebP image.
+ */
+export async function saveCategoryImage(file: File, categoryId: number): Promise<string> {
+    const imageBuffer = Buffer.from(await file.arrayBuffer());
+
+    const webpBuffer = await sharp(imageBuffer)
+        .webp({ quality: 80 })
+        .toBuffer();
+
+    const bucket = adminStorage.bucket();
+    const filePath = `categories/${categoryId}/image.webp`;
+    const fileRef = bucket.file(filePath);
+
+    await fileRef.save(webpBuffer, {
+        metadata: {
+            contentType: 'image/webp',
+            cacheControl: 'public, max-age=3600',
+        },
+        public: true,
+    });
+
+    return filePath;
 }
 
 
@@ -73,7 +101,7 @@ export async function saveProductImage(file: File, filename: string): Promise<st
  * @returns The permanent, publicly accessible URL.
  */
 export function getPublicUrlForPath(filePath: string): string {
-    if (!filePath) return "";
+    if (!filePath || !filePath.includes('/')) return ""; // Basic check for valid path
     const bucketName = adminStorage.bucket().name;
     // Note: Standard public URL format, requires object to be publicly accessible.
     return `https://storage.googleapis.com/${bucketName}/${filePath}`;
