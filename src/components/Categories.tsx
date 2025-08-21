@@ -12,7 +12,9 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
-import { useProductContext } from '@/context/ProductContext';
+import { useEffect, useState } from 'react';
+import type { ProductCategory } from '@/lib/definitions';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 interface CategoriesProps {
   title?: string;
@@ -23,7 +25,23 @@ export function Categories({
   title = "Explora Nuestras Colecciones",
   subtitle = "Encuentra el detalle perfecto para cada momento especial.",
 }: CategoriesProps) {
-  const { categories, isLoading } = useProductContext();
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch('/api/home');
+        const data = await handleApiResponse(res);
+        setCategories(data.categories || []);
+      } catch (error) {
+        console.error("Failed to fetch categories", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchCategories();
+  }, []);
 
   return (
     <section className="py-16 bg-secondary">

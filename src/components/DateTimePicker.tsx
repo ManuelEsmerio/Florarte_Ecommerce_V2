@@ -18,7 +18,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
-import type { Product, ProductVariant } from '@/lib/definitions';
+import type { Product, ProductVariant, ProductCategory } from '@/lib/definitions';
 import { Checkbox } from './ui/checkbox';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -32,8 +32,7 @@ import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Input } from './ui/input';
-import { useProductContext } from '@/context/ProductContext';
-import { allComplementCategories } from '@/lib/data/product-data';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -74,9 +73,21 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [photoOption, setPhotoOption] = useState<PhotoOption>('Sin Foto');
   const [customPhoto, setCustomPhoto] = useState<File | null>(null);
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
-  
-  const { categories } = useProductContext();
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
 
+  useEffect(() => {
+    const fetchCategories = async () => {
+        try {
+            const res = await fetch('/api/products');
+            const data = await handleApiResponse(res);
+            setCategories(data.categories || []);
+        } catch (error) {
+            console.error(error)
+        }
+    }
+    fetchCategories();
+  }, []);
+  
   const { name } = product;
   
   const displayPrice = useMemo(() => {

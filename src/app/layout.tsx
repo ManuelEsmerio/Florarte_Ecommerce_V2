@@ -6,7 +6,6 @@ import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
-import { ProductProvider } from '@/context/ProductContext';
 import { Alegreya, Alegreya_Sans } from 'next/font/google';
 import GlobalComponents from '@/components/GlobalComponents';
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -95,13 +94,11 @@ export default function RootLayout({
           storageKey="florarte-theme"
         >
           <AuthProvider>
-            <ProductProvider>
               <CartProvider>
                   {children}
                   <Toaster />
                   <GlobalComponents />
               </CartProvider>
-            </ProductProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

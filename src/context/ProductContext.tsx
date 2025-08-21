@@ -1,75 +1,66 @@
-// src/context/ProductContext.tsx
+
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
-import type { Product, ProductCategory, Testimonial, Tag } from '@/lib/definitions';
+import React, { createContext, useContext, useState, ReactNode, useCallback } from 'react';
+import type { Product, ProductCategory, Occasion, Tag } from '@/lib/definitions';
+import { useAuth } from './AuthContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useToast } from '@/hooks/use-toast';
 
 interface ProductContextType {
   products: Product[];
   categories: ProductCategory[];
-  recommendedProducts: Product[];
-  testimonials: Testimonial[];
+  occasions: Occasion[];
   tags: Tag[];
   isLoading: boolean;
+  setTags: React.Dispatch<React.SetStateAction<Tag[]>>;
   fetchAppData: () => Promise<void>;
 }
 
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
+  const { apiFetch } = useAuth();
+  const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
-  const fetchInitiated = useRef(false);
 
   const fetchAppData = useCallback(async () => {
     setIsLoading(true);
     try {
-      // Fetch all initial data in one go
-      const [productsRes, homeRes, tagsRes] = await Promise.all([
-          fetch('/api/products'),
-          fetch('/api/home'),
-          fetch('/api/admin/tags')
-      ]);
-      
-      if (!productsRes.ok || !homeRes.ok || !tagsRes.ok) throw new Error('Failed to fetch initial app data');
-
-      const productsData = await productsRes.json();
-      const homeData = await homeRes.json();
-      const tagsData = await tagsRes.json();
-      
-      setProducts(productsData.data.products || []);
-      setCategories(homeData.data.categories || []);
-      setRecommendedProducts(homeData.data.recommendedProducts || []);
-      setTestimonials(homeData.data.testimonials || []);
-      setTags(tagsData.data || []);
-
-    } catch (error) {
-      toast({
-        title: "Error al cargar datos de la tienda",
-        description: "No se pudieron obtener los datos iniciales. Por favor, recarga la página.",
-        variant: "destructive",
-        duration: Infinity
-      });
+        const response = await apiFetch('/api/admin/products');
+        const data = await handleApiResponse(response);
+        setProducts(data.products);
+        setCategories(data.categories);
+        setOccasions(data.occasions);
+        setTags(data.tags);
+    } catch (error: any) {
+        toast({
+            title: "Error al cargar datos",
+            description: error.message || "No se pudieron obtener los datos para el panel de productos.",
+            variant: "destructive",
+        });
     } finally {
-      setIsLoading(false);
+        setIsLoading(false);
     }
-  }, [toast]);
+  }, [apiFetch, toast]);
 
-  useEffect(() => {
-    if (!fetchInitiated.current) {
-        fetchInitiated.current = true;
-        fetchAppData();
-    }
-  }, [fetchAppData]);
+
+  const value: ProductContextType = {
+    products,
+    categories,
+    occasions,
+    tags,
+    setTags,
+    isLoading,
+    fetchAppData
+  };
 
   return (
-    <ProductContext.Provider value={{ products, categories, recommendedProducts, testimonials, tags, isLoading, fetchAppData }}>
+    <ProductContext.Provider value={value}>
       {children}
     </ProductContext.Provider>
   );

@@ -1,7 +1,8 @@
+
 // src/components/Testimonials.tsx
 'use client';
 
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Star } from "lucide-react";
@@ -12,7 +13,8 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
-import { useProductContext } from "@/context/ProductContext";
+import type { Testimonial } from "@/lib/definitions";
+import { handleApiResponse } from "@/utils/handleApiResponse";
 
 const TestimonialSkeleton = () => (
     <Card className="border-border/50 shadow-sm bg-card">
@@ -30,11 +32,28 @@ const TestimonialSkeleton = () => (
 )
 
 export function Testimonials() {
-  const { testimonials, isLoading } = useProductContext();
-
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  
   const autoplayPlugin = useRef(
     Autoplay({ delay: 5000, stopOnInteraction: true, stopOnMouseEnter: true })
   );
+  
+  useEffect(() => {
+    const fetchTestimonials = async () => {
+      try {
+        const res = await fetch('/api/home');
+        const data = await handleApiResponse(res);
+        setTestimonials(data.testimonials || []);
+      } catch (error) {
+        console.error("Failed to fetch testimonials", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchTestimonials();
+  }, []);
+
 
   if (isLoading) {
     return (
