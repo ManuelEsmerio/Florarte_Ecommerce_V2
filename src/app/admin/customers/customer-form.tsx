@@ -206,7 +206,7 @@ export function CustomerForm({
                     <div className="p-6 pt-4 border-b flex-shrink-0">
                         <Stepper.Navigation />
                     </div>
-                     <form id="customerForm" onSubmit={handleSubmit(onSubmit)} className="flex-grow overflow-y-auto p-6 min-h-[300px]">
+                     <form onSubmit={handleSubmit(onSubmit)} id="customer-form" className="flex-grow overflow-y-auto p-6 min-h-[300px]">
                         <StepperForm isEditing={isEditing} />
                     </form>
                     <DialogFooter className="p-6 border-t flex-shrink-0 flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
@@ -215,7 +215,7 @@ export function CustomerForm({
                             {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
                             
                             {stepperProps.isLastStep ? (
-                                <Button type="submit" form="customerForm" loading={isSaving} className="w-full sm:w-auto">Guardar</Button>
+                                <Button type="submit" form="customer-form" loading={isSaving} className="w-full sm:w-auto">Guardar</Button>
                             ) : (
                                 <Button 
                                     type="button" 
