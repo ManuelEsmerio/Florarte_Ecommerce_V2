@@ -22,7 +22,7 @@ export default function ShippingPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedZone, setSelectedZone] = useState<ShippingZone | null>(null);
 
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'postal_code', desc: false }]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'postalCode', desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
@@ -64,7 +64,7 @@ export default function ShippingPage() {
     }
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete }), [handleDelete]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete }), [handleDelete, handleEdit]);
 
   const table = useReactTable({
     data: shippingZones,
