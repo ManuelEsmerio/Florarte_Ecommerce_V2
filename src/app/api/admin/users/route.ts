@@ -1,4 +1,3 @@
-
 // src/app/api/admin/users/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -16,12 +15,12 @@ import { auth as firebaseAdminAuth } from '@/lib/firebase-admin';
 export async function GET(req: NextRequest) {
   try {
     const session: UserSession | null = await getDecodedToken(req);
-    if (session?.dbId === undefined || user?.role !== 'admin') {
-      return errorHandler(new Error('Acceso prohibido.'), 403);
+    if (!session?.dbId) {
+      return errorHandler(new Error('Acceso prohibido. Sesión no válida.'), 403);
     }
     const user = await userRepository.findById(session.dbId);
     if (user?.role !== 'admin') {
-      return errorHandler(new Error('Acceso prohibido.'), 403);
+      return errorHandler(new Error('Acceso prohibido. Permisos insuficientes.'), 403);
     }
 
     const { searchParams } = new URL(req.url);
