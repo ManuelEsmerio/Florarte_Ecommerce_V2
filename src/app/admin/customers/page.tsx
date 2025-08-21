@@ -55,20 +55,13 @@ export default function CustomersPage() {
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
     try {
-        const response = await apiFetch('/api/admin/users');
+        const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
+        const response = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}`);
         if (!response.ok) throw new Error('Failed to fetch users');
         const data = await response.json();
         
-        const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-        
-        const filtered = data.data.filter((u: User) => {
-            const statusMatch = statusFilter === 'all' || (statusFilter === 'active' && !u.is_deleted) || (statusFilter === 'deleted' && u.is_deleted);
-            const searchMatch = searchTerm === '' || u.name.toLowerCase().includes(searchTerm.toLowerCase()) || u.email.toLowerCase().includes(searchTerm.toLowerCase());
-            return statusMatch && searchMatch;
-        });
-
-        setUsers(filtered);
-        setTotalRows(filtered.length);
+        setUsers(data.data);
+        setTotalRows(data.data.length);
 
     } catch (error) {
         toast({ title: "Error", description: "No se pudieron cargar los usuarios.", variant: "destructive" });
