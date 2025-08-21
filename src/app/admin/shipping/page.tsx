@@ -38,7 +38,11 @@ export default function ShippingPage() {
 
   const handleDelete = async (id: number) => {
     try {
-      await apiFetch(`/api/admin/shipping/${id}`, { method: 'DELETE' });
+      const response = await apiFetch(`/api/admin/shipping/${id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'No se pudo eliminar la zona.');
+      }
       toast({ title: '¡Zona Eliminada!', description: 'La zona de envío ha sido eliminada.' });
       if(fetchWishlistShipping) await fetchWishlistShipping();
     } catch (error: any) {
@@ -53,7 +57,17 @@ export default function ShippingPage() {
     const method = isEditing ? 'PUT' : 'POST';
 
     try {
-      await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const response = await apiFetch(url, { 
+        method, 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify(data) 
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Ocurrió un error al guardar.');
+      }
+      
       toast({ title: isEditing ? '¡Zona Actualizada!' : '¡Zona Creada!', description: 'La zona de envío ha sido guardada.'});
       setIsFormOpen(false);
       if(fetchWishlistShipping) await fetchWishlistShipping();
