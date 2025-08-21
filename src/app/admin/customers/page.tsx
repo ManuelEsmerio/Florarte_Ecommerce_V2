@@ -24,13 +24,10 @@ import {
 import { DataTableToolbar } from './customer-table-toolbar';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
-import { allUsers } from '@/lib/data/user-data';
-
 
 export default function CustomersPage() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, apiFetch } = useAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -57,22 +54,28 @@ export default function CustomersPage() {
 
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 300));
+    try {
+        const response = await apiFetch('/api/admin/users');
+        if (!response.ok) throw new Error('Failed to fetch users');
+        const data = await response.json();
+        
+        const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
+        
+        const filtered = data.data.filter((u: User) => {
+            const statusMatch = statusFilter === 'all' || (statusFilter === 'active' && !u.is_deleted) || (statusFilter === 'deleted' && u.is_deleted);
+            const searchMatch = searchTerm === '' || u.name.toLowerCase().includes(searchTerm.toLowerCase()) || u.email.toLowerCase().includes(searchTerm.toLowerCase());
+            return statusMatch && searchMatch;
+        });
 
-    const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-    const { pageIndex, pageSize } = pagination;
-    
-    const filtered = allUsers.filter(u => {
-        const statusMatch = statusFilter === 'all' || (statusFilter === 'active' && !u.is_deleted) || (statusFilter === 'deleted' && u.is_deleted);
-        const searchMatch = searchTerm === '' || u.name.toLowerCase().includes(searchTerm.toLowerCase()) || u.email.toLowerCase().includes(searchTerm.toLowerCase());
-        return statusMatch && searchMatch;
-    });
+        setUsers(filtered);
+        setTotalRows(filtered.length);
 
-    setUsers(filtered.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
-    setTotalRows(filtered.length);
-
-    setIsLoading(false);
-  }, [pagination, searchTerm, columnFilters]);
+    } catch (error) {
+        toast({ title: "Error", description: "No se pudieron cargar los usuarios.", variant: "destructive" });
+    } finally {
+        setIsLoading(false);
+    }
+  }, [apiFetch, toast, columnFilters, searchTerm]);
 
   useEffect(() => {
     fetchUsers();
@@ -93,13 +96,16 @@ export default function CustomersPage() {
   };
 
   const handleDeleteUser = async (id: number) => {
-    const userIndex = allUsers.findIndex(u => u.id === id);
-    if (userIndex > -1) {
-        allUsers[userIndex].is_deleted = true;
+    try {
+        const response = await apiFetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message);
+        }
         toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente.' });
         await fetchUsers();
-    } else {
-        toast({ title: 'Error', description: 'Usuario no encontrado', variant: 'destructive'});
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message || 'No se pudo eliminar el usuario.', variant: 'destructive'});
     }
   };
   
@@ -133,9 +139,12 @@ export default function CustomersPage() {
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
-    manualPagination: true,
-    manualFiltering: true,
-    manualSorting: true,
+    getFilteredRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    manualPagination: false,
+    manualFiltering: false, 
+    manualSorting: false,
     state: {
       pagination,
       sorting,
@@ -147,60 +156,75 @@ export default function CustomersPage() {
 
   const handleBulkDelete = async () => {
     setIsDeleting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     const selectedIds = selectedRows.map(row => row.original.id);
     
-    let deletedCount = 0;
-    selectedIds.forEach(id => {
-        if (id === currentUser?.id) return;
-        const index = allUsers.findIndex(u => u.id === id);
-        if (index > -1) {
-            allUsers[index].is_deleted = true;
-            deletedCount++;
-        }
-    });
+    if (selectedIds.length === 0) {
+      setIsDeleting(false);
+      return;
+    }
 
-    toast({ title: '¡Usuarios Eliminados!', description: `${deletedCount} usuarios han sido eliminados.` });
-    table.resetRowSelection();
-    await fetchUsers();
-    setIsDeleting(false);
+    try {
+      const response = await apiFetch(`/api/admin/users`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userIds: selectedIds }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message);
+      }
+
+      toast({ title: '¡Usuarios Eliminados!', description: result.message });
+      table.resetRowSelection();
+      await fetchUsers();
+    } catch (error: any) {
+      toast({ title: 'Error en la eliminación masiva', description: error.message, variant: 'destructive' });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
 
   const handleSaveUser = async (userData: Partial<User & { password?: string }>) => {
     setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
     
     const isEditing = !!selectedUser;
+    const url = isEditing ? `/api/admin/users/${selectedUser.id}` : '/api/admin/users';
+    const method = isEditing ? 'PUT' : 'POST';
 
-    if (isEditing) {
-        const index = allUsers.findIndex(u => u.id === selectedUser.id);
-        if (index > -1) {
-            allUsers[index] = { ...allUsers[index], ...userData };
+    try {
+        const response = await apiFetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(userData),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message);
         }
-    } else {
-        const newUser: User = {
-            id: Math.max(...allUsers.map(u => u.id)) + 1,
-            name: userData.name!,
-            email: userData.email!,
-            password: userData.password!,
-            role: userData.role || 'customer',
-        };
-        allUsers.push(newUser);
+
+        toast({
+          title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
+          description: `El usuario ${userData.name} ha sido guardado.`,
+        });
+        
+        setIsFormOpen(false);
+        setSelectedUser(null);
+        await fetchUsers();
+
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message || 'No se pudo guardar el usuario.', variant: 'destructive'});
+    } finally {
+        setIsSaving(false);
     }
-    
-    await fetchUsers();
-    toast({
-      title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
-      description: `El usuario ${userData.name} ha sido guardado.`,
-    });
-    setIsFormOpen(false);
-    setSelectedUser(null);
-    setIsSaving(false);
   };
   
-  if (isLoading && users.length === 0) {
+  if (isLoading) {
     return (
       <div className="flex-1 space-y-4 p-8 pt-6">
         <div className="flex items-center justify-between space-y-2">

@@ -14,7 +14,7 @@ export const productRepository = {
    * Obtiene todos los productos para el panel de administración, sin filtrar por estado.
    */
   async findAllForAdmin(): Promise<DbProduct[]> {
-    const sql = `SELECT * FROM products ORDER BY created_at DESC;`;
+    const sql = `SELECT * FROM products WHERE is_deleted = 0 ORDER BY created_at DESC;`;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbProduct[];
   },

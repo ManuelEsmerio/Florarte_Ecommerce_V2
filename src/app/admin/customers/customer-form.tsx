@@ -102,9 +102,9 @@ const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
                             <FormLabel>Contraseña</FormLabel>
                             <div className="relative">
                             <FormControl>
-                                <Input type={showPassword || generatePasswordFlag ? 'text' : 'password'} {...field} readOnly={generatePasswordFlag && !isEditing} disabled={generatePasswordFlag && !isEditing && isEditing} />
+                                <Input type={showPassword || (generatePasswordFlag && !isEditing) ? 'text' : 'password'} {...field} readOnly={generatePasswordFlag && !isEditing} />
                             </FormControl>
-                            <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-primary" onClick={() => setShowPassword(!showPassword)}><span className="sr-only">Toggle password visibility</span>{showPassword || generatePasswordFlag ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                            <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-primary" onClick={() => setShowPassword(!showPassword)}><span className="sr-only">Toggle password visibility</span>{showPassword || (generatePasswordFlag && !isEditing) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
                             </div>
                             <FormMessage />
                              <p className="text-sm text-muted-foreground">{isEditing ? 'Déjalo en blanco si no quieres cambiarla.' : ''}</p>
@@ -231,5 +231,3 @@ export function CustomerForm({
     </Dialog>
   );
 }
-
-    
