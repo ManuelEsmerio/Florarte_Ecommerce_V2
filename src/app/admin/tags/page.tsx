@@ -13,13 +13,13 @@ import { columns } from './columns';
 import { TagForm } from './tag-form';
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useProductContext } from '@/context/ProductContext';
 
 
 export default function TagsPage() {
   const { toast } = useToast();
   const { apiFetch } = useAuth();
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { tags, isLoading, fetchAppData } = useProductContext();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -28,23 +28,6 @@ export default function TagsPage() {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-        const res = await apiFetch('/api/admin/tags');
-        const data = await handleApiResponse(res, []);
-        setTags(data);
-    } catch(err: any) {
-        toast({ title: 'Error', description: err.message, variant: 'destructive'});
-    } finally {
-        setIsLoading(false);
-    }
-  }, [apiFetch, toast]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
 
   const handleAdd = () => {
     setSelectedTag(null);
@@ -62,7 +45,7 @@ export default function TagsPage() {
       const res = await apiFetch(`/api/admin/tags/${id}`, { method: 'DELETE' });
       await handleApiResponse(res);
       toast({ title: '¡Etiqueta Eliminada!', description: 'La etiqueta se ha eliminado correctamente.' });
-      await fetchData();
+      await fetchAppData();
     } catch (error: any) {
       toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
     } finally {
@@ -85,7 +68,7 @@ export default function TagsPage() {
         await handleApiResponse(res);
         toast({ title: isEditing ? '¡Etiqueta Actualizada!' : '¡Etiqueta Creada!', description: 'La etiqueta ha sido guardada.'});
         setIsFormOpen(false);
-        await fetchData();
+        await fetchAppData();
     } catch (error: any) {
         toast({ title: 'Error al guardar', description: error.message, variant: 'destructive' });
     } finally {
@@ -93,7 +76,7 @@ export default function TagsPage() {
     }
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [handleDelete, isDeletingId]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId]);
 
   const table = useReactTable({
     data: tags,
@@ -107,7 +90,7 @@ export default function TagsPage() {
     state: { pagination, sorting, rowSelection },
   });
 
-  if (isLoading) {
+  if (isLoading && tags.length === 0) {
     return (
       <div className="flex-1 space-y-4 p-8 pt-6">
         <div className="flex items-center justify-between">

@@ -2,7 +2,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
-import type { Product, ProductCategory, Testimonial } from '@/lib/definitions';
+import type { Product, ProductCategory, Testimonial, Tag } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 
 interface ProductContextType {
@@ -10,7 +10,9 @@ interface ProductContextType {
   categories: ProductCategory[];
   recommendedProducts: Product[];
   testimonials: Testimonial[];
+  tags: Tag[];
   isLoading: boolean;
+  fetchAppData: () => Promise<void>;
 }
 
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
@@ -20,6 +22,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const fetchInitiated = useRef(false);
@@ -28,20 +31,23 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     try {
       // Fetch all initial data in one go
-      const [productsRes, homeRes] = await Promise.all([
+      const [productsRes, homeRes, tagsRes] = await Promise.all([
           fetch('/api/products'),
-          fetch('/api/home')
+          fetch('/api/home'),
+          fetch('/api/admin/tags')
       ]);
       
-      if (!productsRes.ok || !homeRes.ok) throw new Error('Failed to fetch initial app data');
+      if (!productsRes.ok || !homeRes.ok || !tagsRes.ok) throw new Error('Failed to fetch initial app data');
 
       const productsData = await productsRes.json();
       const homeData = await homeRes.json();
+      const tagsData = await tagsRes.json();
       
       setProducts(productsData.data.products || []);
       setCategories(homeData.data.categories || []);
       setRecommendedProducts(homeData.data.recommendedProducts || []);
       setTestimonials(homeData.data.testimonials || []);
+      setTags(tagsData.data || []);
 
     } catch (error) {
       toast({
@@ -63,7 +69,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchAppData]);
 
   return (
-    <ProductContext.Provider value={{ products, categories, recommendedProducts, testimonials, isLoading }}>
+    <ProductContext.Provider value={{ products, categories, recommendedProducts, testimonials, tags, isLoading, fetchAppData }}>
       {children}
     </ProductContext.Provider>
   );
