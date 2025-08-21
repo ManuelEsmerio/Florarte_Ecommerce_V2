@@ -459,8 +459,7 @@ export function CouponForm({
   useEffect(() => {
     if (isOpen) {
         if (coupon) {
-            const isPermanent = differenceInYears(new Date(coupon.valid_until), new Date()) >= 9;
-            
+            const isPermanent = differenceInYears(new Date(coupon.valid_until), new Date(coupon.valid_from)) >= 9;
             form.reset({
                 id: coupon.id,
                 code: coupon.code,
@@ -473,7 +472,6 @@ export function CouponForm({
                 user_id: coupon.user_id,
                 max_uses: coupon.max_uses ?? '',
             });
-
         } else {
             form.reset({
                 code: '',
@@ -542,22 +540,37 @@ export function CouponForm({
                       <Step2 customers={customers} />
                     </Stepper.Step>
                   </div>
-                  <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between w-full px-6 pb-6 pt-4 border-t gap-2">
-                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
-                    <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
-                      {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
-                      {stepperProps.isLastStep ?
-                          <Button type="submit" loading={isSaving} className="w-full sm:w-auto">Guardar Cupón</Button> :
-                          <Button type="button" className="w-full sm:w-auto" onClick={async () => {
-                              let fieldsToValidate: (keyof CouponFormValues)[] = [];
-                              if (stepperProps.activeStep === 0) fieldsToValidate = ["code", "description", "discount_type", "discount_value"];
-                              if (stepperProps.activeStep === 1) fieldsToValidate = ["max_uses", "validity", "scope", "user_id"];
-                              const isValid = await form.trigger(fieldsToValidate);
-                              if (isValid) stepperProps.nextStep();
-                          }}>Siguiente</Button>
-                      }
-                    </div>
-                  </DialogFooter>
+                   <DialogFooter className="p-6 border-t flex-shrink-0 flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
+                      <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
+                      <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
+                          {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
+                          
+                          <Button
+                              type={stepperProps.isLastStep ? "submit" : "button"}
+                              loading={isSaving && stepperProps.isLastStep}
+                              disabled={isSaving}
+                              onClick={async () => {
+                                  if (stepperProps.isLastStep) {
+                                      // The button's type="submit" will handle this
+                                      return;
+                                  }
+                                  let fieldsToValidate: (keyof CouponFormValues)[];
+                                  if (stepperProps.activeStep === 0) {
+                                      fieldsToValidate = ["code", "description", "discount_type", "discount_value"];
+                                  } else {
+                                      fieldsToValidate = ["max_uses", "validity", "scope", "user_id"];
+                                  }
+                                  const isValid = await form.trigger(fieldsToValidate);
+                                  if (isValid) {
+                                      stepperProps.nextStep();
+                                  }
+                              }}
+                              className="w-full sm:w-auto"
+                          >
+                              {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar Cupón') : 'Siguiente'}
+                          </Button>
+                      </div>
+                    </DialogFooter>
                 </>
               )}
             </Stepper>
