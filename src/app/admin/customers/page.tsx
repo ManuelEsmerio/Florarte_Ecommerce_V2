@@ -38,13 +38,6 @@ export default function CustomersPage() {
   const [isSendingCredentialsFor, setIsSendingCredentialsFor] = useState<number | null>(null);
   
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
-  
-  const pagination = useMemo<PaginationState>(
-    () => ({ pageIndex: 0, pageSize: 10 }),
-    []
-  );
-
-  const [totalRows, setTotalRows] = useState(0);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
@@ -61,7 +54,6 @@ export default function CustomersPage() {
         const data = await response.json();
         
         setUsers(data.data);
-        setTotalRows(data.data.length);
 
     } catch (error) {
         toast({ title: "Error", description: "No se pudieron cargar los usuarios.", variant: "destructive" });
@@ -122,24 +114,15 @@ export default function CustomersPage() {
   const table = useReactTable({
     data: users,
     columns: tableColumns,
-    pageCount: Math.ceil(totalRows / pagination.pageSize),
-    onPaginationChange: (updater) => {
-      const newState = typeof updater === 'function' ? updater(table.getState().pagination) : updater;
-      table.setPagination(newState);
-    },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    manualPagination: false,
-    manualFiltering: false, 
-    manualSorting: false,
     state: {
-      pagination,
       sorting,
       rowSelection,
       columnFilters,
