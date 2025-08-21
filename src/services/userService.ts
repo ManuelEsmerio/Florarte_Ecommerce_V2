@@ -1,3 +1,4 @@
+
 // src/services/userService.ts
 import { userRepository } from '@/repositories/userRepository';
 import { orderRepository } from '@/repositories/orderRepository';
@@ -8,6 +9,15 @@ import { getPublicUrlForPath, saveProfilePicture } from '@/utils/file-utils';
 
 export const userService = {
   
+  /**
+   * Obtiene todos los usuarios para el panel de administración, aplicando filtros.
+   */
+  async getAllUsersForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string }): Promise<User[]> {
+    const dbUsers = await userRepository.findAllForAdmin(filters);
+    const users = dbUsers.map(mapDbUserToUser);
+    return users;
+  },
+
   /**
    * Lógica de LOGIN: Solo busca al usuario. Si no existe, falla.
    */

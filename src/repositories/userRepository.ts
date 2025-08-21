@@ -1,3 +1,4 @@
+
 // src/repositories/userRepository.ts
 import db from '@/lib/db';
 import type { DbUser, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
@@ -6,6 +7,34 @@ import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url', 'password'];
 
 export const userRepository = {
+
+  async findAllForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string }): Promise<DbUser[]> {
+    let sql = 'SELECT * FROM users';
+    const params: (string | number)[] = [];
+
+    const conditions: string[] = [];
+    if (filters.status === 'active') {
+        conditions.push('is_deleted = 0');
+    } else if (filters.status === 'deleted') {
+        conditions.push('is_deleted = 1');
+    }
+    // Si es 'all', no se añade condición de is_deleted.
+
+    if (filters.searchTerm) {
+        conditions.push('(name LIKE ? OR email LIKE ?)');
+        params.push(`%${filters.searchTerm}%`, `%${filters.searchTerm}%`);
+    }
+    
+    if (conditions.length > 0) {
+        sql += ` WHERE ${conditions.join(' AND ')}`;
+    }
+
+    sql += ' ORDER BY created_at DESC';
+
+    const [rows] = await db.query<RowDataPacket[]>(sql, params);
+    return rows as DbUser[];
+  },
+
   async findByFirebaseUid(uid: string): Promise<DbUser | null> {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE firebase_uid = ? AND is_deleted = 0 LIMIT 1', [uid]);
     return (rows[0] as DbUser) || null;
