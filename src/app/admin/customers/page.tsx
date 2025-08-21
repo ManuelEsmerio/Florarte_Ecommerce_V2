@@ -3,7 +3,7 @@
 
 import { User, columns } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { CustomerForm } from './customer-form';
@@ -44,6 +44,7 @@ export default function CustomersPage() {
     { id: 'is_deleted', value: 'active' }
   ]);
   const [searchTerm, setSearchTerm] = useState('');
+  const fetchInitiated = useRef(false);
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -62,7 +63,10 @@ export default function CustomersPage() {
             setIsLoading(false);
         }
     };
-    fetchUsers();
+    if (!fetchInitiated.current) {
+        fetchInitiated.current = true;
+        fetchUsers();
+    }
   }, [apiFetch, toast, columnFilters, searchTerm]);
 
 
@@ -119,14 +123,14 @@ export default function CustomersPage() {
   const table = useReactTable({
     data: users,
     columns: tableColumns,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onRowSelectionChange: setRowSelection,
-    onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    onRowSelectionChange: setRowSelection,
+    onColumnVisibilityChange: setColumnVisibility,
     state: {
       sorting,
       rowSelection,
