@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, UserCircle, KeyRound } from 'lucide-react';
 import type { User } from '@/lib/definitions';
 import { Stepper } from '@/components/ui/stepper';
 
@@ -183,8 +183,8 @@ export function CustomerForm({
   };
   
   const steps = [
-    { label: "Información" },
-    { label: "Acceso y Roles" }
+    { label: "Información", icon: <UserCircle /> },
+    { label: "Acceso y Roles", icon: <KeyRound /> }
   ];
 
   return (
