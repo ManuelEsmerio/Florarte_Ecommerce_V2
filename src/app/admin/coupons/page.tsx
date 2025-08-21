@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -59,6 +60,7 @@ export default function CouponsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
   const [isSendingCouponId, setIsSendingCouponId] = useState<number | null>(null);
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
 
   const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -120,6 +122,7 @@ export default function CouponsPage() {
   }, [isFormOpen, fetchCustomers]);
 
   const handleDeleteCoupon = useCallback(async (id: number) => {
+    setIsDeletingId(id);
     try {
         const res = await apiFetch(`/api/admin/coupons/${id}`, { method: 'DELETE' });
         await handleApiResponse(res);
@@ -127,6 +130,8 @@ export default function CouponsPage() {
         fetchData(); // Recargar datos
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+        setIsDeletingId(null);
     }
   }, [apiFetch, toast, fetchData]);
 
@@ -135,7 +140,8 @@ export default function CouponsPage() {
     onDelete: handleDeleteCoupon,
     onSendCoupon: handleSendCoupon,
     isSendingCouponId,
-  }), [handleSendCoupon, isSendingCouponId, handleDeleteCoupon]);
+    isDeletingId,
+  }), [handleSendCoupon, isSendingCouponId, handleDeleteCoupon, isDeletingId]);
 
   const table = useReactTable({
     data: coupons,

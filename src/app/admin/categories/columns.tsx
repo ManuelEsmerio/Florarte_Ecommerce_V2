@@ -1,7 +1,8 @@
+
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -14,9 +15,10 @@ type ColumnsProps = {
   onEdit: (category: ProductCategory) => void;
   onDelete: (id: number) => Promise<void>;
   allCategories: ProductCategory[];
+  isDeletingId: number | null;
 };
 
-export const columns = ({ onEdit, onDelete, allCategories }: ColumnsProps): ColumnDef<ProductCategory>[] => [
+export const columns = ({ onEdit, onDelete, allCategories, isDeletingId }: ColumnsProps): ColumnDef<ProductCategory>[] => [
   {
     accessorKey: 'image_url',
     header: 'Imagen',
@@ -86,14 +88,15 @@ export const columns = ({ onEdit, onDelete, allCategories }: ColumnsProps): Colu
     id: 'actions',
     cell: ({ row }) => {
       const category = row.original;
+      const isDeleting = isDeletingId === category.id;
 
       return (
         <div className="text-right">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
+              <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
                 <span className="sr-only">Abrir menú</span>
-                <MoreHorizontal className="h-4 w-4" />
+                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -78,6 +79,7 @@ export default function CategoriesPage() {
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory | null>(null);
 
@@ -124,6 +126,7 @@ export default function CategoriesPage() {
   };
 
   const handleDelete = async (id: number) => {
+     setIsDeletingId(id);
      try {
       const res = await apiFetch(`/api/admin/categories/${id}`, { method: 'DELETE' });
       await handleApiResponse(res);
@@ -131,6 +134,8 @@ export default function CategoriesPage() {
       await fetchData();
     } catch (error: any) {
       toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
+    } finally {
+      setIsDeletingId(null);
     }
   };
   
@@ -160,7 +165,7 @@ export default function CategoriesPage() {
     }
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, allCategories: categories }), [handleDelete, categories]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, allCategories: categories, isDeletingId }), [handleDelete, categories, isDeletingId]);
 
   const table = useReactTable({
     data: categories,

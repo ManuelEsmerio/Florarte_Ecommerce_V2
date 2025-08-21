@@ -2,7 +2,7 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -12,11 +12,12 @@ import React from 'react';
 type ColumnsProps = {
   onEdit: (zone: ShippingZone) => void;
   onDelete: (id: number) => void;
+  isDeletingId: number | null;
 };
 
 const formatCurrency = (amount: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
 
-export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ShippingZone>[] => [
+export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): ColumnDef<ShippingZone>[] => [
   {
     accessorKey: 'postalCode',
     header: ({ column }) => (
@@ -43,14 +44,15 @@ export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ShippingZ
     id: 'actions',
     cell: ({ row }) => {
       const zone = row.original;
+      const isDeleting = isDeletingId === zone.id;
 
       return (
         <div className="text-right">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
+              <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
                 <span className="sr-only">Abrir menú</span>
-                <MoreHorizontal className="h-4 w-4" />
+                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

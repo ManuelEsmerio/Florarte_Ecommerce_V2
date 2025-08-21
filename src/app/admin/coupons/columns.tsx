@@ -51,6 +51,7 @@ type CouponColumnsProps = {
   onDelete: (id: number) => void;
   onSendCoupon: (coupon: Coupon) => void;
   isSendingCouponId: number | null;
+  isDeletingId: number | null;
 };
 
 export const columns = ({
@@ -58,6 +59,7 @@ export const columns = ({
   onDelete,
   onSendCoupon,
   isSendingCouponId,
+  isDeletingId
 }: CouponColumnsProps): ColumnDef<Coupon>[] => [
   {
     id: "select",
@@ -172,14 +174,15 @@ export const columns = ({
     cell: ({ row }) => {
       const coupon = row.original;
       const isSending = isSendingCouponId === coupon.id;
+      const isDeleting = isDeletingId === coupon.id;
       
       return (
         <div className="text-right">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
+              <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
                 <span className="sr-only">Abrir menú</span>
-                <MoreHorizontal className="h-4 w-4" />
+                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
