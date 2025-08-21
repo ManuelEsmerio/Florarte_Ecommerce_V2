@@ -1,3 +1,4 @@
+
 // src/context/AuthContext.tsx
 'use client';
 
@@ -51,6 +52,7 @@ interface AuthContextType {
   wishlist: Product[];
   shippingZones: ShippingZone[];
   fetchUserData: () => Promise<User | null>;
+  fetchWishlistShipping: () => Promise<any>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
   login: (email: string, pass: string) => Promise<AuthResult>;
   logout: () => void;
@@ -411,6 +413,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       wishlist,
       shippingZones,
       fetchUserData,
+      fetchWishlistShipping,
       apiFetch,
       login, 
       logout, 
