@@ -1,3 +1,4 @@
+
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
@@ -44,7 +45,7 @@ export const categoryService = {
     const dataToCreate = {
         name: data.name,
         slug,
-        prefix: data.prefix,
+        prefix: data.name.substring(0, 3).toUpperCase(),
         description: data.description,
         image_url: imageUrl,
         parent_id: data.parent_id || null
@@ -78,7 +79,7 @@ export const categoryService = {
     const dataToUpdate = {
         name: data.name,
         slug,
-        prefix: data.prefix,
+        prefix: data.name.substring(0, 3).toUpperCase(),
         description: data.description,
         image_url: imageUrl,
         parent_id: data.parent_id || null

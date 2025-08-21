@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -44,14 +44,6 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, allCatego
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (nameValue) {
-      setValue('prefix', nameValue.substring(0, 3).toUpperCase());
-    } else {
-      setValue('prefix', '');
-    }
-  }, [nameValue, setValue]);
   
   useEffect(() => {
     if (isOpen) {
@@ -123,8 +115,9 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, allCatego
                     <FormItem>
                     <FormLabel>Prefijo</FormLabel>
                     <FormControl>
-                        <Input placeholder="ARR" {...field} readOnly className="font-mono uppercase"/>
+                        <Input placeholder="ARR" {...field} disabled className="font-mono uppercase"/>
                     </FormControl>
+                    <FormDescription className="text-xs">Se genera al guardar.</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
