@@ -58,25 +58,11 @@ const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
 >(({ side = "right", className, children, ...props }, ref) => {
-  const contentRef = React.useRef<HTMLDivElement>(null)
-  
-  React.useImperativeHandle(ref, () => contentRef.current!);
-
-  const handleInteractOutside = (e: Event) => {
-      e.preventDefault();
-      if (contentRef.current) {
-          contentRef.current.classList.remove('animate-shake');
-          void contentRef.current.offsetWidth; // Trigger reflow
-          contentRef.current.classList.add('animate-shake');
-      }
-  };
-
   return (
   <SheetPortal>
     <SheetOverlay />
     <SheetPrimitive.Content
-      ref={contentRef}
-      onInteractOutside={handleInteractOutside}
+      ref={ref}
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >

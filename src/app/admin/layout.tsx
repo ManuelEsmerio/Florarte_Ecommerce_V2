@@ -95,10 +95,6 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   
   const adminLinks = allAdminLinks.filter(link => link.href !== pathname);
 
-  const handleMobileLinkClick = () => {
-    // This is a placeholder, mobile sheet management is handled by Sidebar component now
-  };
-
   return (
       <SidebarProvider>
           <div className='flex min-h-screen bg-background text-foreground'>
@@ -121,7 +117,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                       <DropdownMenuSeparator />
                       {adminLinks.map((link) => (
                         <DropdownMenuItem key={link.href} asChild>
-                          <Link href={link.href} onClick={handleMobileLinkClick}>
+                          <Link href={link.href}>
                             <link.icon className="mr-2 h-4 w-4" />
                             <span>{link.label}</span>
                           </Link>
