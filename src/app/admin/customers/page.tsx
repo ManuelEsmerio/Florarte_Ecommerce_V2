@@ -37,7 +37,7 @@ export default function CustomersPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSendingCredentialsFor, setIsSendingCredentialsFor] = useState<number | null>(null);
   
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
   
   const pagination = useMemo<PaginationState>(
     () => ({ pageIndex: 0, pageSize: 10 }),
