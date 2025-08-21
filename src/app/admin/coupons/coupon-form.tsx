@@ -489,9 +489,10 @@ export function CouponForm({
   }, [coupon, form, isOpen]);
 
   const onSubmit = (data: CouponFormValues) => {
-    let finalData: any = { ...data };
-
-    if (data.noExpiry) {
+    const { noExpiry, ...restOfData } = data;
+    let finalData: any = { ...restOfData };
+    
+    if (noExpiry) {
         const fromDate = new Date();
         const toDate = new Date();
         toDate.setFullYear(toDate.getFullYear() + 10);
@@ -500,8 +501,7 @@ export function CouponForm({
     
     finalData = {
       ...finalData,
-      id: data.id || 0,
-      status: 'vigente' as const, 
+      id: data.id || undefined,
       max_uses: data.max_uses === '' ? null : Number(data.max_uses),
       uses_count: coupon?.uses_count || 0,
     };
@@ -546,23 +546,23 @@ export function CouponForm({
                           {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
                           
                           <Button
-                              type={stepperProps.isLastStep ? "submit" : "button"}
+                              type="button"
                               loading={isSaving && stepperProps.isLastStep}
                               disabled={isSaving}
                               onClick={async () => {
-                                  if (stepperProps.isLastStep) {
-                                      // The button's type="submit" will handle this
-                                      return;
-                                  }
-                                  let fieldsToValidate: (keyof CouponFormValues)[];
-                                  if (stepperProps.activeStep === 0) {
-                                      fieldsToValidate = ["code", "description", "discount_type", "discount_value"];
-                                  } else {
-                                      fieldsToValidate = ["max_uses", "validity", "scope", "user_id"];
-                                  }
+                                  const isLast = stepperProps.isLastStep;
+                                  const fieldsToValidate: (keyof CouponFormValues)[] = stepperProps.activeStep === 0 
+                                      ? ["code", "description", "discount_type", "discount_value"]
+                                      : ["max_uses", "validity", "scope", "user_id"];
+
                                   const isValid = await form.trigger(fieldsToValidate);
+                                  
                                   if (isValid) {
-                                      stepperProps.nextStep();
+                                      if (isLast) {
+                                          form.handleSubmit(onSubmit)();
+                                      } else {
+                                          stepperProps.nextStep();
+                                      }
                                   }
                               }}
                               className="w-full sm:w-auto"
