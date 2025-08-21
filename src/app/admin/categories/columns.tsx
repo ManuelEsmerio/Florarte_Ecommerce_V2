@@ -1,4 +1,3 @@
-
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -13,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 
 type ColumnsProps = {
   onEdit: (category: ProductCategory) => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: number) => Promise<void>;
   allCategories: ProductCategory[];
 };
 
@@ -66,11 +65,17 @@ export const columns = ({ onEdit, onDelete, allCategories }: ColumnsProps): Colu
       const parentCategory = allCategories.find(c => c.id === parentId);
       return parentCategory ? parentCategory.name : 'N/A';
     },
+     filterFn: (row, id, value) => {
+      const parentId = row.getValue('parent_id') as number | null;
+      if (value === 'all') return true;
+      if (value === 'main') return parentId === null;
+      return parentId === Number(value);
+    },
   },
   {
-    accessorKey: 'slug',
-    header: 'Slug',
-    cell: ({ row }) => <div className="font-mono">{row.getValue('slug')}</div>,
+    accessorKey: 'prefix',
+    header: 'Prefijo',
+    cell: ({ row }) => <div className="font-mono uppercase">{row.getValue('prefix')}</div>,
   },
    {
     accessorKey: 'description',
