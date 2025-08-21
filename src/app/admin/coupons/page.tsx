@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { columns } from './columns';
 import type { Coupon, User } from '@/lib/definitions';
@@ -69,6 +69,7 @@ export default function CouponsPage() {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
   const [filters, setFilters] = useState<{ search: string; status: string[] }>({ search: '', status: [] });
+  const fetchInitiated = useRef(false);
 
   const handleSendCoupon = useCallback(async (coupon: Coupon) => {
     setIsSendingCouponId(coupon.id);
@@ -100,7 +101,10 @@ export default function CouponsPage() {
   }, [apiFetch, toast, filters, pagination]);
   
   useEffect(() => {
-    fetchData();
+    if (!fetchInitiated.current) {
+      fetchInitiated.current = true;
+      fetchData();
+    }
   }, [fetchData]);
   
   const fetchCustomers = useCallback(async () => {
