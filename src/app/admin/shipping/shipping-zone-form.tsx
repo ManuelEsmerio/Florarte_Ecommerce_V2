@@ -10,13 +10,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DollarSign } from 'lucide-react';
-import { ShippingZone } from '@/lib/data/shipping-zones';
+import type { ShippingZone } from '@/lib/definitions';
 
 const zoneSchema = z.object({
   id: z.number().optional(),
-  postal_code: z.string().min(5, 'El código postal debe tener 5 dígitos.').max(5, 'El código postal debe tener 5 dígitos.'),
+  postalCode: z.string().min(5, 'El código postal debe tener 5 dígitos.').max(5, 'El código postal debe tener 5 dígitos.'),
   locality: z.string().min(3, 'La localidad es requerida.'),
-  shipping_cost: z.coerce.number().int().min(0, 'El costo no puede ser negativo.'),
+  shippingCost: z.coerce.number().int().min(0, 'El costo no puede ser negativo.'),
 });
 
 type ZoneFormValues = z.infer<typeof zoneSchema>;
@@ -32,18 +32,35 @@ interface ShippingZoneFormProps {
 export function ShippingZoneForm({ isOpen, onOpenChange, onSave, zone, isSaving }: ShippingZoneFormProps) {
   const form = useForm<ZoneFormValues>({
     resolver: zodResolver(zoneSchema),
+    defaultValues: {
+      postalCode: '',
+      locality: '',
+      shippingCost: 0,
+    }
   });
 
   useEffect(() => {
-    if (zone) {
-      form.reset(zone);
-    } else {
-      form.reset({ postal_code: '', locality: '', shipping_cost: 0 });
+    if (isOpen) {
+        if (zone) {
+          form.reset({
+            id: zone.id,
+            postalCode: zone.postalCode,
+            locality: zone.locality,
+            shippingCost: zone.shippingCost
+          });
+        } else {
+          form.reset({ postalCode: '', locality: '', shippingCost: 0 });
+        }
     }
-  }, [zone, form]);
+  }, [zone, isOpen, form]);
 
   const onSubmit = (data: ZoneFormValues) => {
-    onSave(data, zone?.id);
+    const dataToSend = {
+      postal_code: data.postalCode,
+      locality: data.locality,
+      shipping_cost: data.shippingCost
+    }
+    onSave(dataToSend as any, zone?.id);
   };
 
   return (
@@ -57,7 +74,7 @@ export function ShippingZoneForm({ isOpen, onOpenChange, onSave, zone, isSaving 
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
             <FormField
               control={form.control}
-              name="postal_code"
+              name="postalCode"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Código Postal</FormLabel>
@@ -83,7 +100,7 @@ export function ShippingZoneForm({ isOpen, onOpenChange, onSave, zone, isSaving 
             />
             <FormField
               control={form.control}
-              name="shipping_cost"
+              name="shippingCost"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Costo de Envío</FormLabel>
@@ -109,3 +126,4 @@ export function ShippingZoneForm({ isOpen, onOpenChange, onSave, zone, isSaving 
     </Dialog>
   );
 }
+
