@@ -222,7 +222,7 @@ export default function PeakDatesPage() {
         columns={tableColumns} 
         data={filteredPeakDates} 
         isLoading={isLoading} 
-        toolbar={<DateRangePicker date={dateRange} setDate={setDate} />}
+        toolbar={<DateRangePicker date={dateRange} setDate={setDateRange} />}
       />
     </div>
   );
