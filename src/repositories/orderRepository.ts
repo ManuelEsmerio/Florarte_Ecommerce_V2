@@ -1,7 +1,25 @@
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
-import type { RowDataPacket } from 'mysql2/promise';
+import type { RowDataPacket, OkPacket, FieldPacket, ResultSetHeader } from 'mysql2/promise';
 import type { Order as DbOrder } from '@/lib/definitions'; // Asumimos que la definicion de Order es la de la DB
+
+type CreateOrderProcParams = {
+    p_user_id: number;
+    p_address_id: number;
+    p_session_id: string;
+    p_delivery_date: string;
+    p_delivery_time_slot: string;
+    p_dedication: string;
+    p_is_anonymous: boolean;
+    p_signature: string;
+    p_delivery_notes: string;
+    p_coupon_code: string | null;
+    p_points_to_redeem: number;
+    p_payment_method: string;
+    p_payment_txn_id: string;
+    p_payment_amount: number;
+    p_payment_status: 'pending' | 'succeeded' | 'failed';
+}
 
 export const orderRepository = {
   /**
@@ -90,5 +108,34 @@ export const orderRepository = {
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [orderId]);
     return rows;
+  },
+
+  /**
+   * Ejecuta el Stored Procedure para crear una orden completa.
+   */
+  async createFullOrder(params: CreateOrderProcParams): Promise<{ orderId: number | null, errorCode: number, errorMessage: string }> {
+      const sql = `
+          CALL CreateOrderV5(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @order_id, @error_code, @error_message)
+      `;
+      
+      // Valores de configuración que podrían venir de una tabla de config en el futuro
+      const POINT_VALUE = 0.05; // $0.05 MXN por punto
+      const MONEY_PER_POINT = 10; // 1 punto por cada $10 MXN gastados netos
+
+      await db.query(sql, [
+          params.p_user_id, params.p_address_id, params.p_session_id, params.p_delivery_date,
+          params.p_delivery_time_slot, params.p_dedication, params.p_is_anonymous, params.p_signature,
+          params.p_delivery_notes, params.p_coupon_code, params.p_points_to_redeem,
+          POINT_VALUE, MONEY_PER_POINT,
+          params.p_payment_method, params.p_payment_txn_id, params.p_payment_amount, params.p_payment_status
+      ]);
+
+      const [result] = await db.query<RowDataPacket[]>('SELECT @order_id as orderId, @error_code as errorCode, @error_message as errorMessage');
+      
+      return {
+          orderId: result[0].orderId,
+          errorCode: result[0].errorCode,
+          errorMessage: result[0].errorMessage,
+      };
   }
 };
