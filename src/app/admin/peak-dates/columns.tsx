@@ -8,10 +8,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import type { PeakDate } from '@/lib/definitions';
 import React from 'react';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
-import { utcToZonedTime } from 'date-fns-tz';
+import { toZonedTime } from 'date-fns-tz';
 
 
 type ColumnsProps = {
@@ -36,8 +36,8 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     cell: ({ row }) => {
       const dateString = row.getValue('peak_date') as string;
       // Interpretar el string 'YYYY-MM-DD' como si fuera UTC para evitar desfases
-      const utcDate = utcToZonedTime(`${dateString}T00:00:00`, 'UTC');
-      return format(utcDate, 'PPP', { locale: es });
+      const zonedDate = toZonedTime(`${dateString}T00:00:00`, 'UTC');
+      return format(zonedDate, 'PPP', { locale: es });
     },
   },
   {

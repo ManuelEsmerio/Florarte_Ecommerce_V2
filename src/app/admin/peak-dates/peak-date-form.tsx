@@ -14,7 +14,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { utcToZonedTime } from 'date-fns-tz';
+import { toZonedTime } from 'date-fns-tz';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
 import { Switch } from '@/components/ui/switch';
@@ -50,10 +50,10 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
     if (isOpen) {
         if (peakDate) {
             // Cuando se edita, la fecha de la BD (string 'YYYY-MM-DD') se interpreta como UTC para evitar desfases
-            const utcDate = utcToZonedTime(`${peakDate.peak_date}T00:00:00`, 'UTC');
+            const zonedDate = toZonedTime(`${peakDate.peak_date}T00:00:00`, 'UTC');
             form.reset({
                 name: peakDate.name,
-                peak_date: utcDate,
+                peak_date: zonedDate,
                 is_coupon_restricted: peakDate.is_coupon_restricted,
             });
         } else {
