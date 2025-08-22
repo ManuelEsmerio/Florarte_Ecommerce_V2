@@ -33,8 +33,17 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     header: 'Fecha',
     cell: ({ row }) => {
       const dateString = row.getValue('peak_date') as string;
+      // Añadimos una validación para evitar errores con fechas nulas o inválidas
+      if (!dateString) {
+        return <span className="text-muted-foreground">-</span>;
+      }
       // Reemplazar guiones con diagonales para que JS lo interprete como local y no UTC
       const localDate = new Date(dateString.replace(/-/g, '/'));
+      
+      if (isNaN(localDate.getTime())) {
+          return <span className="text-destructive">Fecha inválida</span>
+      }
+      
       return format(localDate, 'PPP', { locale: es });
     },
   },
