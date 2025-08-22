@@ -9,6 +9,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { PeakDate } from '@/lib/definitions';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 type ColumnsProps = {
   onEdit: (peakDate: PeakDate) => void;
@@ -31,8 +33,28 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     header: 'Fecha',
     cell: ({ row }) => {
       const dateValue = row.getValue('peak_date');
-      // Mostrar el valor de la fecha tal cual viene de la BD
-      return <div className="font-mono">{dateValue ? String(dateValue) : '-'}</div>;
+      if (!dateValue || typeof dateValue !== 'string') {
+        return '-';
+      }
+      // La fecha viene como 'YYYY-MM-DD'. Para evitar problemas de zona horaria
+      // que pueden causar que se muestre el día anterior, la dividimos y
+      // creamos un nuevo objeto Date con los componentes explícitos.
+      const parts = dateValue.split('-');
+      if (parts.length !== 3) {
+        return <div className="font-mono">{dateValue}</div>;
+      }
+      const year = parseInt(parts[0]);
+      const month = parseInt(parts[1]);
+      const day = parseInt(parts[2]);
+
+      const date = new Date(year, month - 1, day);
+      
+      // Verificamos si la fecha resultante es válida antes de formatear
+      if (isNaN(date.getTime())) {
+          return <div className="font-mono text-destructive">Fecha inválida</div>;
+      }
+
+      return format(date, 'PPP', { locale: es });
     },
   },
   {
