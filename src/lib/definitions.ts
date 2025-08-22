@@ -174,7 +174,7 @@ export interface ProductCategory {
 
 // --- Tipos de Carrito ---
 export interface CartItem extends Product {
-  cartItemId: string;
+  cartItemId: string; // Este será el 'id' de la tabla cart_items_stage
   quantity: number;
   deliveryDate?: string;
   deliveryTime?: string;
@@ -183,10 +183,25 @@ export interface CartItem extends Product {
   customPhotoUrl?: string;
 }
 
-export interface Cart {
-  userId: string;
-  items: CartItem[];
+export type DbCartItem = {
+    id: number;
+    session_id: string;
+    product_id: number;
+    variant_id: number | null;
+    quantity: number;
+    unit_price: number;
+    custom_photo_url: string | null;
+    created_at: Date;
+    // Campos del JOIN con productos
+    product_name: string;
+    product_slug: string;
+    product_code: string;
+    product_image: string;
+    variant_name: string | null;
+    variant_price: number | null;
+    variant_sale_price: number | null;
 }
+
 
 // --- Tipos de Cupón ---
 export enum DiscountType {
