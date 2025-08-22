@@ -32,17 +32,21 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     accessorKey: 'peak_date',
     header: 'Fecha',
     cell: ({ row }) => {
-      const dateString = row.getValue('peak_date') as string;
+      const dateValue = row.getValue('peak_date');
       
-      // Check for null or invalid date strings
-      if (!dateString || !/^\d{4}-\d{2}-\d{2}/.test(dateString)) {
+      // Validar que la fecha sea un string y no esté vacía antes de procesar
+      if (typeof dateValue !== 'string' || !dateValue) {
         return <span className="text-muted-foreground">-</span>;
       }
       
-      // Parse the date components to avoid timezone issues.
-      // '2024-02-14' becomes new Date(2024, 1, 14) which is treated as local time.
-      const [year, month, day] = dateString.split('-').map(Number);
-      const date = new Date(year, month - 1, day);
+      // Parsear la fecha como UTC para evitar desfases de zona horaria
+      const [year, month, day] = dateValue.split('-').map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day));
+
+      // Comprobar si la fecha resultante es válida
+      if (isNaN(date.getTime())) {
+          return <span className="text-muted-foreground">-</span>;
+      }
 
       return format(date, 'PPP', { locale: es });
     },
