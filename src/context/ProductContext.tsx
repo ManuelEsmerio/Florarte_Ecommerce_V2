@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useRef } from 'react';
 import type { Product, ProductCategory, Occasion, Tag } from '@/lib/definitions';
 import { useAuth } from './AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
@@ -29,6 +29,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const fetchInitiated = useRef(false);
 
   const fetchAppData = useCallback(async () => {
     setIsLoading(true);
@@ -60,7 +61,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [apiFetch, toast, pathname]);
   
   useEffect(() => {
-    fetchAppData();
+    if (!fetchInitiated.current) {
+        fetchInitiated.current = true;
+        fetchAppData();
+    }
   }, [fetchAppData]);
 
 

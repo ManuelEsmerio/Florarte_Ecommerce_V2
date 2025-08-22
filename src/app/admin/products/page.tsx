@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -16,16 +15,14 @@ import { ProductDetailModal } from './product-detail-modal';
 import type { Occasion } from '@/lib/definitions';
 import { ProductForm } from './product-form';
 import { useAuth } from '@/context/AuthContext';
+import { useProductContext } from '@/context/ProductContext';
 
 
 export default function ProductsPage() {
   const { apiFetch } = useAuth();
   const { toast } = useToast();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [occasions, setOccasions] = useState<Occasion[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { products, categories, occasions, tags, isLoading, fetchAppData } = useProductContext();
+
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -40,27 +37,10 @@ export default function ProductsPage() {
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [totalRows, setTotalRows] = useState(0);
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-        const response = await apiFetch('/api/admin/products');
-        if (!response.ok) throw new Error('Failed to fetch data');
-        const data = await response.json();
-        setProducts(data.data.products);
-        setCategories(data.data.categories);
-        setOccasions(data.data.occasions);
-        setTags(data.data.tags);
-        setTotalRows(data.data.products.length); // Ajustar si hay paginación del backend
-    } catch (error) {
-        toast({ title: 'Error', description: 'No se pudieron cargar los datos.', variant: 'destructive' });
-    } finally {
-        setIsLoading(false);
-    }
-  }, [apiFetch, toast]);
-
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    setTotalRows(products.length);
+  }, [products]);
+
 
   const handleAddProduct = () => {
     setSelectedProduct(null);
@@ -82,11 +62,11 @@ export default function ProductsPage() {
         const response = await apiFetch(`/api/admin/products/${slug}`, { method: 'DELETE' });
         if (!response.ok) throw new Error('Failed to delete product');
         toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
-        await fetchData();
+        await fetchAppData();
     } catch (error) {
         toast({ title: 'Error', description: 'No se pudo eliminar el producto.', variant: 'destructive'});
     }
-  }, [apiFetch, fetchData, toast]);
+  }, [apiFetch, fetchAppData, toast]);
 
   const handleToggleStatus = useCallback(async (product: Product) => {
     const newStatus = product.status === 'publicado' ? 'oculto' : 'publicado';
@@ -99,11 +79,7 @@ export default function ProductsPage() {
         });
         if (!response.ok) throw new Error('Failed to update status');
         
-        setProducts(prevProducts =>
-            prevProducts.map(p => 
-                p.slug === product.slug ? { ...p, status: newStatus } : p
-            )
-        );
+        await fetchAppData();
         
         toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
     } catch (error) {
@@ -111,7 +87,7 @@ export default function ProductsPage() {
     } finally {
         setUpdatingStatusId(null);
     }
-  }, [apiFetch, toast]);
+  }, [apiFetch, toast, fetchAppData]);
 
   const handleSaveProduct = useCallback(async (productData: any, imageFiles: File[]) => {
     setIsSaving(true);
@@ -142,14 +118,14 @@ export default function ProductsPage() {
             description: `El producto "${productData.name}" se ha guardado exitosamente.`,
         });
         setIsFormOpen(false);
-        await fetchData();
+        await fetchAppData();
 
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
         setIsSaving(false);
     }
-  }, [apiFetch, fetchData, toast]);
+  }, [apiFetch, fetchAppData, toast]);
 
   const table = useReactTable({
     data: products,
@@ -191,11 +167,11 @@ export default function ProductsPage() {
         description: `${selectedSlugs.length} productos se actualizaron a "${newStatus}".`
       });
       table.resetRowSelection();
-      await fetchData();
+      await fetchAppData();
     } catch (error) {
        toast({ title: 'Error', description: 'No se pudo realizar la actualización en lote.', variant: 'destructive' });
     }
-  }, [apiFetch, fetchData, toast, table]);
+  }, [apiFetch, fetchAppData, toast, table]);
 
   if (isLoading) {
     return (

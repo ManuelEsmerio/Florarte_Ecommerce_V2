@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, SlidersHorizontal } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -15,6 +15,7 @@ import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useProductContext } from '@/context/ProductContext';
 
 
 const CategoryToolbar = ({ table }: { table: ReturnType<typeof useReactTable<ProductCategory>> }) => {
@@ -76,8 +77,7 @@ const CategoryToolbar = ({ table }: { table: ReturnType<typeof useReactTable<Pro
 export default function CategoriesPage() {
   const { toast } = useToast();
   const { apiFetch } = useAuth();
-  const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { categories, isLoading, fetchAppData } = useProductContext();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -87,33 +87,18 @@ export default function CategoriesPage() {
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const fetchInitiated = useRef(false);
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-        const res = await apiFetch('/api/admin/categories');
-        const data = await handleApiResponse(res, []);
-        const mainCategories = data.filter(c => !c.parent_id);
-        const sortedCategories: ProductCategory[] = [];
-        mainCategories.forEach(mainCat => {
-            sortedCategories.push(mainCat);
-            const subCategories = data.filter(c => c.parent_id === mainCat.id);
-            sortedCategories.push(...subCategories);
-        });
-        setCategories(sortedCategories);
-    } catch(err: any) {
-        toast({ title: 'Error', description: err.message, variant: 'destructive'});
-    }
-    setIsLoading(false);
-  }, [apiFetch, toast]);
+  const sortedCategories = useMemo(() => {
+    const mainCategories = categories.filter(c => !c.parent_id);
+    const sorted: ProductCategory[] = [];
+    mainCategories.forEach(mainCat => {
+        sorted.push(mainCat);
+        const subCategories = categories.filter(c => c.parent_id === mainCat.id);
+        sorted.push(...subCategories);
+    });
+    return sorted;
+  }, [categories]);
 
-  useEffect(() => {
-    if (!fetchInitiated.current) {
-        fetchInitiated.current = true;
-        fetchData();
-    }
-  }, [fetchData]);
 
   const handleAdd = () => {
     setSelectedCategory(null);
@@ -131,7 +116,7 @@ export default function CategoriesPage() {
       const res = await apiFetch(`/api/admin/categories/${id}`, { method: 'DELETE' });
       await handleApiResponse(res);
       toast({ title: '¡Categoría Eliminada!', description: 'La categoría se ha eliminado correctamente.' });
-      await fetchData();
+      await fetchAppData();
     } catch (error: any) {
       toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
     } finally {
@@ -157,7 +142,7 @@ export default function CategoriesPage() {
         await handleApiResponse(res);
         toast({ title: isEditing ? '¡Categoría Actualizada!' : '¡Categoría Creada!', description: 'La categoría ha sido guardada.'});
         setIsFormOpen(false);
-        await fetchData();
+        await fetchAppData();
     } catch (error: any) {
         toast({ title: 'Error al guardar', description: error.message, variant: 'destructive' });
     } finally {
@@ -168,7 +153,7 @@ export default function CategoriesPage() {
   const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, allCategories: categories, isDeletingId }), [handleDelete, categories, isDeletingId]);
 
   const table = useReactTable({
-    data: categories,
+    data: sortedCategories,
     columns: tableColumns,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -213,7 +198,7 @@ export default function CategoriesPage() {
         allCategories={categories}
         isSaving={isSaving}
       />
-      <DataTable table={table} columns={tableColumns} data={categories} isLoading={isLoading} toolbar={<CategoryToolbar table={table} />} />
+      <DataTable table={table} columns={tableColumns} data={sortedCategories} isLoading={isLoading} toolbar={<CategoryToolbar table={table} />} />
     </div>
   );
 }
