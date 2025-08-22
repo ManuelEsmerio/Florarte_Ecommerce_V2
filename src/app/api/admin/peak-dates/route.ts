@@ -1,4 +1,3 @@
-
 // src/app/api/admin/peak-dates/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';

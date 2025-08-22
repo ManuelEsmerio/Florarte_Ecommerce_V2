@@ -2,7 +2,7 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown, Loader2 } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -10,6 +10,7 @@ import type { PeakDate } from '@/lib/definitions';
 import React from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Badge } from '@/components/ui/badge';
 
 type ColumnsProps = {
   onEdit: (peakDate: PeakDate) => void;
@@ -28,21 +29,25 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     ),
   },
   {
-    accessorKey: 'start_date',
-    header: 'Fecha de Inicio',
-    cell: ({ row }) => format(new Date(row.getValue('start_date')), 'PPP', { locale: es }),
+    accessorKey: 'peak_date',
+    header: 'Fecha',
+    cell: ({ row }) => format(new Date(row.getValue('peak_date')), 'PPP', { locale: es }),
   },
   {
-    accessorKey: 'end_date',
-    header: 'Fecha de Fin',
-    cell: ({ row }) => format(new Date(row.getValue('end_date')), 'PPP', { locale: es }),
-  },
-  {
-    accessorKey: 'price_multiplier',
-    header: () => <div className="text-right">Multiplicador</div>,
+    accessorKey: 'is_coupon_restricted',
+    header: 'Cupones Restringidos',
     cell: ({ row }) => {
-      const multiplier = row.getValue('price_multiplier') as number;
-      return <div className="text-right font-mono">{multiplier.toFixed(2)}x</div>;
+      const isRestricted = row.getValue('is_coupon_restricted') as boolean;
+      return (
+        <Badge variant={isRestricted ? 'destructive' : 'secondary'}>
+          {isRestricted ? (
+            <XCircle className="mr-2 h-4 w-4" />
+          ) : (
+            <CheckCircle className="mr-2 h-4 w-4" />
+          )}
+          {isRestricted ? 'Sí' : 'No'}
+        </Badge>
+      );
     },
   },
   {

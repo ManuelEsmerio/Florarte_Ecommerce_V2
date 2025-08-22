@@ -1,5 +1,3 @@
-
-
 // src/lib/definitions.ts
 
 // --- Tipos de Usuario y Dirección ---
@@ -93,12 +91,18 @@ export interface Tag {
   name: string;
 }
 
+export type DbPeakDate = {
+  id: number;
+  name: string;
+  peak_date: string; // YYYY-MM-DD
+  is_coupon_restricted: boolean;
+}
+
 export interface PeakDate {
     id: number;
     name: string;
-    start_date: string;
-    end_date: string;
-    price_multiplier: number;
+    peak_date: string; // ISO String
+    is_coupon_restricted: boolean;
 }
 
 export interface Product {

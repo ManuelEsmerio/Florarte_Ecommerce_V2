@@ -16,16 +16,12 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
-import { DateRange } from 'react-day-picker';
-import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 const peakDateSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
-  date_range: z.object({
-    from: z.date({ required_error: 'La fecha de inicio es requerida.' }),
-    to: z.date({ required_error: 'La fecha de fin es requerida.' }),
-  }),
-  price_multiplier: z.coerce.number().min(1, 'El multiplicador debe ser al menos 1.').max(5, 'El multiplicador no puede ser mayor a 5.'),
+  peak_date: z.date({ required_error: 'La fecha es requerida.' }),
+  is_coupon_restricted: z.boolean().default(false),
 });
 
 type PeakDateFormValues = z.infer<typeof peakDateSchema>;
@@ -41,24 +37,27 @@ interface PeakDateFormProps {
 export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving }: PeakDateFormProps) {
   const form = useForm<PeakDateFormValues>({
     resolver: zodResolver(peakDateSchema),
-    defaultValues: { price_multiplier: 1.25 },
+    defaultValues: {
+      name: '',
+      peak_date: undefined,
+      is_coupon_restricted: false,
+    },
   });
-  
-  const { setValue } = form;
 
   useEffect(() => {
     if (isOpen) {
         if (peakDate) {
             form.reset({
                 name: peakDate.name,
-                date_range: {
-                    from: new Date(peakDate.start_date),
-                    to: new Date(peakDate.end_date),
-                },
-                price_multiplier: peakDate.price_multiplier,
+                peak_date: new Date(peakDate.peak_date),
+                is_coupon_restricted: peakDate.is_coupon_restricted,
             });
         } else {
-            form.reset({ name: '', date_range: undefined, price_multiplier: 1.25 });
+            form.reset({
+              name: '',
+              peak_date: undefined,
+              is_coupon_restricted: false,
+            });
         }
     }
   }, [peakDate, isOpen, form]);
@@ -67,12 +66,6 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
     onSave(data, peakDate?.id);
   };
   
-  const handleDateSelect = (range: DateRange | undefined) => {
-    if (range?.from && range.to) {
-        setValue('date_range', { from: range.from, to: range.to }, { shouldValidate: true });
-    }
-  }
-
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -89,7 +82,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
                 <FormItem>
                   <FormLabel>Nombre del Evento</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ej: San Valentín" {...field} />
+                    <Input placeholder="Ej: Día de las Madres" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -98,10 +91,10 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
             
             <FormField
               control={form.control}
-              name="date_range"
+              name="peak_date"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Rango de Fechas</FormLabel>
+                  <FormLabel>Fecha</FormLabel>
                    <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -109,32 +102,23 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
                             variant={"outline"}
                             className={cn(
                                 "w-full justify-start text-left font-normal",
-                                !field.value?.from && "text-muted-foreground"
+                                !field.value && "text-muted-foreground"
                             )}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value?.from ? (
-                            field.value.to ? (
-                                <>
-                                {format(field.value.from, "LLL dd, y", { locale: es })} -{" "}
-                                {format(field.value.to, "LLL dd, y", { locale: es })}
-                                </>
+                            {field.value ? (
+                                format(field.value, "PPP", { locale: es })
                             ) : (
-                                format(field.value.from, "LLL dd, y", { locale: es })
-                            )
-                            ) : (
-                            <span>Selecciona un rango de fechas</span>
+                            <span>Selecciona una fecha</span>
                             )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0 z-50" align="start">
                         <Calendar
-                          initialFocus
-                          mode="range"
-                          defaultMonth={field.value?.from}
+                          mode="single"
                           selected={field.value}
-                          onSelect={handleDateSelect}
-                          numberOfMonths={2}
+                          onSelect={field.onChange}
+                          initialFocus
                           locale={es}
                         />
                       </PopoverContent>
@@ -146,14 +130,19 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
             
             <FormField
               control={form.control}
-              name="price_multiplier"
+              name="is_coupon_restricted"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Multiplicador de Precio</FormLabel>
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                  <div className="space-y-0.5">
+                    <FormLabel>Restringir Cupones</FormLabel>
+                    <FormMessage />
+                  </div>
                   <FormControl>
-                    <Input type="number" step="0.05" min="1" {...field} />
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
                   </FormControl>
-                  <FormMessage />
                 </FormItem>
               )}
             />
