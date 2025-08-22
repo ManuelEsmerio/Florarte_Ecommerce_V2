@@ -1,11 +1,12 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect } from 'react';
 import type { Product, ProductCategory, Occasion, Tag } from '@/lib/definitions';
 import { useAuth } from './AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useToast } from '@/hooks/use-toast';
+import { usePathname } from 'next/navigation';
 
 interface ProductContextType {
   products: Product[];
@@ -22,6 +23,7 @@ const ProductContext = createContext<ProductContextType | undefined>(undefined);
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const { apiFetch } = useAuth();
   const { toast } = useToast();
+  const pathname = usePathname();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [occasions, setOccasions] = useState<Occasion[]>([]);
@@ -31,12 +33,21 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const fetchAppData = useCallback(async () => {
     setIsLoading(true);
     try {
-        const response = await apiFetch('/api/admin/products');
+        const isAdminRoute = pathname.startsWith('/admin');
+        const url = isAdminRoute ? '/api/admin/products' : '/api/products';
+        
+        const response = await apiFetch(url);
         const data = await handleApiResponse(response);
-        setProducts(data.products);
-        setCategories(data.categories);
-        setOccasions(data.occasions);
-        setTags(data.tags);
+
+        if (isAdminRoute) {
+            setProducts(data.products || []);
+            setCategories(data.categories || []);
+            setOccasions(data.occasions || []);
+            setTags(data.tags || []);
+        } else {
+             setProducts(data.products || []);
+             setCategories(data.categories || []);
+        }
     } catch (error: any) {
         toast({
             title: "Error al cargar datos",
@@ -46,7 +57,11 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     } finally {
         setIsLoading(false);
     }
-  }, [apiFetch, toast]);
+  }, [apiFetch, toast, pathname]);
+  
+  useEffect(() => {
+    fetchAppData();
+  }, [fetchAppData]);
 
 
   const value: ProductContextType = {

@@ -9,6 +9,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { Alegreya, Alegreya_Sans } from 'next/font/google';
 import GlobalComponents from '@/components/GlobalComponents';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { ProductProvider } from '@/context/ProductContext';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreriaflorarte.com';
 
@@ -94,11 +95,13 @@ export default function RootLayout({
           storageKey="florarte-theme"
         >
           <AuthProvider>
+            <ProductProvider>
               <CartProvider>
                   {children}
                   <Toaster />
                   <GlobalComponents />
               </CartProvider>
+            </ProductProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>
