@@ -8,8 +8,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import type { PeakDate } from '@/lib/definitions';
 import React from 'react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 
 type ColumnsProps = {
@@ -33,22 +31,8 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     header: 'Fecha',
     cell: ({ row }) => {
       const dateValue = row.getValue('peak_date');
-      
-      // Validar que la fecha sea un string y no esté vacía antes de procesar
-      if (typeof dateValue !== 'string' || !dateValue) {
-        return <span className="text-muted-foreground">-</span>;
-      }
-      
-      // Parsear la fecha como UTC para evitar desfases de zona horaria
-      const [year, month, day] = dateValue.split('-').map(Number);
-      const date = new Date(Date.UTC(year, month - 1, day));
-
-      // Comprobar si la fecha resultante es válida
-      if (isNaN(date.getTime())) {
-          return <span className="text-muted-foreground">-</span>;
-      }
-
-      return format(date, 'PPP', { locale: es });
+      // Mostrar el valor de la fecha tal cual viene de la BD
+      return <div className="font-mono">{dateValue ? String(dateValue) : '-'}</div>;
     },
   },
   {
