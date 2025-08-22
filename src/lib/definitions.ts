@@ -1,3 +1,4 @@
+
 // src/lib/definitions.ts
 
 // --- Tipos de Usuario y Dirección ---
@@ -89,6 +90,14 @@ export interface Occasion {
 export interface Tag {
   id: number;
   name: string;
+}
+
+export interface PeakDate {
+    id: number;
+    name: string;
+    start_date: string;
+    end_date: string;
+    price_multiplier: number;
 }
 
 export interface Product {

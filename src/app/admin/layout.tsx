@@ -30,6 +30,7 @@ import {
   LayoutDashboard,
   CalendarHeart,
   Tags,
+  CalendarClock,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -91,6 +92,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/admin/categories', label: 'Categorías', icon: LayoutList },
     { href: '/admin/occasions', label: 'Ocasiones', icon: CalendarHeart },
     { href: '/admin/tags', label: 'Etiquetas', icon: Tags },
+    { href: '/admin/peak-dates', label: 'Fechas Pico', icon: CalendarClock },
   ];
 
   const allAdminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
