@@ -1,4 +1,5 @@
 
+
 // src/lib/definitions.ts
 
 // --- Tipos de Usuario y Dirección ---
@@ -254,6 +255,26 @@ export type ShippingZone = {
   locality: string;
   shippingCost: number;
 };
+
+// --- Tipos de Lealtad ---
+export type DbLoyaltyHistory = {
+  id: number;
+  user_id: number;
+  order_id?: number;
+  points_change: number;
+  reason: string;
+  created_at: Date;
+}
+
+export type LoyaltyHistory = {
+    id: number;
+    userName: string;
+    userEmail: string;
+    orderId?: number;
+    pointsChange: number;
+    reason: string;
+    createdAt: string;
+}
 
 // --- Tipos de Dashboard y Actividad ---
 export interface Testimonial {
