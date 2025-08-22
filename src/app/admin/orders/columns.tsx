@@ -47,7 +47,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Order, OrderStatus } from '@/lib/order-data';
+import { Order, OrderStatus } from '@/lib/definitions';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
@@ -60,6 +60,7 @@ import { es } from 'date-fns/locale';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User as DeliveryUser } from '@/lib/definitions';
 import { getCancellationInfo } from '@/lib/business-logic/order-logic';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 declare module 'jspdf' {
   interface jsPDF {
@@ -116,12 +117,11 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
     const fetchOrderDetails = async () => {
         setIsLoading(true);
         try {
-            const res = await apiFetch(`/api/orders/${orderId}`);
-            if (!res.ok) throw new Error('Failed to fetch details');
-            const data = await res.json();
+            const res = await apiFetch(`/api/admin/orders/${orderId}`);
+            const data = await handleApiResponse(res);
             setOrder(data);
-        } catch (error) {
-            console.error(error);
+        } catch (error: any) {
+            toast({ title: "Error", description: `No se pudieron cargar los detalles: ${error.message}`, variant: "destructive" });
         } finally {
             setIsLoading(false);
         }
@@ -137,6 +137,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             
             // --- Pre-fetch all images ---
             const imagePromises = (order.items || []).map(async (item) => {
+                if (!item.image) return { id: item.product_id, data: '', format: 'UNKNOWN' };
                 try {
                     const response = await fetch(item.image);
                     const blob = await response.blob();
@@ -159,17 +160,17 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             const imageResults = await Promise.all(imagePromises);
             const imageMap = new Map(imageResults.map(res => [res.id, res]));
 
-            const logoResponse = await fetch('/logo_completo.png');
-            const logoBlob = await logoResponse.blob();
-            const logoBase64 = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result as string);
-                reader.onerror = reject;
-                reader.readAsDataURL(logoBlob);
-            });
+            // const logoResponse = await fetch('/logo_completo.png');
+            // const logoBlob = await logoResponse.blob();
+            // const logoBase64 = await new Promise<string>((resolve, reject) => {
+            //     const reader = new FileReader();
+            //     reader.onloadend = () => resolve(reader.result as string);
+            //     reader.onerror = reject;
+            //     reader.readAsDataURL(logoBlob);
+            // });
 
             // --- Header ---
-            doc.addImage(logoBase64, 'PNG', 14, 15, 50, 15);
+            // doc.addImage(logoBase64, 'PNG', 14, 15, 50, 15);
             doc.setFontSize(22).setFont('helvetica', 'bold').text(`Pedido ORD${String(order.id).padStart(4, '0')}`, 196, 22, { align: 'right' });
             doc.setFontSize(10).setFont('helvetica', 'normal').text(`Fecha: ${format(new Date(order.created_at), 'PPP', { locale: es })}`, 196, 28, { align: 'right' });
             
@@ -238,7 +239,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                   3: { cellWidth: 'auto', halign: 'right', valign: 'middle' }, 
                   4: { cellWidth: 20, halign: 'center', valign: 'middle' } 
               },
-              didDrawCell: (data) => {
+              didDrawCell: (data: any) => {
                 if (data.column.index === 4 && data.cell.raw) {
                     const productId = data.cell.raw as number;
                     const img = imageMap.get(productId);
@@ -650,8 +651,9 @@ export const columns = ({ onUpdateStatus, onCancelOrder, deliveryDrivers, onSend
     header: 'Cliente',
   },
   {
-    accessorKey: 'date',
-    header: 'Fecha',
+    accessorKey: 'delivery_date',
+    header: 'Fecha Entrega',
+    cell: ({ row }) => format(new Date(row.original.delivery_date), 'dd MMM yyyy'),
   },
   {
     accessorKey: 'total',
