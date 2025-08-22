@@ -13,7 +13,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
+import { utcToZonedTime } from 'date-fns-tz';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
 import { Switch } from '@/components/ui/switch';
@@ -29,7 +30,7 @@ type PeakDateFormValues = z.infer<typeof peakDateSchema>;
 interface PeakDateFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (data: PeakDateFormValues, id?: number) => void;
+  onSave: (data: Omit<PeakDate, 'id'>, id?: number) => void;
   peakDate: PeakDate | null;
   isSaving: boolean;
 }
@@ -48,9 +49,11 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
   useEffect(() => {
     if (isOpen) {
         if (peakDate) {
+            // Cuando se edita, la fecha de la BD (string 'YYYY-MM-DD') se interpreta como UTC para evitar desfases
+            const utcDate = utcToZonedTime(`${peakDate.peak_date}T00:00:00`, 'UTC');
             form.reset({
                 name: peakDate.name,
-                peak_date: parseISO(peakDate.peak_date), // Parse ISO string from DB to local Date object
+                peak_date: utcDate,
                 is_coupon_restricted: peakDate.is_coupon_restricted,
             });
         } else {
@@ -64,7 +67,12 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
   }, [peakDate, isOpen, form]);
 
   const onSubmit = (data: PeakDateFormValues) => {
-    onSave(data, peakDate?.id);
+    // Al guardar, se formatea de nuevo a 'YYYY-MM-DD' para enviar un string limpio al backend
+    const dataToSend = {
+      ...data,
+      peak_date: format(data.peak_date, 'yyyy-MM-dd'),
+    }
+    onSave(dataToSend as any, peakDate?.id);
   };
   
   return (

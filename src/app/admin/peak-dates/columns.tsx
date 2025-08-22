@@ -11,6 +11,8 @@ import React from 'react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
+import { utcToZonedTime } from 'date-fns-tz';
+
 
 type ColumnsProps = {
   onEdit: (peakDate: PeakDate) => void;
@@ -32,10 +34,10 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     accessorKey: 'peak_date',
     header: 'Fecha',
     cell: ({ row }) => {
-       // Tratamos la fecha como UTC para evitar desfases de zona horaria
       const dateString = row.getValue('peak_date') as string;
-      const date = parseISO(dateString); // parseISO interpreta el string como UTC
-      return format(date, 'PPP', { locale: es });
+      // Interpretar el string 'YYYY-MM-DD' como si fuera UTC para evitar desfases
+      const utcDate = utcToZonedTime(`${dateString}T00:00:00`, 'UTC');
+      return format(utcDate, 'PPP', { locale: es });
     },
   },
   {

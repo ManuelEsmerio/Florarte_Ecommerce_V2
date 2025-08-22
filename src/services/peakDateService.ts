@@ -7,7 +7,7 @@ import { format, startOfDay } from 'date-fns';
 
 const peakDateSchema = z.object({
   name: z.string().min(3, 'El nombre del evento es requerido.'),
-  peak_date: z.date({ required_error: 'La fecha es requerida.' }),
+  peak_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "El formato de fecha debe ser YYYY-MM-DD."),
   is_coupon_restricted: z.boolean(),
 });
 
@@ -29,12 +29,9 @@ export const peakDateService = {
   async createPeakDate(data: any): Promise<PeakDate> {
     const validatedData = peakDateSchema.parse(data);
     
-    // Almacenamos la fecha en formato YYYY-MM-DD para evitar problemas de zona horaria.
-    const dateToStore = format(startOfDay(validatedData.peak_date), 'yyyy-MM-dd');
-
     const dataToCreate = {
         name: validatedData.name,
-        peak_date: dateToStore,
+        peak_date: validatedData.peak_date,
         is_coupon_restricted: validatedData.is_coupon_restricted,
     };
 
@@ -51,11 +48,9 @@ export const peakDateService = {
   async updatePeakDate(id: number, data: any): Promise<PeakDate> {
     const validatedData = peakDateSchema.parse(data);
     
-    const dateToStore = format(startOfDay(validatedData.peak_date), 'yyyy-MM-dd');
-    
     const dataToUpdate = {
         name: validatedData.name,
-        peak_date: dateToStore,
+        peak_date: validatedData.peak_date,
         is_coupon_restricted: validatedData.is_coupon_restricted,
     };
     
