@@ -25,7 +25,7 @@ export default function PeakDatesPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedPeakDate, setSelectedPeakDate] = useState<PeakDate | null>(null);
 
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'start_date', desc: true }]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'peak_date', desc: true }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   
