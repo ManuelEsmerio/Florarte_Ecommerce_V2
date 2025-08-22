@@ -14,7 +14,6 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { toZonedTime } from 'date-fns-tz';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
 import { Switch } from '@/components/ui/switch';
@@ -49,11 +48,11 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
   useEffect(() => {
     if (isOpen) {
         if (peakDate) {
-            // Cuando se edita, la fecha de la BD (string 'YYYY-MM-DD') se interpreta como UTC para evitar desfases
-            const zonedDate = toZonedTime(`${peakDate.peak_date}T00:00:00`, 'UTC');
+            // Cuando se edita, la fecha de la BD (string 'YYYY-MM-DD') se interpreta como local para evitar desfases
+            const localDate = new Date(peakDate.peak_date.replace(/-/g, '/'));
             form.reset({
                 name: peakDate.name,
-                peak_date: zonedDate,
+                peak_date: localDate,
                 is_coupon_restricted: peakDate.is_coupon_restricted,
             });
         } else {

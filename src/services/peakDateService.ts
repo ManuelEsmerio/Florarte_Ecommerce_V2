@@ -3,7 +3,6 @@
 import { peakDateRepository } from '@/repositories/peakDateRepository';
 import type { PeakDate } from '@/lib/definitions';
 import { z } from 'zod';
-import { format, startOfDay } from 'date-fns';
 
 const peakDateSchema = z.object({
   name: z.string().min(3, 'El nombre del evento es requerido.'),

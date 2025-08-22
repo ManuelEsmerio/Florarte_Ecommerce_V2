@@ -11,8 +11,6 @@ import React from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
-import { toZonedTime } from 'date-fns-tz';
-
 
 type ColumnsProps = {
   onEdit: (peakDate: PeakDate) => void;
@@ -35,9 +33,9 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     header: 'Fecha',
     cell: ({ row }) => {
       const dateString = row.getValue('peak_date') as string;
-      // Interpretar el string 'YYYY-MM-DD' como si fuera UTC para evitar desfases
-      const zonedDate = toZonedTime(`${dateString}T00:00:00`, 'UTC');
-      return format(zonedDate, 'PPP', { locale: es });
+      // Reemplazar guiones con diagonales para que JS lo interprete como local y no UTC
+      const localDate = new Date(dateString.replace(/-/g, '/'));
+      return format(localDate, 'PPP', { locale: es });
     },
   },
   {
