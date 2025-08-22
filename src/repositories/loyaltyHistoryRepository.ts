@@ -1,4 +1,3 @@
-
 // src/repositories/loyaltyHistoryRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket } from 'mysql2/promise';
@@ -17,8 +16,9 @@ export const loyaltyHistoryRepository = {
         u.name as user_name,
         u.email as user_email,
         lh.order_id,
-        lh.points_change,
-        lh.reason,
+        lh.points,
+        lh.transaction_type,
+        lh.notes,
         lh.created_at
       FROM loyalty_history lh
       JOIN users u ON lh.user_id = u.id

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -39,14 +38,18 @@ export const columns: ColumnDef<LoyaltyHistory>[] = [
     },
   },
   {
-    accessorKey: 'reason',
-    header: 'Razón',
+    accessorKey: 'transactionType',
+    header: 'Tipo',
+    cell: ({ row }) => {
+        const type = row.original.transactionType;
+        return <span className="capitalize">{type}</span>;
+    }
   },
   {
-    accessorKey: 'pointsChange',
-    header: () => <div className="text-right">Cambio de Puntos</div>,
+    accessorKey: 'points',
+    header: () => <div className="text-right">Puntos</div>,
     cell: ({ row }) => {
-      const points = row.original.pointsChange;
+      const points = row.original.points;
       const isPositive = points > 0;
       return (
         <div className={cn(

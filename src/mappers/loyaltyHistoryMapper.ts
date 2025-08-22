@@ -1,6 +1,6 @@
 
 // src/mappers/loyaltyHistoryMapper.ts
-import type { DbLoyaltyHistory, LoyaltyHistory } from '@/lib/definitions';
+import type { LoyaltyHistory } from '@/lib/definitions';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -16,8 +16,8 @@ export function mapDbLoyaltyHistoryToLoyaltyHistory(row: any): LoyaltyHistory {
     userName: row.user_name,
     userEmail: row.user_email,
     orderId: row.order_id,
-    pointsChange: row.points_change,
-    reason: row.reason,
+    points: row.points,
+    transactionType: row.transaction_type,
     createdAt: format(new Date(row.created_at), "dd MMM yyyy, HH:mm'h'", { locale: es }),
   };
 }

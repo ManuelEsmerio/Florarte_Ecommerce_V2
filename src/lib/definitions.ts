@@ -265,8 +265,10 @@ export type DbLoyaltyHistory = {
   id: number;
   user_id: number;
   order_id?: number;
-  points_change: number;
-  reason: string;
+  points: number;
+  transaction_type: string;
+  notes?: string;
+  expires_at?: Date;
   created_at: Date;
 }
 
@@ -275,8 +277,8 @@ export type LoyaltyHistory = {
     userName: string;
     userEmail: string;
     orderId?: number;
-    pointsChange: number;
-    reason: string;
+    points: number;
+    transactionType: string;
     createdAt: string;
 }
 
