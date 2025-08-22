@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import type { PeakDate } from '@/lib/definitions';
 import React from 'react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 
@@ -31,7 +31,12 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
   {
     accessorKey: 'peak_date',
     header: 'Fecha',
-    cell: ({ row }) => format(new Date(row.getValue('peak_date')), 'PPP', { locale: es }),
+    cell: ({ row }) => {
+       // Tratamos la fecha como UTC para evitar desfases de zona horaria
+      const dateString = row.getValue('peak_date') as string;
+      const date = parseISO(dateString); // parseISO interpreta el string como UTC
+      return format(date, 'PPP', { locale: es });
+    },
   },
   {
     accessorKey: 'is_coupon_restricted',

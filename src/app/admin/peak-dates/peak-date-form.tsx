@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
 import { Switch } from '@/components/ui/switch';
@@ -35,6 +35,7 @@ interface PeakDateFormProps {
 }
 
 export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving }: PeakDateFormProps) {
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const form = useForm<PeakDateFormValues>({
     resolver: zodResolver(peakDateSchema),
     defaultValues: {
@@ -49,7 +50,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
         if (peakDate) {
             form.reset({
                 name: peakDate.name,
-                peak_date: new Date(peakDate.peak_date),
+                peak_date: parseISO(peakDate.peak_date), // Parse ISO string from DB to local Date object
                 is_coupon_restricted: peakDate.is_coupon_restricted,
             });
         } else {
@@ -95,7 +96,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Fecha</FormLabel>
-                   <Popover>
+                   <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                       <PopoverTrigger asChild>
                         <Button
                             id="date"
@@ -117,7 +118,10 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
                         <Calendar
                           mode="single"
                           selected={field.value}
-                          onSelect={field.onChange}
+                          onSelect={(date) => {
+                            field.onChange(date);
+                            setIsCalendarOpen(false);
+                          }}
                           initialFocus
                           locale={es}
                         />

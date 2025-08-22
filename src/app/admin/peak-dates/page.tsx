@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Calendar as CalendarIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, RowSelectionState, PaginationState, SortingState } from '@tanstack/react-table';
@@ -13,12 +13,71 @@ import { columns } from './columns';
 import { PeakDateForm } from './peak-date-form';
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { DateRange } from 'react-day-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 
+
+const DateRangePicker = ({
+    date,
+    setDate,
+    className
+} : {
+    date: DateRange | undefined,
+    setDate: (date: DateRange | undefined) => void,
+    className?: string
+}) => {
+    return (
+        <div className={cn("grid gap-2", className)}>
+            <Popover>
+                <PopoverTrigger asChild>
+                <Button
+                    id="date"
+                    variant={"outline"}
+                    className={cn(
+                    "w-[250px] justify-start text-left font-normal h-8",
+                    !date && "text-muted-foreground"
+                    )}
+                >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {date?.from ? (
+                    date.to ? (
+                        <>
+                        {format(date.from, "LLL dd, y", { locale: es })} -{" "}
+                        {format(date.to, "LLL dd, y", { locale: es })}
+                        </>
+                    ) : (
+                        format(date.from, "LLL dd, y", { locale: es })
+                    )
+                    ) : (
+                    <span>Filtrar por fecha...</span>
+                    )}
+                </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={date?.from}
+                    selected={date}
+                    onSelect={setDate}
+                    numberOfMonths={2}
+                    locale={es}
+                />
+                </PopoverContent>
+            </Popover>
+        </div>
+    )
+}
 
 export default function PeakDatesPage() {
   const { toast } = useToast();
   const { apiFetch } = useAuth();
-  const [peakDates, setPeakDates] = useState<PeakDate[]>([]);
+  const [allPeakDates, setAllPeakDates] = useState<PeakDate[]>([]);
+  const [filteredPeakDates, setFilteredPeakDates] = useState<PeakDate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
@@ -28,6 +87,7 @@ export default function PeakDatesPage() {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'peak_date', desc: true }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   
   const fetchInitiated = useRef(false);
 
@@ -36,7 +96,7 @@ export default function PeakDatesPage() {
     try {
         const res = await apiFetch('/api/admin/peak-dates');
         const data = await handleApiResponse(res, []);
-        setPeakDates(data);
+        setAllPeakDates(data);
     } catch(err: any) {
         toast({ title: 'Error', description: err.message, variant: 'destructive'});
     } finally {
@@ -50,6 +110,20 @@ export default function PeakDatesPage() {
         fetchData();
     }
   }, [fetchData]);
+
+  useEffect(() => {
+    let filteredData = allPeakDates;
+    if (dateRange?.from) {
+        filteredData = filteredData.filter(peakDate => {
+            const date = parseISO(peakDate.peak_date);
+            const from = dateRange.from!;
+            const to = dateRange.to ?? from;
+            return date >= from && date <= to;
+        });
+    }
+    setFilteredPeakDates(filteredData);
+  }, [allPeakDates, dateRange]);
+
 
   const handleAdd = () => {
     setSelectedPeakDate(null);
@@ -101,7 +175,7 @@ export default function PeakDatesPage() {
   const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId]);
 
   const table = useReactTable({
-    data: peakDates,
+    data: filteredPeakDates,
     columns: tableColumns,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -112,7 +186,7 @@ export default function PeakDatesPage() {
     state: { pagination, sorting, rowSelection },
   });
 
-  if (isLoading) {
+  if (isLoading && allPeakDates.length === 0) {
     return (
       <div className="flex-1 space-y-4 p-8 pt-6">
         <div className="flex items-center justify-between">
@@ -143,7 +217,13 @@ export default function PeakDatesPage() {
         peakDate={selectedPeakDate}
         isSaving={isSaving}
       />
-      <DataTable table={table} columns={tableColumns} data={peakDates} isLoading={isLoading} />
+      <DataTable 
+        table={table} 
+        columns={tableColumns} 
+        data={filteredPeakDates} 
+        isLoading={isLoading} 
+        toolbar={<DateRangePicker date={dateRange} setDate={setDate} />}
+      />
     </div>
   );
 }

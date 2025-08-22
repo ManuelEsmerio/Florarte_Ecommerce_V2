@@ -1,8 +1,9 @@
+
 // src/services/peakDateService.ts
 import { peakDateRepository } from '@/repositories/peakDateRepository';
 import type { PeakDate } from '@/lib/definitions';
 import { z } from 'zod';
-import { format } from 'date-fns';
+import { format, startOfDay } from 'date-fns';
 
 const peakDateSchema = z.object({
   name: z.string().min(3, 'El nombre del evento es requerido.'),
@@ -26,16 +27,14 @@ export const peakDateService = {
    * Crea una nueva fecha pico.
    */
   async createPeakDate(data: any): Promise<PeakDate> {
-    // El formulario envía una fecha como string, la convertimos a objeto Date para Zod
-    const dataWithDateObject = {
-        ...data,
-        peak_date: new Date(data.peak_date),
-    };
-    const validatedData = peakDateSchema.parse(dataWithDateObject);
+    const validatedData = peakDateSchema.parse(data);
     
+    // Almacenamos la fecha en formato YYYY-MM-DD para evitar problemas de zona horaria.
+    const dateToStore = format(startOfDay(validatedData.peak_date), 'yyyy-MM-dd');
+
     const dataToCreate = {
         name: validatedData.name,
-        peak_date: format(validatedData.peak_date, 'yyyy-MM-dd'),
+        peak_date: dateToStore,
         is_coupon_restricted: validatedData.is_coupon_restricted,
     };
 
@@ -50,15 +49,13 @@ export const peakDateService = {
    * Actualiza una fecha pico existente.
    */
   async updatePeakDate(id: number, data: any): Promise<PeakDate> {
-     const dataWithDateObject = {
-        ...data,
-        peak_date: new Date(data.peak_date),
-    };
-    const validatedData = peakDateSchema.parse(dataWithDateObject);
+    const validatedData = peakDateSchema.parse(data);
+    
+    const dateToStore = format(startOfDay(validatedData.peak_date), 'yyyy-MM-dd');
     
     const dataToUpdate = {
         name: validatedData.name,
-        peak_date: format(validatedData.peak_date, 'yyyy-MM-dd'),
+        peak_date: dateToStore,
         is_coupon_restricted: validatedData.is_coupon_restricted,
     };
     
