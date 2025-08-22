@@ -1,8 +1,9 @@
 
+
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useRef } from 'react';
-import type { Product, ProductCategory, Occasion, Tag } from '@/lib/definitions';
+import type { Product, ProductCategory, Occasion, Tag, Order } from '@/lib/definitions';
 import { useAuth } from './AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +14,7 @@ interface ProductContextType {
   categories: ProductCategory[];
   occasions: Occasion[];
   tags: Tag[];
+  orders: Order[];
   isLoading: boolean;
   setTags: React.Dispatch<React.SetStateAction<Tag[]>>;
   fetchAppData: () => Promise<void>;
@@ -28,31 +30,37 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const fetchInitiated = useRef(false);
 
   const fetchAppData = useCallback(async () => {
+    const isAdminRoute = pathname.startsWith('/admin');
+    if (!isAdminRoute) {
+        setIsLoading(false);
+        return;
+    };
+
     setIsLoading(true);
     try {
-        const isAdminRoute = pathname.startsWith('/admin');
-        const url = isAdminRoute ? '/api/admin/products' : '/api/products';
-        
-        const response = await apiFetch(url);
-        const data = await handleApiResponse(response);
+        const [productsRes, ordersRes] = await Promise.all([
+          apiFetch('/api/admin/products'),
+          apiFetch('/api/admin/orders?search=&status='),
+        ]);
 
-        if (isAdminRoute) {
-            setProducts(data.products || []);
-            setCategories(data.categories || []);
-            setOccasions(data.occasions || []);
-            setTags(data.tags || []);
-        } else {
-             setProducts(data.products || []);
-             setCategories(data.categories || []);
-        }
+        const productsData = await handleApiResponse(productsRes);
+        const ordersData = await handleApiResponse(ordersRes);
+
+        setProducts(productsData.products || []);
+        setCategories(productsData.categories || []);
+        setOccasions(productsData.occasions || []);
+        setTags(productsData.tags || []);
+        setOrders(ordersData || []);
+
     } catch (error: any) {
         toast({
             title: "Error al cargar datos",
-            description: error.message || "No se pudieron obtener los datos para el panel de productos.",
+            description: error.message || "No se pudieron obtener los datos para el panel.",
             variant: "destructive",
         });
     } finally {
@@ -73,6 +81,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     categories,
     occasions,
     tags,
+    orders,
     setTags,
     isLoading,
     fetchAppData

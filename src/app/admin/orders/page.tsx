@@ -38,12 +38,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useProductContext } from '@/context/ProductContext';
 
 export default function OrdersPage() {
   const { apiFetch } = useAuth();
-  const [orders, setOrders] = useState<Order[]>([]);
+  const { orders, isLoading, fetchAppData } = useProductContext();
   const [deliveryDrivers, setDeliveryDrivers] = useState<DeliveryUser[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -55,32 +55,14 @@ export default function OrdersPage() {
   
   const [filters, setFilters] = useState<{ search: string; status: string[] }>({ search: '', status: [] });
 
-  const fetchOrders = useCallback(async () => {
-    setIsLoading(true);
-    try {
-        const params = new URLSearchParams();
-        params.append('search', filters.search);
-        params.append('status', filters.status.join(','));
-        
-        const res = await apiFetch(`/api/admin/orders?${params.toString()}`);
-        const data = await handleApiResponse(res, []);
-        
-        setOrders(data);
-        setTotalRows(data.length);
-        
-        // TODO: This should be fetched from an endpoint
-        setDeliveryDrivers(allUsers.filter(u => u.role === 'delivery'));
-        
-    } catch (error: any) {
-        toast({ title: 'Error', description: error.message, variant: 'destructive' });
-    } finally {
-        setIsLoading(false);
-    }
-  }, [apiFetch, toast, filters]);
-
   useEffect(() => {
-    fetchOrders();
-  }, [fetchOrders]);
+    // TODO: This should be fetched from an endpoint
+    setDeliveryDrivers(allUsers.filter(u => u.role === 'delivery'));
+  }, []);
+  
+  useEffect(() => {
+    setTotalRows(orders.length);
+  }, [orders]);
 
   const handleUpdateStatus = useCallback(async (orderId: number, newStatus: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }) => {
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -92,12 +74,12 @@ export default function OrdersPage() {
     //     allOrders[orderIndex].deliveryDriverName = payload.deliveryDriverId ? allUsers.find(u => u.id === payload.deliveryDriverId)?.name : undefined;
     // }
     
-    await fetchOrders();
+    await fetchAppData();
     toast({
       title: '¡Estado Actualizado!',
       description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
     });
-  }, [fetchOrders, toast]);
+  }, [fetchAppData, toast]);
 
   const handleCancelOrder = useCallback(async (orderId: number) => {
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -105,11 +87,11 @@ export default function OrdersPage() {
     //  if(orderIndex > -1) {
     //     allOrders[orderIndex].status = 'cancelled';
     //     toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.' });
-    //     await fetchOrders();
+    //     await fetchAppData();
     // } else {
     //     toast({ title: 'Error', description: 'No se pudo encontrar el pedido.', variant: 'destructive' });
     // }
-  }, [fetchOrders, toast]);
+  }, [fetchAppData, toast]);
 
   const handleSendUpdate = useCallback(async (order: Order) => {
     setIsSendingUpdateFor(order.id);
