@@ -163,7 +163,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
-  const updateQuantity = useCallback((slug: string, newQuantity: number, cartItemId?: string) => {
+  const updateQuantity = useCallback((cartItemId: string, newQuantity: number) => {
     setCart(prev => {
       if (newQuantity < 1) {
         return prev.filter(item => item.cartItemId !== cartItemId);

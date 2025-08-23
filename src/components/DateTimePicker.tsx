@@ -1,4 +1,5 @@
 
+
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -60,6 +61,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const [selectedComplements, setSelectedComplements] = useState<Product[]>([]);
+  const [quantity, setQuantity] = useState(1);
   const { toast } = useToast();
   const { cart, addToCart, editCartItem, setCartOpen } = useCart();
   const { user } = useAuth();
@@ -123,6 +125,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         setSelectedTime(itemToEdit.deliveryTime);
         const variantToEdit = product.variants?.find(v => v.id === itemToEdit.variants?.[0]?.id) || null;
         setSelectedVariant(variantToEdit);
+        setQuantity(itemToEdit.quantity);
 
         const associatedComplements = cart.filter(item => 
           item.category.slug === 'complemento' && item.cartItemId.endsWith(`-${editCartItemId}`)
@@ -147,6 +150,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         const defaultVariant = product.has_variants ? product.variants?.find(v => v.stock > 0) || null : null;
         setSelectedVariant(defaultVariant);
         setSelectedComplements([]);
+        setQuantity(1);
         setPhotoOption('Sin Foto');
         setCustomPhoto(null);
         setCustomPhotoPreview(null);
@@ -162,8 +166,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return photoOption === 'Con Foto' && product.photo_price ? product.photo_price : 0;
   }, [photoOption, product.photo_price]);
 
-  const finalPrice = currentPrice + totalComplementsPrice + photoPrice;
-  const originalPrice = displayPrice + totalComplementsPrice + photoPrice;
+  const finalPrice = (currentPrice + totalComplementsPrice + photoPrice) * quantity;
+  const originalPrice = (displayPrice + totalComplementsPrice + photoPrice) * quantity;
   
   const handleAction = () => {
     if (!date || !selectedTime) {
@@ -183,7 +187,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 
     const productForCart = {
       ...product,
-      name: selectedVariant ? `${product.name} - ${selectedVariant.name}` : product.name,
+      name: selectedVariant ? `${'product.name'} - ${selectedVariant.name}` : product.name,
       price: currentPrice,
       sale_price: displaySalePrice,
       code: displayCode,
@@ -194,6 +198,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 
     const actionParams = {
       product: productForCart,
+      quantity,
       deliveryDate: format(date, 'yyyy-MM-dd'),
       deliveryTime: selectedTime,
       complements: selectedComplements,
@@ -386,8 +391,19 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         )}
         
         <div>
+            <Label className="text-base font-semibold">
+                {product.allow_photo ? '4. ' : '3. '}Cantidad
+            </Label>
+            <div className="flex items-center space-x-2 mt-2">
+                <Button variant="outline" size="icon" onClick={() => setQuantity(q => Math.max(1, q - 1))} disabled={displayStock <= 0}>-</Button>
+                <Input readOnly value={quantity} className="w-16 text-center" />
+                <Button variant="outline" size="icon" onClick={() => setQuantity(q => Math.min(displayStock, q + 1))} disabled={displayStock <= 0 || quantity >= displayStock}>+</Button>
+            </div>
+        </div>
+
+        <div>
             <div className="flex justify-between items-center mb-2">
-                <Label className="text-base font-semibold">{product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)</Label>
+                <Label className="text-base font-semibold">{product.allow_photo ? '5. ' : '4. '}Complementar pedido (opcional)</Label>
             </div>
             {complementProducts && complementProducts.length > 0 ? (
               <div className="flex items-center gap-4">
