@@ -7,7 +7,7 @@ export function mapDbCartItemToCartItem(dbItem: DbCartItem): CartItem {
   const variant: ProductVariant | undefined = dbItem.variant_id ? {
       id: dbItem.variant_id,
       name: dbItem.variant_name || '',
-      price: dbItem.variant_price || 0,
+      price: parseFloat(String(dbItem.variant_price)) || 0,
       sale_price: dbItem.variant_sale_price,
       stock: 0, // Stock check should be done in service layer
       code: '',
@@ -20,7 +20,7 @@ export function mapDbCartItemToCartItem(dbItem: DbCartItem): CartItem {
     slug: dbItem.product_slug,
     code: dbItem.product_code,
     description: null,
-    price: dbItem.unit_price,
+    price: parseFloat(String(dbItem.unit_price)),
     stock: 0, 
     has_variants: !!dbItem.variant_id,
     status: 'publicado',

@@ -186,6 +186,7 @@ export interface CartItem extends Product {
 export type DbCartItem = {
     id: number;
     session_id: string;
+    user_id: number | null;
     product_id: number;
     variant_id: number | null;
     quantity: number;

@@ -32,6 +32,7 @@ import {
 import { auth as firebaseAuth } from '@/lib/firebase'; 
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAppData } from '@/hooks/use-wishlist-shipping';
+import { cartService } from '@/services/cartService';
 
 interface AuthResult {
   success: boolean;
@@ -95,9 +96,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession, router, toast]);
 
   const apiFetch = useCallback(async (url: string, options: RequestInit = {}) => {
-    if (firebaseAuth.currentUser) {
-        const idToken = await firebaseAuth.currentUser.getIdToken();
+    const currentUser = firebaseAuth.currentUser;
+    if (currentUser) {
+        const idToken = await currentUser.getIdToken();
         const headers = new Headers(options.headers);
+        if (!headers.has('Content-Type')) {
+            headers.set('Content-Type', 'application/json');
+        }
         headers.set('Authorization', `Bearer ${idToken}`);
         options.headers = headers;
     }
