@@ -1,5 +1,4 @@
-
-
+// src/app/admin/orders/columns.tsx
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -70,11 +69,11 @@ declare module 'jspdf' {
 
 const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
   switch (status) {
-    case 'delivered':
+    case 'entregado':
       return 'success';
-    case 'shipped':
+    case 'en_reparto':
       return 'default';
-    case 'cancelled':
+    case 'cancelado':
       return 'destructive';
     default:
       return 'secondary';
@@ -83,19 +82,19 @@ const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'sec
 
 
 const statusTranslations: { [key in OrderStatus]: string } = {
-  pending: 'Pendiente',
-  processing: 'En Proceso',
-  shipped: 'En Reparto',
-  delivered: 'Entregado',
-  cancelled: 'Cancelado',
+  pendiente: 'Pendiente',
+  procesando: 'En Proceso',
+  en_reparto: 'En Reparto',
+  entregado: 'Entregado',
+  cancelado: 'Cancelado',
 }
 
 const availableTransitions: Record<OrderStatus, OrderStatus[]> = {
-    pending: ['processing'],
-    processing: ['shipped'],
-    shipped: ['delivered'],
-    delivered: [],
-    cancelled: [],
+    pendiente: ['procesando'],
+    procesando: ['en_reparto'],
+    en_reparto: ['entregado'],
+    entregado: [],
+    cancelado: [],
 };
 
 
@@ -416,7 +415,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const { canCancel, message: cancelMessage } = getCancellationInfo(order);
-    const isActionable = order.status !== 'delivered' && order.status !== 'cancelled';
+    const isActionable = order.status !== 'entregado' && order.status !== 'cancelado';
     const possibleNextStatuses = availableTransitions[order.status] || [];
     const isSendingUpdate = isSendingUpdateFor === order.id;
 
@@ -424,7 +423,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     setIsSaving(true);
     const payload: { deliveryDriverId?: number; deliveryNotes?: string } = {};
 
-    if (newStatus === 'shipped') {
+    if (newStatus === 'en_reparto') {
         if (deliveryDriverId === 'other') {
         payload.deliveryNotes = deliveryNotes;
         payload.deliveryDriverId = undefined; 
@@ -444,12 +443,12 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     };
     
     const getStatusAlert = (status: OrderStatus) => {
-    if (status === 'shipped' && deliveryDriverId === 'other') {
+    if (status === 'en_reparto' && deliveryDriverId === 'other') {
         return null;
     }
 
     switch(status) {
-        case 'processing':
+        case 'procesando':
             return (
                 <Alert variant="destructive">
                     <AlertTriangle className="h-4 w-4" />
@@ -459,7 +458,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                     </AlertDescription>
                 </Alert>
             );
-        case 'shipped':
+        case 'en_reparto':
             return (
                     <Alert>
                     <DeliveryTruckIcon className="h-4 w-4" />
@@ -469,7 +468,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                     </AlertDescription>
                 </Alert>
             )
-        case 'delivered':
+        case 'entregado':
                 return (
                     <Alert>
                     <AlertTitle>Confirmación de Entrega</AlertTitle>
@@ -483,7 +482,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     }
     }
     
-    const isSaveDisabled = isSaving || (newStatus === 'shipped' && !deliveryDriverId) || (newStatus === order.status);
+    const isSaveDisabled = isSaving || (newStatus === 'en_reparto' && !deliveryDriverId) || (newStatus === order.status);
 
     return (
         <div className="text-right">
@@ -549,7 +548,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                         </SelectContent>
                         </Select>
                     </div>
-                        {newStatus === 'shipped' && (
+                        {newStatus === 'en_reparto' && (
                         <>
                         <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="driver" className="text-right">Repartidor</Label>

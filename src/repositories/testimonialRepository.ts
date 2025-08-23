@@ -1,4 +1,3 @@
-
 // src/repositories/testimonialRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket } from 'mysql2/promise';
@@ -10,7 +9,7 @@ export const testimonialRepository = {
    * @returns Una promesa que resuelve a un array de testimonios con datos del usuario.
    */
   async findApproved(): Promise<any[]> {
-    // La consulta SQL une las tablas y selecciona solo los testimonios con estado 'approved'.
+    // La consulta SQL une las tablas y selecciona solo los testimonios con estado 'aprobado'.
     // También selecciona el nombre y la URL de la foto de perfil del usuario para mostrarlos.
     const sql = `
       SELECT 
@@ -25,7 +24,7 @@ export const testimonialRepository = {
         t.created_at
       FROM testimonials t
       JOIN users u ON t.user_id = u.id
-      WHERE t.status = 'approved'
+      WHERE t.status = 'aprobado'
       ORDER BY t.created_at DESC;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);

@@ -1,5 +1,4 @@
-
-
+// src/app/orders/page.tsx
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -16,7 +15,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
-import { Order, OrderStatus } from '@/lib/order-data';
+import { Order, OrderStatus } from '@/lib/definitions';
 import { columns } from './columns';
 import {
   useReactTable,
@@ -97,13 +96,13 @@ export default function OrdersPage() {
     },
   });
 
-  const statusOptions: OrderStatus[] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+  const statusOptions: OrderStatus[] = ['pendiente', 'procesando', 'en_reparto', 'entregado', 'cancelado'];
   const statusTranslations: { [key in OrderStatus]: string } = {
-    'pending': 'Pendiente',
-    'processing': 'En Proceso',
-    'shipped': 'En Reparto',
-    'delivered': 'Entregado',
-    'cancelled': 'Cancelado',
+    'pendiente': 'Pendiente',
+    'procesando': 'En Proceso',
+    'en_reparto': 'En Reparto',
+    'entregado': 'Entregado',
+    'cancelado': 'Cancelado',
 }
 
   return (

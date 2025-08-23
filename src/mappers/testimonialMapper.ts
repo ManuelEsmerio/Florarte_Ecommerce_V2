@@ -1,6 +1,5 @@
-
 // src/mappers/testimonialMapper.ts
-import type { DbTestimonial, Testimonial } from '@/lib/definitions';
+import type { Testimonial } from '@/lib/definitions';
 
 /**
  * Mapea una fila de la tabla `testimonials` a un objeto `Testimonial` limpio

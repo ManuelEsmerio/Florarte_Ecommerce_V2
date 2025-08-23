@@ -1,5 +1,4 @@
-
-
+// src/app/admin/products/product-table-toolbar.tsx
 "use client"
 
 import { Table } from "@tanstack/react-table"

@@ -277,12 +277,13 @@ export type ShippingZone = {
 };
 
 // --- Tipos de Lealtad ---
+export type LoyaltyTransactionType = 'ganado' | 'redimido';
 export type DbLoyaltyHistory = {
   id: number;
   user_id: number;
   order_id?: number;
   points: number;
-  transaction_type: string;
+  transaction_type: LoyaltyTransactionType;
   notes?: string;
   expires_at?: Date;
   created_at: Date;
@@ -307,7 +308,7 @@ export interface Testimonial {
   orderId?: number;
   rating: number;
   comment: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pendiente' | 'aprobado' | 'rechazado';
   createdAt: string;
 }
 
@@ -322,7 +323,7 @@ export interface RecentOrder {
   id: number;
   customer_name: string;
   total: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'pendiente' | 'procesando' | 'en_reparto' | 'entregado' | 'cancelado';
 }
 
 export interface DashboardStats {
@@ -336,7 +337,7 @@ export interface DashboardStats {
 }
 
 // --- Tipos de Pedido ---
-export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'entregado' | 'cancelado';
 
 export type OrderItem = {
     id?: number;

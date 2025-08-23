@@ -1,20 +1,19 @@
-
-
+// src/lib/business-logic/order-logic.ts
 import { differenceInHours } from 'date-fns';
-import { Order, OrderStatus } from '../order-data';
+import { Order, OrderStatus } from '../definitions';
 
 const statusTranslations: { [key in OrderStatus]: string } = {
-    'pending': 'Pendiente',
-    'processing': 'En Proceso',
-    'shipped': 'En Reparto',
-    'delivered': 'Entregado',
-    'cancelled': 'Cancelado',
+    'pendiente': 'Pendiente',
+    'procesando': 'En Proceso',
+    'en_reparto': 'En Reparto',
+    'entregado': 'Entregado',
+    'cancelado': 'Cancelado',
 }
 
 export const getCancellationInfo = (order: Order): { canCancel: boolean; message: string } => {
     const hoursSinceCreation = differenceInHours(new Date(), new Date(order.created_at));
 
-    if (order.status !== 'pending') {
+    if (order.status !== 'pendiente') {
         return { 
             canCancel: false, 
             message: `El pedido ya no se puede cancelar porque su estado es "${statusTranslations[order.status]}".`

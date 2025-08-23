@@ -1,5 +1,4 @@
-
-
+// src/app/orders/columns.tsx
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -26,7 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Order, OrderStatus } from '@/lib/order-data';
+import { Order, OrderStatus } from '@/lib/definitions';
 import Link from 'next/link';
 import { CheckCircle, Package, PhoneCall, Truck, ArrowUpDown, XCircle, Ban, Star, MessageSquarePlus, Clock, CreditCard, Gift, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -39,11 +38,11 @@ import { allOrders } from '@/lib/data/order-data';
 
 const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
   switch (status) {
-    case 'delivered':
+    case 'entregado':
       return 'success';
-    case 'shipped':
+    case 'en_reparto':
       return 'default';
-    case 'cancelled':
+    case 'cancelado':
       return 'destructive';
     default:
       return 'secondary';
@@ -52,19 +51,19 @@ const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'sec
 
 
 const statusIcons: { [key in OrderStatus]: React.ReactNode } = {
-    'pending': <Clock className="mr-2 h-4 w-4" />,
-    'delivered': <CheckCircle className="mr-2 h-4 w-4" />,
-    'shipped': <Truck className="mr-2 h-4 w-4" />,
-    'processing': <Package className="mr-2 h-4 w-4" />,
-    'cancelled': <XCircle className="mr-2 h-4 w-4" />,
+    'pendiente': <Clock className="mr-2 h-4 w-4" />,
+    'entregado': <CheckCircle className="mr-2 h-4 w-4" />,
+    'en_reparto': <Truck className="mr-2 h-4 w-4" />,
+    'procesando': <Package className="mr-2 h-4 w-4" />,
+    'cancelado': <XCircle className="mr-2 h-4 w-4" />,
 };
 
 const statusTranslations: { [key in OrderStatus]: string } = {
-    'pending': 'Pendiente',
-    'processing': 'En Proceso',
-    'shipped': 'En Reparto',
-    'delivered': 'Entregado',
-    'cancelled': 'Cancelado',
+    'pendiente': 'Pendiente',
+    'procesando': 'En Proceso',
+    'en_reparto': 'En Reparto',
+    'entregado': 'Entregado',
+    'cancelado': 'Cancelado',
 }
 
 const formatCurrency = (amount: number | undefined) => {
@@ -152,7 +151,7 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
         
         const orderIndex = allOrders.findIndex(o => o.id === row.id);
         if (orderIndex > -1) {
-            allOrders[orderIndex].status = 'cancelled';
+            allOrders[orderIndex].status = 'cancelado';
         }
 
         toast({ title: 'Pedido Cancelado', description: 'Tu pedido ha sido cancelado exitosamente (simulación).' });
@@ -266,13 +265,13 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
                         </div>
                         <DialogFooter className="sm:justify-between gap-2 flex-col sm:flex-row">
                             <div className='flex gap-2'>
-                                {row.status === 'delivered' && !row.testimonial && (
+                                {row.status === 'entregado' && !row.testimonial && (
                                     <Button variant="outline" onClick={() => setView('review')}>
                                         <Star className="mr-2 h-4 w-4" />
                                         Dejar una Reseña
                                     </Button>
                                 )}
-                                {row.testimonial?.status === 'pending' && (
+                                {row.testimonial?.status === 'pendiente' && (
                                      <Button variant="outline" onClick={() => setView('review')}>
                                         <Edit className="mr-2 h-4 w-4" />
                                         Editar Reseña
@@ -318,20 +317,20 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
 };
 
 const testimonialStatusStyles: { [key in Testimonial['status']]: string } = {
-  approved: 'border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-400',
-  rejected: 'border-red-500/50 bg-red-500/10 text-red-700 dark:text-red-400',
-  pending: 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  aprobado: 'border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-400',
+  rechazado: 'border-red-500/50 bg-red-500/10 text-red-700 dark:text-red-400',
+  pendiente: 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400',
 };
 const testimonialStatusIcons: { [key in Testimonial['status']]: React.ReactNode } = {
-  approved: <CheckCircle className="mr-1.5 h-3 w-3" />,
-  rejected: <XCircle className="mr-1.5 h-3 w-3" />,
-  pending: <Clock className="mr-1.5 h-3 w-3" />,
+  aprobado: <CheckCircle className="mr-1.5 h-3 w-3" />,
+  rechazado: <XCircle className="mr-1.5 h-3 w-3" />,
+  pendiente: <Clock className="mr-1.5 h-3 w-3" />,
 };
 
 const testimonialStatusTranslations: { [key in Testimonial['status']]: string } = {
-    'approved': 'Aprobada',
-    'rejected': 'Rechazada',
-    'pending': 'Pendiente',
+    'aprobado': 'Aprobada',
+    'rechazado': 'Rechazada',
+    'pendiente': 'Pendiente',
 }
 
 export const columns: ColumnDef<Order>[] = [
@@ -347,7 +346,7 @@ export const columns: ColumnDef<Order>[] = [
       </Button>
     ),
     cell: ({ row }) => {
-       return <DialogCell row={row.original} trigger={<div className="font-medium cursor-pointer">ORD{String(row.original.id).padStart(4, '0')}</div>} />;
+       return <DialogCell row={row.original} trigger={<div className="font-medium cursor-pointer">ORD${String(row.original.id).padStart(4, '0')}</div>} />;
     }
   },
   {
@@ -360,10 +359,7 @@ export const columns: ColumnDef<Order>[] = [
     header: () => <div className="text-right">Total</div>,
     cell: ({ row }) => {
       const amount = parseFloat(String(row.getValue('total')));
-      const formatted = new Intl.NumberFormat('es-MX', {
-        style: 'currency',
-        currency: 'MXN',
-      }).format(amount);
+      const formatted = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
 
       return <DialogCell row={row.original} trigger={<div className="text-right font-medium cursor-pointer">{formatted}</div>} />;
     },
@@ -393,7 +389,7 @@ export const columns: ColumnDef<Order>[] = [
     header: 'Reseña',
     cell: ({ row }) => {
       const order = row.original;
-      if (order.status !== 'delivered') {
+      if (order.status !== 'entregado') {
           return <span className="text-xs text-muted-foreground">No disponible</span>;
       }
 

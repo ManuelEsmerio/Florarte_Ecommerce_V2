@@ -1,5 +1,4 @@
-
-
+// src/app/admin/orders/page.tsx
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -85,7 +84,7 @@ export default function OrdersPage() {
     await new Promise(resolve => setTimeout(resolve, 500));
     // const orderIndex = allOrders.findIndex(o => o.id === orderId);
     //  if(orderIndex > -1) {
-    //     allOrders[orderIndex].status = 'cancelled';
+    //     allOrders[orderIndex].status = 'cancelado';
     //     toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.' });
     //     await fetchAppData();
     // } else {
@@ -117,7 +116,7 @@ export default function OrdersPage() {
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
+    getFilteredRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     state: {
@@ -127,13 +126,13 @@ export default function OrdersPage() {
     },
   });
 
-  const statusOptions: OrderStatus[] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+  const statusOptions: OrderStatus[] = ['pendiente', 'procesando', 'en_reparto', 'entregado', 'cancelado'];
   const statusTranslations: { [key in OrderStatus]: string } = {
-    'pending': 'Pendiente',
-    'processing': 'En Proceso',
-    'shipped': 'En Reparto',
-    'delivered': 'Entregado',
-    'cancelled': 'Cancelado',
+    'pendiente': 'Pendiente',
+    'procesando': 'En Proceso',
+    'en_reparto': 'En Reparto',
+    'entregado': 'Entregado',
+    'cancelado': 'Cancelado',
   }
 
   if (isLoading && orders.length === 0) {

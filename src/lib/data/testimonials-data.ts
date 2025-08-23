@@ -10,7 +10,7 @@ export const testimonials: Testimonial[] = [
     orderId: 101,
     rating: 5,
     comment: "¡El ramo era espectacular! Mucho más bonito que en las fotos. La entrega fue puntual y el repartidor muy amable. Definitivamente volveré a comprar.",
-    status: 'approved',
+    status: 'aprobado',
     createdAt: "2024-07-22T10:00:00Z",
   },
   {
@@ -21,7 +21,7 @@ export const testimonials: Testimonial[] = [
     orderId: 102,
     rating: 5,
     comment: "Servicio impecable. Hice el pedido desde otra ciudad para mi madre en Tequila y todo salió perfecto. Las flores llegaron frescas y hermosas. ¡Muchas gracias!",
-    status: 'approved',
+    status: 'aprobado',
     createdAt: "2024-07-21T15:30:00Z",
   },
   {
@@ -32,7 +32,7 @@ export const testimonials: Testimonial[] = [
     orderId: 103,
     rating: 4,
     comment: "El arreglo estaba muy bonito y las flores de buena calidad. Solo un pequeño detalle, el globo que elegí no estaba disponible y lo cambiaron por otro. Hubiera preferido que me avisaran.",
-    status: 'approved',
+    status: 'aprobado',
     createdAt: "2024-07-20T12:00:00Z",
   },
     {
@@ -43,7 +43,7 @@ export const testimonials: Testimonial[] = [
     orderId: 104,
     rating: 5,
     comment: "La mejor florería de la región. Siempre atentos, puntuales y con unos diseños florales que sorprenden. Los recomiendo al 100%.",
-    status: 'approved',
+    status: 'aprobado',
     createdAt: "2024-07-19T09:00:00Z",
   },
     {
@@ -54,7 +54,7 @@ export const testimonials: Testimonial[] = [
     orderId: 105,
     rating: 5,
     comment: "Pedí un paquete con flores y chocolates para un aniversario y superó mis expectativas. Excelente presentación y calidad. Mi pareja quedó encantada.",
-    status: 'pending',
+    status: 'pendiente',
     createdAt: "2024-07-18T18:00:00Z",
   },
   {
@@ -65,7 +65,7 @@ export const testimonials: Testimonial[] = [
     orderId: 106,
     rating: 3,
     comment: "El producto es bueno pero la entrega se retrasó un poco.",
-    status: 'rejected',
+    status: 'rechazado',
     createdAt: "2024-07-17T11:00:00Z",
   },
 ];

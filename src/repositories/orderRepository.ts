@@ -1,7 +1,7 @@
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, OkPacket, FieldPacket, ResultSetHeader } from 'mysql2/promise';
-import type { Order as DbOrder } from '@/lib/definitions'; // Asumimos que la definicion de Order es la de la DB
+import type { Order as DbOrder, OrderStatus } from '@/lib/definitions'; 
 
 type CreateOrderProcParams = {
     p_user_id: number;
@@ -18,7 +18,7 @@ type CreateOrderProcParams = {
     p_payment_method: string;
     p_payment_txn_id: string;
     p_payment_amount: number;
-    p_payment_status: 'pending' | 'succeeded' | 'failed';
+    p_payment_status: 'pendiente' | 'exitoso' | 'fallido';
 }
 
 export const orderRepository = {
@@ -30,7 +30,7 @@ export const orderRepository = {
   async findActiveOrdersByUserId(userId: number): Promise<DbOrder[]> {
     const sql = `
       SELECT * FROM orders 
-      WHERE user_id = ? AND status NOT IN ('delivered', 'cancelled')
+      WHERE user_id = ? AND status NOT IN ('entregado', 'cancelado')
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
     return rows as DbOrder[];
@@ -108,6 +108,12 @@ export const orderRepository = {
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [orderId]);
     return rows;
+  },
+  
+  async updateStatus(orderId: number, status: OrderStatus, deliveryDriverId?: number, deliveryNotes?: string): Promise<boolean> {
+    const sql = `UPDATE orders SET status = ?, delivery_driver_id = ?, delivery_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
+    const [result] = await db.query<ResultSetHeader>(sql, [status, deliveryDriverId, deliveryNotes, orderId]);
+    return result.affectedRows > 0;
   },
 
   /**

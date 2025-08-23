@@ -1,5 +1,4 @@
-
-
+// src/app/admin/products/columns.tsx
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';

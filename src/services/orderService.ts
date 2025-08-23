@@ -80,7 +80,7 @@ export const orderService = {
         p_payment_method: paymentMethod,
         p_payment_txn_id: paymentTxnId,
         p_payment_amount: paymentAmount,
-        p_payment_status: 'succeeded' // Asumimos éxito para la simulación
+        p_payment_status: 'exitoso' // Asumimos éxito para la simulación
     });
 
     if (result.errorCode !== 0) {

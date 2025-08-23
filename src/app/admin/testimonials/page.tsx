@@ -1,4 +1,4 @@
-
+// src/app/admin/testimonials/page.tsx
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -31,7 +31,7 @@ export default function TestimonialsPage() {
     const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
     if (testimonialIndex > -1) {
         allTestimonials[testimonialIndex].status = status;
-        toast({ title: '¡Estado Actualizado!', description: `El testimonio ha sido ${status === 'approved' ? 'aprobado' : 'rechazado'}.`});
+        toast({ title: '¡Estado Actualizado!', description: `El testimonio ha sido ${status === 'aprobado' ? 'aprobado' : 'rechazado'}.`});
         await fetchData();
     } else {
         toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
