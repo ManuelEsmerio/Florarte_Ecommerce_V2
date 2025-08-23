@@ -5,7 +5,7 @@ import { occasionRepository } from '@/repositories/occasionRepository';
 import { tagRepository } from '@/repositories/tagRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
-import { saveProductImage } from '@/utils/file-utils';
+import { saveProductImage, getPublicUrlForPath } from '@/utils/file-utils';
 import slugify from 'slugify';
 
 // Helper function to enrich a product with related data
@@ -25,9 +25,9 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
     ...mappedProduct,
     is_deleted: dbProduct.is_deleted,
     category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
-    image: primaryImage?.src || 'https://placehold.co/400x400.png',
-    images: images,
-    tags: tags.map(t => ({ id: t.id, name: t.name })), // Mapper
+    image: getPublicUrlForPath(primaryImage?.src || ''),
+    images: images.map(img => ({ ...img, src: getPublicUrlForPath(img.src) })),
+    tags: tags.map(t => ({ id: t.id, name: t.name })),
     variants,
     occasions,
   };
