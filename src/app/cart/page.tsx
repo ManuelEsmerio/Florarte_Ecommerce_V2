@@ -352,11 +352,11 @@ export default function CartPage() {
                         <div className="text-center w-12 h-8 flex items-center justify-center font-semibold">{item.quantity}</div>
                     ) : (
                         <div className="flex items-center space-x-2">
-                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>
+                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}>
                                 -
                             </Button>
                             <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
-                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>
+                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}>
                                 +
                             </Button>
                         </div>
@@ -377,11 +377,11 @@ export default function CartPage() {
                  <div className="flex items-center space-x-2">
                     {!isComplement ? (
                         <>
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}>
                             -
                         </Button>
                         <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}>
                             +
                         </Button>
                         </>
