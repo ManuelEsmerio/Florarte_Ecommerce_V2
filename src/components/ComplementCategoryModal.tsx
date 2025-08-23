@@ -48,11 +48,13 @@ const categoryIcons: { [key: string]: React.ReactNode } = {
 
 const AllCategoriesView = ({ 
     onBack, 
+    view,
     complementCategories, 
     internalSelection, 
     handleToggleComplement 
 }: { 
     onBack: () => void, 
+    view: 'recommended' | 'all',
     complementCategories: ProductCategory[], 
     internalSelection: Product[], 
     handleToggleComplement: (complement: Product) => void 
@@ -298,7 +300,7 @@ export function ComplementCategoryModal({
                 </Carousel>
             </div>
         ) : (
-            <AllCategoriesView onBack={() => setView('recommended')} complementCategories={complementCategories} internalSelection={internalSelection} handleToggleComplement={handleToggleComplement} />
+            <AllCategoriesView view={view} onBack={() => setView('recommended')} complementCategories={complementCategories} internalSelection={internalSelection} handleToggleComplement={handleToggleComplement} />
         )}
        
         <DialogFooter className="p-6 border-t mt-auto">
