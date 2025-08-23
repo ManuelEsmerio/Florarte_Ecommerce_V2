@@ -1,3 +1,4 @@
+
 // src/repositories/categoryRepository.ts
 import db from '@/lib/db';
 import type { ProductCategory as DbCategory } from '@/lib/definitions';
@@ -11,7 +12,7 @@ export const categoryRepository = {
     const sql = `
       SELECT id, name, slug, prefix, description, image_url, parent_id 
       FROM categories 
-      WHERE parent_id IS NULL AND slug != 'complemento'
+      WHERE parent_id IS NULL
       ORDER BY FIELD(slug, 'arreglos', 'plantas', 'paquetes'), id
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
