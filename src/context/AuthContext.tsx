@@ -32,7 +32,6 @@ import {
 import { auth as firebaseAuth } from '@/lib/firebase'; 
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAppData } from '@/hooks/use-wishlist-shipping';
-import { cartService } from '@/services/cartService';
 
 interface AuthResult {
   success: boolean;
