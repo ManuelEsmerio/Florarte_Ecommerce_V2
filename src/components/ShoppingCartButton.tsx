@@ -68,9 +68,9 @@ const ShoppingCartButton = () => {
                                             </div>
                                              {item.category.slug !== 'complemento' && (
                                                 <div className="flex items-center space-x-2 mt-2">
-                                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>–</Button>
+                                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}>–</Button>
                                                     <Input readOnly value={item.quantity || 1} className="w-12 h-8 text-center" />
-                                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>+</Button>
+                                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}>+</Button>
                                                 </div>
                                              )}
                                         </div>

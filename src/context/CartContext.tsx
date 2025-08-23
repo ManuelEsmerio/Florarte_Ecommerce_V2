@@ -24,7 +24,7 @@ interface CartContextType {
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
   addComplementsToCart?: (mainCartItemId: string, complements: Product[]) => void;
   removeFromCart: (cartItemId: string) => void;
-  updateQuantity: (cartItemId: string, quantity: number, slug?: string) => void;
+  updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
   cartItemCount: number;
   subtotal: number;
