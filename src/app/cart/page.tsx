@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React from 'react';
@@ -54,9 +55,9 @@ import { Calendar } from '@/components/ui/calendar';
 import { format, isToday, setHours, setMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
-import { allComplements, allComplementCategories } from '@/lib/data/product-data';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useProductContext } from '@/context/ProductContext';
 
 
 const checkoutSchema = z.object({
@@ -248,6 +249,7 @@ const CartSkeleton = () => (
 
 export default function CartPage() {
   const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, addComplementsToCart } = useCart();
+  const { categories } = useProductContext();
   const [isClient, setIsClient] = useState(false);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
   const [isComplementModalOpen, setIsComplementModalOpen] = useState(false);
@@ -272,7 +274,6 @@ export default function CartPage() {
   }
 
   const handleConfirmComplements = (newSelection: any[]) => {
-    
     if (addComplementsToCart) {
         const mainProductCartId = activeCartItemId || cart.find(item => item.category.slug !== 'complemento')?.cartItemId;
         if(mainProductCartId) {
@@ -288,6 +289,12 @@ export default function CartPage() {
   };
 
   const { toast } = useToast();
+  
+  const complementCategories = useMemo(() => {
+    const parentCategory = categories.find(c => c.slug === 'complemento');
+    if (!parentCategory) return [];
+    return categories.filter(c => c.parent_id === parentCategory.id);
+  }, [categories]);
 
  const renderCartItem = (item: any) => {
     const isComplement = item.category.slug === 'complemento';
@@ -566,7 +573,7 @@ export default function CartPage() {
       <ComplementCategoryModal
         isOpen={isComplementModalOpen}
         onOpenChange={setIsComplementModalOpen}
-        complementCategories={allComplementCategories}
+        complementCategories={complementCategories}
         selectedComplements={cart.filter(item => item.cartItemId.startsWith('complement-'))}
         onConfirm={handleConfirmComplements}
         startView="all"

@@ -57,7 +57,7 @@ const AllCategoriesView = ({ onBack, complementCategories, internalSelection, ha
             const response = await fetch(`/api/products?category=${categorySlug}`);
             if(!response.ok) throw new Error('Error fetching complements');
             const data = await response.json();
-            setCategoryProducts(prev => ({...prev, [categorySlug]: data.data.products || []}));
+            setCategoryProducts(prev => ({...prev, [categorySlug]: data.products || []}));
         } catch (error) {
             toast({ title: 'Error', description: 'No se pudieron cargar los complementos', variant: 'destructive'});
         } finally {
@@ -157,7 +157,7 @@ export function ComplementCategoryModal({
             const res = await fetch('/api/products?category=complemento');
             if(!res.ok) return;
             const data = await res.json();
-            setRecommendedComplements(data.data.products || []);
+            setRecommendedComplements(data.products || []);
         } catch (error) {
             //
         }
