@@ -569,6 +569,7 @@ export default function CartPage() {
         complementCategories={allComplementCategories}
         selectedComplements={cart.filter(item => item.cartItemId.startsWith('complement-'))}
         onConfirm={handleConfirmComplements}
+        startView="all"
       />
     </div>
   );

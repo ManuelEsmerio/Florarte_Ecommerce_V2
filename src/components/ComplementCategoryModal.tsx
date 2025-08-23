@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -33,6 +34,7 @@ interface ComplementCategoryModalProps {
   complementCategories: ProductCategory[];
   selectedComplements: Product[];
   onConfirm: (newSelection: Product[]) => void;
+  startView?: 'recommended' | 'all';
 }
 
 const categoryIcons: { [key: string]: React.ReactNode } = {
@@ -132,10 +134,11 @@ export function ComplementCategoryModal({
   complementCategories,
   selectedComplements: initialSelectedComplements,
   onConfirm,
+  startView = 'recommended',
 }: ComplementCategoryModalProps) {
   
   const [internalSelection, setInternalSelection] = useState<Product[]>(initialSelectedComplements);
-  const [view, setView] = useState<'recommended' | 'all'>('recommended');
+  const [view, setView] = useState<'recommended' | 'all'>(startView);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [activeComplement, setActiveComplement] = useState<Product | null>(null);
   const [recommendedComplements, setRecommendedComplements] = useState<Product[]>([]);
@@ -144,9 +147,9 @@ export function ComplementCategoryModal({
   useEffect(() => {
     if(isOpen) {
         setInternalSelection(initialSelectedComplements);
-        setView('recommended');
+        setView(startView);
     }
-  }, [isOpen, initialSelectedComplements]);
+  }, [isOpen, initialSelectedComplements, startView]);
   
   useEffect(() => {
     const fetchRecommended = async () => {
