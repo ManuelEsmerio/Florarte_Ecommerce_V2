@@ -272,21 +272,17 @@ export default function CartPage() {
   }
 
   const handleConfirmComplements = (newSelection: any[]) => {
-    const hasChanged = newSelection.length !== cart.filter(item => item.category.slug === 'complemento').length ||
-      !newSelection.every(s => cart.some(c => c.id === s.id));
-
-    if (!hasChanged) {
-        toast({
-            title: 'No hay cambios',
-            description: 'No has seleccionado ningún complemento nuevo.',
-        });
-        return;
-    }
     
     if (addComplementsToCart) {
         const mainProductCartId = activeCartItemId || cart.find(item => item.category.slug !== 'complemento')?.cartItemId;
         if(mainProductCartId) {
             addComplementsToCart(mainProductCartId, newSelection);
+        } else {
+             toast({
+                title: 'Error',
+                description: 'No se encontró un producto principal para añadir los complementos.',
+                variant: 'destructive',
+            });
         }
     }
   };

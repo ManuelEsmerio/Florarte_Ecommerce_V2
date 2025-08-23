@@ -126,8 +126,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCart(prev => {
         const mainProduct = prev.find(item => item.cartItemId === mainCartItemId);
         if (!mainProduct) return prev;
-
-        const existingComplementIds = new Set(prev.filter(item => item.cartItemId.startsWith('complement-')).map(item => item.id));
         
         // Remove all old complements associated with this main product
         const cartWithoutOldComplements = prev.filter(item => 
