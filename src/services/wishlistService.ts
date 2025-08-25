@@ -3,6 +3,7 @@ import { wishlistRepository } from '@/repositories/wishlistRepository';
 import { userRepository } from '@/repositories/userRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product } from '@/lib/definitions';
+import db from '@/lib/db';
 
 // CORRECCIÓN CLAVE: El tipo Product del mapper es parcial.
 // Usamos el tipo `ReturnType` para inferir automáticamente el tipo correcto.
@@ -28,28 +29,24 @@ export const wishlistService = {
   /**
    * Añade un producto a la lista de deseos de un usuario.
    */
-  async addProductToWishlist(firebaseUid: string, productId: number): Promise<void> {
-    const user = await userRepository.findByFirebaseUid(firebaseUid);
-    if (!user) {
-        throw new Error('Usuario no encontrado.');
-    }
+  async addProductToWishlist(userId: number, productId: number): Promise<void> {
     if (!productId) {
       throw new Error('El ID de producto es requerido.');
     }
-    await wishlistRepository.add(user.id, productId);
+    await db.executeWithAudit(userId, (conn) =>
+      wishlistRepository.add(userId, productId, conn)
+    );
   },
 
   /**
    * Elimina un producto de la lista de deseos de un usuario.
    */
-  async removeProductFromWishlist(firebaseUid: string, productId: number): Promise<void> {
-    const user = await userRepository.findByFirebaseUid(firebaseUid);
-    if (!user) {
-        throw new Error('Usuario no encontrado.');
-    }
+  async removeProductFromWishlist(userId: number, productId: number): Promise<void> {
     if (!productId) {
       throw new Error('El ID de producto es requerido.');
     }
-    await wishlistRepository.remove(user.id, productId);
+    await db.executeWithAudit(userId, (conn) =>
+        wishlistRepository.remove(userId, productId, conn)
+    );
   }
 };

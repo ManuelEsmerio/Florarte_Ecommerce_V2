@@ -48,7 +48,7 @@ async function executeWithAudit<T>(
 
 // Sobrescribimos el objeto exportado para añadir nuestra nueva función.
 const db = {
-  ...pool,
+  ...pool, // Esto asegura que todos los métodos del pool como .query y .getConnection están disponibles
   executeWithAudit,
 };
 

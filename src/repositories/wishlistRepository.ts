@@ -1,6 +1,6 @@
 import db from '@/lib/db';
 import type { DbProduct } from '@/lib/definitions'; // Usamos DbProduct para el resultado del JOIN
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 export const wishlistRepository = {
 
@@ -20,16 +20,16 @@ export const wishlistRepository = {
   /**
    * Añade un producto a la wishlist de un usuario.
    */
-  async add(userId: number, productId: number): Promise<void> {
+  async add(userId: number, productId: number, connection: PoolConnection): Promise<void> {
     const sql = 'INSERT IGNORE INTO wishlist (user_id, product_id) VALUES (?, ?);';
-    await db.query<ResultSetHeader>(sql, [userId, productId]);
+    await connection.query<ResultSetHeader>(sql, [userId, productId]);
   },
 
   /**
    * Elimina un producto de la wishlist de un usuario.
    */
-  async remove(userId: number, productId: number): Promise<void> {
+  async remove(userId: number, productId: number, connection: PoolConnection): Promise<void> {
     const sql = 'DELETE FROM wishlist WHERE user_id = ? AND product_id = ?';
-    await db.query<ResultSetHeader>(sql, [userId, productId]);
+    await connection.query<ResultSetHeader>(sql, [userId, productId]);
   }
 };

@@ -3,6 +3,7 @@ import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
 import type { Order, OrderStatus } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
+import db from '@/lib/db';
 
 type CreateOrderParams = {
     userId: number;
@@ -55,6 +56,18 @@ export const orderService = {
     
     return order;
   },
+  
+  /**
+   * Actualiza el estado de un pedido y/o asigna un repartidor.
+   */
+  async updateOrderStatus(orderId: number, status: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }, editorId: number): Promise<boolean> {
+    return db.executeWithAudit(editorId, (conn) => {
+        return conn.query<ResultSetHeader>(
+            'UPDATE orders SET status = ?, delivery_driver_id = ?, delivery_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+            [status, payload.deliveryDriverId, payload.deliveryNotes, orderId]
+        ).then(([result]) => result.affectedRows > 0);
+    });
+  },
 
   /**
    * Crea una orden completa usando el Stored Procedure
@@ -65,23 +78,25 @@ export const orderService = {
         signature, deliveryNotes, couponCode, pointsToRedeem, paymentMethod, paymentAmount, paymentTxnId
     } = params;
 
-    const result = await orderRepository.createFullOrder({
-        p_user_id: userId,
-        p_address_id: addressId,
-        p_session_id: sessionId,
-        p_delivery_date: deliveryDate,
-        p_delivery_time_slot: deliveryTimeSlot,
-        p_dedication: dedication,
-        p_is_anonymous: isAnonymous,
-        p_signature: signature,
-        p_delivery_notes: deliveryNotes || '',
-        p_coupon_code: couponCode,
-        p_points_to_redeem: pointsToRedeem,
-        p_payment_method: paymentMethod,
-        p_payment_txn_id: paymentTxnId,
-        p_payment_amount: paymentAmount,
-        p_payment_status: 'exitoso' // Asumimos éxito para la simulación
-    });
+    const result = await db.executeWithAudit(userId, (conn) =>
+        orderRepository.createFullOrder({
+            p_user_id: userId,
+            p_address_id: addressId,
+            p_session_id: sessionId,
+            p_delivery_date: deliveryDate,
+            p_delivery_time_slot: deliveryTimeSlot,
+            p_dedication: dedication,
+            p_is_anonymous: isAnonymous,
+            p_signature: signature,
+            p_delivery_notes: deliveryNotes || '',
+            p_coupon_code: couponCode,
+            p_points_to_redeem: pointsToRedeem,
+            p_payment_method: paymentMethod,
+            p_payment_txn_id: paymentTxnId,
+            p_payment_amount: paymentAmount,
+            p_payment_status: 'exitoso' // Asumimos éxito para la simulación
+        })
+    );
 
     if (result.errorCode !== 0) {
         throw new Error(result.errorMessage);

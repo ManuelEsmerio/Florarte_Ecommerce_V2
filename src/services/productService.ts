@@ -7,6 +7,7 @@ import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage, getPublicUrlForPath } from '@/utils/file-utils';
 import slugify from 'slugify';
+import db from '@/lib/db';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
@@ -84,7 +85,9 @@ export const productService = {
       occasion_names: occasionNames,
     };
 
-    const newProductId = await productRepository.create(productToCreate, imageUrls, creatorId);
+    const newProductId = await db.executeWithAudit(creatorId, conn => 
+      productRepository.create(productToCreate, imageUrls, conn)
+    );
     
     // Devolvemos el producto completo recién creado
     const newDbProduct = await productRepository.findById(newProductId);
@@ -97,7 +100,7 @@ export const productService = {
   /**
    * Actualiza un producto existente.
    */
-  async updateProduct(slug: string, productData: any, files: File[]): Promise<Product> {
+  async updateProduct(slug: string, productData: any, files: File[], editorId: number): Promise<Product> {
     const existingProduct = await productRepository.findBySlug(slug);
     if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
     
@@ -131,7 +134,9 @@ export const productService = {
         occasion_names: occasionNames,
     };
     
-    await productRepository.update(existingProduct.id, productToUpdate, allImageUrls);
+    await db.executeWithAudit(editorId, conn => 
+      productRepository.update(existingProduct.id, productToUpdate, allImageUrls, conn)
+    );
     
     const updatedDbProduct = await productRepository.findById(existingProduct.id);
     if (!updatedDbProduct) throw new Error("Fallo al recuperar el producto actualizado.");
@@ -200,14 +205,18 @@ export const productService = {
   /**
    * Realiza un borrado lógico de un producto.
    */
-  async softDeleteProduct(slug: string): Promise<boolean> {
-    return productRepository.softDelete(slug);
+  async softDeleteProduct(slug: string, deleterId: number): Promise<boolean> {
+    return db.executeWithAudit(deleterId, conn => 
+      productRepository.softDelete(slug, conn)
+    );
   },
-
+  
   /**
    * Actualiza el estado de múltiples productos en lote.
    */
-  async bulkUpdateStatus(slugs: string[], status: ProductStatus): Promise<number> {
-    return productRepository.bulkUpdateStatus(slugs, status);
+  async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
+    return db.executeWithAudit(editorId, conn =>
+      productRepository.bulkUpdateStatus(slugs, status, conn)
+    );
   },
 };

@@ -2,6 +2,7 @@
 import { testimonialRepository } from '@/repositories/testimonialRepository';
 import { mapDbTestimonialToTestimonial } from '@/mappers/testimonialMapper';
 import type { Testimonial } from '@/lib/definitions';
+import db from '@/lib/db';
 
 export const testimonialService = {
   /**

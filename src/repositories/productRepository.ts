@@ -3,7 +3,7 @@
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 type TagRow = { id: number; name: string } & RowDataPacket;
 type ImageRow = { src: string; alt: string; is_primary: boolean } & RowDataPacket;
@@ -168,10 +168,7 @@ export const productRepository = {
    /**
    * Crea un nuevo producto y sus relaciones.
    */
-  async create(productData: any, imageUrls: string[], creatorId: number): Promise<number> {
-    const connection = await db.getConnection();
-    await connection.beginTransaction();
-    try {
+  async create(productData: any, imageUrls: string[], connection: PoolConnection): Promise<number> {
       // 1. Insertar el producto principal usando el Stored Procedure
       const [result] = await connection.query<any[]>(
         'CALL CreateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -220,73 +217,55 @@ export const productRepository = {
         }
       }
 
-      await connection.commit();
       return newProductId;
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
   },
 
   /**
    * Actualiza un producto existente y sus relaciones.
    */
-  async update(productId: number, productData: any, allImageUrls: string[]): Promise<void> {
-    const connection = await db.getConnection();
-    await connection.beginTransaction();
-    try {
-        // 1. Actualizar el producto principal usando el Stored Procedure
-        await connection.query<ResultSetHeader>(
-            'CALL UpdateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              productId,
-              productData.name,
-              productData.code || null,
-              productData.description || null,
-              productData.category_id,
-              productData.status || 'publicado',
-              productData.has_variants || false,
-              productData.price ?? null,
-              productData.stock ?? null,
-              productData.dimensions || null,
-              productData.includes || null,
-              productData.care || null,
-              productData.tag_names || '',
-              productData.occasion_names || ''
-            ]
-        );
-        
-        // 2. Sincronizar imágenes
-        await connection.query('DELETE FROM product_images WHERE product_id = ?', [productId]);
-        if (allImageUrls.length > 0) {
-            for (let i = 0; i < allImageUrls.length; i++) {
-                await connection.query(
-                  'INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)',
-                  [productId, allImageUrls[i], productData.name, i === 0]
-                );
-            }
-        }
-        
-        // 3. Sincronizar variantes
-        await connection.query('DELETE FROM product_variants WHERE product_id = ?', [productId]);
-        if (productData.has_variants && productData.variants?.length > 0) {
-            for (const variant of productData.variants) {
-                await connection.query(
-                    'INSERT INTO product_variants (product_id, name, price, stock, code, sale_price, description, dimensions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                    [productId, variant.name, variant.price, variant.stock, variant.code || null, variant.sale_price || null, variant.description || null, variant.dimensions || null]
-                );
-            }
-        }
-
-        await connection.commit();
-    } catch (error) {
-        await connection.rollback();
-        throw error;
-    } finally {
-        connection.release();
-    }
+  async update(productId: number, productData: any, allImageUrls: string[], connection: PoolConnection): Promise<void> {
+      // 1. Actualizar el producto principal usando el Stored Procedure
+      await connection.query<ResultSetHeader>(
+          'CALL UpdateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            productId,
+            productData.name,
+            productData.code || null,
+            productData.description || null,
+            productData.category_id,
+            productData.status || 'publicado',
+            productData.has_variants || false,
+            productData.price ?? null,
+            productData.stock ?? null,
+            productData.dimensions || null,
+            productData.includes || null,
+            productData.care || null,
+            productData.tag_names || '',
+            productData.occasion_names || ''
+          ]
+      );
+      
+      // 2. Sincronizar imágenes
+      await connection.query('DELETE FROM product_images WHERE product_id = ?', [productId]);
+      if (allImageUrls.length > 0) {
+          for (let i = 0; i < allImageUrls.length; i++) {
+              await connection.query(
+                'INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)',
+                [productId, allImageUrls[i], productData.name, i === 0]
+              );
+          }
+      }
+      
+      // 3. Sincronizar variantes
+      await connection.query('DELETE FROM product_variants WHERE product_id = ?', [productId]);
+      if (productData.has_variants && productData.variants?.length > 0) {
+          for (const variant of productData.variants) {
+              await connection.query(
+                  'INSERT INTO product_variants (product_id, name, price, stock, code, sale_price, description, dimensions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                  [productId, variant.name, variant.price, variant.stock, variant.code || null, variant.sale_price || null, variant.description || null, variant.dimensions || null]
+              );
+          }
+      }
   },
 
   /**
@@ -301,18 +280,18 @@ export const productRepository = {
   /**
    * Realiza un borrado lógico de un producto.
    */
-  async softDelete(slug: string): Promise<boolean> {
+  async softDelete(slug: string, connection: PoolConnection): Promise<boolean> {
     const sql = 'UPDATE products SET is_deleted = 1, updated_at = CURRENT_TIMESTAMP WHERE slug = ?';
-    const [result] = await db.query<ResultSetHeader>(sql, [slug]);
+    const [result] = await connection.query<ResultSetHeader>(sql, [slug]);
     return result.affectedRows > 0;
   },
   
   /**
    * Actualiza el estado de múltiples productos por sus slugs.
    */
-  async bulkUpdateStatus(slugs: string[], status: ProductStatus): Promise<number> {
+  async bulkUpdateStatus(slugs: string[], status: ProductStatus, connection: PoolConnection): Promise<number> {
     const sql = 'UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE slug IN (?)';
-    const [result] = await db.query<ResultSetHeader>(sql, [status, slugs]);
+    const [result] = await connection.query<ResultSetHeader>(sql, [status, slugs]);
     return result.affectedRows;
   },
 };
