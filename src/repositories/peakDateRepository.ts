@@ -1,7 +1,7 @@
 // src/repositories/peakDateRepository.ts
 import db from '@/lib/db';
 import type { DbPeakDate } from '@/lib/definitions';
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 export const peakDateRepository = {
   /**
@@ -18,22 +18,22 @@ export const peakDateRepository = {
     return (rows[0] as DbPeakDate) || null;
   },
   
-  async create(data: Omit<DbPeakDate, 'id'>): Promise<number> {
+  async create(data: Omit<DbPeakDate, 'id'>, connection: PoolConnection): Promise<number> {
     const sql = 'INSERT INTO peak_days (name, peak_date, is_coupon_restricted) VALUES (?, ?, ?)';
-    const [result] = await db.query<ResultSetHeader>(sql, [data.name, data.peak_date, data.is_coupon_restricted]);
+    const [result] = await connection.query<ResultSetHeader>(sql, [data.name, data.peak_date, data.is_coupon_restricted]);
     return result.insertId;
   },
   
-  async update(id: number, data: Partial<Omit<DbPeakDate, 'id'>>): Promise<boolean> {
+  async update(id: number, data: Partial<Omit<DbPeakDate, 'id'>>, connection: PoolConnection): Promise<boolean> {
     const fields = Object.keys(data).map(key => `${key} = ?`).join(', ');
     const values = Object.values(data);
     const sql = `UPDATE peak_days SET ${fields} WHERE id = ?`;
-    const [result] = await db.query<ResultSetHeader>(sql, [...values, id]);
+    const [result] = await connection.query<ResultSetHeader>(sql, [...values, id]);
     return result.affectedRows > 0;
   },
   
-  async delete(id: number): Promise<boolean> {
-    const [result] = await db.query<ResultSetHeader>('DELETE FROM peak_days WHERE id = ?', [id]);
+  async delete(id: number, connection: PoolConnection): Promise<boolean> {
+    const [result] = await connection.query<ResultSetHeader>('DELETE FROM peak_days WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },
 };

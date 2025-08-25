@@ -1,11 +1,9 @@
-
 // src/app/api/admin/users/[id]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { ZodError } from 'zod';
-import { userRepository } from '@/repositories/userRepository';
 
 interface RouteParams {
   params: { id: string };
@@ -21,15 +19,11 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (!session?.dbId) {
       return errorHandler(new Error('Acceso denegado.'), 401);
     }
-    const adminUser = await userRepository.findById(session.dbId);
-    if (adminUser?.role !== 'admin') {
-      return errorHandler(new Error('Acceso prohibido.'), 403);
-    }
-
+    
     const userIdToUpdate = parseInt(params.id, 10);
     const body = await req.json();
 
-    const updatedUser = await userService.updateUserByAdmin(userIdToUpdate, body);
+    const updatedUser = await userService.updateUserByAdmin(userIdToUpdate, body, session.dbId);
     
     return successResponse(updatedUser);
 
@@ -55,17 +49,13 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (!session?.dbId) {
       return errorHandler(new Error('Acceso denegado.'), 401);
     }
-    const adminUser = await userRepository.findById(session.dbId);
-    if (adminUser?.role !== 'admin') {
-      return errorHandler(new Error('Acceso prohibido.'), 403);
-    }
     
     const userIdToDelete = parseInt(params.id, 10);
     if (userIdToDelete === session.dbId) {
       return errorHandler(new Error('No puedes eliminar tu propia cuenta.'), 400);
     }
 
-    await userService.deleteUser(userIdToDelete);
+    await userService.deleteUser(userIdToDelete, session.dbId);
 
     return successResponse({ message: 'Usuario eliminado correctamente (borrado lógico).' });
   } catch (error) {

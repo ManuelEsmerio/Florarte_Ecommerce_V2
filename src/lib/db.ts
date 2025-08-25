@@ -1,7 +1,8 @@
 // lib/db.ts
 import mysql from 'mysql2/promise'
+import type { Pool, PoolConnection } from 'mysql2/promise';
 
-const pool = mysql.createPool({
+const pool: Pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
@@ -9,6 +10,46 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-})
+});
 
-export default pool
+/**
+ * Ejecuta una consulta dentro de una conexión, asegurando que la variable
+ * de sesión @audit_user_id esté establecida para los triggers de auditoría.
+ * @param userId El ID del usuario que realiza la acción.
+ * @param queryFn Una función que recibe la conexión y ejecuta la consulta.
+ * @returns El resultado de la función queryFn.
+ */
+async function executeWithAudit<T>(
+  userId: number,
+  queryFn: (connection: PoolConnection) => Promise<T>
+): Promise<T> {
+  let connection: PoolConnection | undefined;
+  try {
+    connection = await pool.getConnection();
+    // Establece el ID de usuario para la auditoría en esta sesión específica.
+    // Esta variable solo existe para esta conexión y no interfiere con otras.
+    await connection.query('SET @audit_user_id = ?', [userId]);
+    
+    // Ejecuta la lógica de la consulta principal.
+    const result = await queryFn(connection);
+    
+    return result;
+  } catch (error) {
+    console.error("Error en la transacción auditada:", error);
+    throw error;
+  } finally {
+    // Limpia la variable de sesión y libera la conexión.
+    if (connection) {
+      await connection.query('SET @audit_user_id = NULL');
+      connection.release();
+    }
+  }
+}
+
+// Sobrescribimos el objeto exportado para añadir nuestra nueva función.
+const db = {
+  ...pool,
+  executeWithAudit,
+};
+
+export default db;

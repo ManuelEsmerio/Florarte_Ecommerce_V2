@@ -1,7 +1,7 @@
 // src/repositories/tagRepository.ts
 import db from '@/lib/db';
 import type { Tag } from '@/lib/definitions';
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 export const tagRepository = {
   /**
@@ -23,20 +23,20 @@ export const tagRepository = {
     return (rows[0] as Tag) || null;
   },
   
-  async create(data: Omit<Tag, 'id'>): Promise<number> {
+  async create(data: Omit<Tag, 'id'>, connection: PoolConnection): Promise<number> {
     const sql = 'INSERT INTO tags (name) VALUES (?)';
-    const [result] = await db.query<ResultSetHeader>(sql, [data.name]);
+    const [result] = await connection.query<ResultSetHeader>(sql, [data.name]);
     return result.insertId;
   },
   
-  async update(id: number, data: Partial<Omit<Tag, 'id'>>): Promise<boolean> {
+  async update(id: number, data: Partial<Omit<Tag, 'id'>>, connection: PoolConnection): Promise<boolean> {
     const sql = `UPDATE tags SET name = ? WHERE id = ?`;
-    const [result] = await db.query<ResultSetHeader>(sql, [data.name, id]);
+    const [result] = await connection.query<ResultSetHeader>(sql, [data.name, id]);
     return result.affectedRows > 0;
   },
   
-  async delete(id: number): Promise<boolean> {
-    const [result] = await db.query<ResultSetHeader>('DELETE FROM tags WHERE id = ?', [id]);
+  async delete(id: number, connection: PoolConnection): Promise<boolean> {
+    const [result] = await connection.query<ResultSetHeader>('DELETE FROM tags WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },
   

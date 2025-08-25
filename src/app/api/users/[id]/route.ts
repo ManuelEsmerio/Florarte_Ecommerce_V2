@@ -70,7 +70,7 @@ export async function DELETE(req: NextRequest) {
        return errorHandler(new Error('No autorizado. Sesión inválida.'), 401);
     }
 
-    await userService.deleteUser(session.dbId);
+    await userService.deleteUser(session.dbId, session.dbId); // User deletes themself
 
     return successResponse({ message: "Cuenta eliminada correctamente" }, 200);
     

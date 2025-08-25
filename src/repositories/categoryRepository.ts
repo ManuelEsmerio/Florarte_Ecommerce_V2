@@ -2,7 +2,7 @@
 // src/repositories/categoryRepository.ts
 import db from '@/lib/db';
 import type { ProductCategory as DbCategory } from '@/lib/definitions';
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 export const categoryRepository = {
   /**
@@ -42,9 +42,9 @@ export const categoryRepository = {
     return (rows[0] as DbCategory) || null;
   },
   
-  async create(data: Omit<DbCategory, 'id' | 'slug' | 'prefix'>): Promise<number> {
+  async create(data: Omit<DbCategory, 'id' | 'slug' | 'prefix'>, connection: PoolConnection): Promise<number> {
     const sql = 'CALL InsertCategory(?, ?, ?, ?)';
-    const [result] = await db.query<ResultSetHeader[]>(sql, [
+    const [result] = await connection.query<ResultSetHeader[]>(sql, [
         data.parent_id, 
         data.name, 
         data.description, 
@@ -54,20 +54,16 @@ export const categoryRepository = {
     return resultSet[0].new_category_id;
   },
   
-  async update(id: number, data: Omit<DbCategory, 'id' | 'slug' | 'prefix'>): Promise<boolean> {
-    const sql = 'CALL UpdateCategory(?, ?, ?, ?, ?)';
-    const [result] = await db.query<ResultSetHeader>(sql, [
-        id, 
-        data.parent_id,
-        data.name,
-        data.description,
-        data.image_url
-    ]);
+  async update(id: number, data: Partial<Omit<DbCategory, 'id' | 'slug' | 'prefix'>>, connection: PoolConnection): Promise<boolean> {
+    const fields = Object.keys(data).map(key => `${key} = ?`).join(', ');
+    const values = Object.values(data);
+    const sql = `UPDATE categories SET ${fields} WHERE id = ?`;
+    const [result] = await connection.query<ResultSetHeader>(sql, [...values, id]);
     return result.affectedRows > 0;
   },
   
-  async delete(id: number): Promise<boolean> {
-    const [result] = await db.query<ResultSetHeader>('DELETE FROM categories WHERE id = ?', [id]);
+  async delete(id: number, connection: PoolConnection): Promise<boolean> {
+    const [result] = await connection.query<ResultSetHeader>('DELETE FROM categories WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },
   
@@ -81,5 +77,3 @@ export const categoryRepository = {
       return rows[0].count > 0;
   }
 };
-
-    

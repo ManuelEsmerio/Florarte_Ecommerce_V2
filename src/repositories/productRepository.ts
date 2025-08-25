@@ -28,7 +28,7 @@ export const productRepository = {
       FROM products p
       INNER JOIN product_tags pt ON p.id = pt.product_id
       INNER JOIN tags t ON pt.tag_id = t.id
-      WHERE t.name = 'más vendido' AND p.status = 'publicado' AND p.is_deleted = 0
+      WHERE t.name = 'más vendido' AND p.status = 'publicado'
     `;
     const params: (string | number)[] = [];
     if (excludeSlug) {
@@ -110,7 +110,7 @@ export const productRepository = {
     const sql = `
       SELECT * FROM products p
       WHERE
-        p.status = 'publicado' AND p.is_deleted = 0 AND (
+        p.status = 'publicado' AND (
           (p.has_variants = 0 AND p.stock > 0)
           OR
           (p.has_variants = 1 AND EXISTS (
@@ -134,7 +134,7 @@ export const productRepository = {
       JOIN categories c ON p.category_id = c.id
       WHERE
         c.slug = ? AND
-        p.status = 'publicado' AND p.is_deleted = 0 AND (
+        p.status = 'publicado' AND (
           (p.has_variants = 0 AND p.stock > 0)
           OR
           (p.has_variants = 1 AND EXISTS (
@@ -158,7 +158,7 @@ export const productRepository = {
       JOIN categories c ON p.category_id = c.id
       WHERE 
         (c.slug = 'complemento' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complemento'))
-        AND p.status = 'publicado' AND p.is_deleted = 0 AND p.stock > 0
+        AND p.status = 'publicado' AND p.stock > 0
       ORDER BY c.id, p.price;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);

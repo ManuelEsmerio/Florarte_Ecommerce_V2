@@ -4,6 +4,7 @@ import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
 import { saveCategoryImage, getPublicUrlForPath } from '@/utils/file-utils';
 import slugify from 'slugify';
+import db from '@/lib/db';
 
 export const categoryService = {
   /**
@@ -31,30 +32,39 @@ export const categoryService = {
   /**
    * Crea una nueva categoría.
    */
-  async createCategory(data: any, imageFile: File | null): Promise<ProductCategory> {
+  async createCategory(data: any, imageFile: File | null, creatorId: number): Promise<ProductCategory> {
     const slug = slugify(data.name, { lower: true, strict: true });
     
     const existing = await categoryRepository.findBySlug(slug);
     if(existing) throw new Error('Ya existe una categoría con este nombre/slug.');
     
-    // Primero, creamos la categoría sin imagen para obtener el ID.
+    let imageUrl = 'https://placehold.co/400x300.png'; // Default
+    if (imageFile) {
+        // Guardamos temporalmente con ID 0, luego actualizaremos si es necesario
+        // O idealmente, el nombre del archivo no depende del ID.
+        imageUrl = await saveCategoryImage(imageFile, 0); // O usar un UUID
+    }
+
     const dataToCreate = {
         name: data.name,
         description: data.description,
-        image_url: 'https://placehold.co/400x300.png', // URL temporal
+        image_url: imageUrl,
         parent_id: data.parent_id || null
     };
 
-    const newId = await categoryRepository.create(dataToCreate);
+    const newId = await db.executeWithAudit(creatorId, conn => 
+        categoryRepository.create(dataToCreate, conn)
+    );
     
-    let finalImageUrl = dataToCreate.image_url;
-    // Si hay archivo de imagen, ahora lo guardamos con el ID correcto.
-    if (imageFile) {
-        finalImageUrl = await saveCategoryImage(imageFile, newId);
-        // Actualizamos el registro de la categoría con la URL de la imagen.
-        await categoryRepository.update(newId, { image_url: finalImageUrl });
+    // Si la imagen dependía del ID, la renombraríamos aquí.
+    // Por ahora, asumimos que el nombre es independiente.
+    if (imageFile && imageUrl.includes('/0/')) {
+        const finalImageUrl = await saveCategoryImage(imageFile, newId);
+        await db.executeWithAudit(creatorId, conn => 
+            categoryRepository.update(newId, { image_url: finalImageUrl }, conn)
+        );
     }
-
+    
     const newCategory = await categoryRepository.findById(newId);
     if(!newCategory) throw new Error('No se pudo crear la categoría.');
 
@@ -64,7 +74,7 @@ export const categoryService = {
   /**
    * Actualiza una categoría existente.
    */
-  async updateCategory(id: number, data: any, imageFile: File | null): Promise<ProductCategory> {
+  async updateCategory(id: number, data: any, imageFile: File | null, editorId: number): Promise<ProductCategory> {
     const existing = await categoryRepository.findById(id);
     if(!existing) throw new Error('Categoría no encontrada.');
     
@@ -77,22 +87,19 @@ export const categoryService = {
     let imageUrl = data.image_url;
     if (imageFile) {
         imageUrl = await saveCategoryImage(imageFile, id);
-    } else if (imageUrl) {
-        // Remove base url if it exists, only path should be in DB
-        const baseUrl = `https://storage.googleapis.com/${process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/`;
-        if (imageUrl.startsWith(baseUrl)) {
-            imageUrl = imageUrl.substring(baseUrl.length);
-        }
     }
     
     const dataToUpdate = {
         name: data.name,
+        slug: slug,
         description: data.description,
         image_url: imageUrl,
         parent_id: data.parent_id || null
     };
     
-    await categoryRepository.update(id, dataToUpdate);
+    await db.executeWithAudit(editorId, conn => 
+        categoryRepository.update(id, dataToUpdate, conn)
+    );
     const updatedCategory = await categoryRepository.findById(id);
     if(!updatedCategory) throw new Error('No se pudo actualizar la categoría.');
 
@@ -102,13 +109,15 @@ export const categoryService = {
   /**
    * Elimina una categoría.
    */
-  async deleteCategory(id: number): Promise<void> {
+  async deleteCategory(id: number, deleterId: number): Promise<void> {
     const hasProducts = await categoryRepository.hasProducts(id);
     if(hasProducts) throw new Error('No se puede eliminar la categoría porque tiene productos asociados.');
     
     const hasSubcategories = await categoryRepository.hasSubcategories(id);
     if(hasSubcategories) throw new Error('No se puede eliminar la categoría porque tiene subcategorías asociadas.');
 
-    await categoryRepository.delete(id);
+    await db.executeWithAudit(deleterId, conn => 
+        categoryRepository.delete(id, conn)
+    );
   }
 };

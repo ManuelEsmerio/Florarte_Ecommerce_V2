@@ -4,6 +4,7 @@ import { userRepository } from '@/repositories/userRepository';
 import { mapDbCouponToCoupon } from '@/mappers/couponMapper';
 import type { Coupon, DbCoupon } from '@/lib/definitions';
 import { z } from 'zod';
+import db from '@/lib/db';
 
 const couponSchema = z.object({
   code: z.string().min(3).max(50),
@@ -53,9 +54,7 @@ export const couponService = {
     return { coupons, total };
   },
 
-  async createCoupon(data: any): Promise<Coupon> {
-    // La validación de Zod se haría aquí antes de crear.
-    // const validatedData = couponSchema.parse(data);
+  async createCoupon(data: any, creatorId: number): Promise<Coupon> {
     const existing = await couponRepository.findByCode(data.code);
     if(existing) {
         throw new Error('Ya existe un cupón con este código.');
@@ -74,7 +73,10 @@ export const couponService = {
         uses_count: 0
     };
 
-    const newId = await couponRepository.create(dbData);
+    const newId = await db.executeWithAudit(creatorId, conn => 
+      couponRepository.create(dbData, conn)
+    );
+
     const newDbCoupon = await couponRepository.findById(newId);
     if (!newDbCoupon) throw new Error('Error al crear el cupón.');
 
@@ -82,7 +84,7 @@ export const couponService = {
     return mapDbCouponToCoupon(newDbCoupon, customer);
   },
   
-  async updateCoupon(id: number, data: any): Promise<Coupon> {
+  async updateCoupon(id: number, data: any, editorId: number): Promise<Coupon> {
     const existing = await couponRepository.findById(id);
     if (!existing) throw new Error('Cupón no encontrado.');
 
@@ -100,9 +102,12 @@ export const couponService = {
         max_uses: data.max_uses === '' ? null : data.max_uses
     };
     
-    delete dbData.validity; // No es un campo de la tabla
+    delete (dbData as any).validity;
 
-    await couponRepository.update(id, dbData);
+    await db.executeWithAudit(editorId, conn =>
+      couponRepository.update(id, dbData, conn)
+    );
+
     const updatedDbCoupon = await couponRepository.findById(id);
     if (!updatedDbCoupon) throw new Error('Error al actualizar el cupón.');
 
@@ -110,11 +115,15 @@ export const couponService = {
     return mapDbCouponToCoupon(updatedDbCoupon, customer);
   },
   
-  async deleteCoupon(id: number): Promise<boolean> {
-    return couponRepository.delete(id);
+  async deleteCoupon(id: number, deleterId: number): Promise<boolean> {
+    return db.executeWithAudit(deleterId, conn => 
+      couponRepository.delete(id, conn)
+    );
   },
   
-  async bulkDeleteCoupons(ids: number[]): Promise<number> {
-    return couponRepository.bulkDelete(ids);
+  async bulkDeleteCoupons(ids: number[], deleterId: number): Promise<number> {
+    return db.executeWithAudit(deleterId, conn =>
+      couponRepository.bulkDelete(ids, conn)
+    );
   }
 };

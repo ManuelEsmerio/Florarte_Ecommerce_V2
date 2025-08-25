@@ -3,6 +3,7 @@ import { occasionRepository } from '@/repositories/occasionRepository';
 import type { Occasion } from '@/lib/definitions';
 import slugify from 'slugify';
 import { z } from 'zod';
+import db from '@/lib/db';
 
 const occasionSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
@@ -20,7 +21,7 @@ export const occasionService = {
   /**
    * Crea una nueva ocasión.
    */
-  async createOccasion(data: any): Promise<Occasion> {
+  async createOccasion(data: any, creatorId: number): Promise<Occasion> {
     const validatedData = occasionSchema.parse(data);
     const slug = slugify(validatedData.name, { lower: true, strict: true });
     
@@ -33,7 +34,9 @@ export const occasionService = {
         description: validatedData.description,
     };
 
-    const newId = await occasionRepository.create(dataToCreate);
+    const newId = await db.executeWithAudit(creatorId, conn =>
+      occasionRepository.create(dataToCreate, conn)
+    );
     const newOccasion = await occasionRepository.findById(newId);
     if(!newOccasion) throw new Error('No se pudo crear la ocasión.');
 
@@ -43,7 +46,7 @@ export const occasionService = {
   /**
    * Actualiza una ocasión existente.
    */
-  async updateOccasion(id: number, data: any): Promise<Occasion> {
+  async updateOccasion(id: number, data: any, editorId: number): Promise<Occasion> {
     const validatedData = occasionSchema.parse(data);
     const slug = slugify(validatedData.name, { lower: true, strict: true });
 
@@ -58,7 +61,9 @@ export const occasionService = {
         description: validatedData.description,
     };
     
-    await occasionRepository.update(id, dataToUpdate);
+    await db.executeWithAudit(editorId, conn =>
+      occasionRepository.update(id, dataToUpdate, conn)
+    );
     const updatedOccasion = await occasionRepository.findById(id);
     if(!updatedOccasion) throw new Error('No se pudo actualizar la ocasión.');
 
@@ -68,10 +73,12 @@ export const occasionService = {
   /**
    * Elimina una ocasión.
    */
-  async deleteOccasion(id: number): Promise<void> {
+  async deleteOccasion(id: number, deleterId: number): Promise<void> {
     const hasProducts = await occasionRepository.hasProducts(id);
     if(hasProducts) throw new Error('No se puede eliminar la ocasión porque tiene productos asociados.');
     
-    await occasionRepository.delete(id);
+    await db.executeWithAudit(deleterId, conn =>
+      occasionRepository.delete(id, conn)
+    );
   }
 };

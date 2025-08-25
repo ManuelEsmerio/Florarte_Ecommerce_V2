@@ -3,6 +3,7 @@ import { shippingZoneRepository } from '@/repositories/shippingZoneRepository';
 import { mapDbShippingZoneToShippingZone } from '@/mappers/shippingZoneMapper';
 import type { ShippingZone, DbShippingZone } from '@/lib/definitions';
 import { z } from 'zod';
+import db from '@/lib/db';
 
 const shippingZoneSchema = z.object({
   postal_code: z.string().length(5, 'El código postal debe tener 5 dígitos.'),
@@ -41,7 +42,7 @@ export const shippingZoneService = {
   /**
    * Crea una nueva zona de envío.
    */
-  async createShippingZone(data: any): Promise<ShippingZone> {
+  async createShippingZone(data: any, creatorId: number): Promise<ShippingZone> {
     const validatedData = shippingZoneSchema.parse(data);
     
     const existing = await shippingZoneRepository.findByPostalCode(validatedData.postal_code);
@@ -49,7 +50,9 @@ export const shippingZoneService = {
         throw new Error('Ya existe una zona con este código postal.');
     }
 
-    const newId = await shippingZoneRepository.create(validatedData);
+    const newId = await db.executeWithAudit(creatorId, conn =>
+      shippingZoneRepository.create(validatedData, conn)
+    );
     const newZone = await shippingZoneRepository.findById(newId);
     if (!newZone) throw new Error('Error al crear la zona de envío.');
 
@@ -59,7 +62,7 @@ export const shippingZoneService = {
   /**
    * Actualiza una zona de envío existente.
    */
-  async updateShippingZone(id: number, data: any): Promise<ShippingZone> {
+  async updateShippingZone(id: number, data: any, editorId: number): Promise<ShippingZone> {
     const validatedData = shippingZoneSchema.partial().parse(data);
 
     if (validatedData.postal_code) {
@@ -69,7 +72,9 @@ export const shippingZoneService = {
         }
     }
     
-    await shippingZoneRepository.update(id, validatedData);
+    await db.executeWithAudit(editorId, conn =>
+      shippingZoneRepository.update(id, validatedData, conn)
+    );
     const updatedZone = await shippingZoneRepository.findById(id);
     if (!updatedZone) throw new Error('Zona no encontrada después de actualizar.');
 
@@ -79,7 +84,9 @@ export const shippingZoneService = {
   /**
    * Elimina una zona de envío.
    */
-  async deleteShippingZone(id: number): Promise<boolean> {
-    return shippingZoneRepository.delete(id);
+  async deleteShippingZone(id: number, deleterId: number): Promise<boolean> {
+    return db.executeWithAudit(deleterId, conn =>
+      shippingZoneRepository.delete(id, conn)
+    );
   }
 };

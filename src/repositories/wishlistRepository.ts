@@ -11,7 +11,7 @@ export const wishlistRepository = {
       JOIN products p ON w.product_id = p.id
       JOIN users u ON w.user_id = u.id
       WHERE u.firebase_uid = ? AND p.status = 'publicado'
-      ORDER BY w.added_at DESC;
+      ORDER BY w.created_at DESC;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [firebaseUid]);
     return rows as DbProduct[];

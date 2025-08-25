@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const newUser = await userService.createUserByAdmin(body);
+    const newUser = await userService.createUserByAdmin(body, session.dbId);
     
     return successResponse(newUser, 201);
 
@@ -93,7 +93,7 @@ export async function DELETE(req: NextRequest) {
         // Evitar que el admin se elimine a sí mismo
         const filteredUserIds = userIds.filter(id => id !== session.dbId);
 
-        const result = await userService.bulkDeleteUsers(filteredUserIds);
+        const result = await userService.bulkDeleteUsers(filteredUserIds, session.dbId);
 
         return successResponse({
             message: `Se eliminaron ${result.deletedCount} de ${userIds.length} usuarios seleccionados.`,

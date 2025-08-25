@@ -55,13 +55,24 @@ export const userRepository = {
 
   async findAddressesByUserId(userId: number): Promise<Address[]> {
     const sql = `
-      SELECT id, recipient_name as recipientName, recipient_phone as phone, street_name as streetName, 
-             street_number as streetNumber, interior_number as interiorNumber, neighborhood, 
-             city, state, postal_code as postalCode, address_type as addressType, reference_notes
-      FROM addresses 
+      SELECT 
+        id,
+        recipient AS recipientName,
+        phone,
+        street AS streetName,
+        ext_number AS streetNumber,
+        int_number AS interiorNumber,
+        colony,
+        city,
+        state,
+        postal_code AS postalCode,
+        \`references\` AS reference_notes,
+        is_default AS isDefault
+      FROM shipping_addresses
       WHERE user_id = ?
       ORDER BY id DESC
     `;
+  
     const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
     return rows as Address[];
   },
