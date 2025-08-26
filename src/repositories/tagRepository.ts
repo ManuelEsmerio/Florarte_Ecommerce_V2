@@ -8,7 +8,7 @@ export const tagRepository = {
    * Obtiene todas las etiquetas de la base de datos.
    */
   async findAll(): Promise<Tag[]> {
-    const sql = `SELECT id, name FROM tags ORDER BY name ASC;`;
+    const sql = `SELECT id, name FROM tags WHERE is_deleted = 0 ORDER BY name ASC;`;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as Tag[];
   },
@@ -36,7 +36,7 @@ export const tagRepository = {
   },
   
   async delete(connection: PoolConnection, id: number): Promise<boolean> {
-    const [result] = await connection.query<ResultSetHeader>('DELETE FROM tags WHERE id = ?', [id]);
+    const [result] = await connection.query<ResultSetHeader>('UPDATE tags SET is_deleted = 1, deleted_at = NOW() WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },
   

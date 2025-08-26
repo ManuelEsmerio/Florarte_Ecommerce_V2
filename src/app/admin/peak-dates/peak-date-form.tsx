@@ -20,7 +20,7 @@ import { Switch } from '@/components/ui/switch';
 
 const peakDateSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
-  peak_date: z.date({ required_error: 'La fecha es requerida.' }),
+  peak_date: z.date({ required_error: 'La fecha es requerida.' }).nullable(),
   is_coupon_restricted: z.boolean().default(false),
 });
 
@@ -40,7 +40,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
     resolver: zodResolver(peakDateSchema),
     defaultValues: {
       name: '',
-      peak_date: undefined,
+      peak_date: null,
       is_coupon_restricted: false,
     },
   });
@@ -58,7 +58,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
         } else {
             form.reset({
               name: '',
-              peak_date: undefined,
+              peak_date: null,
               is_coupon_restricted: false,
             });
         }
@@ -66,7 +66,10 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
   }, [peakDate, isOpen, form]);
 
   const onSubmit = (data: PeakDateFormValues) => {
-    // Al guardar, se formatea de nuevo a 'YYYY-MM-DD' para enviar un string limpio al backend
+    if (!data.peak_date) {
+        form.setError('peak_date', { type: 'custom', message: 'La fecha es requerida.' });
+        return;
+    }
     const dataToSend = {
       ...data,
       peak_date: format(data.peak_date, 'yyyy-MM-dd'),
@@ -114,7 +117,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
                             )}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value ? (
+                            {field.value && field.value instanceof Date && !isNaN(field.value.getTime()) ? (
                                 format(field.value, "PPP", { locale: es })
                             ) : (
                             <span>Selecciona una fecha</span>

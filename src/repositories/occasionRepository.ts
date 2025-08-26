@@ -12,6 +12,7 @@ export const occasionRepository = {
     const sql = `
       SELECT id, name, slug, description
       FROM occasions
+      WHERE is_deleted = 0
       ORDER BY name ASC;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
@@ -43,7 +44,7 @@ export const occasionRepository = {
   },
   
   async delete(connection: PoolConnection, id: number): Promise<boolean> {
-    const [result] = await connection.query<ResultSetHeader>('DELETE FROM occasions WHERE id = ?', [id]);
+    const [result] = await connection.query<ResultSetHeader>('UPDATE occasions SET is_deleted = 1, deleted_at = NOW() WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },
   
