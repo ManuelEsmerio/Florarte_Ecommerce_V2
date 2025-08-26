@@ -1,4 +1,5 @@
 
+
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -291,8 +292,12 @@ export const productService = {
   },
 
   async softDeleteProduct(slug: string, deleterId: number): Promise<boolean> {
+    const product = await productRepository.findBySlug(slug);
+    if (!product) {
+        throw new Error('Producto no encontrado para eliminar.');
+    }
     return dbWithAudit(deleterId, conn => 
-      productRepository.softDelete(conn, slug)
+      productRepository.softDelete(conn, product.id, deleterId, 'Eliminado desde el panel de administración')
     );
   },
   

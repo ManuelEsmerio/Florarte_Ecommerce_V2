@@ -236,10 +236,15 @@ export const productRepository = {
   /**
    * Realiza un borrado lógico de un producto.
    */
-  async softDelete(connection: PoolConnection, slug: string): Promise<boolean> {
-    const sql = 'UPDATE products SET is_deleted = 1, deleted_at = NOW() WHERE slug = ?';
-    const [result] = await connection.query<ResultSetHeader>(sql, [slug]);
-    return result.affectedRows > 0;
+  async softDelete(connection: PoolConnection, productId: number, userId: number, reason: string): Promise<boolean> {
+    const sql = 'CALL sp_Product_SoftDelete(?, ?, ?, ?, @p_out_result, @p_out_message)';
+    await connection.query(sql, [productId, userId, reason, 1]);
+    const [[{ p_out_result, p_out_message }]] = await connection.query('SELECT @p_out_result as p_out_result, @p_out_message as p_out_message');
+    
+    if(p_out_result <= 0) {
+        throw new Error(p_out_message as string || 'No se pudo eliminar el producto.');
+    }
+    return p_out_result > 0;
   },
   
   /**
