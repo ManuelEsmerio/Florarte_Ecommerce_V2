@@ -184,7 +184,7 @@ export default function ProductsPage() {
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     // Funcionalidad para que las variantes no sean seleccionables
-    getRowId: (row) => (row.isVariant ? `${row.id}-${row.variantId}` : String(row.id)),
+    getRowId: (row) => (row.isVariant ? `product-${row.id}-variant-${row.variantId}` : `product-${String(row.id)}`),
     enableRowSelection: (row) => !row.original.isVariant,
   });
   

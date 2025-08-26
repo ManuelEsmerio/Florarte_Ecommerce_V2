@@ -66,7 +66,7 @@ export function DataTable<TData>({
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row: any) => (
                 <TableRow
-                  key={row.original.id}
+                  key={row.id}
                   data-state={row.getIsSelected() && "selected"}
                 >
                   {row.getVisibleCells().map((cell: any) => (
