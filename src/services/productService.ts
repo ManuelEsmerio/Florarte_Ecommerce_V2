@@ -143,28 +143,22 @@ export const productService = {
     const existingProduct = await productRepository.findBySlug(slug);
     if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
     
-    // 1. Sube los nuevos archivos y obtén sus URLs de almacenamiento.
     const newImageUrls = await Promise.all(
       files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
     );
 
-    // 2. Combina las imágenes existentes (que se conservan) con las nuevas.
     const existingImageSrcs = productData.existingImages.map((img: any) => img.src);
     const allFinalImages = [...existingImageSrcs, ...newImageUrls];
     
-    // 3. Determina la nueva imagen principal. Será la primera en la lista final.
     const primaryImage = allFinalImages.length > 0 ? allFinalImages[0] : null;
     const secondaryImages = allFinalImages.length > 1 ? allFinalImages.slice(1) : [];
 
-     // El SP solo necesita la URL relativa (la ruta en el bucket)
     const getRelativePath = (fullUrl: string | null): string | null => {
         if (!fullUrl) return null;
         try {
             const url = new URL(fullUrl);
-            // Devuelve el path sin la barra inicial, ej: 'products/mi-producto.webp'
             return url.pathname.substring(1).split('/').slice(1).join('/');
         } catch (e) {
-            // Si no es una URL completa, asumimos que ya es una ruta relativa
             return fullUrl;
         }
     };
@@ -194,14 +188,10 @@ export const productService = {
     };
 
     await dbWithAudit(editorId, async conn => {
-        // Llama al SP para actualizar el producto y sus relaciones directas
         await productRepository.update(conn, spParams);
         
-        // Ahora, gestiona las imágenes secundarias
-        // 1. Eliminar todas las imágenes existentes (el SP se encarga de la principal, aquí las secundarias)
         await conn.query('UPDATE product_images SET is_deleted = 1, deleted_at = NOW() WHERE product_id = ? AND is_primary = 0', [existingProduct.id]);
         
-        // 2. Volver a insertar las imágenes secundarias
         if (secondaryImages.length > 0) {
           for (let i = 0; i < secondaryImages.length; i++) {
             await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?, @p_out_image_id)', [
@@ -209,29 +199,25 @@ export const productService = {
               getRelativePath(secondaryImages[i]),
               productData.name,
               i + 1,
-              0 // No es primaria
+              0
             ]);
           }
         }
         
-        // 3. Gestionar variantes
         const existingVariants = await productRepository.findVariantsByProductId(existingProduct.id);
         const variantsToUpdate = productData.variants || [];
 
         const existingVariantIds = new Set(existingVariants.map(v => v.id));
         const incomingVariantIds = new Set(variantsToUpdate.map((v: ProductVariant) => v.id).filter(Boolean));
 
-        // Eliminar variantes que ya no existen
         for (const existingVariant of existingVariants) {
           if (!incomingVariantIds.has(existingVariant.id)) {
             await conn.query('CALL sp_Variant_Delete(?)', [existingVariant.id]);
           }
         }
         
-        // Crear o actualizar variantes
         for (const variant of variantsToUpdate) {
             if (variant.id && existingVariantIds.has(variant.id)) {
-                // Actualizar
                 await conn.query('CALL sp_Variant_Update(?, ?, ?, ?, ?, ?, ?, ?)', [
                     variant.id,
                     variant.name,
@@ -243,14 +229,13 @@ export const productService = {
                     variant.description || null,
                 ]);
             } else {
-                // Crear
                  await conn.query('CALL sp_Variant_Create(?, ?, ?, ?, ?, ?, ?, ?, @p_out_id)', [
                      existingProduct.id,
                      variant.name,
                      variant.price,
                      variant.sale_price || null,
                      variant.stock,
-                     null, // El código se genera en el SP
+                     null,
                      variant.dimensions || null,
                      variant.description || null,
                  ]);
