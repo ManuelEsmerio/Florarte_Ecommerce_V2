@@ -105,7 +105,7 @@ export const productService = {
       // 4. Insertar las imágenes secundarias (si existen)
       if (secondaryImages.length > 0) {
         for (let i = 0; i < secondaryImages.length; i++) {
-          await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?)', [
+          await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?, @p_out_image_id)', [
             productId,
             secondaryImages[i],
             productData.name,
@@ -124,7 +124,7 @@ export const productService = {
              variant.price,
              variant.sale_price || null,
              variant.stock,
-             variant.code || null,
+             null, // El código se genera en el SP
              variant.dimensions || null,
              variant.description || null,
            ]);
@@ -204,7 +204,7 @@ export const productService = {
         // 2. Volver a insertar las imágenes secundarias
         if (secondaryImages.length > 0) {
           for (let i = 0; i < secondaryImages.length; i++) {
-            await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?)', [
+            await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?, @p_out_image_id)', [
               existingProduct.id,
               getRelativePath(secondaryImages[i]),
               productData.name,
