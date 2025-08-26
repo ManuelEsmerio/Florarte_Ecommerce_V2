@@ -18,9 +18,9 @@ export function mapDbOrderToOrder(row: any): Order {
     user_id: row.user_id,
     address_id: row.address_id,
     coupon_id: row.coupon_id,
-    status: row.status,
+    status: row.order_status_code, // Cambiado de row.status a row.order_status_code
     subtotal: parseFloat(row.subtotal),
-    discount: row.discount ? parseFloat(row.discount) : undefined,
+    coupon_discount: row.coupon_discount ? parseFloat(row.coupon_discount) : undefined,
     shipping_cost: parseFloat(row.shipping_cost),
     total: parseFloat(row.total),
     delivery_date: new Date(row.delivery_date).toISOString().split('T')[0],
@@ -34,7 +34,6 @@ export function mapDbOrderToOrder(row: any): Order {
     // Estos campos vienen de JOINs y se añaden en el servicio
     customerName: row.customer_name || '',
     customerEmail: row.customer_email || '',
-    couponCode: row.coupon_code || null,
     shippingAddress: '', // Se construye en el servicio
     items: [], // Se obtiene por separado
   };
@@ -50,7 +49,7 @@ export function mapDbOrderItemsToOrderItems(rows: any[]): OrderItem[] {
     product_id: row.product_id,
     quantity: row.quantity,
     price: parseFloat(row.price),
-    name: row.product_name, // Viene del JOIN con products
-    image: getPublicUrlForPath(row.product_image), // Viene del JOIN con product_images
+    name: row.product_name, 
+    image: getPublicUrlForPath(row.product_image), 
   }));
 }

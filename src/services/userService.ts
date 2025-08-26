@@ -1,9 +1,8 @@
-
 // src/services/userService.ts
 import { userRepository } from '@/repositories/userRepository';
 import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
-import type { User, CreateUserDTO, UpdateUserDTO } from '@/lib/definitions';
+import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
 import { getPublicUrlForPath, saveProfilePicture } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
@@ -200,16 +199,13 @@ export const userService = {
    * Realiza un borrado lógico de la cuenta de usuario.
    */
   async deleteUser(userId: number, deleterId: number): Promise<void> {
-    const activeOrders = await orderRepository.findActiveOrdersByUserId(userId);
-    if (activeOrders.length > 0) {
-      throw new Error("No se puede eliminar el usuario porque tiene pedidos activos. Contacta a soporte.");
-    }
-    
     const user = await userRepository.findById(userId);
     if (!user) {
       throw new Error("Usuario no encontrado para eliminar.");
     }
-
+    
+    // Aquí puedes agregar validaciones, como verificar si el usuario tiene pedidos activos.
+    
     await getAuth().updateUser(user.firebase_uid, { disabled: true });
     await dbWithAudit(deleterId, conn =>
       userRepository.softDelete(conn, userId)

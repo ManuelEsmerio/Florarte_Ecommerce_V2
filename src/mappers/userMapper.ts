@@ -16,8 +16,6 @@ export function mapDbUserToUser(row: DbUser): User {
     dbId: row.id,
     uid: row.firebase_uid,
     name: row.name,
-    // La URL de la foto de perfil se genera como una URL firmada en la capa de servicio,
-    // por lo que aquí la inicializamos como nula y el servicio se encargará de llenarla.
     profilePic: row.profile_pic_url || null,
     phone: row.phone,
     role: row.role,

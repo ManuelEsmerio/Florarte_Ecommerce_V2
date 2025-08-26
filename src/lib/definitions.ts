@@ -6,7 +6,6 @@ export type DbUser = {
   firebase_uid: string;
   name: string;
   email: string;
-  password?: string;
   phone?: string | null;
   role: 'customer' | 'admin' | 'delivery';
   profile_pic_url?: string | null;
@@ -35,7 +34,6 @@ export type CreateUserDTO = {
   firebase_uid: string;
   name: string;
   email: string;
-  password?: string;
   role: 'customer' | 'admin' | 'delivery';
   profile_pic_url?: string | null;
 };
@@ -50,7 +48,7 @@ export type UpdateUserDTO = {
 export interface Address {
   id: number;
   user_id?: number;
-  alias: string;
+  address_name: string;
   recipientName: string;
   phone: string;
   streetName: string;
@@ -122,8 +120,6 @@ export interface Product {
   care?: string | null;
   includes?: string | null;
   dimensions?: string | null;
-  quantity_description?: string | null;
-  color_description?: string | null;
   image: string;
   images?: {
     id?: number;
@@ -135,7 +131,6 @@ export interface Product {
   occasions?: Occasion[];
   allow_photo?: boolean;
   photo_price?: number;
-  photo_image?: string;
 }
 
 export type DbProduct = {
@@ -154,8 +149,6 @@ export type DbProduct = {
   care_instructions: string | null;
   includes_description: string | null;
   dimensions: string | null;
-  quantity_description: string | null;
-  color_description: string | null;
   allow_photo: boolean;
   photo_price: number | null;
   created_at: Date;
@@ -174,35 +167,13 @@ export interface ProductCategory {
 
 // --- Tipos de Carrito ---
 export interface CartItem extends Product {
-  cartItemId: string; // Este será el 'id' de la tabla cart_items_stage
+  cartItemId: string; 
   quantity: number;
   deliveryDate?: string;
   deliveryTime?: string;
   photoOption?: 'Sin Foto' | 'Con Foto';
-  photoPrice?: number;
   customPhotoUrl?: string;
 }
-
-export type DbCartItem = {
-    id: number;
-    session_id: string;
-    user_id: number | null;
-    product_id: number;
-    variant_id: number | null;
-    quantity: number;
-    unit_price: number;
-    custom_photo_url: string | null;
-    created_at: Date;
-    // Campos del JOIN con productos
-    product_name: string;
-    product_slug: string;
-    product_code: string;
-    product_image: string;
-    variant_name: string | null;
-    variant_price: number | null;
-    variant_sale_price: number | null;
-}
-
 
 // --- Tipos de Cupón ---
 export enum DiscountType {
@@ -212,7 +183,9 @@ export enum DiscountType {
 
 export enum CouponScope {
   GLOBAL = 'global',
-  SPECIFIC = 'specific_user',
+  USERS = 'users',
+  CATEGORIES = 'categories',
+  PRODUCTS = 'products',
 }
 
 export type CouponStatus = 'vigente' | 'vencido' | 'utilizado';
@@ -224,11 +197,10 @@ export type DbCoupon = {
     discount_type: DiscountType;
     discount_value: number;
     valid_from: Date;
-    valid_until: Date;
+    valid_until: Date | null;
     scope: CouponScope;
     max_uses: number | null;
     uses_count: number;
-    user_id: number | null;
     created_at: Date;
     updated_at: Date;
 }
@@ -240,12 +212,11 @@ export interface Coupon {
   discount_type: DiscountType;
   discount_value: number;
   valid_from: string; // ISO String
-  valid_until: string; // ISO String
+  valid_until: string | null; // ISO String
   status: CouponStatus;
   scope: CouponScope;
   max_uses: number | null;
   uses_count: number;
-  user_id?: number | null;
   customerName?: string | null;
 };
 
@@ -254,11 +225,7 @@ export interface Coupon {
 export type DbWishlistItem = {
   user_id: number;
   product_id: number;
-  added_at: Date;
-};
-
-export type Wishlist = {
-  products: Product[];
+  created_at: Date;
 };
 
 // --- Tipos de Zona de Envío ---
@@ -285,7 +252,6 @@ export type DbLoyaltyHistory = {
   points: number;
   transaction_type: LoyaltyTransactionType;
   notes?: string;
-  expires_at?: Date;
   created_at: Date;
 }
 
@@ -308,7 +274,7 @@ export interface Testimonial {
   orderId?: number;
   rating: number;
   comment: string;
-  status: 'pendiente' | 'aprobado' | 'rechazado';
+  status: 'pending' | 'approved' | 'rejected';
   createdAt: string;
 }
 
@@ -323,7 +289,7 @@ export interface RecentOrder {
   id: number;
   customer_name: string;
   total: number;
-  status: 'pendiente' | 'procesando' | 'en_reparto' | 'entregado' | 'cancelado';
+  status: OrderStatus;
 }
 
 export interface DashboardStats {
@@ -337,7 +303,7 @@ export interface DashboardStats {
 }
 
 // --- Tipos de Pedido ---
-export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'entregado' | 'cancelado';
+export type OrderStatus = 'pendiente' | 'procesando' | 'completado' | 'cancelado';
 
 export type OrderItem = {
     id?: number;
@@ -352,14 +318,13 @@ export type OrderItem = {
 export type Order = {
     id: number;
     user_id: number;
-    customerName: string; // From JOIN with users table
-    customerEmail: string; // From JOIN with users table
+    customerName: string;
+    customerEmail: string;
     address_id: number;
     coupon_id?: number | null;
-    couponCode?: string | null;
     status: OrderStatus;
     subtotal: number;
-    discount?: number;
+    coupon_discount?: number;
     shipping_cost?: number;
     total: number;
     delivery_date: string;
@@ -370,9 +335,7 @@ export type Order = {
     created_at: string;
     updated_at: string;
     items?: OrderItem[];
-    shippingAddress?: string; // Constructed from addresses table
-    observations?: string; // Potentially from order notes
-    date?: string; // formatted date
+    shippingAddress?: string;
     delivery_driver_id?: number;
     deliveryDriverName?: string;
     delivery_notes?: string;

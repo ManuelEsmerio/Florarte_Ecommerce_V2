@@ -58,7 +58,6 @@ export const productService = {
   async createProduct(productData: any, files: File[], creatorId: number): Promise<Product> {
     const slug = slugify(productData.name, { lower: true, strict: true });
     
-    // Subir imágenes primero para obtener URLs
     const imageUrls = await Promise.all(
       files.map((file, index) => 
         saveProductImage(file, `${slug}-${Date.now()}-${index}`)
@@ -77,7 +76,6 @@ export const productService = {
         .filter(Boolean)
         .join(',') || '';
 
-    // Preparar datos para la base de datos
     const productToCreate = {
       ...productData,
       slug,
@@ -89,7 +87,6 @@ export const productService = {
       productRepository.create(conn, productToCreate, imageUrls)
     );
     
-    // Devolvemos el producto completo recién creado
     const newDbProduct = await productRepository.findById(newProductId);
     if (!newDbProduct) throw new Error("Fallo al recuperar el producto recién creado.");
     
@@ -106,7 +103,6 @@ export const productService = {
     
     const newSlug = productData.name ? slugify(productData.name, { lower: true, strict: true }) : slug;
 
-    // Subir nuevas imágenes
     const newImageUrls = await Promise.all(
       files.map((file, index) => 
         saveProductImage(file, `${newSlug}-${Date.now()}-${index}`)
@@ -145,36 +141,24 @@ export const productService = {
     return enrichProduct(updatedDbProduct, categories);
   },
 
-  /**
-   * Obtiene los productos recomendados.
-   */
   async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {
     const dbProducts = await productRepository.findRecommended(limit, excludeSlug);
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
-  /**
-   * Obtiene todos los productos publicados con stock para el catálogo.
-   */
   async getPublishedProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findAllPublishedWithStock();
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
-  /**
-   * Obtiene los productos de una categoría específica.
-   */
   async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
     const dbProducts = await productRepository.findByCategorySlug(categorySlug);
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
   
-  /**
-   * Obtiene todos los detalles de un producto por su slug.
-   */
   async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {
     const [dbProduct, categories] = await Promise.all([
       productRepository.findBySlug(slug),
@@ -186,34 +170,28 @@ export const productService = {
     return enrichProduct(dbProduct, categories);
   },
 
-  /**
-   * Obtiene todos los productos de la categoría 'complemento' y sus subcategorías.
-   */
   async getComplementProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findComplements();
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
-  /**
-   * Actualiza el estado de un producto.
-   */
   async updateProductStatus(slug: string, status: ProductStatus): Promise<boolean> {
-    return productRepository.updateStatus(slug, status);
+    const product = await productRepository.findBySlug(slug);
+    if (!product) {
+      throw new Error('Producto no encontrado.');
+    }
+    // Asumiendo que el usuario que actualiza es el ID 1 (admin)
+    // En una app real, este ID debería venir de la sesión del usuario.
+    return dbWithAudit(1, conn => productRepository.updateStatus(conn, slug, status));
   },
 
-  /**
-   * Realiza un borrado lógico de un producto.
-   */
   async softDeleteProduct(slug: string, deleterId: number): Promise<boolean> {
     return dbWithAudit(deleterId, conn => 
       productRepository.softDelete(conn, slug)
     );
   },
   
-  /**
-   * Actualiza el estado de múltiples productos en lote.
-   */
   async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
     return dbWithAudit(editorId, conn =>
       productRepository.bulkUpdateStatus(conn, slugs, status)

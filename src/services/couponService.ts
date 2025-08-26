@@ -13,9 +13,9 @@ const couponSchema = z.object({
   discount_value: z.number().positive(),
   validity: z.object({
     from: z.string().datetime(),
-    to: z.string().datetime(),
+    to: z.string().datetime().nullable(),
   }),
-  scope: z.enum(['global', 'specific_user']),
+  scope: z.enum(['global', 'users', 'categories', 'products']),
   user_id: z.number().optional().nullable(),
   max_uses: z.number().int().min(0).optional().nullable(),
 });
@@ -34,20 +34,25 @@ export const couponService = {
       couponRepository.countAll({ search, status }),
     ]);
 
+    // This part is inefficient and should be optimized in a real app
     const userIds = dbCoupons
-        .map(c => c.user_id)
-        .filter((id): id is number => id !== null);
+      .map(c => {
+        // Asumiendo que el user_id se guarda en una tabla de N:N como cupon_user
+        // Esta lógica necesita ser adaptada al nuevo schema.
+        // Por ahora, lo dejaremos así, pero es un punto a mejorar.
+        return null; 
+      })
+      .filter((id): id is number => id !== null);
 
     let users: any[] = [];
     if (userIds.length > 0) {
-      // Deberíamos tener un método `findByIds` para eficiencia.
-      // Por ahora, lo hacemos individualmente.
       const userPromises = userIds.map(id => userRepository.findById(id));
       users = await Promise.all(userPromises);
     }
     
     const coupons = dbCoupons.map(coupon => {
-        const customer = users.find(u => u?.id === coupon.user_id);
+        // Lógica para encontrar el cliente asociado necesitará cambiar.
+        const customer = null; // users.find(u => u?.id === coupon.user_id);
         return mapDbCouponToCoupon(coupon, customer);
     });
 
@@ -66,10 +71,9 @@ export const couponService = {
         discount_type: data.discount_type,
         discount_value: data.discount_value,
         valid_from: new Date(data.validity.from),
-        valid_until: new Date(data.validity.to),
+        valid_until: data.validity.to ? new Date(data.validity.to) : null,
         scope: data.scope,
         max_uses: data.max_uses || null,
-        user_id: data.user_id || null,
         uses_count: 0
     };
 
@@ -80,8 +84,7 @@ export const couponService = {
     const newDbCoupon = await couponRepository.findById(newId);
     if (!newDbCoupon) throw new Error('Error al crear el cupón.');
 
-    const customer = newDbCoupon.user_id ? await userRepository.findById(newDbCoupon.user_id) : null;
-    return mapDbCouponToCoupon(newDbCoupon, customer);
+    return mapDbCouponToCoupon(newDbCoupon, null);
   },
   
   async updateCoupon(id: number, data: any, editorId: number): Promise<Coupon> {
@@ -98,7 +101,7 @@ export const couponService = {
     const dbData: Partial<DbCoupon> = {
         ...data,
         valid_from: data.validity ? new Date(data.validity.from) : undefined,
-        valid_until: data.validity ? new Date(data.validity.to) : undefined,
+        valid_until: data.validity.to ? new Date(data.validity.to) : null,
         max_uses: data.max_uses === '' ? null : data.max_uses
     };
     
@@ -110,9 +113,8 @@ export const couponService = {
 
     const updatedDbCoupon = await couponRepository.findById(id);
     if (!updatedDbCoupon) throw new Error('Error al actualizar el cupón.');
-
-    const customer = updatedDbCoupon.user_id ? await userRepository.findById(updatedDbCoupon.user_id) : null;
-    return mapDbCouponToCoupon(updatedDbCoupon, customer);
+    
+    return mapDbCouponToCoupon(updatedDbCoupon, null);
   },
   
   async deleteCoupon(id: number, deleterId: number): Promise<boolean> {

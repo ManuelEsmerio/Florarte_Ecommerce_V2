@@ -3,7 +3,7 @@ import db from '@/lib/db';
 import type { DbUser, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
-const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url', 'password'];
+const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url'];
 
 export const userRepository = {
 
@@ -18,11 +18,6 @@ export const userRepository = {
         conditions.push('is_deleted = 1');
     }
     
-    // For coupons, we only want customers
-    if (filters.status === 'active') {
-        conditions.push("role = 'customer'");
-    }
-
     if (filters.searchTerm) {
         conditions.push('(name LIKE ? OR email LIKE ?)');
         params.push(`%${filters.searchTerm}%`, `%${filters.searchTerm}%`);
@@ -57,6 +52,7 @@ export const userRepository = {
     const sql = `
       SELECT 
         id,
+        address_name,
         recipient_name AS recipientName,
         recipient_phone AS phone,
         street_name AS streetName,
@@ -66,6 +62,7 @@ export const userRepository = {
         city,
         state,
         postal_code AS postalCode,
+        address_type as addressType,
         reference_notes
       FROM addresses
       WHERE user_id = ?
@@ -86,7 +83,7 @@ export const userRepository = {
     return result.insertId;
   },
 
-  async update(connection: PoolConnection, id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic' | 'password'>> & { profile_pic_url?: string | null, password?: string }): Promise<void> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic'>> & { profile_pic_url?: string | null }): Promise<void> {
     const validData: { [key: string]: any } = {};
 
     for (const key of userTableColumns) {
@@ -106,7 +103,7 @@ export const userRepository = {
   },
   
   async softDelete(connection: PoolConnection, id: number): Promise<void> {
-    const sql = `UPDATE users SET is_deleted = 1, email = CONCAT(email, '_del_${id}'), firebase_uid = NULL WHERE id = ?`;
+    const sql = 'UPDATE users SET is_deleted = 1, deleted_at = CURRENT_TIMESTAMP, email = CONCAT(email, "_del_", id), firebase_uid = NULL WHERE id = ?';
     await connection.query(sql, [id]);
   },
 };
