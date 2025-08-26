@@ -1,4 +1,5 @@
 
+
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -8,6 +9,7 @@ import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage, getPublicUrlForPath } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
+import type { PoolConnection } from 'mysql2/promise';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
@@ -64,46 +66,75 @@ export const productService = {
    */
   async createProduct(productData: any, files: File[], creatorId: number) {
     
-    await dbWithAudit(creatorId, async conn => {
-      const [[{ p_out_id }]] = await conn.query('CALL sp_Product_Create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)', [
-        productData.name,
-        null, // slug_opt
-        productData.code || null,
-        productData.description || null,
-        productData.price ?? null,
-        productData.sale_price ?? null,
-        productData.stock ?? null,
-        productData.has_variants || false,
-        productData.status || 'publicado',
-        productData.category_id,
-        productData.allow_photo || false,
-        productData.photo_price ?? null,
-        productData.care || null,
-        productData.includes || null,
-        productData.dimensions || null
-      ]);
-      
-      const newId = p_out_id;
-      
-      if (!newId) {
+    // 1. Subir todas las imágenes primero para obtener sus URLs
+    const imageUrls = await Promise.all(
+      files.map((file, index) => saveProductImage(file, `${productData.name}-${Date.now()}-${index}`))
+    );
+
+    // 2. Preparar los parámetros para el Stored Procedure
+    const primaryImage = imageUrls.length > 0 ? imageUrls[0] : null;
+    const secondaryImages = imageUrls.length > 1 ? imageUrls.slice(1) : [];
+
+    const spParams = {
+        p_name: productData.name,
+        p_slug_opt: productData.slug || '',
+        p_description: productData.description || null,
+        p_price: productData.has_variants ? null : productData.price,
+        p_sale_price: productData.has_variants ? null : productData.sale_price,
+        p_stock: productData.has_variants ? null : productData.stock,
+        p_has_variants: productData.has_variants || false,
+        p_status: productData.status || 'publicado',
+        p_category_id: productData.category_id,
+        p_allow_photo: productData.allow_photo || false,
+        p_photo_price: productData.photo_price || null,
+        p_care: productData.care || null,
+        p_includes: productData.includes || null,
+        p_dimensions: productData.dimensions || null,
+        p_tag_ids_csv: productData.tag_ids?.join(',') || null,
+        p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
+        p_primary_image_url: primaryImage,
+        p_primary_image_alt: productData.name,
+    };
+    
+    // 3. Ejecutar la transacción con el SP y las imágenes secundarias
+    await dbWithAudit(creatorId, async (conn: PoolConnection) => {
+      const { productId } = await productRepository.createFull(conn, spParams);
+
+      if (!productId) {
         throw new Error('Failed to create product: Could not retrieve new product ID.');
       }
       
-      const imageUrls = await Promise.all(
-        files.map((file, index) => saveProductImage(file, `${productData.name}-${newId}-${Date.now()}-${index}`))
-      );
-      
-      for (let i = 0; i < imageUrls.length; i++) {
-        await conn.query(
-          'CALL sp_ProductImage_Add(?, ?, ?, ?, ?)',
-          [newId, imageUrls[i], productData.name, i, i === 0]
-        );
+      // 4. Insertar las imágenes secundarias (si existen)
+      if (secondaryImages.length > 0) {
+        for (let i = 0; i < secondaryImages.length; i++) {
+          await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?)', [
+            productId,
+            secondaryImages[i],
+            productData.name,
+            i + 1, // display_order (0 es la principal)
+            0, // is_primary
+          ]);
+        }
       }
       
-      // ... (lógica para variantes, tags, ocasiones)
+      // 5. Insertar las variantes (si existen)
+      if (productData.has_variants && productData.variants && productData.variants.length > 0) {
+        for (const variant of productData.variants) {
+           await conn.query('CALL sp_Variant_Create(?, ?, ?, ?, ?, ?, ?, ?, @p_out_id)', [
+             productId,
+             variant.name,
+             variant.price,
+             variant.sale_price || null,
+             variant.stock,
+             variant.code || null,
+             variant.dimensions || null,
+             variant.description || null,
+           ]);
+        }
+      }
     });
     
-    // Después de crear, devolvemos la lista completa y actualizada.
+    // 6. Después de crear, devolvemos la lista completa y actualizada.
     return this.getAdminProductList();
   },
 

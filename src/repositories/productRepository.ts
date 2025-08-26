@@ -164,29 +164,32 @@ export const productRepository = {
   },
 
    /**
-   * Crea un nuevo producto y sus relaciones.
+   * Crea un nuevo producto y sus relaciones usando el SP sp_Product_CreateFull.
    */
-  async create(connection: PoolConnection, productData: any): Promise<number> {
-      const sql = 'CALL sp_Product_Create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)';
+  async createFull(connection: PoolConnection, params: any): Promise<{ productId: number, code: string, slug: string }> {
+      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_product_id, @p_out_code, @p_out_slug)';
       await connection.query(sql, [
-          productData.name,
-          null, // slug_opt
-          productData.code || null,
-          productData.description || null,
-          productData.price ?? null,
-          productData.sale_price ?? null,
-          productData.stock ?? null,
-          productData.has_variants || false,
-          productData.status || 'publicado',
-          productData.category_id,
-          productData.allow_photo || false,
-          productData.photo_price ?? null,
-          productData.care || null,
-          productData.includes || null,
-          productData.dimensions || null
+          params.p_name,
+          params.p_slug_opt,
+          params.p_description,
+          params.p_price,
+          params.p_sale_price,
+          params.p_stock,
+          params.p_has_variants,
+          params.p_status,
+          params.p_category_id,
+          params.p_allow_photo,
+          params.p_photo_price,
+          params.p_care,
+          params.p_includes,
+          params.p_dimensions,
+          params.p_tag_ids_csv,
+          params.p_occasion_ids_csv,
+          params.p_primary_image_url,
+          params.p_primary_image_alt
       ]);
-      const [[{ new_id }]] = await connection.query('SELECT @new_id as new_id');
-      return new_id as number;
+      const [[result]] = await connection.query('SELECT @p_out_product_id as productId, @p_out_code as code, @p_out_slug as slug');
+      return result as { productId: number, code: string, slug: string };
   },
 
   /**
