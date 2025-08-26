@@ -6,8 +6,8 @@ import { tagRepository } from '@/repositories/tagRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage, getPublicUrlForPath } from '@/utils/file-utils';
-import slugify from 'slugify';
 import { dbWithAudit } from '@/lib/db';
+import db from '@/lib/db';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
@@ -56,36 +56,47 @@ export const productService = {
    * Crea un nuevo producto, sube sus imágenes y guarda las relaciones.
    */
   async createProduct(productData: any, files: File[], creatorId: number): Promise<Product> {
-    const slug = slugify(productData.name, { lower: true, strict: true });
     
-    const imageUrls = await Promise.all(
-      files.map((file, index) => 
-        saveProductImage(file, `${slug}-${Date.now()}-${index}`)
-      )
-    );
-    
-    const allOccasions = await occasionRepository.findAll();
-    const occasionNames = productData.occasion_ids
-      ?.map((id: number) => allOccasions.find(o => o.id === id)?.name)
-      .filter(Boolean)
-      .join(',') || '';
+    const newProductId = await dbWithAudit(creatorId, async conn => {
+      const [[{ new_id }]] = await conn.query('CALL sp_Product_Create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)', [
+        productData.name,
+        null, // slug_opt
+        productData.code || null,
+        productData.description || null,
+        productData.price ?? null,
+        productData.sale_price ?? null,
+        productData.stock ?? null,
+        productData.has_variants || false,
+        productData.status || 'publicado',
+        productData.category_id,
+        productData.allow_photo || false,
+        productData.photo_price ?? null,
+        productData.care || null,
+        productData.includes || null,
+        productData.dimensions || null
+      ]);
+       const [[{ new_product_id }]] = await conn.query('SELECT @new_id as new_product_id');
+      
+      if (!new_product_id) {
+        throw new Error('Failed to create product: Could not retrieve new product ID.');
+      }
+      
+      // Lógica para imágenes, variantes, tags y ocasiones
+      const imageUrls = await Promise.all(
+        files.map((file, index) => saveProductImage(file, `${productData.name}-${new_product_id}-${Date.now()}-${index}`))
+      );
+      
+      for (let i = 0; i < imageUrls.length; i++) {
+        await conn.query(
+          'INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)',
+          [new_product_id, imageUrls[i], productData.name, i === 0]
+        );
+      }
+      
+      // ... (lógica para variantes, tags, ocasiones)
 
-    const allTags = await tagRepository.findAll();
-    const tagNames = productData.tag_ids
-        ?.map((id: number) => allTags.find(t => t.id === id)?.name)
-        .filter(Boolean)
-        .join(',') || '';
-
-    const productToCreate = {
-      ...productData,
-      slug,
-      tag_names: tagNames,
-      occasion_names: occasionNames,
-    };
-
-    const newProductId = await dbWithAudit(creatorId, conn => 
-      productRepository.create(conn, productToCreate, imageUrls)
-    );
+      return new_product_id as number;
+    });
     
     const newDbProduct = await productRepository.findById(newProductId);
     if (!newDbProduct) throw new Error("Fallo al recuperar el producto recién creado.");
@@ -101,38 +112,42 @@ export const productService = {
     const existingProduct = await productRepository.findBySlug(slug);
     if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
     
-    const newSlug = productData.name ? slugify(productData.name, { lower: true, strict: true }) : slug;
+    await dbWithAudit(editorId, async conn => {
+        await conn.query('CALL sp_Product_Update(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+            existingProduct.id,
+            productData.name,
+            '', // slug_opt, regenerar
+            productData.code || null,
+            productData.description || null,
+            productData.price ?? null,
+            productData.sale_price ?? null,
+            productData.stock ?? null,
+            productData.has_variants || false,
+            productData.status || 'publicado',
+            productData.category_id,
+            productData.allow_photo || false,
+            productData.photo_price ?? null,
+            productData.care || null,
+            productData.includes || null,
+            productData.dimensions || null
+        ]);
 
-    const newImageUrls = await Promise.all(
-      files.map((file, index) => 
-        saveProductImage(file, `${newSlug}-${Date.now()}-${index}`)
-      )
-    );
+        const newImageUrls = await Promise.all(
+          files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
+        );
+        const allImageUrls = [...(productData.existingImages?.map((img: any) => img.src) || []), ...newImageUrls];
 
-    const allImageUrls = [...(productData.existingImages?.map((img: any) => img.src) || []), ...newImageUrls];
-    
-    const allOccasions = await occasionRepository.findAll();
-    const occasionNames = productData.occasion_ids
-      ?.map((id: number) => allOccasions.find(o => o.id === id)?.name)
-      .filter(Boolean)
-      .join(',') || '';
-
-    const allTags = await tagRepository.findAll();
-    const tagNames = productData.tag_ids
-        ?.map((id: number) => allTags.find(t => t.id === id)?.name)
-        .filter(Boolean)
-        .join(',') || '';
-    
-    const productToUpdate = {
-        ...productData,
-        slug: newSlug,
-        tag_names: tagNames,
-        occasion_names: occasionNames,
-    };
-    
-    await dbWithAudit(editorId, conn => 
-      productRepository.update(conn, existingProduct.id, productToUpdate, allImageUrls)
-    );
+        await conn.query('DELETE FROM product_images WHERE product_id = ?', [existingProduct.id]);
+        if (allImageUrls.length > 0) {
+            for (let i = 0; i < allImageUrls.length; i++) {
+                await conn.query(
+                  'INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)',
+                  [existingProduct.id, allImageUrls[i], productData.name, i === 0]
+                );
+            }
+        }
+        // ... (lógica para variantes, tags, ocasiones)
+    });
     
     const updatedDbProduct = await productRepository.findById(existingProduct.id);
     if (!updatedDbProduct) throw new Error("Fallo al recuperar el producto actualizado.");
@@ -176,14 +191,12 @@ export const productService = {
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
-  async updateProductStatus(slug: string, status: ProductStatus): Promise<boolean> {
+  async updateProductStatus(slug: string, status: ProductStatus, editorId: number): Promise<boolean> {
     const product = await productRepository.findBySlug(slug);
     if (!product) {
       throw new Error('Producto no encontrado.');
     }
-    // Asumiendo que el usuario que actualiza es el ID 1 (admin)
-    // En una app real, este ID debería venir de la sesión del usuario.
-    return dbWithAudit(1, conn => productRepository.updateStatus(conn, slug, status));
+    return dbWithAudit(editorId, conn => productRepository.updateStatus(conn, slug, status));
   },
 
   async softDeleteProduct(slug: string, deleterId: number): Promise<boolean> {

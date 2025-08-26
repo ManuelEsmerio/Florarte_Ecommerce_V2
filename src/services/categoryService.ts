@@ -1,9 +1,7 @@
-
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
 import { saveCategoryImage, getPublicUrlForPath } from '@/utils/file-utils';
-import slugify from 'slugify';
 import { dbWithAudit } from '@/lib/db';
 
 export const categoryService = {
@@ -37,11 +35,9 @@ export const categoryService = {
     const existing = await categoryRepository.findByName(data.name);
     if(existing) throw new Error('Ya existe una categoría con este nombre.');
     
-    let imageUrl = 'https://placehold.co/400x300.png'; // Default
+    let imageUrl = data.image_url || 'https://placehold.co/400x300.png';
     if (imageFile) {
-        // Guardamos temporalmente con ID 0, luego actualizaremos si es necesario
-        // O idealmente, el nombre del archivo no depende del ID.
-        imageUrl = await saveCategoryImage(imageFile, 0); // O usar un UUID
+        imageUrl = await saveCategoryImage(imageFile, 0); // Placeholder ID
     }
 
     const dataToCreate = {
@@ -55,12 +51,10 @@ export const categoryService = {
         categoryRepository.create(conn, dataToCreate)
     );
     
-    // Si la imagen dependía del ID, la renombraríamos aquí.
-    // Por ahora, asumimos que el nombre es independiente.
     if (imageFile && imageUrl.includes('/0/')) {
         const finalImageUrl = await saveCategoryImage(imageFile, newId);
         await dbWithAudit(creatorId, conn => 
-            categoryRepository.update(conn, newId, { image_url: finalImageUrl })
+            conn.query('UPDATE categories SET image_url = ? WHERE id = ?', [finalImageUrl, newId])
         );
     }
     
@@ -77,12 +71,6 @@ export const categoryService = {
     const existing = await categoryRepository.findById(id);
     if(!existing) throw new Error('Categoría no encontrada.');
     
-    const slug = slugify(data.name, { lower: true, strict: true });
-    const existingSlug = await categoryRepository.findBySlug(slug);
-    if(existingSlug && existingSlug.id !== id) {
-        throw new Error('Ya existe otra categoría con este nombre/slug.');
-    }
-    
     let imageUrl = data.image_url;
     if (imageFile) {
         imageUrl = await saveCategoryImage(imageFile, id);
@@ -90,7 +78,6 @@ export const categoryService = {
     
     const dataToUpdate = {
         name: data.name,
-        slug: slug,
         description: data.description,
         image_url: imageUrl,
         parent_id: data.parent_id || null

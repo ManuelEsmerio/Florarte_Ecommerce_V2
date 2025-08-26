@@ -1,5 +1,3 @@
-
-
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
@@ -28,7 +26,7 @@ export const productRepository = {
       FROM products p
       INNER JOIN product_tags pt ON p.id = pt.product_id
       INNER JOIN tags t ON pt.tag_id = t.id
-      WHERE t.name = 'más vendido' AND p.status = 'publicado'
+      WHERE t.name = 'más vendido' AND p.status = 'publicado' AND p.is_deleted = 0
     `;
     const params: (string | number)[] = [];
     if (excludeSlug) {
@@ -43,7 +41,7 @@ export const productRepository = {
   },
 
   async findById(id: number): Promise<DbProduct | null> {
-    const sql = `SELECT * FROM products WHERE id = ? LIMIT 1`;
+    const sql = `SELECT * FROM products WHERE id = ? AND is_deleted = 0 LIMIT 1`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [id]);
     return (rows[0] as DbProduct) || null;
   },
@@ -61,7 +59,7 @@ export const productRepository = {
    * Encuentra las variantes de un producto.
    */
   async findVariantsByProductId(productId: number): Promise<ProductVariant[]> {
-    const sql = `SELECT id, name, price, sale_price, stock, code, description, dimensions FROM product_variants WHERE product_id = ? ORDER BY price ASC`;
+    const sql = `SELECT id, name, price, sale_price, stock, code, description, dimensions FROM product_variants WHERE product_id = ? AND is_deleted = 0 ORDER BY price ASC`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
     return rows as ProductVariant[];
   },
@@ -70,7 +68,7 @@ export const productRepository = {
    * Encuentra las imágenes de un producto.
    */
   async findImagesByProductId(productId: number): Promise<ImageRow[]> {
-    const sql = `SELECT image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, id ASC`;
+    const sql = `SELECT image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id = ? AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
     return rows as ImageRow[];
   },
@@ -83,7 +81,7 @@ export const productRepository = {
       SELECT t.id, t.name
       FROM tags t
       INNER JOIN product_tags pt ON t.id = pt.tag_id
-      WHERE pt.product_id = ?
+      WHERE pt.product_id = ? AND pt.is_deleted = 0
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
     return rows as TagRow[];
@@ -97,7 +95,7 @@ export const productRepository = {
       SELECT o.id, o.name, o.slug, o.description
       FROM occasions o
       INNER JOIN product_occasions po ON o.id = po.occasion_id
-      WHERE po.product_id = ?
+      WHERE po.product_id = ? AND po.is_deleted = 0
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
     return rows as Occasion[];
@@ -110,12 +108,12 @@ export const productRepository = {
     const sql = `
       SELECT * FROM products p
       WHERE
-        p.status = 'publicado' AND (
+        p.status = 'publicado' AND p.is_deleted = 0 AND (
           (p.has_variants = 0 AND p.stock > 0)
           OR
           (p.has_variants = 1 AND EXISTS (
             SELECT 1 FROM product_variants pv 
-            WHERE pv.product_id = p.id AND pv.stock > 0
+            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
           ))
         )
       ORDER BY p.created_at DESC;
@@ -134,12 +132,12 @@ export const productRepository = {
       JOIN categories c ON p.category_id = c.id
       WHERE
         c.slug = ? AND
-        p.status = 'publicado' AND (
+        p.status = 'publicado' AND p.is_deleted = 0 AND (
           (p.has_variants = 0 AND p.stock > 0)
           OR
           (p.has_variants = 1 AND EXISTS (
             SELECT 1 FROM product_variants pv 
-            WHERE pv.product_id = p.id AND pv.stock > 0
+            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
           ))
         )
       ORDER BY p.created_at DESC;
@@ -158,7 +156,7 @@ export const productRepository = {
       JOIN categories c ON p.category_id = c.id
       WHERE 
         (c.slug = 'complemento' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complemento'))
-        AND p.status = 'publicado' AND p.stock > 0
+        AND p.status = 'publicado' AND p.stock > 0 AND p.is_deleted = 0
       ORDER BY c.id, p.price;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
@@ -168,112 +166,62 @@ export const productRepository = {
    /**
    * Crea un nuevo producto y sus relaciones.
    */
-  async create(connection: PoolConnection, productData: any, imageUrls: string[]): Promise<number> {
-      // 1. Insertar el producto principal usando el Stored Procedure
-      const [result] = await connection.query<any[]>(
-        'CALL CreateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [
+  async create(connection: PoolConnection, productData: any): Promise<number> {
+      const sql = 'CALL sp_Product_Create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)';
+      await connection.query(sql, [
           productData.name,
+          null, // slug_opt
           productData.code || null,
           productData.description || null,
-          productData.category_id,
-          productData.status || 'publicado',
-          productData.has_variants || false,
           productData.price ?? null,
+          productData.sale_price ?? null,
           productData.stock ?? null,
-          productData.dimensions || null,
-          productData.includes || null,
+          productData.has_variants || false,
+          productData.status || 'publicado',
+          productData.category_id,
+          productData.allow_photo || false,
+          productData.photo_price ?? null,
           productData.care || null,
-          productData.tag_names || '',
-          productData.occasion_names || ''
-        ]
-      );
-      
-      const resultSet = result[0] as RowDataPacket[];
-      const newProductId = resultSet[0].new_product_id;
-
-
-      if (!newProductId) {
-        throw new Error('Failed to create product: Could not retrieve new product ID.');
-      }
-
-      // 2. Insertar variantes si existen
-      if (productData.has_variants && productData.variants?.length > 0) {
-        for (const variant of productData.variants) {
-          await connection.query(
-            'INSERT INTO product_variants (product_id, name, price, stock, code, sale_price, description, dimensions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [newProductId, variant.name, variant.price, variant.stock, variant.code || null, variant.sale_price || null, variant.description || null, variant.dimensions || null]
-          );
-        }
-      }
-
-      // 3. Insertar imágenes
-      if (imageUrls.length > 0) {
-        for (let i = 0; i < imageUrls.length; i++) {
-          await connection.query(
-            'INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)',
-            [newProductId, imageUrls[i], productData.name, i === 0]
-          );
-        }
-      }
-
-      return newProductId;
+          productData.includes || null,
+          productData.dimensions || null
+      ]);
+      const [[{ new_id }]] = await connection.query('SELECT @new_id as new_id');
+      return new_id as number;
   },
 
   /**
    * Actualiza un producto existente y sus relaciones.
    */
-  async update(connection: PoolConnection, productId: number, productData: any, allImageUrls: string[]): Promise<void> {
-      // 1. Actualizar el producto principal usando el Stored Procedure
+  async update(connection: PoolConnection, productId: number, productData: any): Promise<void> {
       await connection.query<ResultSetHeader>(
-          'CALL UpdateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'CALL sp_Product_Update(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             productId,
             productData.name,
+            '', // slug_opt, regenerar
             productData.code || null,
             productData.description || null,
-            productData.category_id,
-            productData.status || 'publicado',
-            productData.has_variants || false,
             productData.price ?? null,
+            productData.sale_price ?? null,
             productData.stock ?? null,
-            productData.dimensions || null,
-            productData.includes || null,
+            productData.has_variants || false,
+            productData.status || 'publicado',
+            productData.category_id,
+            productData.allow_photo || false,
+            productData.photo_price ?? null,
             productData.care || null,
-            productData.tag_names || '',
-            productData.occasion_names || ''
+            productData.includes || null,
+            productData.dimensions || null
           ]
       );
-      
-      // 2. Sincronizar imágenes
-      await connection.query('DELETE FROM product_images WHERE product_id = ?', [productId]);
-      if (allImageUrls.length > 0) {
-          for (let i = 0; i < allImageUrls.length; i++) {
-              await connection.query(
-                'INSERT INTO product_images (product_id, image_url, alt_text, is_primary) VALUES (?, ?, ?, ?)',
-                [productId, allImageUrls[i], productData.name, i === 0]
-              );
-          }
-      }
-      
-      // 3. Sincronizar variantes
-      await connection.query('DELETE FROM product_variants WHERE product_id = ?', [productId]);
-      if (productData.has_variants && productData.variants?.length > 0) {
-          for (const variant of productData.variants) {
-              await connection.query(
-                  'INSERT INTO product_variants (product_id, name, price, stock, code, sale_price, description, dimensions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                  [productId, variant.name, variant.price, variant.stock, variant.code || null, variant.sale_price || null, variant.description || null, variant.dimensions || null]
-              );
-          }
-      }
   },
-
+  
   /**
    * Actualiza el estado de un único producto por su slug.
    */
-  async updateStatus(slug: string, status: ProductStatus): Promise<boolean> {
+  async updateStatus(connection: PoolConnection, slug: string, status: ProductStatus): Promise<boolean> {
     const sql = 'UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?';
-    const [result] = await db.query<ResultSetHeader>(sql, [status, slug]);
+    const [result] = await connection.query<ResultSetHeader>(sql, [status, slug]);
     return result.affectedRows > 0;
   },
 
@@ -281,7 +229,7 @@ export const productRepository = {
    * Realiza un borrado lógico de un producto.
    */
   async softDelete(connection: PoolConnection, slug: string): Promise<boolean> {
-    const sql = 'UPDATE products SET is_deleted = 1, updated_at = CURRENT_TIMESTAMP WHERE slug = ?';
+    const sql = 'UPDATE products SET is_deleted = 1, deleted_at = NOW() WHERE slug = ?';
     const [result] = await connection.query<ResultSetHeader>(sql, [slug]);
     return result.affectedRows > 0;
   },
