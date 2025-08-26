@@ -40,16 +40,22 @@ export const productService = {
    * Obtiene la lista completa de productos para el panel de administración.
    */
   async getAdminProductList() {
-    const [dbProducts, categories, occasions, tags] = await Promise.all([
+    const [dbProducts, dbCategories, dbOccasions, dbTags] = await Promise.all([
       productRepository.findAllForAdmin(),
       categoryRepository.findAll(),
       occasionRepository.findAll(),
       tagRepository.findAll(),
     ]);
 
+    // Ensure category images have full public URLs
+    const categories = dbCategories.map(c => ({
+        ...c,
+        image_url: getPublicUrlForPath(c.image_url)
+    }));
+
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
 
-    return { products, categories, occasions, tags };
+    return { products, categories, occasions: dbOccasions, tags: dbTags };
   },
 
   /**
@@ -59,7 +65,7 @@ export const productService = {
   async createProduct(productData: any, files: File[], creatorId: number) {
     
     await dbWithAudit(creatorId, async conn => {
-      const [[{ new_product_id }]] = await conn.query('CALL sp_Product_Create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)', [
+      const [[{ p_out_id }]] = await conn.query('CALL sp_Product_Create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)', [
         productData.name,
         null, // slug_opt
         productData.code || null,
@@ -76,20 +82,21 @@ export const productService = {
         productData.includes || null,
         productData.dimensions || null
       ]);
-      const [[{ new_id }]] = await conn.query('SELECT @new_id as new_id');
       
-      if (!new_id) {
+      const newId = p_out_id;
+      
+      if (!newId) {
         throw new Error('Failed to create product: Could not retrieve new product ID.');
       }
       
       const imageUrls = await Promise.all(
-        files.map((file, index) => saveProductImage(file, `${productData.name}-${new_id}-${Date.now()}-${index}`))
+        files.map((file, index) => saveProductImage(file, `${productData.name}-${newId}-${Date.now()}-${index}`))
       );
       
       for (let i = 0; i < imageUrls.length; i++) {
         await conn.query(
           'CALL sp_ProductImage_Add(?, ?, ?, ?, ?)',
-          [new_id, imageUrls[i], productData.name, i, i === 0]
+          [newId, imageUrls[i], productData.name, i, i === 0]
         );
       }
       
