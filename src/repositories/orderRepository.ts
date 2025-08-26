@@ -85,7 +85,7 @@ export const orderRepository = {
         FROM orders o
         JOIN users u ON o.user_id = u.id
         LEFT JOIN coupons c ON o.coupon_id = c.id
-        LEFT JOIN shipping_addresses a ON o.address_id = a.id
+        LEFT JOIN addresses a ON o.address_id = a.id
         LEFT JOIN users d ON o.delivery_driver_id = d.id
         WHERE o.id = ?;
     `;

@@ -57,19 +57,19 @@ export const userRepository = {
     const sql = `
       SELECT 
         id,
-        recipient AS recipientName,
-        phone,
-        street AS streetName,
-        ext_number AS streetNumber,
-        int_number AS interiorNumber,
-        colony,
+        recipient_name AS recipientName,
+        recipient_phone AS phone,
+        street_name AS streetName,
+        street_number AS streetNumber,
+        interior_number AS interiorNumber,
+        neighborhood,
         city,
         state,
         postal_code AS postalCode,
-        \`references\` AS reference_notes,
-        is_default AS isDefault
-      FROM shipping_addresses
+        reference_notes
+      FROM addresses
       WHERE user_id = ?
+      AND is_deleted = 0
       ORDER BY id DESC
     `;
   

@@ -1,3 +1,4 @@
+
 // src/context/AuthContext.tsx
 'use client';
 
@@ -27,7 +28,9 @@ import {
   reauthenticateWithCredential,
   EmailAuthProvider,
   updatePassword as firebaseUpdatePassword,
-  deleteUser
+  deleteUser,
+  sendEmailVerification,
+  applyActionCode
 } from 'firebase/auth';
 import { auth as firebaseAuth } from '@/lib/firebase'; 
 import { handleApiResponse } from '@/utils/handleApiResponse';
@@ -56,6 +59,8 @@ interface AuthContextType {
   login: (email: string, pass: string) => Promise<AuthResult>;
   logout: () => void;
   register: (name: string, email: string, pass: string) => Promise<AuthResult>;
+  sendVerificationEmail: () => Promise<AuthResult>;
+  handleVerifyEmail: (actionCode: string) => Promise<AuthResult>;
   updateUser: (user: Partial<User>) => Promise<AuthResult>;
   deleteAccount: () => Promise<AuthResult>;
   changePassword: (newPass: string) => Promise<AuthResult>;
@@ -96,15 +101,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const apiFetch = useCallback(async (url: string, options: RequestInit = {}) => {
     const currentUser = firebaseAuth.currentUser;
+    const headers = new Headers(options.headers);
+  
     if (currentUser) {
-        const idToken = await currentUser.getIdToken();
-        const headers = new Headers(options.headers);
-        if (!headers.has('Content-Type')) {
-            headers.set('Content-Type', 'application/json');
-        }
-        headers.set('Authorization', `Bearer ${idToken}`);
-        options.headers = headers;
+      const idToken = await currentUser.getIdToken();
+      headers.set('Authorization', `Bearer ${idToken}`);
     }
+  
+    // Si el body es FormData, NO establecemos Content-Type.
+    // El navegador lo hará automáticamente con el boundary correcto.
+    if (!(options.body instanceof FormData)) {
+      if (!headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+      }
+    }
+    
+    options.headers = headers;
     return fetch(url, options);
   }, []);
   
@@ -180,7 +192,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+      if (!response.ok) {
+          // Si el backend nos dice que el email no está verificado, lo manejamos.
+          if (result.errorCode === 'EMAIL_NOT_VERIFIED') {
+              router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+              return { success: false, message: result.message, errorCode: result.errorCode };
+          }
+          throw new Error(result.message);
+      }
       
       setUser(result.data);
       if (!wishlistLoaded.current) {
@@ -221,11 +240,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error(result.message);
       setUser(result.data);
       
-      if (!wishlistLoaded.current) {
-        wishlistLoaded.current = true;
-        await fetchWishlistShipping();
-      }
-      return { success: true, message: 'Registro exitoso.' };
+      // Enviar correo de verificación después del registro
+      await sendVerificationEmail();
+
+      router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+
+      return { success: true, message: 'Registro exitoso. Revisa tu correo para verificar tu cuenta.' };
     } catch (error: any) {
       const message = error.code === 'auth/email-already-in-use' ? 'El correo ya está registrado.' : error.message;
       toast({ title: 'Error de Registro', description: message, variant: 'destructive' });
@@ -233,6 +253,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
       isActionRunning.current = false;
+    }
+  };
+
+  const sendVerificationEmail = async (): Promise<AuthResult> => {
+    try {
+        const response = await apiFetch('/api/auth/send-verification-email', { method: 'POST' });
+        const result = await handleApiResponse(response, { success: false, message: '' });
+        if(!response.ok) throw new Error(result.message);
+        return { success: true, message: result.message };
+    } catch (error: any) {
+        return { success: false, message: error.message };
+    }
+  }
+  
+  const handleVerifyEmail = async (actionCode: string): Promise<AuthResult> => {
+    try {
+        await applyActionCode(firebaseAuth, actionCode);
+        return { success: true, message: '¡Correo verificado con éxito!' };
+    } catch (error: any) {
+        const message = error.code === 'auth/invalid-action-code'
+            ? 'El enlace de verificación no es válido o ha expirado. Por favor, solicita uno nuevo.'
+            : 'Ocurrió un error al verificar el correo.';
+        return { success: false, message, errorCode: error.code };
     }
   };
   
@@ -421,6 +464,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login, 
       logout, 
       register,
+      sendVerificationEmail,
+      handleVerifyEmail,
       updateUser,
       deleteAccount,
       changePassword,
