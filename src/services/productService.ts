@@ -8,7 +8,6 @@ import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage, getPublicUrlForPath } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
-import db from '@/lib/db';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
@@ -55,10 +54,11 @@ export const productService = {
 
   /**
    * Crea un nuevo producto, sube sus imágenes y guarda las relaciones.
+   * Devuelve el conjunto de datos completo para actualizar el contexto del frontend.
    */
-  async createProduct(productData: any, files: File[], creatorId: number): Promise<Product> {
+  async createProduct(productData: any, files: File[], creatorId: number) {
     
-    const newProductId = await dbWithAudit(creatorId, async conn => {
+    await dbWithAudit(creatorId, async conn => {
       const [[{ new_product_id }]] = await conn.query('CALL sp_Product_Create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)', [
         productData.name,
         null, // slug_opt
@@ -82,7 +82,6 @@ export const productService = {
         throw new Error('Failed to create product: Could not retrieve new product ID.');
       }
       
-      // Lógica para imágenes, variantes, tags y ocasiones
       const imageUrls = await Promise.all(
         files.map((file, index) => saveProductImage(file, `${productData.name}-${new_id}-${Date.now()}-${index}`))
       );
@@ -95,15 +94,10 @@ export const productService = {
       }
       
       // ... (lógica para variantes, tags, ocasiones)
-
-      return new_id as number;
     });
     
-    const newDbProduct = await productRepository.findById(newProductId);
-    if (!newDbProduct) throw new Error("Fallo al recuperar el producto recién creado.");
-    
-    const categories = await categoryRepository.findAll();
-    return enrichProduct(newDbProduct, categories);
+    // Después de crear, devolvemos la lista completa y actualizada.
+    return this.getAdminProductList();
   },
 
   /**
@@ -142,7 +136,6 @@ export const productService = {
         
         if (allImageUrls.length > 0) {
             for (let i = 0; i < allImageUrls.length; i++) {
-                 // La URL puede ser pública, necesitamos la ruta de almacenamiento
                 let imagePath = allImageUrls[i];
                 const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
                 if(imagePath.startsWith(`https://storage.googleapis.com/${bucketName}/`)){

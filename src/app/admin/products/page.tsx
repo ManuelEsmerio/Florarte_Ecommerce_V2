@@ -1,3 +1,4 @@
+
 // src/app/admin/products/page.tsx
 'use client';
 
@@ -16,12 +17,19 @@ import type { Occasion } from '@/lib/definitions';
 import { ProductForm } from './product-form';
 import { useAuth } from '@/context/AuthContext';
 import { useProductContext } from '@/context/ProductContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 
 export default function ProductsPage() {
   const { apiFetch } = useAuth();
   const { toast } = useToast();
-  const { products, categories, occasions, tags, isLoading, fetchAppData } = useProductContext();
+  const { 
+    products, setProducts, 
+    categories, setCategories,
+    occasions, setOccasions,
+    tags, setTags,
+    isLoading, fetchAppData 
+  } = useProductContext();
 
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -60,11 +68,11 @@ export default function ProductsPage() {
   const handleDeleteProduct = useCallback(async (slug: string) => {
     try {
         const response = await apiFetch(`/api/admin/products/${slug}`, { method: 'DELETE' });
-        if (!response.ok) throw new Error('Failed to delete product');
+        await handleApiResponse(response);
         toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
         await fetchAppData();
-    } catch (error) {
-        toast({ title: 'Error', description: 'No se pudo eliminar el producto.', variant: 'destructive'});
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message || 'No se pudo eliminar el producto.', variant: 'destructive'});
     }
   }, [apiFetch, fetchAppData, toast]);
 
@@ -77,13 +85,14 @@ export default function ProductsPage() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ productData: { status: newStatus }, isStatusUpdate: true }),
         });
-        if (!response.ok) throw new Error('Failed to update status');
+        
+        await handleApiResponse(response);
         
         await fetchAppData();
         
         toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
-    } catch (error) {
-        toast({ title: 'Error', description: 'No se pudo actualizar el estado.', variant: 'destructive' });
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message || 'No se pudo actualizar el estado.', variant: 'destructive' });
     } finally {
         setUpdatingStatusId(null);
     }
@@ -108,24 +117,25 @@ export default function ProductsPage() {
             body: formData,
         });
         
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || 'Error al guardar el producto');
-        }
+        const result = await handleApiResponse(response);
+
+        setProducts(result.products);
+        setCategories(result.categories);
+        setOccasions(result.occasions);
+        setTags(result.tags);
 
         toast({
             title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
             description: `El producto "${productData.name}" se ha guardado exitosamente.`,
         });
         setIsFormOpen(false);
-        await fetchAppData();
 
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
         setIsSaving(false);
     }
-  }, [apiFetch, fetchAppData, toast]);
+  }, [apiFetch, toast, setProducts, setCategories, setOccasions, setTags]);
 
   const table = useReactTable({
     data: products,
@@ -135,7 +145,7 @@ export default function ProductsPage() {
       onToggleStatus: handleToggleStatus,
       onViewDetails: handleViewDetails,
       updatingStatusId,
-    }), [handleDeleteProduct, handleToggleStatus, handleEditProduct, handleViewDetails, updatingStatusId]),
+    }), [handleDeleteProduct, handleToggleStatus, updatingStatusId]),
     pageCount: Math.ceil(totalRows / pagination.pageSize),
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
@@ -161,15 +171,15 @@ export default function ProductsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ slugs: selectedSlugs, status: newStatus }),
       });
-       if (!response.ok) throw new Error('Failed to bulk update status');
+       await handleApiResponse(response);
        toast({
         title: '¡Acción en lote exitosa!',
         description: `${selectedSlugs.length} productos se actualizaron a "${newStatus}".`
       });
       table.resetRowSelection();
       await fetchAppData();
-    } catch (error) {
-       toast({ title: 'Error', description: 'No se pudo realizar la actualización en lote.', variant: 'destructive' });
+    } catch (error: any) {
+       toast({ title: 'Error', description: error.message || 'No se pudo realizar la actualización en lote.', variant: 'destructive' });
     }
   }, [apiFetch, fetchAppData, toast, table]);
 

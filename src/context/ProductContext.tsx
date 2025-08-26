@@ -10,14 +10,18 @@ import { usePathname } from 'next/navigation';
 
 interface ProductContextType {
   products: Product[];
+  setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
   categories: ProductCategory[];
+  setCategories: React.Dispatch<React.SetStateAction<ProductCategory[]>>;
   occasions: Occasion[];
+  setOccasions: React.Dispatch<React.SetStateAction<Occasion[]>>;
   tags: Tag[];
+  setTags: React.Dispatch<React.SetStateAction<Tag[]>>;
   orders: Order[];
+  setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
   recommendedProducts: Product[];
   testimonials: Testimonial[];
   isLoading: boolean;
-  setTags: React.Dispatch<React.SetStateAction<Tag[]>>;
   fetchAppData: () => Promise<void>;
 }
 
@@ -85,13 +89,17 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   const value: ProductContextType = {
     products,
+    setProducts,
     categories,
+    setCategories,
     occasions,
+    setOccasions,
     tags,
+    setTags,
     orders,
+    setOrders,
     recommendedProducts,
     testimonials,
-    setTags,
     isLoading,
     fetchAppData
   };

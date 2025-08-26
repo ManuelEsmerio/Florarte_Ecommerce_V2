@@ -62,13 +62,9 @@ export async function POST(req: NextRequest) {
         
         const productData = JSON.parse(productDataString);
         
-        // Aquí puedes añadir validación con Zod si lo deseas.
-        // const validation = productSchema.safeParse(productData);
-        // if (!validation.success) { ... }
+        const newProductData = await productService.createProduct(productData, images, session.dbId);
 
-        const newProduct = await productService.createProduct(productData, images, session.dbId);
-
-        return successResponse(newProduct, 201);
+        return successResponse(newProductData, 201);
 
     } catch (error) {
         if (error instanceof ZodError) {
@@ -106,7 +102,7 @@ export async function PUT(req: NextRequest) {
       return errorHandler(new Error('Datos inválidos. Se requiere un array de slugs y un estado.'), 400);
     }
 
-    await productService.bulkUpdateStatus(slugs, status);
+    await productService.bulkUpdateStatus(slugs, status, session.dbId);
 
     return successResponse({ message: 'Productos actualizados correctamente.' });
 
