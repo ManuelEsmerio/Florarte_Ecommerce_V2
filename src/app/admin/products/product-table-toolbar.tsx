@@ -1,3 +1,4 @@
+
 // src/app/admin/products/product-table-toolbar.tsx
 "use client"
 
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { SlidersHorizontal, ChevronDown, CheckCircle, EyeOff } from "lucide-react"
 import { useEffect, useState } from "react"
-import { useDebounce } from "@/hooks/use-debounce"
 import type { ProductStatus } from "@/lib/definitions"
 import type { ProductCategory } from "@/lib/definitions"
 
@@ -28,15 +28,11 @@ export function ProductTableToolbar<TData>({
   categories,
   onBulkUpdate,
 }: ProductTableToolbarProps<TData>) {
+  
+  const selectedCategories = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
+  const selectedRowsCount = table.getFilteredSelectedRowModel().rows.length;
 
-  const [filterValue, setFilterValue] = useState(
-    (table.getColumn("name")?.getFilterValue() as string) ?? ""
-  );
-  const debouncedFilterValue = useDebounce(filterValue, 300);
-
-  useEffect(() => {
-    table.getColumn("name")?.setFilterValue(debouncedFilterValue);
-  }, [debouncedFilterValue, table]);
+  const mainCategories = categories.filter(c => !c.parent_id);
 
   const handleCategoryFilterChange = (categoryName: string) => {
     const currentFilter = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
@@ -47,11 +43,6 @@ export function ProductTableToolbar<TData>({
     table.getColumn("category")?.setFilterValue(newFilter.length > 0 ? newFilter : undefined);
   };
   
-  const selectedCategories = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
-  const selectedRowsCount = table.getFilteredSelectedRowModel().rows.length;
-
-  const mainCategories = categories.filter(c => !c.parent_id);
-
   const handleStatusFilterChange = (status: ProductStatus) => {
     const currentFilter = (table.getColumn("status")?.getFilterValue() as string[]) ?? [];
     const newFilter = currentFilter.includes(status)
@@ -68,8 +59,8 @@ export function ProductTableToolbar<TData>({
       <div className="flex flex-col md:flex-row flex-1 items-center space-y-2 md:space-y-0 md:space-x-2 w-full">
         <Input
           placeholder="Filtrar por nombre o código..."
-          value={filterValue}
-          onChange={(event) => setFilterValue(event.target.value)}
+          value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
+          onChange={(event) => table.getColumn("name")?.setFilterValue(event.target.value)}
           className="h-8 w-full md:w-[250px]"
         />
         <DropdownMenu>
