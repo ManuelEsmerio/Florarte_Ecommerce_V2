@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Badge } from '@/components/ui/badge';
-import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, Image as ImageIcon } from 'lucide-react';
+import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, Image as ImageIcon, Camera } from 'lucide-react';
 import { DndContext, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -56,6 +56,8 @@ const productFormSchema = z.object({
   dimensions: z.string().optional(),
   includes: z.string().optional(),
   care: z.string().optional(),
+  allow_photo: z.boolean().default(false),
+  photo_price: z.coerce.number().optional(),
 }).superRefine((data, ctx) => {
     if (data.has_variants) {
         if (!data.variants || data.variants.length === 0) {
@@ -68,6 +70,9 @@ const productFormSchema = z.object({
         if (data.stock === undefined || data.stock === null) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
         }
+    }
+    if (data.allow_photo && (data.photo_price === undefined || data.photo_price <= 0)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El precio de la foto debe ser mayor a 0.", path: ["photo_price"] });
     }
 });
 
@@ -113,7 +118,7 @@ function Step1_Info({ categories, occasions, tags }: { categories: ProductCatego
                         <FormControl>
                             <Input placeholder="Se genera automáticamente" {...field} disabled />
                         </FormControl>
-                        <FormDescription>Se genera automáticamente al guardar.</FormDescription>
+                        <FormDescription className="text-xs">Se genera automáticamente al guardar.</FormDescription>
                         <FormMessage />
                     </FormItem>
                 )} />
@@ -140,12 +145,34 @@ function Step2_PriceAndMedia({ imageObjects, setImageObjects, isSaving }: { imag
 }
 
 function Step3_Details() {
-    const { control } = useFormContext<ProductFormValues>();
+    const { control, watch } = useFormContext<ProductFormValues>();
+    const allowPhoto = watch('allow_photo');
+
     return (
          <div className="space-y-4">
             <FormField control={control} name="dimensions" render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Aprox. 60cm de alto x 40cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="includes" render={({ field }) => (<FormItem><FormLabel>Qué Incluye</FormLabel><FormControl><Textarea placeholder="Ej: 12 rosas, follaje, envoltura..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="care" render={({ field }) => (<FormItem><FormLabel>Cuidados del Producto</FormLabel><FormControl><Textarea placeholder="Ej: Mantener en agua fresca..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+            
+            <div className="p-4 border rounded-lg space-y-4">
+                <FormField control={control} name="allow_photo" render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between">
+                        <div className="space-y-0.5">
+                            <FormLabel className="flex items-center gap-2"><Camera className="w-4 h-4"/> Permitir personalización con foto</FormLabel>
+                        </div>
+                        <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                    </FormItem>
+                )} />
+                {allowPhoto && (
+                    <FormField control={control} name="photo_price" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Precio de la foto</FormLabel>
+                            <FormControl><Input type="number" placeholder="50.00" value={field.value ?? ''} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                )}
+            </div>
         </div>
     );
 }
@@ -361,6 +388,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         dimensions: '',
         includes: '',
         care: '',
+        allow_photo: false,
+        photo_price: undefined,
       }
     });
   
@@ -377,7 +406,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           category_id: product?.category.id,
           occasion_ids: product?.occasions?.map(o => o.id) || [],
           tag_ids: product?.tags?.map(t => t.id) || [],
-          has_variants: !!product?.has_variants, // Correctly coerce to boolean
+          has_variants: !!product?.has_variants,
           price: product?.has_variants ? undefined : product?.price,
           sale_price: product?.has_variants ? null : (product?.sale_price || null),
           stock: product?.has_variants ? undefined : product?.stock,
@@ -385,6 +414,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           dimensions: product?.dimensions || '',
           includes: product?.includes || '',
           care: product?.care || '',
+          allow_photo: product?.allow_photo || false,
+          photo_price: product?.photo_price || undefined,
         };
         reset(defaultValues);
         if (product?.images) {
