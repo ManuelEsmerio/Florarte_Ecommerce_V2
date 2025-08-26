@@ -1,3 +1,4 @@
+
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
@@ -35,31 +36,33 @@ export const categoryService = {
     const existing = await categoryRepository.findByName(data.name);
     if(existing) throw new Error('Ya existe una categoría con este nombre.');
     
-    let imageUrl = data.image_url || 'https://placehold.co/400x300.png';
-    if (imageFile) {
-        imageUrl = await saveCategoryImage(imageFile, 0); // Placeholder ID
+    let imageUrl: string | null = data.image_url || null;
+
+    const newId = await dbWithAudit(creatorId, async conn => {
+      const [[{ new_id }]] = await conn.query('CALL sp_Category_Create(?, ?, ?, ?, ?, @new_id)', [
+        data.parent_id || null,
+        data.name,
+        null, // slug_opt, se genera en el SP
+        data.description,
+        null // Se inserta null primero
+      ]);
+      const [[{ new_category_id }]] = await conn.query('SELECT @new_id as new_category_id');
+      return new_category_id as number;
+    });
+
+    if (!newId) {
+      throw new Error('No se pudo crear la categoría.');
     }
 
-    const dataToCreate = {
-        name: data.name,
-        description: data.description,
-        image_url: imageUrl,
-        parent_id: data.parent_id || null
-    };
-
-    const newId = await dbWithAudit(creatorId, conn => 
-        categoryRepository.create(conn, dataToCreate)
-    );
-    
-    if (imageFile && imageUrl.includes('/0/')) {
-        const finalImageUrl = await saveCategoryImage(imageFile, newId);
+    if (imageFile) {
+        imageUrl = await saveCategoryImage(imageFile, newId);
         await dbWithAudit(creatorId, conn => 
-            conn.query('UPDATE categories SET image_url = ? WHERE id = ?', [finalImageUrl, newId])
+            conn.query('UPDATE categories SET image_url = ? WHERE id = ?', [imageUrl, newId])
         );
     }
     
     const newCategory = await categoryRepository.findById(newId);
-    if(!newCategory) throw new Error('No se pudo crear la categoría.');
+    if(!newCategory) throw new Error('No se pudo obtener la categoría recién creada.');
 
     return {...newCategory, image_url: getPublicUrlForPath(newCategory.image_url)};
   },
@@ -72,8 +75,15 @@ export const categoryService = {
     if(!existing) throw new Error('Categoría no encontrada.');
     
     let imageUrl = data.image_url;
-    if (imageFile) {
+     if (imageFile) {
         imageUrl = await saveCategoryImage(imageFile, id);
+    } else if (imageUrl) {
+        // La URL que viene del cliente es pública, necesitamos la ruta de almacenamiento
+        // Esto es una simplificación; en un caso real, no se debería poder sobreescribir la ruta así.
+        const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+        if(imageUrl.startsWith(`https://storage.googleapis.com/${bucketName}/`)){
+          imageUrl = imageUrl.replace(`https://storage.googleapis.com/${bucketName}/`, '');
+        }
     }
     
     const dataToUpdate = {

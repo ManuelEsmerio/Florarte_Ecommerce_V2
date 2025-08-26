@@ -1,3 +1,4 @@
+
 // src/services/userService.ts
 import { userRepository } from '@/repositories/userRepository';
 import { addressRepository } from '@/repositories/addressRepository';
@@ -181,7 +182,7 @@ export const userService = {
       dataToUpdate.profile_pic_url = publicProfileUrl;
     }
     
-    Object.keys(dataToUpdate).forEach(key => dataToUpdate[key as keyof typeof dataToUpdate] === undefined && delete dataToUpdate[key as keyof typeof dataToUpdate]);
+    Object.keys(dataToUpdate).forEach(key => (dataToUpdate as any)[key] === undefined && delete (dataToUpdate as any)[key]);
     
     if (Object.keys(dataToUpdate).length > 0) {
       await dbWithAudit(userId, conn =>
