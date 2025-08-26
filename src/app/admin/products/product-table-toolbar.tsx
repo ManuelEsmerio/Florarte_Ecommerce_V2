@@ -29,18 +29,46 @@ export function ProductTableToolbar<TData>({
   onBulkUpdate,
 }: ProductTableToolbarProps<TData>) {
   
-  const selectedCategories = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
+  const selectedCategorySlugs = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
   const selectedRowsCount = table.getFilteredSelectedRowModel().rows.length;
 
   const mainCategories = categories.filter(c => !c.parent_id);
 
-  const handleCategoryFilterChange = (categoryName: string) => {
+  const handleCategoryFilterChange = (category: ProductCategory) => {
+    const isParent = !category.parent_id;
+    const children = isParent ? categories.filter(c => c.parent_id === category.id) : [];
+    const childrenSlugs = children.map(c => c.slug);
+
     const currentFilter = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
-    const newFilter = currentFilter.includes(categoryName)
-      ? currentFilter.filter(s => s !== categoryName)
-      : [...currentFilter, categoryName];
+    let newFilter = [...currentFilter];
     
-    table.getColumn("category")?.setFilterValue(newFilter.length > 0 ? newFilter : undefined);
+    const isSelected = newFilter.includes(category.slug);
+
+    if(isSelected) {
+        // Deseleccionar
+        newFilter = newFilter.filter(s => s !== category.slug);
+        if (isParent) {
+            newFilter = newFilter.filter(s => !childrenSlugs.includes(s));
+        }
+    } else {
+        // Seleccionar
+        newFilter.push(category.slug);
+        if (isParent) {
+            newFilter.push(...childrenSlugs);
+        } else {
+            // Si todos los hermanos están seleccionados, seleccionar al padre
+            const parent = categories.find(c => c.id === category.parent_id);
+            if (parent) {
+                const siblings = categories.filter(c => c.parent_id === parent.id);
+                const allSiblingsSelected = siblings.every(s => newFilter.includes(s.slug));
+                if (allSiblingsSelected) {
+                    newFilter.push(parent.slug);
+                }
+            }
+        }
+    }
+    
+    table.getColumn("category")?.setFilterValue([...new Set(newFilter)]);
   };
   
   const handleStatusFilterChange = (status: ProductStatus) => {
@@ -70,20 +98,34 @@ export function ProductTableToolbar<TData>({
               Categoría
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
             <DropdownMenuLabel>Filtrar por categoría</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            
-            {mainCategories.map(category => (
-                <DropdownMenuCheckboxItem
-                    key={category.id}
-                    className="capitalize"
-                    checked={selectedCategories.includes(category.name)}
-                    onCheckedChange={() => handleCategoryFilterChange(category.name)}
-                >
-                    {category.name}
-                </DropdownMenuCheckboxItem>
-            ))}
+            {mainCategories.map(category => {
+                const children = categories.filter(c => c.parent_id === category.id);
+                const allChildrenSelected = children.length > 0 && children.every(c => selectedCategorySlugs.includes(c.slug));
+                return (
+                    <React.Fragment key={category.id}>
+                        <DropdownMenuCheckboxItem
+                            className="capitalize font-semibold"
+                            checked={selectedCategorySlugs.includes(category.slug) || allChildrenSelected}
+                            onCheckedChange={() => handleCategoryFilterChange(category)}
+                        >
+                            {category.name}
+                        </DropdownMenuCheckboxItem>
+                        {children.map(child => (
+                           <DropdownMenuCheckboxItem
+                                key={child.id}
+                                className="capitalize pl-8"
+                                checked={selectedCategorySlugs.includes(child.slug)}
+                                onCheckedChange={() => handleCategoryFilterChange(child)}
+                            >
+                                {child.name}
+                            </DropdownMenuCheckboxItem> 
+                        ))}
+                    </React.Fragment>
+                )
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
         <DropdownMenu>
