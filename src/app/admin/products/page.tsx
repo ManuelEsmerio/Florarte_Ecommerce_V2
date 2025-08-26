@@ -70,13 +70,20 @@ export default function ProductsPage() {
     });
   }, [products]);
 
-  const [totalRows, setTotalRows] = useState(0);
+  const filteredProducts = useMemo(() => {
+    const nameFilter = (columnFilters.find(f => f.id === 'name')?.value as string) || '';
+    const statusFilter = (columnFilters.find(f => f.id === 'status')?.value as string[]) || [];
+    const categoryFilter = (columnFilters.find(f => f.id === 'category')?.value as string[]) || [];
 
-  useEffect(() => {
-    setTotalRows(flattenedProducts.length);
-  }, [flattenedProducts]);
+    return flattenedProducts.filter(product => {
+      const nameMatch = nameFilter ? product.name.toLowerCase().includes(nameFilter.toLowerCase()) || product.code.toLowerCase().includes(nameFilter.toLowerCase()) : true;
+      const statusMatch = statusFilter.length === 0 ? true : statusFilter.includes(product.status);
+      const categoryMatch = categoryFilter.length === 0 ? true : categoryFilter.includes(product.category.slug);
 
-
+      return nameMatch && statusMatch && categoryMatch;
+    });
+  }, [flattenedProducts, columnFilters]);
+  
   const handleAddProduct = () => {
     setSelectedProduct(null);
     setIsFormOpen(true);
@@ -94,14 +101,20 @@ export default function ProductsPage() {
 
   const handleDeleteProduct = useCallback(async (slug: string) => {
     try {
-        const response = await apiFetch(`/api/admin/products/${slug}`, { method: 'DELETE' });
-        await handleApiResponse(response);
+        const productToDelete = products.find(p => p.slug === slug);
+        if (!productToDelete) throw new Error("Producto no encontrado");
+
+        await apiFetch(`/api/admin/products/${productToDelete.id}`, { 
+            method: 'DELETE',
+            body: JSON.stringify({ reason: 'Eliminado desde panel de admin' }),
+            headers: { 'Content-Type': 'application/json' }
+        });
         toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
         await fetchAppData();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo eliminar el producto.', variant: 'destructive'});
     }
-  }, [apiFetch, fetchAppData, toast]);
+  }, [apiFetch, fetchAppData, toast, products]);
 
   const handleToggleStatus = useCallback(async (product: Product) => {
     const newStatus = product.status === 'publicado' ? 'oculto' : 'publicado';
@@ -162,7 +175,7 @@ export default function ProductsPage() {
   }, [apiFetch, toast, fetchAppData]);
 
   const table = useReactTable({
-    data: flattenedProducts,
+    data: filteredProducts,
     columns: useMemo(() => columns({
       onEdit: handleEditProduct,
       onDelete: handleDeleteProduct,
@@ -170,7 +183,6 @@ export default function ProductsPage() {
       onViewDetails: handleViewDetails,
       updatingStatusId,
     }), [handleDeleteProduct, handleToggleStatus, updatingStatusId]),
-    pageCount: Math.ceil(totalRows / pagination.pageSize),
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
@@ -266,7 +278,7 @@ export default function ProductsPage() {
           onViewDetails: handleViewDetails,
           updatingStatusId,
         })} 
-        data={flattenedProducts} 
+        data={filteredProducts} 
         toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} 
         isLoading={isLoading}
       />

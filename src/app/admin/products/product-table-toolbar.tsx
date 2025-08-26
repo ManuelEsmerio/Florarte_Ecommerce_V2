@@ -1,7 +1,5 @@
 
 // src/app/admin/products/product-table-toolbar.tsx
-"use client"
-
 import React from 'react';
 import { Table } from "@tanstack/react-table"
 import { Input } from "@/components/ui/input"
@@ -37,36 +35,23 @@ export function ProductTableToolbar<TData>({
 
   const handleCategoryFilterChange = (category: ProductCategory) => {
     const isParent = !category.parent_id;
-    const children = isParent ? categories.filter(c => c.parent_id === category.id) : [];
-    const childrenSlugs = children.map(c => c.slug);
+    const childrenSlugs = isParent ? categories.filter(c => c.parent_id === category.id).map(c => c.slug) : [];
 
-    const currentFilter = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
-    let newFilter = [...currentFilter];
-    
+    let newFilter = [...selectedCategorySlugs];
     const isSelected = newFilter.includes(category.slug);
 
-    if(isSelected) {
-        // Deseleccionar
-        newFilter = newFilter.filter(s => s !== category.slug);
-        if (isParent) {
-            newFilter = newFilter.filter(s => !childrenSlugs.includes(s));
-        }
+    if (isSelected) {
+      // Deselect
+      newFilter = newFilter.filter(s => s !== category.slug);
+      if (isParent) {
+        newFilter = newFilter.filter(s => !childrenSlugs.includes(s));
+      }
     } else {
-        // Seleccionar
-        newFilter.push(category.slug);
-        if (isParent) {
-            newFilter.push(...childrenSlugs);
-        } else {
-            // Si todos los hermanos están seleccionados, seleccionar al padre
-            const parent = categories.find(c => c.id === category.parent_id);
-            if (parent) {
-                const siblings = categories.filter(c => c.parent_id === parent.id);
-                const allSiblingsSelected = siblings.every(s => newFilter.includes(s.slug));
-                if (allSiblingsSelected) {
-                    newFilter.push(parent.slug);
-                }
-            }
-        }
+      // Select
+      newFilter.push(category.slug);
+      if (isParent) {
+        newFilter.push(...childrenSlugs);
+      }
     }
     
     table.getColumn("category")?.setFilterValue([...new Set(newFilter)]);
@@ -102,7 +87,7 @@ export function ProductTableToolbar<TData>({
           <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
             <DropdownMenuLabel>Filtrar por categoría</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {mainCategories.map(category => {
+            {mainCategories.map((category, index) => {
                 const children = categories.filter(c => c.parent_id === category.id);
                 const allChildrenSelected = children.length > 0 && children.every(c => selectedCategorySlugs.includes(c.slug));
                 return (
@@ -124,6 +109,7 @@ export function ProductTableToolbar<TData>({
                                 {child.name}
                             </DropdownMenuCheckboxItem> 
                         ))}
+                        {index < mainCategories.length - 1 && <DropdownMenuSeparator />}
                     </React.Fragment>
                 )
             })}
