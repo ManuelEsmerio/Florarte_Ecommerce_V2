@@ -32,9 +32,9 @@ const variantSchema = z.object({
   price: z.coerce.number().min(0, "El precio debe ser positivo."),
   sale_price: z.coerce.number().optional().nullable(),
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
-  code: z.string().optional(),
-  dimensions: z.string().optional(),
-  description: z.string().optional(),
+  code: z.string().optional().nullable(),
+  dimensions: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
 });
 
 const productFormSchema = z.object({
