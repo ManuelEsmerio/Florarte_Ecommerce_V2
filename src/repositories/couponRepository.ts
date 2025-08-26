@@ -1,4 +1,3 @@
-
 // src/repositories/couponRepository.ts
 import db from '@/lib/db';
 import type { DbCoupon, User, Product, ProductCategory } from '@/lib/definitions';
@@ -10,6 +9,22 @@ type FindAllParams = {
   page: number;
   limit: number;
 };
+
+type CreateCouponParams = {
+  p_code: string;
+  p_description: string;
+  p_discount_type: string;
+  p_discount_value: number;
+  p_scope: string;
+  p_max_uses: number | null;
+  p_valid_from: Date;
+  p_valid_until: Date | null;
+  p_user_ids_csv: string | null;
+  p_category_ids_csv: string | null;
+  p_product_ids_csv: string | null;
+}
+
+type UpdateCouponParams = CreateCouponParams & { p_coupon_id: number; };
 
 export const couponRepository = {
   async findAll({ search, status, page, limit }: FindAllParams): Promise<DbCoupon[]> {
@@ -88,34 +103,40 @@ export const couponRepository = {
     return (rows[0] as DbCoupon) || null;
   },
 
-  async create(connection: PoolConnection, data: any): Promise<number> {
-    const sql = 'CALL sp_Coupon_Create(?, ?, ?, ?, ?, ?, ?, ?, @new_id)';
+  async create(connection: PoolConnection, params: CreateCouponParams): Promise<number> {
+    const sql = 'CALL sp_Coupon_Create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)';
     await connection.query(sql, [
-      data.code,
-      data.description,
-      data.discount_type,
-      data.discount_value,
-      data.scope,
-      data.max_uses,
-      data.valid_from,
-      data.valid_until,
+      params.p_code,
+      params.p_description,
+      params.p_discount_type,
+      params.p_discount_value,
+      params.p_scope,
+      params.p_max_uses,
+      params.p_valid_from,
+      params.p_valid_until,
+      params.p_user_ids_csv,
+      params.p_category_ids_csv,
+      params.p_product_ids_csv
     ]);
     const [[{ new_id }]] = await connection.query('SELECT @new_id as new_id');
     return new_id as number;
   },
   
-  async update(connection: PoolConnection, id: number, data: any): Promise<boolean> {
-    const sql = 'CALL sp_Coupon_Update(?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  async update(connection: PoolConnection, params: UpdateCouponParams): Promise<boolean> {
+    const sql = 'CALL sp_Coupon_Update(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
     const [result] = await connection.query<ResultSetHeader>(sql, [
-        id,
-        data.code,
-        data.description,
-        data.discount_type,
-        data.discount_value,
-        data.scope,
-        data.max_uses,
-        data.valid_from,
-        data.valid_until,
+        params.p_coupon_id,
+        params.p_code,
+        params.p_description,
+        params.p_discount_type,
+        params.p_discount_value,
+        params.p_scope,
+        params.p_max_uses,
+        params.p_valid_from,
+        params.p_valid_until,
+        params.p_user_ids_csv,
+        params.p_category_ids_csv,
+        params.p_product_ids_csv
     ]);
     return result.affectedRows > 0;
   },
@@ -134,14 +155,12 @@ export const couponRepository = {
     return result.affectedRows;
   },
 
-  // --- Relation Repositories ---
-
   async findRelatedUsers(couponId: number): Promise<Pick<User, 'id' | 'name'>[]> {
     const [rows] = await db.query<RowDataPacket[]>(`
       SELECT u.id, u.name 
       FROM cupon_user cu 
       JOIN users u ON cu.user_id = u.id 
-      WHERE cu.coupon_id = ? AND cu.is_deleted = 0
+      WHERE cu.coupon_id = ? AND u.is_deleted = 0
     `, [couponId]);
     return rows as Pick<User, 'id' | 'name'>[];
   },
@@ -151,7 +170,7 @@ export const couponRepository = {
       SELECT p.id, p.name 
       FROM cupon_product cp
       JOIN products p ON cp.product_id = p.id
-      WHERE cp.coupon_id = ? AND cp.is_deleted = 0
+      WHERE cp.coupon_id = ? AND p.is_deleted = 0
     `, [couponId]);
     return rows as Pick<Product, 'id' | 'name'>[];
   },
@@ -161,7 +180,7 @@ export const couponRepository = {
       SELECT c.id, c.name
       FROM coupon_categories cc
       JOIN categories c ON cc.category_id = c.id
-      WHERE cc.coupon_id = ? AND cc.is_deleted = 0
+      WHERE cc.coupon_id = ? AND c.is_deleted = 0
     `, [couponId]);
     return rows as Pick<ProductCategory, 'id' | 'name'>[];
   },

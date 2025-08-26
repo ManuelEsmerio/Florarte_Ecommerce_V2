@@ -1,15 +1,9 @@
 
 // src/services/couponService.ts
 import { couponRepository } from '@/repositories/couponRepository';
-import { userRepository } from '@/repositories/userRepository';
 import { mapDbCouponToCoupon } from '@/mappers/couponMapper';
-import type { Coupon, DbCoupon, CouponScope } from '@/lib/definitions';
-import { z } from 'zod';
-import db, { dbWithAudit } from '@/lib/db';
-import { couponProductRepository } from '@/repositories/couponProductRepository';
-import { couponCategoryRepository } from '@/repositories/couponCategoryRepository';
-import { couponUserRepository } from '@/repositories/couponUserRepository';
-
+import type { Coupon } from '@/lib/definitions';
+import { dbWithAudit } from '@/lib/db';
 
 type GetAllParams = {
   search: string;
@@ -54,75 +48,54 @@ export const couponService = {
   },
 
   async createCoupon(data: any, creatorId: number): Promise<Coupon> {
-    const existing = await couponRepository.findByCode(data.code);
-    if(existing) {
-        throw new Error('Ya existe un cupón con este código.');
-    }
-    
-    const dbData = {
-        code: data.code,
-        description: data.description,
-        discount_type: data.discount_type,
-        discount_value: data.discount_value,
-        valid_from: new Date(data.validity.from),
-        valid_until: data.noExpiry ? null : (data.validity.to ? new Date(data.validity.to) : null),
-        scope: data.scope,
-        max_uses: data.max_uses || null,
+    const params = {
+        p_code: data.code,
+        p_description: data.description,
+        p_discount_type: data.discount_type,
+        p_discount_value: data.discount_value,
+        p_scope: data.scope,
+        p_max_uses: data.max_uses === '' || data.max_uses === null || data.max_uses === 0 ? null : Number(data.max_uses),
+        p_valid_from: data.validity.from ? new Date(data.validity.from) : new Date(),
+        p_valid_until: data.noExpiry ? null : (data.validity.to ? new Date(data.validity.to) : null),
+        p_user_ids_csv: data.user_ids?.join(',') || null,
+        p_category_ids_csv: data.category_ids?.join(',') || null,
+        p_product_ids_csv: data.product_ids?.join(',') || null,
     };
-
+      
     const newId = await dbWithAudit(creatorId, async conn => {
-        const id = await couponRepository.create(conn, dbData);
-        if (data.scope === 'users' && data.user_ids?.length > 0) {
-            await couponUserRepository.sync(conn, id, data.user_ids);
-        }
-        if (data.scope === 'products' && data.product_ids?.length > 0) {
-            await couponProductRepository.sync(conn, id, data.product_ids);
-        }
-        if (data.scope === 'categories' && data.category_ids?.length > 0) {
-            await couponCategoryRepository.sync(conn, id, data.category_ids);
-        }
-        return id;
+        return couponRepository.create(conn, params);
     });
 
-    const newDbCoupon = await couponRepository.findById(newId);
-    if (!newDbCoupon) throw new Error('Error al crear el cupón.');
+    const newCoupon = await this.getCouponById(newId);
+    if (!newCoupon) throw new Error('Error al crear el cupón.');
 
-    return mapDbCouponToCoupon(newDbCoupon);
+    return newCoupon;
   },
   
   async updateCoupon(id: number, data: any, editorId: number): Promise<Coupon> {
-    const existing = await couponRepository.findById(id);
-    if (!existing) throw new Error('Cupón no encontrado.');
-
-    if (data.code && data.code !== existing.code) {
-      const another = await couponRepository.findByCode(data.code);
-      if(another && another.id !== id) {
-        throw new Error('Ya existe otro cupón con este código.');
-      }
-    }
-
-    const dbData = {
-        code: data.code,
-        description: data.description,
-        discount_type: data.discount_type,
-        discount_value: data.discount_value,
-        valid_from: data.validity.from ? new Date(data.validity.from) : new Date(existing.valid_from),
-        valid_until: data.noExpiry ? null : (data.validity?.to ? new Date(data.validity.to) : null),
-        scope: data.scope,
-        max_uses: data.max_uses === '' ? null : data.max_uses
+    const params = {
+        p_coupon_id: id,
+        p_code: data.code,
+        p_description: data.description,
+        p_discount_type: data.discount_type,
+        p_discount_value: data.discount_value,
+        p_scope: data.scope,
+        p_max_uses: data.max_uses === '' || data.max_uses === null || data.max_uses === 0 ? null : Number(data.max_uses),
+        p_valid_from: data.validity.from ? new Date(data.validity.from) : new Date(),
+        p_valid_until: data.noExpiry ? null : (data.validity.to ? new Date(data.validity.to) : null),
+        p_user_ids_csv: data.user_ids?.join(',') || null,
+        p_category_ids_csv: data.category_ids?.join(',') || null,
+        p_product_ids_csv: data.product_ids?.join(',') || null,
     };
-    
+
     await dbWithAudit(editorId, async conn => {
-        await couponRepository.update(conn, id, dbData);
-        await couponUserRepository.sync(conn, id, data.scope === 'users' ? data.user_ids : []);
-        await couponProductRepository.sync(conn, id, data.scope === 'products' ? data.product_ids : []);
-        await couponCategoryRepository.sync(conn, id, data.scope === 'categories' ? data.category_ids : []);
+        await couponRepository.update(conn, params);
     });
 
-    const updatedDbCoupon = await this.getCouponById(id);
-    if (!updatedDbCoupon) throw new Error('Error al actualizar el cupón.');
+    const updatedCoupon = await this.getCouponById(id);
+    if (!updatedCoupon) throw new Error('Error al actualizar el cupón.');
     
-    return updatedDbCoupon;
+    return updatedCoupon;
   },
   
   async deleteCoupon(id: number, deleterId: number): Promise<boolean> {
