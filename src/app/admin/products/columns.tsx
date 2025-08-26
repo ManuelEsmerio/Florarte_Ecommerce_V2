@@ -1,3 +1,4 @@
+
 // src/app/admin/products/columns.tsx
 'use client';
 
@@ -32,6 +33,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
+export type ProductRow = Product & {
+    isVariant: boolean;
+    variantName?: string;
+    variantId?: number;
+};
 
 const getStatusVariant = (status: ProductStatus): 'success' | 'destructive' | 'secondary' => {
   switch (status) {
@@ -130,7 +136,7 @@ export const columns = ({
   onToggleStatus,
   onViewDetails,
   updatingStatusId,
-}: ProductColumnsProps): ColumnDef<Product>[] => [
+}: ProductColumnsProps): ColumnDef<ProductRow>[] => [
    {
     id: "select",
     header: ({ table }) => (
@@ -143,13 +149,17 @@ export const columns = ({
         aria-label="Select all"
       />
     ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
-    ),
+    cell: ({ row }) => {
+        const product = row.original;
+        if(product.isVariant) return null; // No mostrar checkbox para variantes
+        return (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+          />
+        )
+    },
     enableSorting: false,
     enableHiding: false,
   },
@@ -157,12 +167,12 @@ export const columns = ({
     accessorKey: 'image',
     header: '',
     cell: ({ row }) => {
-      const imageUrl = row.original.image;
-      const name = row.original.name;
+      const product = row.original;
+      if (product.isVariant) return null;
       return (
         <Image
-          src={imageUrl || 'https://placehold.co/40x40.png'}
-          alt={name}
+          src={product.image || 'https://placehold.co/40x40.png'}
+          alt={product.name}
           width={40}
           height={40}
           className="rounded-md object-cover"
@@ -182,7 +192,18 @@ export const columns = ({
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
+    cell: ({ row }) => {
+        const product = row.original;
+        if(product.isVariant){
+             return (
+                <div className="pl-8 text-sm text-muted-foreground">
+                   <span className="mr-1">↳</span>
+                   {product.variantName}
+                </div>
+            )
+        }
+        return <div className="font-bold">{product.name}</div>;
+    },
   },
    {
     accessorKey: 'code',
@@ -195,7 +216,7 @@ export const columns = ({
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => <div className="font-mono">{row.getValue('code')}</div>,
+    cell: ({ row }) => <div className="font-mono text-xs">{row.getValue('code')}</div>,
   },
   {
     accessorKey: 'category.name',
@@ -203,6 +224,7 @@ export const columns = ({
     header: 'Categoría',
     cell: ({ row }) => {
         const product = row.original;
+        if (product.isVariant) return null;
         return <span className="capitalize">{product.category.name}</span>
     },
     filterFn: (row, id, value) => {
@@ -214,7 +236,7 @@ export const columns = ({
     accessorKey: 'price',
     header: 'Precio',
     cell: ({ row }) => {
-      const price = parseFloat(row.getValue('price'));
+      const price = parseFloat(row.getValue('price') || 0);
       const formatted = new Intl.NumberFormat('es-MX', {
         style: 'currency',
         currency: 'MXN',
@@ -256,6 +278,7 @@ export const columns = ({
     accessorKey: 'status',
     header: 'Estado',
     cell: ({ row }) => {
+      if (row.original.isVariant) return null;
       const status = row.getValue('status') as ProductStatus;
       return (
         <Badge
@@ -275,6 +298,7 @@ export const columns = ({
     header: 'Publicado',
     cell: ({ row }) => {
       const product = row.original;
+       if (product.isVariant) return null;
       return <ToggleStatusCell product={product} onToggleStatus={onToggleStatus} isUpdating={updatingStatusId === product.slug} />;
     },
   },
@@ -282,6 +306,7 @@ export const columns = ({
     id: 'actions',
     cell: ({ row }) => {
       const product = row.original;
+      if (product.isVariant) return null;
       const isUpdating = updatingStatusId === product.slug;
 
       return (

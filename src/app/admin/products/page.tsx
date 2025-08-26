@@ -4,10 +4,10 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Product, ProductCategory, ProductStatus, Tag } from '@/lib/definitions';
+import { Product, ProductCategory, ProductStatus, Tag, ProductVariant } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle } from 'lucide-react';
-import { columns } from './columns';
+import { columns, type ProductRow } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { ProductTableToolbar } from './product-table-toolbar';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, SortingState, ColumnFiltersState, VisibilityState, RowSelectionState, PaginationState } from '@tanstack/react-table';
@@ -43,11 +43,38 @@ export default function ProductsPage() {
   const [sorting, setSorting] = useState<SortingState>([])
   
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  
+  const flattenedProducts = useMemo((): ProductRow[] => {
+    return products.flatMap(p => {
+      const parentRow: ProductRow = { ...p, isVariant: false };
+      if (!p.has_variants || !p.variants || p.variants.length === 0) {
+        return [parentRow];
+      }
+      
+      const variantRows: ProductRow[] = p.variants.map(v => ({
+        ...p, // Inherit parent data
+        // Overwrite with variant-specific data
+        name: p.name, // Keep parent name for grouping, variant name is separate
+        price: v.price,
+        sale_price: v.sale_price,
+        stock: v.stock,
+        code: v.code || 'N/A',
+        dimensions: v.dimensions,
+        // Add variant-specific properties
+        isVariant: true,
+        variantName: v.name,
+        variantId: v.id
+      }));
+
+      return [parentRow, ...variantRows];
+    });
+  }, [products]);
+
   const [totalRows, setTotalRows] = useState(0);
 
   useEffect(() => {
-    setTotalRows(products.length);
-  }, [products]);
+    setTotalRows(flattenedProducts.length);
+  }, [flattenedProducts]);
 
 
   const handleAddProduct = () => {
@@ -117,12 +144,9 @@ export default function ProductsPage() {
             body: formData,
         });
         
-        const result = await handleApiResponse(response);
+        await handleApiResponse(response);
 
-        setProducts(result.products);
-        setCategories(result.categories);
-        setOccasions(result.occasions);
-        setTags(result.tags);
+        await fetchAppData();
 
         toast({
             title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
@@ -135,10 +159,10 @@ export default function ProductsPage() {
     } finally {
         setIsSaving(false);
     }
-  }, [apiFetch, toast, setProducts, setCategories, setOccasions, setTags]);
+  }, [apiFetch, toast, fetchAppData]);
 
   const table = useReactTable({
-    data: products,
+    data: flattenedProducts,
     columns: useMemo(() => columns({
       onEdit: handleEditProduct,
       onDelete: handleDeleteProduct,
@@ -159,6 +183,9 @@ export default function ProductsPage() {
     getFilteredRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    // Funcionalidad para que las variantes no sean seleccionables
+    getRowId: (row) => (row.isVariant ? `${row.id}-${row.variantId}` : String(row.id)),
+    enableRowSelection: (row) => !row.original.isVariant,
   });
   
   const handleBulkUpdateStatus = useCallback(async (newStatus: ProductStatus) => {
@@ -240,7 +267,7 @@ export default function ProductsPage() {
           onViewDetails: handleViewDetails,
           updatingStatusId,
         })} 
-        data={products} 
+        data={flattenedProducts} 
         toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} 
         isLoading={isLoading}
       />
