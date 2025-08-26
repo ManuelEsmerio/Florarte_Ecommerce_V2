@@ -1,4 +1,3 @@
-
 // src/repositories/categoryRepository.ts
 import db from '@/lib/db';
 import type { ProductCategory as DbCategory } from '@/lib/definitions';
@@ -34,6 +33,11 @@ export const categoryRepository = {
   
   async findById(id: number): Promise<DbCategory | null> {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM categories WHERE id = ?', [id]);
+    return (rows[0] as DbCategory) || null;
+  },
+
+  async findByName(name: string): Promise<DbCategory | null> {
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM categories WHERE name = ?', [name]);
     return (rows[0] as DbCategory) || null;
   },
 
