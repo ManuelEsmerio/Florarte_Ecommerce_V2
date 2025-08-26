@@ -4,7 +4,6 @@ import { userRepository } from '@/repositories/userRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
-import db from '@/lib/db';
 
 type MappedProduct = ReturnType<typeof mapDbProductToProduct>;
 
@@ -28,22 +27,12 @@ export const wishlistService = {
     return { wishlistItems, productIds };
   },
   
-  async addProductToWishlist(userId: number, productId: number): Promise<void> {
+  async toggleWishlist(userId: number, productId: number): Promise<void> {
     if (!productId) {
       throw new Error('El ID de producto es requerido.');
     }
     await dbWithAudit(userId, (conn) =>
-      conn.query('CALL sp_Wishlist_Toggle(?, ?)', [userId, productId])
+      wishlistRepository.toggle(conn, userId, productId)
     );
   },
-
-  async removeProductFromWishlist(userId: number, productId: number): Promise<void> {
-     if (!productId) {
-      throw new Error('El ID de producto es requerido.');
-    }
-    // El SP sp_Wishlist_Toggle maneja tanto añadir como quitar.
-    await dbWithAudit(userId, (conn) =>
-        conn.query('CALL sp_Wishlist_Toggle(?, ?)', [userId, productId])
-    );
-  }
 };

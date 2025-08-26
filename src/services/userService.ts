@@ -1,6 +1,6 @@
 // src/services/userService.ts
 import { userRepository } from '@/repositories/userRepository';
-import { orderRepository } from '@/repositories/orderRepository';
+import { addressRepository } from '@/repositories/addressRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
@@ -191,6 +191,26 @@ export const userService = {
 
     const updatedUser = await this.getUserById(userId);
     if(!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
+    
+    return updatedUser;
+  },
+  
+  async addOrUpdateAddress(userId: number, address: Partial<Address>): Promise<User> {
+    const addressData = { ...address, user_id: userId };
+    
+    await dbWithAudit(userId, (conn) => addressRepository.upsert(conn, addressData));
+
+    const updatedUser = await this.getUserById(userId);
+    if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
+    
+    return updatedUser;
+  },
+
+  async deleteAddress(userId: number, addressId: number): Promise<User> {
+    await dbWithAudit(userId, (conn) => addressRepository.softDelete(conn, addressId));
+    
+    const updatedUser = await this.getUserById(userId);
+    if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
     
     return updatedUser;
   },

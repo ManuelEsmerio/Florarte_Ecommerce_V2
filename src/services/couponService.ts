@@ -65,7 +65,7 @@ export const couponService = {
         throw new Error('Ya existe un cupón con este código.');
     }
     
-    const dbData: Omit<DbCoupon, 'id' | 'created_at' | 'updated_at'> = {
+    const dbData = {
         code: data.code,
         description: data.description,
         discount_type: data.discount_type,
@@ -74,7 +74,6 @@ export const couponService = {
         valid_until: data.validity.to ? new Date(data.validity.to) : null,
         scope: data.scope,
         max_uses: data.max_uses || null,
-        uses_count: 0
     };
 
     const newId = await dbWithAudit(creatorId, conn => 
@@ -98,15 +97,16 @@ export const couponService = {
       }
     }
 
-    const dbData: Partial<DbCoupon> = {
-        ...data,
-        valid_from: data.validity ? new Date(data.validity.from) : undefined,
-        valid_until: data.validity.to ? new Date(data.validity.to) : null,
+    const dbData = {
+        code: data.code,
+        description: data.description,
+        discount_type: data.discount_type,
+        discount_value: data.discount_value,
+        valid_until: data.validity?.to ? new Date(data.validity.to) : null,
+        scope: data.scope,
         max_uses: data.max_uses === '' ? null : data.max_uses
     };
     
-    delete (dbData as any).validity;
-
     await dbWithAudit(editorId, conn =>
       couponRepository.update(conn, id, dbData)
     );
