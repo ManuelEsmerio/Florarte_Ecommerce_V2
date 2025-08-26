@@ -198,10 +198,10 @@ function VariantsField() {
                            <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio de Oferta</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : null)} /></FormControl><FormMessage /></FormItem>)} />
-                           <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel className="text-xs">SKU</FormLabel><FormControl><Input {...field} placeholder="Se genera al guardar" disabled /></FormControl><FormMessage /></FormItem>)} />
-                           <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Dimensiones (Opcional)</FormLabel><FormControl><Input {...field} placeholder="Aprox. 70cm de alto" /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel className="text-xs">SKU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Se genera al guardar" disabled /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Dimensiones (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Aprox. 70cm de alto" /></FormControl><FormMessage /></FormItem>)} />
                         </div>
-                        <FormField control={control} name={`variants.${index}.description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción (Opcional)</FormLabel><FormControl><Input {...field} placeholder="Breve descripción de la variante" /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name={`variants.${index}.description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Breve descripción de la variante" /></FormControl><FormMessage /></FormItem>)} />
                     </div>
                      <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} className="mt-1 hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                 </div>
@@ -485,7 +485,4 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
-
-
-
 
