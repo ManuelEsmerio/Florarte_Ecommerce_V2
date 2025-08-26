@@ -1,6 +1,7 @@
+
 // src/repositories/couponRepository.ts
 import db from '@/lib/db';
-import type { DbCoupon } from '@/lib/definitions';
+import type { DbCoupon, User, Product, ProductCategory } from '@/lib/definitions';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 type FindAllParams = {
@@ -104,7 +105,7 @@ export const couponRepository = {
   },
   
   async update(connection: PoolConnection, id: number, data: any): Promise<boolean> {
-    const sql = 'CALL sp_Coupon_Update(?, ?, ?, ?, ?, ?, ?, ?)';
+    const sql = 'CALL sp_Coupon_Update(?, ?, ?, ?, ?, ?, ?, ?, ?)';
     const [result] = await connection.query<ResultSetHeader>(sql, [
         id,
         data.code,
@@ -113,13 +114,14 @@ export const couponRepository = {
         data.discount_value,
         data.scope,
         data.max_uses,
+        data.valid_from,
         data.valid_until,
     ]);
     return result.affectedRows > 0;
   },
   
   async delete(connection: PoolConnection, id: number): Promise<boolean> {
-    const sql = 'UPDATE coupons SET is_deleted = 1, deleted_at = CURRENT_TIMESTAMP WHERE id = ?';
+    const sql = 'UPDATE coupons SET is_deleted = 1, deleted_at = now() WHERE id = ?';
     const [result] = await connection.query<ResultSetHeader>(sql, [id]);
     return result.affectedRows > 0;
   },
@@ -127,8 +129,40 @@ export const couponRepository = {
   async bulkDelete(connection: PoolConnection, ids: number[]): Promise<number> {
     if (ids.length === 0) return 0;
     const placeholders = ids.map(() => '?').join(',');
-    const sql = `UPDATE coupons SET is_deleted = 1, deleted_at = CURRENT_TIMESTAMP WHERE id IN (${placeholders})`;
+    const sql = `UPDATE coupons SET is_deleted = 1, deleted_at = now() WHERE id IN (${placeholders})`;
     const [result] = await connection.query<ResultSetHeader>(sql, ids);
     return result.affectedRows;
-  }
+  },
+
+  // --- Relation Repositories ---
+
+  async findRelatedUsers(couponId: number): Promise<Pick<User, 'id' | 'name'>[]> {
+    const [rows] = await db.query<RowDataPacket[]>(`
+      SELECT u.id, u.name 
+      FROM cupon_user cu 
+      JOIN users u ON cu.user_id = u.id 
+      WHERE cu.coupon_id = ? AND cu.is_deleted = 0
+    `, [couponId]);
+    return rows as Pick<User, 'id' | 'name'>[];
+  },
+
+  async findRelatedProducts(couponId: number): Promise<Pick<Product, 'id' | 'name'>[]> {
+    const [rows] = await db.query<RowDataPacket[]>(`
+      SELECT p.id, p.name 
+      FROM cupon_product cp
+      JOIN products p ON cp.product_id = p.id
+      WHERE cp.coupon_id = ? AND cp.is_deleted = 0
+    `, [couponId]);
+    return rows as Pick<Product, 'id' | 'name'>[];
+  },
+
+  async findRelatedCategories(couponId: number): Promise<Pick<ProductCategory, 'id' | 'name'>[]> {
+     const [rows] = await db.query<RowDataPacket[]>(`
+      SELECT c.id, c.name
+      FROM coupon_categories cc
+      JOIN categories c ON cc.category_id = c.id
+      WHERE cc.coupon_id = ? AND cc.is_deleted = 0
+    `, [couponId]);
+    return rows as Pick<ProductCategory, 'id' | 'name'>[];
+  },
 };

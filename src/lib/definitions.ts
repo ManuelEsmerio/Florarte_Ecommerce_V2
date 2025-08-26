@@ -218,6 +218,11 @@ export interface Coupon {
   max_uses: number | null;
   uses_count: number;
   customerName?: string | null;
+  details?: {
+    users?: { id: number; name: string; }[];
+    products?: { id: number; name: string; }[];
+    categories?: { id: number; name: string; }[];
+  }
 };
 
 
@@ -274,7 +279,7 @@ export interface Testimonial {
   orderId?: number;
   rating: number;
   comment: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pendiente' | 'aprobado' | 'rechazado';
   createdAt: string;
 }
 

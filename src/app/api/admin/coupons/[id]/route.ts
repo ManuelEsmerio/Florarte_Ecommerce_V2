@@ -1,3 +1,4 @@
+
 // src/app/api/admin/coupons/[id]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -8,6 +9,32 @@ import { ZodError } from 'zod';
 
 interface RouteParams {
   params: { id: string };
+}
+
+
+/**
+ * GET /api/admin/coupons/[id]
+ * Endpoint protegido para obtener un cupón por su ID con sus relaciones.
+ */
+export async function GET(req: NextRequest, { params }: RouteParams) {
+  try {
+    const session: UserSession | null = await getDecodedToken(req);
+    if (!session?.dbId) return errorHandler(new Error('Acceso denegado.'), 401);
+    
+    const adminUser = await userService.getUserById(session.dbId);
+    if (adminUser?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
+    
+    const couponId = parseInt(params.id, 10);
+    const coupon = await couponService.getCouponById(couponId);
+    
+    if (!coupon) return errorHandler(new Error('Cupón no encontrado.'), 404);
+    
+    return successResponse(coupon);
+
+  } catch (error) {
+    console.error(`[API_ADMIN_COUPON_GET_ERROR] ID: ${params.id}`, error);
+    return errorHandler(error);
+  }
 }
 
 /**
@@ -28,7 +55,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     const couponId = parseInt(params.id, 10);
     const body = await req.json();
 
-    const updatedCoupon = await couponService.updateCoupon(couponId, body);
+    const updatedCoupon = await couponService.updateCoupon(couponId, body, session.dbId);
     
     return successResponse(updatedCoupon);
 
@@ -60,7 +87,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     }
     
     const couponId = parseInt(params.id, 10);
-    const success = await couponService.deleteCoupon(couponId);
+    const success = await couponService.deleteCoupon(couponId, session.dbId);
     
     if(!success) {
         return errorHandler(new Error('No se pudo eliminar el cupón o no fue encontrado.'), 404);

@@ -10,7 +10,7 @@ export const shippingZoneRepository = {
    * @returns Una promesa que resuelve a un array de DbShippingZone.
    */
   async findAll(): Promise<DbShippingZone[]> {
-    const sql = 'SELECT id, postal_code, locality, shipping_cost FROM shipping_zones ORDER BY postal_code ASC';
+    const sql = 'SELECT id, postal_code, locality, shipping_cost FROM shipping_zones WHERE is_deleted = 0 ORDER BY postal_code ASC';
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbShippingZone[];
   },
@@ -19,7 +19,7 @@ export const shippingZoneRepository = {
    * Busca una zona de envío específica por su código postal.
    */
   async findByPostalCode(postalCode: string): Promise<DbShippingZone | null> {
-    const sql = 'SELECT id, postal_code, locality, shipping_cost FROM shipping_zones WHERE postal_code = ? LIMIT 1';
+    const sql = 'SELECT id, postal_code, locality, shipping_cost FROM shipping_zones WHERE is_deleted = 0 AND postal_code = ? LIMIT 1';
     const [rows] = await db.query<RowDataPacket[]>(sql, [postalCode]);
     return (rows[0] as DbShippingZone) || null;
   },
@@ -28,7 +28,7 @@ export const shippingZoneRepository = {
    * Busca una zona de envío específica por su ID.
    */
   async findById(id: number): Promise<DbShippingZone | null> {
-    const sql = 'SELECT id, postal_code, locality, shipping_cost FROM shipping_zones WHERE id = ? LIMIT 1';
+    const sql = 'SELECT id, postal_code, locality, shipping_cost FROM shipping_zones WHERE is_deleted = 0 AND id = ? LIMIT 1';
     const [rows] = await db.query<RowDataPacket[]>(sql, [id]);
     return (rows[0] as DbShippingZone) || null;
   },
@@ -57,7 +57,7 @@ export const shippingZoneRepository = {
    * Elimina una zona de envío.
    */
   async delete(connection: PoolConnection, id: number): Promise<boolean> {
-    const sql = 'DELETE FROM shipping_zones WHERE id = ?';
+    const sql = 'UPDATE shipping_zones SET is_deleted = 1, deleted_at = now() WHERE id = ?';
     const [result] = await connection.query<ResultSetHeader>(sql, [id]);
     return result.affectedRows > 0;
   }

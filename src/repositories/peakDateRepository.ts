@@ -8,7 +8,7 @@ export const peakDateRepository = {
    * Obtiene todas las fechas pico de la base de datos.
    */
   async findAll(): Promise<DbPeakDate[]> {
-    const sql = `SELECT id, name, peak_date, is_coupon_restricted FROM peak_days ORDER BY peak_date DESC;`;
+    const sql = `SELECT id, name, peak_date, is_coupon_restricted FROM peak_days WHERE is_deleted = 0 ORDER BY peak_date DESC;`;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbPeakDate[];
   },
@@ -33,7 +33,7 @@ export const peakDateRepository = {
   },
   
   async delete(connection: PoolConnection, id: number): Promise<boolean> {
-    const [result] = await connection.query<ResultSetHeader>('DELETE FROM peak_days WHERE id = ?', [id]);
+    const [result] = await connection.query<ResultSetHeader>('UPDATE peak_days SET is_deleted = 1, deleted_at = NOW() WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },
 };

@@ -1,3 +1,4 @@
+
 // src/app/api/admin/coupons/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -5,6 +6,8 @@ import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { couponService } from '@/services/couponService';
 import { ZodError } from 'zod';
+import { productService } from '@/services/productService';
+import { categoryService } from '@/services/categoryService';
 
 /**
  * GET /api/admin/coupons
@@ -26,8 +29,9 @@ export async function GET(req: NextRequest) {
     const status = searchParams.get('status')?.split(',') || [];
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const withDetails = searchParams.get('withDetails') === 'true';
     
-    const result = await couponService.getAllCoupons({ search, status, page, limit });
+    const result = await couponService.getAllCoupons({ search, status, page, limit, withDetails });
     
     return successResponse(result);
   } catch (error) {
@@ -52,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
     
     const body = await req.json();
-    const newCoupon = await couponService.createCoupon(body);
+    const newCoupon = await couponService.createCoupon(body, session.dbId);
     
     return successResponse(newCoupon, 201);
   } catch (error) {
@@ -84,7 +88,7 @@ export async function DELETE(req: NextRequest) {
             return errorHandler(new Error('Se requiere un array de IDs.'), 400);
         }
         
-        const deletedCount = await couponService.bulkDeleteCoupons(ids);
+        const deletedCount = await couponService.bulkDeleteCoupons(ids, session.dbId);
 
         return successResponse({ message: `${deletedCount} cupones han sido eliminados.` });
 
