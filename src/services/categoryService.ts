@@ -1,4 +1,5 @@
 
+
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
@@ -39,15 +40,16 @@ export const categoryService = {
     let imageUrl: string | null = data.image_url || null;
 
     const newId = await dbWithAudit(creatorId, async conn => {
-      const [[{ new_id }]] = await conn.query('CALL sp_Category_Create(?, ?, ?, ?, ?, @new_id)', [
+      // El SP ahora se llama desde aquí
+      const [results] = await conn.query('CALL sp_Category_Create(?, ?, ?, ?, ?, @new_id)', [
         data.parent_id || null,
         data.name,
         null, // slug_opt, se genera en el SP
         data.description,
-        null // Se inserta null primero
+        null // Se inserta null primero para la URL de la imagen
       ]);
-      const [[{ new_category_id }]] = await conn.query('SELECT @new_id as new_category_id');
-      return new_category_id as number;
+      const [[{ p_out_id }]] = await conn.query('SELECT @new_id as p_out_id');
+      return p_out_id as number;
     });
 
     if (!newId) {
@@ -93,9 +95,17 @@ export const categoryService = {
         parent_id: data.parent_id || null
     };
     
-    await dbWithAudit(editorId, conn => 
-        categoryRepository.update(conn, id, dataToUpdate)
-    );
+    await dbWithAudit(editorId, async conn => {
+      await conn.query('CALL sp_Category_Update(?, ?, ?, ?, ?, ?)', [
+        id,
+        data.parent_id || null,
+        data.name,
+        '', // slug_opt, se regenera desde el nombre
+        data.description,
+        imageUrl, // Pasamos la URL procesada
+      ]);
+    });
+    
     const updatedCategory = await categoryRepository.findById(id);
     if(!updatedCategory) throw new Error('No se pudo actualizar la categoría.');
 
