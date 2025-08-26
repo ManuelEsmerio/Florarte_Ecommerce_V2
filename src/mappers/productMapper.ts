@@ -31,9 +31,7 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     care: row.care_instructions,
     includes: row.includes_description,
     dimensions: row.dimensions,
-    quantity_description: row.quantity_description,
-    color_description: row.color_description,
-    allow_photo: row.allow_photo,
+    allow_photo: !!row.allow_photo,
     photo_price: row.photo_price ?? undefined,
     
     // Las siguientes propiedades son RELACIONES y deben ser añadidas por el servicio
