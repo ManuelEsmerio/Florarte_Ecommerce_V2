@@ -75,8 +75,9 @@ export default function ProductsPage() {
     setIsFormOpen(true);
   };
 
-  const handleEditProduct = (product: Product) => {
-    setSelectedProduct(product);
+  const handleEditProduct = (productRow: ProductRow) => {
+    const productToEdit = products.find(p => p.id === productRow.id) || null;
+    setSelectedProduct(productToEdit);
     setIsFormOpen(true);
   };
 
@@ -90,7 +91,7 @@ export default function ProductsPage() {
         const productToDelete = products.find(p => p.slug === slug);
         if (!productToDelete) throw new Error("Producto no encontrado");
 
-        await apiFetch(`/api/admin/products/${productToDelete.id}`, { 
+        await apiFetch(`/api/admin/products/${productToDelete.slug}`, { 
             method: 'DELETE',
             body: JSON.stringify({ reason: 'Eliminado desde panel de admin' }),
             headers: { 'Content-Type': 'application/json' }
@@ -168,8 +169,42 @@ export default function ProductsPage() {
     updatingStatusId,
   }), [handleDeleteProduct, handleToggleStatus, updatingStatusId]);
 
+  const filteredProducts = useMemo(() => {
+    const filters = columnFilters;
+    if (filters.length === 0) return flattenedProducts;
+
+    return flattenedProducts.filter(product => {
+      return filters.every(filter => {
+        const { id: columnId, value: filterValue } = filter;
+        
+        if (columnId === 'name') {
+          const searchTerm = String(filterValue).toLowerCase();
+          if(product.name.toLowerCase().includes(searchTerm) || product.code.toLowerCase().includes(searchTerm)) return true;
+          if(product.isVariant && product.variantName?.toLowerCase().includes(searchTerm)) return true;
+          return false;
+        }
+
+        if (columnId === 'status') {
+          if (Array.isArray(filterValue) && filterValue.length > 0) {
+            return filterValue.includes(product.status);
+          }
+          return true;
+        }
+
+        if (columnId === 'category') {
+          if (Array.isArray(filterValue) && filterValue.length > 0) {
+            return filterValue.includes(product.category.slug);
+          }
+          return true;
+        }
+
+        return true;
+      });
+    });
+  }, [flattenedProducts, columnFilters]);
+
   const table = useReactTable({
-    data: flattenedProducts,
+    data: filteredProducts,
     columns: tableColumns,
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
@@ -182,7 +217,6 @@ export default function ProductsPage() {
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    // Funcionalidad para que las variantes no sean seleccionables
     getRowId: (row) => (row.isVariant ? `product-${row.id}-variant-${row.variantId}` : `product-${String(row.id)}`),
     enableRowSelection: (row) => !row.original.isVariant,
   });
@@ -260,7 +294,7 @@ export default function ProductsPage() {
       <DataTable 
         table={table} 
         columns={tableColumns} 
-        data={flattenedProducts} 
+        data={filteredProducts} 
         toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} 
         isLoading={isLoading}
       />
