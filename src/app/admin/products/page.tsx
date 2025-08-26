@@ -69,20 +69,6 @@ export default function ProductsPage() {
       return [parentRow, ...variantRows];
     });
   }, [products]);
-
-  const filteredProducts = useMemo(() => {
-    const nameFilter = (columnFilters.find(f => f.id === 'name')?.value as string) || '';
-    const statusFilter = (columnFilters.find(f => f.id === 'status')?.value as string[]) || [];
-    const categoryFilter = (columnFilters.find(f => f.id === 'category')?.value as string[]) || [];
-
-    return flattenedProducts.filter(product => {
-      const nameMatch = nameFilter ? product.name.toLowerCase().includes(nameFilter.toLowerCase()) || product.code.toLowerCase().includes(nameFilter.toLowerCase()) : true;
-      const statusMatch = statusFilter.length === 0 ? true : statusFilter.includes(product.status);
-      const categoryMatch = categoryFilter.length === 0 ? true : categoryFilter.includes(product.category.slug);
-
-      return nameMatch && statusMatch && categoryMatch;
-    });
-  }, [flattenedProducts, columnFilters]);
   
   const handleAddProduct = () => {
     setSelectedProduct(null);
@@ -174,15 +160,17 @@ export default function ProductsPage() {
     }
   }, [apiFetch, toast, fetchAppData]);
 
+  const tableColumns = useMemo(() => columns({
+    onEdit: handleEditProduct,
+    onDelete: handleDeleteProduct,
+    onToggleStatus: handleToggleStatus,
+    onViewDetails: handleViewDetails,
+    updatingStatusId,
+  }), [handleDeleteProduct, handleToggleStatus, updatingStatusId]);
+
   const table = useReactTable({
-    data: filteredProducts,
-    columns: useMemo(() => columns({
-      onEdit: handleEditProduct,
-      onDelete: handleDeleteProduct,
-      onToggleStatus: handleToggleStatus,
-      onViewDetails: handleViewDetails,
-      updatingStatusId,
-    }), [handleDeleteProduct, handleToggleStatus, updatingStatusId]),
+    data: flattenedProducts,
+    columns: tableColumns,
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
@@ -271,14 +259,8 @@ export default function ProductsPage() {
       
       <DataTable 
         table={table} 
-        columns={columns({
-          onEdit: handleEditProduct,
-          onDelete: handleDeleteProduct,
-          onToggleStatus: handleToggleStatus,
-          onViewDetails: handleViewDetails,
-          updatingStatusId,
-        })} 
-        data={filteredProducts} 
+        columns={tableColumns} 
+        data={flattenedProducts} 
         toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} 
         isLoading={isLoading}
       />

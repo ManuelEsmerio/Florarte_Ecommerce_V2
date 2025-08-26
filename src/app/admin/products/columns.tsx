@@ -219,7 +219,7 @@ export const columns = ({
     cell: ({ row }) => <div className="font-mono text-xs">{row.getValue('code')}</div>,
   },
   {
-    accessorKey: 'category.name',
+    accessorKey: 'category.slug',
     id: 'category',
     header: 'Categoría',
     cell: ({ row }) => {
@@ -228,8 +228,11 @@ export const columns = ({
         return <span className="capitalize">{product.category.name}</span>
     },
     filterFn: (row, id, value) => {
-      const categoryName = (row.original as any).category.name;
-      return value.includes(categoryName);
+      const categorySlug = (row.original as any).category.slug;
+      if (!value || (Array.isArray(value) && value.length === 0)) {
+        return true;
+      }
+      return Array.isArray(value) && value.includes(categorySlug);
     },
   },
   {
