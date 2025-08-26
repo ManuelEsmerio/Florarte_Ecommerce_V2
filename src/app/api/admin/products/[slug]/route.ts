@@ -1,5 +1,3 @@
-
-
 // src/app/api/admin/products/[slug]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -66,7 +64,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (contentType?.includes('application/json')) {
         const body = await req.json();
         if (body.isStatusUpdate && body.productData?.status) {
-             const updatedProduct = await productService.updateProductStatus(slug, body.productData.status);
+             const updatedProduct = await productService.updateProductStatus(slug, body.productData.status, session.dbId);
              return successResponse(updatedProduct);
         }
     }
@@ -82,9 +80,9 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
 
     const productData = JSON.parse(productDataString);
     
-    const updatedProduct = await productService.updateProduct(slug, productData, images);
+    const updatedProducts = await productService.updateProduct(slug, productData, images, session.dbId);
 
-    return successResponse(updatedProduct);
+    return successResponse(updatedProducts);
   } catch (error) {
     if (error instanceof ZodError) {
       return errorHandler(error, 400);
@@ -113,7 +111,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     }
 
     const { slug } = params;
-    const success = await productService.softDeleteProduct(slug);
+    const success = await productService.softDeleteProduct(slug, session.dbId);
 
     if (!success) {
       return errorHandler(new Error('No se pudo eliminar el producto.'), 404);

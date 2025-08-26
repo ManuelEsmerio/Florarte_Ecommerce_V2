@@ -1,5 +1,3 @@
-
-
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -83,7 +81,7 @@ export const productService = {
         p_sale_price: productData.has_variants ? null : productData.sale_price,
         p_stock: productData.has_variants ? null : productData.stock,
         p_has_variants: productData.has_variants || false,
-        p_status: productData.status || 'publicado',
+        p_status: 'publicado',
         p_category_id: productData.category_id,
         p_allow_photo: productData.allow_photo || false,
         p_photo_price: productData.photo_price || null,
@@ -141,59 +139,83 @@ export const productService = {
   /**
    * Actualiza un producto existente.
    */
-  async updateProduct(slug: string, productData: any, files: File[], editorId: number): Promise<Product> {
+  async updateProduct(slug: string, productData: any, files: File[], editorId: number) {
     const existingProduct = await productRepository.findBySlug(slug);
     if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
     
-    await dbWithAudit(editorId, async conn => {
-        await conn.query('CALL sp_Product_Update(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
-            existingProduct.id,
-            productData.name,
-            '', // slug_opt, regenerar
-            productData.code || null,
-            productData.description || null,
-            productData.price ?? null,
-            productData.sale_price ?? null,
-            productData.stock ?? null,
-            productData.has_variants || false,
-            productData.status || 'publicado',
-            productData.category_id,
-            productData.allow_photo || false,
-            productData.photo_price ?? null,
-            productData.care || null,
-            productData.includes || null,
-            productData.dimensions || null
-        ]);
+    // 1. Sube los nuevos archivos y obtén sus URLs de almacenamiento.
+    const newImageUrls = await Promise.all(
+      files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
+    );
 
-        const newImageUrls = await Promise.all(
-          files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
-        );
-        const allImageUrls = [...(productData.existingImages?.map((img: any) => img.src) || []), ...newImageUrls];
-
-        await conn.query('UPDATE product_images SET is_deleted = 1, deleted_at = NOW() WHERE product_id = ?', [existingProduct.id]);
-        
-        if (allImageUrls.length > 0) {
-            for (let i = 0; i < allImageUrls.length; i++) {
-                let imagePath = allImageUrls[i];
-                const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-                if(imagePath.startsWith(`https://storage.googleapis.com/${bucketName}/`)){
-                  imagePath = imagePath.replace(`https://storage.googleapis.com/${bucketName}/`, '');
-                }
-                
-                await conn.query(
-                  'CALL sp_ProductImage_Add(?, ?, ?, ?, ?)',
-                  [existingProduct.id, imagePath, productData.name, i, i === 0]
-                );
-            }
-        }
-        // ... (lógica para variantes, tags, ocasiones)
-    });
+    // 2. Combina las imágenes existentes (que se conservan) con las nuevas.
+    const existingImageSrcs = productData.existingImages.map((img: any) => img.src);
+    const allFinalImages = [...existingImageSrcs, ...newImageUrls];
     
-    const updatedDbProduct = await productRepository.findById(existingProduct.id);
-    if (!updatedDbProduct) throw new Error("Fallo al recuperar el producto actualizado.");
+    // 3. Determina la nueva imagen principal. Será la primera en la lista final.
+    const primaryImage = allFinalImages.length > 0 ? allFinalImages[0] : null;
+    const secondaryImages = allFinalImages.length > 1 ? allFinalImages.slice(1) : [];
 
-    const categories = await categoryRepository.findAll();
-    return enrichProduct(updatedDbProduct, categories);
+     // El SP solo necesita la URL relativa (la ruta en el bucket)
+    const getRelativePath = (fullUrl: string | null): string | null => {
+        if (!fullUrl) return null;
+        try {
+            const url = new URL(fullUrl);
+            // Devuelve el path sin la barra inicial, ej: 'products/mi-producto.webp'
+            return url.pathname.substring(1);
+        } catch (e) {
+            // Si no es una URL completa, asumimos que ya es una ruta relativa
+            return fullUrl;
+        }
+    };
+    
+    const spParams = {
+        p_product_id: existingProduct.id,
+        p_name: productData.name,
+        p_slug_opt: '', // Regenerar slug a partir del nombre
+        p_description: productData.description,
+        p_price: productData.has_variants ? null : productData.price,
+        p_sale_price: productData.has_variants ? null : productData.sale_price,
+        p_stock: productData.has_variants ? null : productData.stock,
+        p_has_variants: productData.has_variants,
+        p_status: productData.status || 'publicado',
+        p_category_id: productData.category_id,
+        p_allow_photo: productData.allow_photo,
+        p_photo_price: productData.photo_price,
+        p_care: productData.care,
+        p_includes: productData.includes,
+        p_dimensions: productData.dimensions,
+        p_tag_ids_csv: productData.tag_ids?.join(',') || null,
+        p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
+        p_replace_tags: 1,
+        p_replace_occasions: 1,
+        p_primary_image_url: getRelativePath(primaryImage),
+        p_primary_image_alt: productData.name,
+    };
+
+    await dbWithAudit(editorId, async conn => {
+        // Llama al SP para actualizar el producto y sus relaciones directas
+        await productRepository.update(conn, spParams);
+        
+        // Ahora, gestiona las imágenes secundarias
+        // 1. Eliminar todas las imágenes existentes (el SP se encarga de la principal, aquí las secundarias)
+        await conn.query('UPDATE product_images SET is_deleted = 1, deleted_at = NOW() WHERE product_id = ? AND is_primary = 0', [existingProduct.id]);
+        
+        // 2. Volver a insertar las imágenes secundarias
+        if (secondaryImages.length > 0) {
+          for (let i = 0; i < secondaryImages.length; i++) {
+            await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?)', [
+              existingProduct.id,
+              getRelativePath(secondaryImages[i]),
+              productData.name,
+              i + 1,
+              0 // No es primaria
+            ]);
+          }
+        }
+    });
+
+    return this.getAdminProductList();
   },
 
   async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {

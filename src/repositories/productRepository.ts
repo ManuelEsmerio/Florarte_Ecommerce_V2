@@ -193,30 +193,35 @@ export const productRepository = {
   },
 
   /**
-   * Actualiza un producto existente y sus relaciones.
+   * Actualiza un producto existente y sus relaciones usando el SP sp_Product_UpdateFull.
    */
-  async update(connection: PoolConnection, productId: number, productData: any): Promise<void> {
-      await connection.query<ResultSetHeader>(
-          'CALL sp_Product_Update(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [
-            productId,
-            productData.name,
-            '', // slug_opt, regenerar
-            productData.code || null,
-            productData.description || null,
-            productData.price ?? null,
-            productData.sale_price ?? null,
-            productData.stock ?? null,
-            productData.has_variants || false,
-            productData.status || 'publicado',
-            productData.category_id,
-            productData.allow_photo || false,
-            productData.photo_price ?? null,
-            productData.care || null,
-            productData.includes || null,
-            productData.dimensions || null
-          ]
-      );
+  async update(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
+    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_code, @p_out_slug)';
+    await connection.query(sql, [
+      params.p_product_id,
+      params.p_name,
+      params.p_slug_opt,
+      params.p_description,
+      params.p_price,
+      params.p_sale_price,
+      params.p_stock,
+      params.p_has_variants,
+      params.p_status,
+      params.p_category_id,
+      params.p_allow_photo,
+      params.p_photo_price,
+      params.p_care,
+      params.p_includes,
+      params.p_dimensions,
+      params.p_tag_ids_csv,
+      params.p_occasion_ids_csv,
+      params.p_replace_tags,
+      params.p_replace_occasions,
+      params.p_primary_image_url,
+      params.p_primary_image_alt
+    ]);
+    const [[result]] = await connection.query('SELECT @p_out_code as code, @p_out_slug as slug');
+    return result as { code: string, slug: string };
   },
   
   /**
