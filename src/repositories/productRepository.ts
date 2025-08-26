@@ -168,7 +168,7 @@ export const productRepository = {
    /**
    * Crea un nuevo producto y sus relaciones.
    */
-  async create(productData: any, imageUrls: string[], connection: PoolConnection): Promise<number> {
+  async create(connection: PoolConnection, productData: any, imageUrls: string[]): Promise<number> {
       // 1. Insertar el producto principal usando el Stored Procedure
       const [result] = await connection.query<any[]>(
         'CALL CreateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -223,7 +223,7 @@ export const productRepository = {
   /**
    * Actualiza un producto existente y sus relaciones.
    */
-  async update(productId: number, productData: any, allImageUrls: string[], connection: PoolConnection): Promise<void> {
+  async update(connection: PoolConnection, productId: number, productData: any, allImageUrls: string[]): Promise<void> {
       // 1. Actualizar el producto principal usando el Stored Procedure
       await connection.query<ResultSetHeader>(
           'CALL UpdateProduct(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -280,7 +280,7 @@ export const productRepository = {
   /**
    * Realiza un borrado lógico de un producto.
    */
-  async softDelete(slug: string, connection: PoolConnection): Promise<boolean> {
+  async softDelete(connection: PoolConnection, slug: string): Promise<boolean> {
     const sql = 'UPDATE products SET is_deleted = 1, updated_at = CURRENT_TIMESTAMP WHERE slug = ?';
     const [result] = await connection.query<ResultSetHeader>(sql, [slug]);
     return result.affectedRows > 0;
@@ -289,7 +289,7 @@ export const productRepository = {
   /**
    * Actualiza el estado de múltiples productos por sus slugs.
    */
-  async bulkUpdateStatus(slugs: string[], status: ProductStatus, connection: PoolConnection): Promise<number> {
+  async bulkUpdateStatus(connection: PoolConnection, slugs: string[], status: ProductStatus): Promise<number> {
     const sql = 'UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE slug IN (?)';
     const [result] = await connection.query<ResultSetHeader>(sql, [status, slugs]);
     return result.affectedRows;

@@ -18,13 +18,13 @@ export const peakDateRepository = {
     return (rows[0] as DbPeakDate) || null;
   },
   
-  async create(data: Omit<DbPeakDate, 'id'>, connection: PoolConnection): Promise<number> {
+  async create(connection: PoolConnection, data: Omit<DbPeakDate, 'id'>): Promise<number> {
     const sql = 'INSERT INTO peak_days (name, peak_date, is_coupon_restricted) VALUES (?, ?, ?)';
     const [result] = await connection.query<ResultSetHeader>(sql, [data.name, data.peak_date, data.is_coupon_restricted]);
     return result.insertId;
   },
   
-  async update(id: number, data: Partial<Omit<DbPeakDate, 'id'>>, connection: PoolConnection): Promise<boolean> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<DbPeakDate, 'id'>>): Promise<boolean> {
     const fields = Object.keys(data).map(key => `${key} = ?`).join(', ');
     const values = Object.values(data);
     const sql = `UPDATE peak_days SET ${fields} WHERE id = ?`;
@@ -32,7 +32,7 @@ export const peakDateRepository = {
     return result.affectedRows > 0;
   },
   
-  async delete(id: number, connection: PoolConnection): Promise<boolean> {
+  async delete(connection: PoolConnection, id: number): Promise<boolean> {
     const [result] = await connection.query<ResultSetHeader>('DELETE FROM peak_days WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },

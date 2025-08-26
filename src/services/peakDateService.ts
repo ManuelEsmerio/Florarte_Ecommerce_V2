@@ -3,7 +3,7 @@
 import { peakDateRepository } from '@/repositories/peakDateRepository';
 import type { PeakDate } from '@/lib/definitions';
 import { z } from 'zod';
-import db from '@/lib/db';
+import { dbWithAudit } from '@/lib/db';
 
 const peakDateSchema = z.object({
   name: z.string().min(3, 'El nombre del evento es requerido.'),
@@ -35,8 +35,8 @@ export const peakDateService = {
         is_coupon_restricted: validatedData.is_coupon_restricted,
     };
 
-    const newId = await db.executeWithAudit(creatorId, conn =>
-      peakDateRepository.create(dataToCreate, conn)
+    const newId = await dbWithAudit(creatorId, conn =>
+      peakDateRepository.create(conn, dataToCreate)
     );
     const newPeakDate = await peakDateRepository.findById(newId);
     if(!newPeakDate) throw new Error('No se pudo crear el registro.');
@@ -56,8 +56,8 @@ export const peakDateService = {
         is_coupon_restricted: validatedData.is_coupon_restricted,
     };
     
-    await db.executeWithAudit(editorId, conn =>
-      peakDateRepository.update(id, dataToUpdate, conn)
+    await dbWithAudit(editorId, conn =>
+      peakDateRepository.update(conn, id, dataToUpdate)
     );
     const updatedPeakDate = await peakDateRepository.findById(id);
     if(!updatedPeakDate) throw new Error('No se pudo actualizar el registro.');
@@ -69,8 +69,8 @@ export const peakDateService = {
    * Elimina una fecha pico.
    */
   async deletePeakDate(id: number, deleterId: number): Promise<void> {
-    await db.executeWithAudit(deleterId, conn =>
-      peakDateRepository.delete(id, conn)
+    await dbWithAudit(deleterId, conn =>
+      peakDateRepository.delete(conn, id)
     );
   }
 };

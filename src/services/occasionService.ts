@@ -3,7 +3,7 @@ import { occasionRepository } from '@/repositories/occasionRepository';
 import type { Occasion } from '@/lib/definitions';
 import slugify from 'slugify';
 import { z } from 'zod';
-import db from '@/lib/db';
+import { dbWithAudit } from '@/lib/db';
 
 const occasionSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
@@ -34,8 +34,8 @@ export const occasionService = {
         description: validatedData.description,
     };
 
-    const newId = await db.executeWithAudit(creatorId, conn =>
-      occasionRepository.create(dataToCreate, conn)
+    const newId = await dbWithAudit(creatorId, conn =>
+      occasionRepository.create(conn, dataToCreate)
     );
     const newOccasion = await occasionRepository.findById(newId);
     if(!newOccasion) throw new Error('No se pudo crear la ocasión.');
@@ -61,8 +61,8 @@ export const occasionService = {
         description: validatedData.description,
     };
     
-    await db.executeWithAudit(editorId, conn =>
-      occasionRepository.update(id, dataToUpdate, conn)
+    await dbWithAudit(editorId, conn =>
+      occasionRepository.update(conn, id, dataToUpdate)
     );
     const updatedOccasion = await occasionRepository.findById(id);
     if(!updatedOccasion) throw new Error('No se pudo actualizar la ocasión.');
@@ -77,8 +77,8 @@ export const occasionService = {
     const hasProducts = await occasionRepository.hasProducts(id);
     if(hasProducts) throw new Error('No se puede eliminar la ocasión porque tiene productos asociados.');
     
-    await db.executeWithAudit(deleterId, conn =>
-      occasionRepository.delete(id, conn)
+    await dbWithAudit(deleterId, conn =>
+      occasionRepository.delete(conn, id)
     );
   }
 };

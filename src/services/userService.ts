@@ -6,7 +6,7 @@ import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO } from '@/lib/definitions';
 import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
 import { getPublicUrlForPath, saveProfilePicture } from '@/utils/file-utils';
-import db from '@/lib/db';
+import { dbWithAudit } from '@/lib/db';
 
 export const userService = {
   
@@ -58,8 +58,8 @@ export const userService = {
       profile_pic_url: null,
     };
     
-    const newUserId = await db.executeWithAudit(0, conn => // 0 for system/self-registration
-      userRepository.create(userToCreate, conn)
+    const newUserId = await dbWithAudit(0, conn => // 0 for system/self-registration
+      userRepository.create(conn, userToCreate)
     );
     const newUser = await userRepository.findById(newUserId);
     if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
@@ -91,8 +91,8 @@ export const userService = {
       role: role || 'customer',
     };
 
-    const newUserId = await db.executeWithAudit(creatorId, conn =>
-      userRepository.create(userToCreate, conn)
+    const newUserId = await dbWithAudit(creatorId, conn =>
+      userRepository.create(conn, userToCreate)
     );
     const newUser = await userRepository.findById(newUserId);
     if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
@@ -125,8 +125,8 @@ export const userService = {
       await getAuth().updateUser(user.firebase_uid, { password: data.password });
     }
 
-    await db.executeWithAudit(editorId, conn =>
-      userRepository.update(userId, updatePayload, conn)
+    await dbWithAudit(editorId, conn =>
+      userRepository.update(conn, userId, updatePayload)
     );
     const updatedUser = await this.getUserById(userId);
     if(!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
@@ -185,8 +185,8 @@ export const userService = {
     Object.keys(dataToUpdate).forEach(key => dataToUpdate[key as keyof typeof dataToUpdate] === undefined && delete dataToUpdate[key as keyof typeof dataToUpdate]);
     
     if (Object.keys(dataToUpdate).length > 0) {
-      await db.executeWithAudit(userId, conn =>
-        userRepository.update(userId, dataToUpdate, conn)
+      await dbWithAudit(userId, conn =>
+        userRepository.update(conn, userId, dataToUpdate)
       );
     }
 
@@ -211,8 +211,8 @@ export const userService = {
     }
 
     await getAuth().updateUser(user.firebase_uid, { disabled: true });
-    await db.executeWithAudit(deleterId, conn =>
-      userRepository.softDelete(userId, conn)
+    await dbWithAudit(deleterId, conn =>
+      userRepository.softDelete(conn, userId)
     );
   },
 

@@ -20,7 +20,7 @@ export const wishlistRepository = {
   /**
    * Añade un producto a la wishlist de un usuario.
    */
-  async add(userId: number, productId: number, connection: PoolConnection): Promise<void> {
+  async add(connection: PoolConnection, userId: number, productId: number): Promise<void> {
     const sql = 'INSERT IGNORE INTO wishlist (user_id, product_id) VALUES (?, ?);';
     await connection.query<ResultSetHeader>(sql, [userId, productId]);
   },
@@ -28,7 +28,7 @@ export const wishlistRepository = {
   /**
    * Elimina un producto de la wishlist de un usuario.
    */
-  async remove(userId: number, productId: number, connection: PoolConnection): Promise<void> {
+  async remove(connection: PoolConnection, userId: number, productId: number): Promise<void> {
     const sql = 'DELETE FROM wishlist WHERE user_id = ? AND product_id = ?';
     await connection.query<ResultSetHeader>(sql, [userId, productId]);
   }

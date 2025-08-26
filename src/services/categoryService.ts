@@ -4,7 +4,7 @@ import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
 import { saveCategoryImage, getPublicUrlForPath } from '@/utils/file-utils';
 import slugify from 'slugify';
-import db from '@/lib/db';
+import { dbWithAudit } from '@/lib/db';
 
 export const categoryService = {
   /**
@@ -33,10 +33,9 @@ export const categoryService = {
    * Crea una nueva categoría.
    */
   async createCategory(data: any, imageFile: File | null, creatorId: number): Promise<ProductCategory> {
-    const slug = slugify(data.name, { lower: true, strict: true });
     
-    const existing = await categoryRepository.findBySlug(slug);
-    if(existing) throw new Error('Ya existe una categoría con este nombre/slug.');
+    const existing = await categoryRepository.findByName(data.name);
+    if(existing) throw new Error('Ya existe una categoría con este nombre.');
     
     let imageUrl = 'https://placehold.co/400x300.png'; // Default
     if (imageFile) {
@@ -52,16 +51,16 @@ export const categoryService = {
         parent_id: data.parent_id || null
     };
 
-    const newId = await db.executeWithAudit(creatorId, conn => 
-        categoryRepository.create(dataToCreate, conn)
+    const newId = await dbWithAudit(creatorId, conn => 
+        categoryRepository.create(conn, dataToCreate)
     );
     
     // Si la imagen dependía del ID, la renombraríamos aquí.
     // Por ahora, asumimos que el nombre es independiente.
     if (imageFile && imageUrl.includes('/0/')) {
         const finalImageUrl = await saveCategoryImage(imageFile, newId);
-        await db.executeWithAudit(creatorId, conn => 
-            categoryRepository.update(newId, { image_url: finalImageUrl }, conn)
+        await dbWithAudit(creatorId, conn => 
+            categoryRepository.update(conn, newId, { image_url: finalImageUrl })
         );
     }
     
@@ -97,8 +96,8 @@ export const categoryService = {
         parent_id: data.parent_id || null
     };
     
-    await db.executeWithAudit(editorId, conn => 
-        categoryRepository.update(id, dataToUpdate, conn)
+    await dbWithAudit(editorId, conn => 
+        categoryRepository.update(conn, id, dataToUpdate)
     );
     const updatedCategory = await categoryRepository.findById(id);
     if(!updatedCategory) throw new Error('No se pudo actualizar la categoría.');
@@ -116,8 +115,8 @@ export const categoryService = {
     const hasSubcategories = await categoryRepository.hasSubcategories(id);
     if(hasSubcategories) throw new Error('No se puede eliminar la categoría porque tiene subcategorías asociadas.');
 
-    await db.executeWithAudit(deleterId, conn => 
-        categoryRepository.delete(id, conn)
+    await dbWithAudit(deleterId, conn => 
+        categoryRepository.delete(conn, id)
     );
   }
 };

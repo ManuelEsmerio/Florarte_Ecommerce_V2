@@ -7,7 +7,7 @@ import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage, getPublicUrlForPath } from '@/utils/file-utils';
 import slugify from 'slugify';
-import db from '@/lib/db';
+import { dbWithAudit } from '@/lib/db';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
@@ -85,8 +85,8 @@ export const productService = {
       occasion_names: occasionNames,
     };
 
-    const newProductId = await db.executeWithAudit(creatorId, conn => 
-      productRepository.create(productToCreate, imageUrls, conn)
+    const newProductId = await dbWithAudit(creatorId, conn => 
+      productRepository.create(conn, productToCreate, imageUrls)
     );
     
     // Devolvemos el producto completo recién creado
@@ -134,8 +134,8 @@ export const productService = {
         occasion_names: occasionNames,
     };
     
-    await db.executeWithAudit(editorId, conn => 
-      productRepository.update(existingProduct.id, productToUpdate, allImageUrls, conn)
+    await dbWithAudit(editorId, conn => 
+      productRepository.update(conn, existingProduct.id, productToUpdate, allImageUrls)
     );
     
     const updatedDbProduct = await productRepository.findById(existingProduct.id);
@@ -206,8 +206,8 @@ export const productService = {
    * Realiza un borrado lógico de un producto.
    */
   async softDeleteProduct(slug: string, deleterId: number): Promise<boolean> {
-    return db.executeWithAudit(deleterId, conn => 
-      productRepository.softDelete(slug, conn)
+    return dbWithAudit(deleterId, conn => 
+      productRepository.softDelete(conn, slug)
     );
   },
   
@@ -215,8 +215,8 @@ export const productService = {
    * Actualiza el estado de múltiples productos en lote.
    */
   async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
-    return db.executeWithAudit(editorId, conn =>
-      productRepository.bulkUpdateStatus(slugs, status, conn)
+    return dbWithAudit(editorId, conn =>
+      productRepository.bulkUpdateStatus(conn, slugs, status)
     );
   },
 };

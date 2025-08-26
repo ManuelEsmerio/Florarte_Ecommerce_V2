@@ -19,7 +19,7 @@ const pool: Pool = mysql.createPool({
  * @param queryFn Una función que recibe la conexión y ejecuta la consulta.
  * @returns El resultado de la función queryFn.
  */
-async function executeWithAudit<T>(
+export async function dbWithAudit<T>(
   userId: number,
   queryFn: (connection: PoolConnection) => Promise<T>
 ): Promise<T> {
@@ -46,10 +46,4 @@ async function executeWithAudit<T>(
   }
 }
 
-// Sobrescribimos el objeto exportado para añadir nuestra nueva función.
-const db = {
-  ...pool, // Esto asegura que todos los métodos del pool como .query y .getConnection están disponibles
-  executeWithAudit,
-};
-
-export default db;
+export default pool;

@@ -23,19 +23,19 @@ export const tagRepository = {
     return (rows[0] as Tag) || null;
   },
   
-  async create(data: Omit<Tag, 'id'>, connection: PoolConnection): Promise<number> {
+  async create(connection: PoolConnection, data: Omit<Tag, 'id'>): Promise<number> {
     const sql = 'INSERT INTO tags (name) VALUES (?)';
     const [result] = await connection.query<ResultSetHeader>(sql, [data.name]);
     return result.insertId;
   },
   
-  async update(id: number, data: Partial<Omit<Tag, 'id'>>, connection: PoolConnection): Promise<boolean> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<Tag, 'id'>>): Promise<boolean> {
     const sql = `UPDATE tags SET name = ? WHERE id = ?`;
     const [result] = await connection.query<ResultSetHeader>(sql, [data.name, id]);
     return result.affectedRows > 0;
   },
   
-  async delete(id: number, connection: PoolConnection): Promise<boolean> {
+  async delete(connection: PoolConnection, id: number): Promise<boolean> {
     const [result] = await connection.query<ResultSetHeader>('DELETE FROM tags WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },

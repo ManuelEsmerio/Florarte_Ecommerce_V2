@@ -4,7 +4,7 @@ import { userRepository } from '@/repositories/userRepository';
 import { mapDbCouponToCoupon } from '@/mappers/couponMapper';
 import type { Coupon, DbCoupon } from '@/lib/definitions';
 import { z } from 'zod';
-import db from '@/lib/db';
+import { dbWithAudit } from '@/lib/db';
 
 const couponSchema = z.object({
   code: z.string().min(3).max(50),
@@ -73,8 +73,8 @@ export const couponService = {
         uses_count: 0
     };
 
-    const newId = await db.executeWithAudit(creatorId, conn => 
-      couponRepository.create(dbData, conn)
+    const newId = await dbWithAudit(creatorId, conn => 
+      couponRepository.create(conn, dbData)
     );
 
     const newDbCoupon = await couponRepository.findById(newId);
@@ -104,8 +104,8 @@ export const couponService = {
     
     delete (dbData as any).validity;
 
-    await db.executeWithAudit(editorId, conn =>
-      couponRepository.update(id, dbData, conn)
+    await dbWithAudit(editorId, conn =>
+      couponRepository.update(conn, id, dbData)
     );
 
     const updatedDbCoupon = await couponRepository.findById(id);
@@ -116,14 +116,14 @@ export const couponService = {
   },
   
   async deleteCoupon(id: number, deleterId: number): Promise<boolean> {
-    return db.executeWithAudit(deleterId, conn => 
-      couponRepository.delete(id, conn)
+    return dbWithAudit(deleterId, conn => 
+      couponRepository.delete(conn, id)
     );
   },
   
   async bulkDeleteCoupons(ids: number[], deleterId: number): Promise<number> {
-    return db.executeWithAudit(deleterId, conn =>
-      couponRepository.bulkDelete(ids, conn)
+    return dbWithAudit(deleterId, conn =>
+      couponRepository.bulkDelete(conn, ids)
     );
   }
 };

@@ -87,7 +87,7 @@ export const couponRepository = {
     return (rows[0] as DbCoupon) || null;
   },
 
-  async create(data: Omit<DbCoupon, 'id' | 'created_at' | 'updated_at'>, connection: PoolConnection): Promise<number> {
+  async create(connection: PoolConnection, data: Omit<DbCoupon, 'id' | 'created_at' | 'updated_at'>): Promise<number> {
     const sql = `INSERT INTO coupons (code, description, discount_type, discount_value, valid_from, valid_until, scope, max_uses, uses_count, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
     const [result] = await connection.query<ResultSetHeader>(sql, [
       data.code, data.description, data.discount_type, data.discount_value,
@@ -96,7 +96,7 @@ export const couponRepository = {
     return result.insertId;
   },
   
-  async update(id: number, data: Partial<Omit<DbCoupon, 'id' | 'created_at' | 'updated_at'>>, connection: PoolConnection): Promise<boolean> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<DbCoupon, 'id' | 'created_at' | 'updated_at'>>): Promise<boolean> {
     const fields = Object.keys(data).map(key => `${key} = ?`).join(', ');
     const values = Object.values(data);
     const sql = `UPDATE coupons SET ${fields} WHERE id = ?`;
@@ -104,12 +104,12 @@ export const couponRepository = {
     return result.affectedRows > 0;
   },
   
-  async delete(id: number, connection: PoolConnection): Promise<boolean> {
+  async delete(connection: PoolConnection, id: number): Promise<boolean> {
     const [result] = await connection.query<ResultSetHeader>('DELETE FROM coupons WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },
   
-  async bulkDelete(ids: number[], connection: PoolConnection): Promise<number> {
+  async bulkDelete(connection: PoolConnection, ids: number[]): Promise<number> {
     if (ids.length === 0) return 0;
     const placeholders = ids.map(() => '?').join(',');
     const sql = `DELETE FROM coupons WHERE id IN (${placeholders})`;

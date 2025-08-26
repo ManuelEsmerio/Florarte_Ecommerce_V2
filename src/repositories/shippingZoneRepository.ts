@@ -36,7 +36,7 @@ export const shippingZoneRepository = {
   /**
    * Crea una nueva zona de envío.
    */
-  async create(data: Omit<DbShippingZone, 'id'>, connection: PoolConnection): Promise<number> {
+  async create(connection: PoolConnection, data: Omit<DbShippingZone, 'id'>): Promise<number> {
     const sql = 'INSERT INTO shipping_zones (postal_code, locality, shipping_cost) VALUES (?, ?, ?)';
     const [result] = await connection.query<ResultSetHeader>(sql, [data.postal_code, data.locality, data.shipping_cost]);
     return result.insertId;
@@ -45,7 +45,7 @@ export const shippingZoneRepository = {
   /**
    * Actualiza una zona de envío existente.
    */
-  async update(id: number, data: Partial<Omit<DbShippingZone, 'id'>>, connection: PoolConnection): Promise<boolean> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<DbShippingZone, 'id'>>): Promise<boolean> {
     const fields = Object.keys(data).map(key => `${key} = ?`).join(', ');
     const values = Object.values(data);
     const sql = `UPDATE shipping_zones SET ${fields} WHERE id = ?`;
@@ -56,7 +56,7 @@ export const shippingZoneRepository = {
   /**
    * Elimina una zona de envío.
    */
-  async delete(id: number, connection: PoolConnection): Promise<boolean> {
+  async delete(connection: PoolConnection, id: number): Promise<boolean> {
     const sql = 'DELETE FROM shipping_zones WHERE id = ?';
     const [result] = await connection.query<ResultSetHeader>(sql, [id]);
     return result.affectedRows > 0;

@@ -42,7 +42,7 @@ export const categoryRepository = {
     return (rows[0] as DbCategory) || null;
   },
   
-  async create(data: Omit<DbCategory, 'id' | 'slug' | 'prefix'>, connection: PoolConnection): Promise<number> {
+  async create(connection: PoolConnection, data: Omit<DbCategory, 'id' | 'slug' | 'prefix'>): Promise<number> {
     const sql = 'CALL InsertCategory(?, ?, ?, ?)';
     const [result] = await connection.query<ResultSetHeader[]>(sql, [
         data.parent_id, 
@@ -54,7 +54,7 @@ export const categoryRepository = {
     return resultSet[0].new_category_id;
   },
   
-  async update(id: number, data: Partial<Omit<DbCategory, 'id' | 'slug' | 'prefix'>>, connection: PoolConnection): Promise<boolean> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<DbCategory, 'id' | 'slug' | 'prefix'>>): Promise<boolean> {
     const fields = Object.keys(data).map(key => `${key} = ?`).join(', ');
     const values = Object.values(data);
     const sql = `UPDATE categories SET ${fields} WHERE id = ?`;
@@ -62,7 +62,7 @@ export const categoryRepository = {
     return result.affectedRows > 0;
   },
   
-  async delete(id: number, connection: PoolConnection): Promise<boolean> {
+  async delete(connection: PoolConnection, id: number): Promise<boolean> {
     const [result] = await connection.query<ResultSetHeader>('DELETE FROM categories WHERE id = ?', [id]);
     return result.affectedRows > 0;
   },

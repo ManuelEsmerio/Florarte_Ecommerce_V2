@@ -2,7 +2,7 @@
 import { tagRepository } from '@/repositories/tagRepository';
 import type { Tag } from '@/lib/definitions';
 import { z } from 'zod';
-import db from '@/lib/db';
+import { dbWithAudit } from '@/lib/db';
 
 const tagSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
@@ -25,8 +25,8 @@ export const tagService = {
     const existing = await tagRepository.findByName(validatedData.name);
     if(existing) throw new Error('Ya existe una etiqueta con este nombre.');
     
-    const newId = await db.executeWithAudit(creatorId, conn =>
-      tagRepository.create(validatedData, conn)
+    const newId = await dbWithAudit(creatorId, conn =>
+      tagRepository.create(conn, validatedData)
     );
     const newTag = await tagRepository.findById(newId);
     if(!newTag) throw new Error('No se pudo crear la etiqueta.');
@@ -45,8 +45,8 @@ export const tagService = {
         throw new Error('Ya existe otra etiqueta con este nombre.');
     }
     
-    await db.executeWithAudit(editorId, conn =>
-      tagRepository.update(id, validatedData, conn)
+    await dbWithAudit(editorId, conn =>
+      tagRepository.update(conn, id, validatedData)
     );
     const updatedTag = await tagRepository.findById(id);
     if(!updatedTag) throw new Error('No se pudo actualizar la etiqueta.');
@@ -61,8 +61,8 @@ export const tagService = {
     const hasProducts = await tagRepository.hasProducts(id);
     if(hasProducts) throw new Error('No se puede eliminar la etiqueta porque tiene productos asociados.');
     
-    await db.executeWithAudit(deleterId, conn =>
-      tagRepository.delete(id, conn)
+    await dbWithAudit(deleterId, conn =>
+      tagRepository.delete(conn, id)
     );
   }
 };

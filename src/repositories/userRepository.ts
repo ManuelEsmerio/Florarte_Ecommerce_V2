@@ -1,7 +1,7 @@
 // src/repositories/userRepository.ts
 import db from '@/lib/db';
 import type { DbUser, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url', 'password'];
 
@@ -77,16 +77,16 @@ export const userRepository = {
     return rows as Address[];
   },
 
-  async create(data: CreateUserDTO): Promise<number> {
+  async create(connection: PoolConnection, data: CreateUserDTO): Promise<number> {
     const columns = Object.keys(data);
     const values = Object.values(data);
     const placeholders = Array(values.length).fill('?').join(', ');
     const sql = `INSERT INTO users (${columns.join(', ')}) VALUES (${placeholders})`;
-    const [result] = await db.query<ResultSetHeader>(sql, values);
+    const [result] = await connection.query<ResultSetHeader>(sql, values);
     return result.insertId;
   },
 
-  async update(id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic' | 'password'>> & { profile_pic_url?: string | null, password?: string }): Promise<void> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic' | 'password'>> & { profile_pic_url?: string | null, password?: string }): Promise<void> {
     const validData: { [key: string]: any } = {};
 
     for (const key of userTableColumns) {
@@ -102,11 +102,11 @@ export const userRepository = {
 
     const setClause = fields.map(field => `${field} = ?`).join(', ');
     const sql = `UPDATE users SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
-    await db.query(sql, [...values, id]);
+    await connection.query(sql, [...values, id]);
   },
   
-  async softDelete(id: number): Promise<void> {
+  async softDelete(connection: PoolConnection, id: number): Promise<void> {
     const sql = `UPDATE users SET is_deleted = 1, email = CONCAT(email, '_del_${id}'), firebase_uid = NULL WHERE id = ?`;
-    await db.query(sql, [id]);
+    await connection.query(sql, [id]);
   },
 };
