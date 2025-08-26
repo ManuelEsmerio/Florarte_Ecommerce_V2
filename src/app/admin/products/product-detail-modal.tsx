@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { Product } from '@/lib/product-data';
+import type { Product, ProductVariant } from '@/lib/definitions';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import {
@@ -174,12 +174,17 @@ export function ProductDetailModal({
                                     <h4 className="font-semibold text-foreground mb-2">Variantes</h4>
                                     <div className="space-y-2">
                                         {product.variants.map(variant => (
-                                            <div key={variant.id} className="p-2 rounded-md border text-sm">
-                                                <p className="font-bold">{variant.name}</p>
-                                                <div className="flex justify-between items-center text-muted-foreground">
-                                                    <span>Precio: {formatCurrency(variant.price)}</span>
-                                                    {variant.sale_price && <span>Oferta: {formatCurrency(variant.sale_price)}</span>}
-                                                    <span>Stock: {variant.stock}</span>
+                                            <div key={variant.id} className="p-3 rounded-md border text-sm bg-muted/50">
+                                                <div className="flex justify-between items-center">
+                                                    <p className="font-bold">{variant.name}</p>
+                                                    {variant.code && <Badge variant="secondary" className="font-mono">{variant.code}</Badge>}
+                                                </div>
+                                                {variant.description && <p className="text-xs text-muted-foreground mt-1">{variant.description}</p>}
+                                                <div className="grid grid-cols-2 gap-x-4 mt-2 text-xs">
+                                                    <span>Precio: <span className="font-semibold">{formatCurrency(variant.price)}</span></span>
+                                                    {variant.sale_price && <span>Oferta: <span className="font-semibold">{formatCurrency(variant.sale_price)}</span></span>}
+                                                    <span>Stock: <span className="font-semibold">{variant.stock}</span></span>
+                                                    {variant.dimensions && <span>Dimensiones: <span className="font-semibold">{variant.dimensions}</span></span>}
                                                 </div>
                                             </div>
                                         ))}

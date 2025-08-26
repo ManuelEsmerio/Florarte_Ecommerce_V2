@@ -162,7 +162,7 @@ export const productService = {
         try {
             const url = new URL(fullUrl);
             // Devuelve el path sin la barra inicial, ej: 'products/mi-producto.webp'
-            return url.pathname.substring(1);
+            return url.pathname.substring(1).split('/').slice(1).join('/');
         } catch (e) {
             // Si no es una URL completa, asumimos que ya es una ruta relativa
             return fullUrl;
@@ -212,6 +212,49 @@ export const productService = {
               0 // No es primaria
             ]);
           }
+        }
+        
+        // 3. Gestionar variantes
+        const existingVariants = await productRepository.findVariantsByProductId(existingProduct.id);
+        const variantsToUpdate = productData.variants || [];
+
+        const existingVariantIds = new Set(existingVariants.map(v => v.id));
+        const incomingVariantIds = new Set(variantsToUpdate.map((v: ProductVariant) => v.id).filter(Boolean));
+
+        // Eliminar variantes que ya no existen
+        for (const existingVariant of existingVariants) {
+          if (!incomingVariantIds.has(existingVariant.id)) {
+            await conn.query('CALL sp_Variant_Delete(?)', [existingVariant.id]);
+          }
+        }
+        
+        // Crear o actualizar variantes
+        for (const variant of variantsToUpdate) {
+            if (variant.id && existingVariantIds.has(variant.id)) {
+                // Actualizar
+                await conn.query('CALL sp_Variant_Update(?, ?, ?, ?, ?, ?, ?, ?)', [
+                    variant.id,
+                    variant.name,
+                    variant.price,
+                    variant.sale_price || null,
+                    variant.stock,
+                    variant.code || null,
+                    variant.dimensions || null,
+                    variant.description || null,
+                ]);
+            } else {
+                // Crear
+                 await conn.query('CALL sp_Variant_Create(?, ?, ?, ?, ?, ?, ?, ?, @p_out_id)', [
+                     existingProduct.id,
+                     variant.name,
+                     variant.price,
+                     variant.sale_price || null,
+                     variant.stock,
+                     null, // El código se genera en el SP
+                     variant.dimensions || null,
+                     variant.description || null,
+                 ]);
+            }
         }
     });
 

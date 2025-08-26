@@ -33,6 +33,7 @@ const variantSchema = z.object({
   sale_price: z.coerce.number().optional().nullable(),
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
   code: z.string().optional(),
+  dimensions: z.string().optional(),
   description: z.string().optional(),
 });
 
@@ -179,7 +180,7 @@ function VariantsField() {
     const variants = watch('variants', []);
 
     const addVariant = () => {
-        const newVariant = { name: '', price: 0, sale_price: undefined, stock: 0, description: '' };
+        const newVariant: ProductVariant = { id: Date.now(), name: '', price: 0, sale_price: undefined, stock: 0, description: '', dimensions: '', code: '' };
         setValue('variants', [...(variants || []), newVariant]);
     };
 
@@ -189,14 +190,16 @@ function VariantsField() {
     
     return (
         <div className="space-y-2 mt-4">
-            {variants.map((_, index) => (
-                <div key={index} className="flex gap-2 items-start p-3 border rounded-md bg-muted/50">
+            {variants.map((variant, index) => (
+                <div key={variant.id || index} className="flex gap-2 items-start p-3 border rounded-md bg-muted/50">
                      <div className="flex-grow space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                            <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Variante</FormLabel><FormControl><Input {...field} placeholder="Ej: 50 Rosas" /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio de Oferta</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : null)} /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel className="text-xs">SKU</FormLabel><FormControl><Input {...field} placeholder="Se genera al guardar" disabled /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Dimensiones (Opcional)</FormLabel><FormControl><Input {...field} placeholder="Aprox. 70cm de alto" /></FormControl><FormMessage /></FormItem>)} />
                         </div>
                         <FormField control={control} name={`variants.${index}.description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción (Opcional)</FormLabel><FormControl><Input {...field} placeholder="Breve descripción de la variante" /></FormControl><FormMessage /></FormItem>)} />
                     </div>
@@ -482,6 +485,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
+
 
 
 

@@ -308,7 +308,7 @@ export interface DashboardStats {
 }
 
 // --- Tipos de Pedido ---
-export type OrderStatus = 'pendiente' | 'procesando' | 'completado' | 'cancelado';
+export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'entregado' | 'cancelado';
 
 export type OrderItem = {
     id?: number;
