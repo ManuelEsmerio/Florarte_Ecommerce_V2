@@ -138,6 +138,7 @@ export const columns = ({ onEdit, onDelete, onViewDetails, onSendCredentials, is
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
         aria-label="Select row"
+        disabled={row.original.is_deleted}
       />
     ),
     enableSorting: false,
@@ -193,6 +194,9 @@ export const columns = ({ onEdit, onDelete, onViewDetails, onSendCredentials, is
      cell: ({ row }) => {
       const role = row.getValue("role") as string
       return <span className="capitalize">{role}</span>
+    },
+     filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
     },
   },
   {
