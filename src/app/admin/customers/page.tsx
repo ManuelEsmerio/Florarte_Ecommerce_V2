@@ -52,7 +52,8 @@ export default function CustomersPage() {
       setIsLoading(true);
       try {
           const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-          const response = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}`);
+          const roleFilters = columnFilters.find(f => f.id === 'role')?.value as string[] || [];
+          const response = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}&roles=${roleFilters.join(',')}`);
           if (!response.ok) throw new Error('Failed to fetch users');
           const data = await response.json();
           setUsers(data.data);
@@ -134,6 +135,7 @@ export default function CustomersPage() {
     onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
+    enableRowSelection: (row) => !row.original.is_deleted,
     state: {
       sorting,
       rowSelection,
