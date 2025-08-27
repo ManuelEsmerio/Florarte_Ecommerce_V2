@@ -41,7 +41,7 @@ export const userService = {
   /**
    * Lógica de REGISTRO: Valida que no exista y crea.
    */
-  async registerUser(decodedToken: DecodedIdToken): Promise<User> {
+  async registerUser(decodedToken: DecodedIdToken, nameFromForm?: string): Promise<User> {
     const { uid, email, name, picture } = decodedToken;
     if (!uid || !email) throw new Error('Token de Firebase inválido para registro.');
 
@@ -53,7 +53,7 @@ export const userService = {
     const userToCreate: CreateUserDTO = {
       firebase_uid: uid,
       email,
-      name: name || email.split('@')[0] || 'Nuevo Usuario',
+      name: nameFromForm || name || email.split('@')[0] || 'Nuevo Usuario',
       role: 'customer',
       profile_pic_url: null,
     };
@@ -199,7 +199,7 @@ export const userService = {
   async addOrUpdateAddress(userId: number, address: Partial<Address>): Promise<User> {
     const addressData = { ...address, user_id: userId };
     
-    await dbWithAudit(userId, (conn) => addressRepository.upsert(conn, addressData));
+    await dbWithAudit(userId, (conn) => addressRepository.upsert(conn, addressData as Address & { user_id: number }));
 
     const updatedUser = await this.getUserById(userId);
     if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
