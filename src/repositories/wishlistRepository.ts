@@ -10,7 +10,7 @@ export const wishlistRepository = {
       SELECT p.*
       FROM wishlist w
       JOIN products p ON w.product_id = p.id
-      WHERE w.user_id = ? AND p.status = 'publicado' AND w.is_deleted = 0
+      WHERE w.user_id = ? AND p.status = 'publicado'
       ORDER BY w.created_at DESC;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
