@@ -203,7 +203,7 @@ export const columns = ({ onEdit, onDelete, onViewDetails, onSendCredentials, is
     accessorKey: "is_deleted",
     header: "Estado",
     cell: ({ row }) => {
-      const isDeleted = row.getValue("is_deleted");
+      const isDeleted = row.getValue("is_deleted") as boolean;
       return (
         <Badge variant={isDeleted ? "destructive" : "success"}>
           {isDeleted ? "Eliminado" : "Activo"}
@@ -211,7 +211,7 @@ export const columns = ({ onEdit, onDelete, onViewDetails, onSendCredentials, is
       );
     },
     filterFn: (row, id, value) => {
-        const isDeleted = row.getValue(id);
+        const isDeleted = row.getValue(id) as boolean;
         if (value === 'all') return true;
         if (value === 'deleted') return isDeleted;
         return !isDeleted;
