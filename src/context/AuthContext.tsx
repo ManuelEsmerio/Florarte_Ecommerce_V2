@@ -357,10 +357,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.'};
 
     try {
+      const payload = {
+          address_name: address.address_name,
+          recipientName: address.recipientName,
+          phone: address.phone,
+          streetName: address.streetName,
+          streetNumber: address.streetNumber,
+          interiorNumber: address.interiorNumber,
+          neighborhood: address.neighborhood,
+          city: address.city,
+          state: address.state,
+          country: null,
+          postalCode: address.postalCode,
+          latitude: null,
+          longitude: null,
+          addressType: address.addressType,
+          reference_notes: address.reference_notes
+      };
+
       const response = await apiFetch('/api/users/addresses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(address),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
@@ -379,10 +397,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.'};
     
     try {
+      const payload = {
+        ...addressToUpdate,
+        country: null,
+        latitude: null,
+        longitude: null,
+      };
+
       const response = await apiFetch(`/api/users/addresses/${addressToUpdate.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(addressToUpdate),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();

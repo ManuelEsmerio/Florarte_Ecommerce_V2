@@ -10,7 +10,7 @@ export const addressRepository = {
    * @returns El ID de la dirección creada o actualizada.
    */
   async upsert(connection: PoolConnection, address: Partial<Address> & { user_id: number }): Promise<number> {
-    const sql = 'CALL sp_Address_Upsert(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)';
+    const sql = 'CALL sp_Address_Upsert(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @new_id)';
     await connection.query(sql, [
       address.id || 0,
       address.user_id,
