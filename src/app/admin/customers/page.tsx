@@ -24,6 +24,7 @@ import { DataTableToolbar } from './customer-table-toolbar';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
+import { CustomerDetailModal } from './customer-detail-modal';
 
 
 export default function CustomersPage() {
@@ -37,6 +38,7 @@ export default function CustomersPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isSendingCredentialsFor, setIsSendingCredentialsFor] = useState<number | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -80,6 +82,11 @@ export default function CustomersPage() {
     }, 100);
   };
 
+  const handleViewDetails = (user: User) => {
+    setSelectedUser(user);
+    setIsDetailModalOpen(true);
+  };
+
   const handleDeleteUser = async (id: number) => {
     setIsDeletingId(id);
     try {
@@ -110,6 +117,7 @@ export default function CustomersPage() {
   const tableColumns = useMemo(() => columns({
     onEdit: handleEditUser,
     onDelete: handleDeleteUser,
+    onViewDetails: handleViewDetails,
     onSendCredentials: handleSendCredentials,
     isSendingCredentialsFor,
     isDeletingId,
@@ -241,6 +249,13 @@ export default function CustomersPage() {
         user={selectedUser}
         isSaving={isSaving}
       />
+      {selectedUser && (
+        <CustomerDetailModal
+            isOpen={isDetailModalOpen}
+            onOpenChange={setIsDetailModalOpen}
+            user={selectedUser}
+        />
+      )}
        <div className="space-y-4">
           <div className="flex items-center justify-between">
             <DataTableToolbar 

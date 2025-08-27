@@ -2,7 +2,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, ArrowUpDown, Send, Loader2, Gem } from "lucide-react"
+import { MoreHorizontal, ArrowUpDown, Send, Loader2, Gem, Eye } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -33,12 +33,13 @@ import type { User } from '@/lib/definitions';
 type ColumnsProps = {
   onEdit: (user: User) => void;
   onDelete: (id: number) => void;
+  onViewDetails: (user: User) => void;
   onSendCredentials: (user: User) => void;
   isSendingCredentialsFor: number | null;
   isDeletingId: number | null;
 }
 
-const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendingCredentialsFor, isDeletingId }: { row: any } & ColumnsProps) => {
+const CustomerActionsCell = ({ row, onEdit, onDelete, onViewDetails, onSendCredentials, isSendingCredentialsFor, isDeletingId }: { row: any } & ColumnsProps) => {
     const user = row.original as User;
     const { toast } = useToast();
     const isSending = isSendingCredentialsFor === user.id;
@@ -54,6 +55,10 @@ const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendi
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+             <DropdownMenuItem onSelect={() => onViewDetails(user)}>
+                <Eye className="mr-2 h-4 w-4" />
+                Ver Detalle
+            </DropdownMenuItem>
             <DropdownMenuItem 
                 onSelect={() => onEdit(user)} 
                 disabled={user.is_deleted}>
@@ -115,7 +120,7 @@ const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendi
     )
 }
 
-export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredentialsFor, isDeletingId }: ColumnsProps): ColumnDef<User>[] => [
+export const columns = ({ onEdit, onDelete, onViewDetails, onSendCredentials, isSendingCredentialsFor, isDeletingId }: ColumnsProps): ColumnDef<User>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -214,6 +219,7 @@ export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredenti
         row={row} 
         onEdit={onEdit} 
         onDelete={onDelete} 
+        onViewDetails={onViewDetails}
         onSendCredentials={onSendCredentials} 
         isSendingCredentialsFor={isSendingCredentialsFor} 
         isDeletingId={isDeletingId}
