@@ -2,7 +2,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, ArrowUpDown, Send, Loader2 } from "lucide-react"
+import { MoreHorizontal, ArrowUpDown, Send, Loader2, Gem } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -160,6 +160,27 @@ export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredenti
     accessorKey: "phone",
     header: "Teléfono",
     cell: ({ row }) => row.getValue("phone") || 'N/A'
+  },
+  {
+    accessorKey: "loyalty_points",
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      >
+        Puntos
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    ),
+    cell: ({ row }) => {
+        const points = row.getValue("loyalty_points") as number;
+        return (
+            <div className="flex items-center justify-center gap-1 font-semibold">
+                <Gem className="h-4 w-4 text-blue-400" />
+                {points}
+            </div>
+        )
+    }
   },
   {
     accessorKey: "role",
