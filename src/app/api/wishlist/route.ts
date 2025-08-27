@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST /api/wishlist
- * Añade un producto a la lista de deseos del usuario.
+ * Añade o elimina (soft delete) un producto de la lista de deseos del usuario.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -42,33 +42,9 @@ export async function POST(req: NextRequest) {
     
     await wishlistService.toggleWishlist(session.dbId, productId);
     
-    return successResponse({ message: 'Producto añadido a la wishlist.' }, 201);
+    return successResponse({ message: 'Wishlist actualizada correctamente.' }, 200);
   } catch (error) {
     console.error('[API_WISHLIST_POST_ERROR]', error);
-    return errorHandler(error);
-  }
-}
-
-/**
- * DELETE /api/wishlist
- * Elimina un producto de la lista de deseos del usuario.
- */
-export async function DELETE(req: NextRequest) {
-  try {
-    const session: UserSession | null = await getDecodedToken(req);
-    if (!session?.dbId) {
-      return errorHandler(new Error('No autorizado.'), 401);
-    }
-    const { productId } = await req.json();
-    if (!productId) {
-      return errorHandler(new Error('El ID del producto es requerido.'), 400);
-    }
-
-    await wishlistService.toggleWishlist(session.dbId, productId);
-    
-    return successResponse({ message: 'Producto eliminado de la wishlist.' });
-  } catch (error) {
-    console.error('[API_WISHLIST_DELETE_ERROR]', error);
     return errorHandler(error);
   }
 }

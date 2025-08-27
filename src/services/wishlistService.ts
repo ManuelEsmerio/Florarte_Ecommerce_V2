@@ -4,6 +4,7 @@ import { userRepository } from '@/repositories/userRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
+import { getPublicUrlForPath } from '@/utils/file-utils';
 
 type MappedProduct = ReturnType<typeof mapDbProductToProduct>;
 

@@ -1,4 +1,3 @@
-
 // src/context/AuthContext.tsx
 'use client';
 
@@ -234,7 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await updateProfile(userCredential.user, { displayName: name });
       const idToken = await userCredential.user.getIdToken();
       const response = await fetch('/api/users/register', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken, name })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
@@ -434,7 +433,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
     try {
       const response = await apiFetch('/api/wishlist', {
-        method: isCurrentlyInWishlist ? 'DELETE' : 'POST',
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ productId: productId }),
       });
