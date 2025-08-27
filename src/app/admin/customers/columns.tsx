@@ -35,19 +35,21 @@ type ColumnsProps = {
   onDelete: (id: number) => void;
   onSendCredentials: (user: User) => void;
   isSendingCredentialsFor: number | null;
+  isDeletingId: number | null;
 }
 
-const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendingCredentialsFor }: { row: any } & Omit<ColumnsProps, 'onDelete'> & { onDelete: (id: number) => void }) => {
+const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendingCredentialsFor, isDeletingId }: { row: any } & ColumnsProps) => {
     const user = row.original as User;
     const { toast } = useToast();
     const isSending = isSendingCredentialsFor === user.id;
+    const isDeleting = isDeletingId === user.id;
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
+            <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
                 <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
+                 {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
             </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -113,7 +115,7 @@ const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendi
     )
 }
 
-export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredentialsFor }: ColumnsProps): ColumnDef<User>[] => [
+export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredentialsFor, isDeletingId }: ColumnsProps): ColumnDef<User>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -193,6 +195,7 @@ export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredenti
         onDelete={onDelete} 
         onSendCredentials={onSendCredentials} 
         isSendingCredentialsFor={isSendingCredentialsFor} 
+        isDeletingId={isDeletingId}
     />,
   },
 ]

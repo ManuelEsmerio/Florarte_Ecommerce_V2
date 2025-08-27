@@ -35,6 +35,7 @@ export default function CustomersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isSendingCredentialsFor, setIsSendingCredentialsFor] = useState<number | null>(null);
   
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
@@ -44,30 +45,25 @@ export default function CustomersPage() {
     { id: 'is_deleted', value: 'active' }
   ]);
   const [searchTerm, setSearchTerm] = useState('');
-  const fetchInitiated = useRef(false);
+
+  const fetchUsers = useCallback(async () => {
+      setIsLoading(true);
+      try {
+          const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
+          const response = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}`);
+          if (!response.ok) throw new Error('Failed to fetch users');
+          const data = await response.json();
+          setUsers(data.data);
+      } catch (error) {
+          toast({ title: "Error", description: "No se pudieron cargar los usuarios.", variant: "destructive" });
+      } finally {
+          setIsLoading(false);
+      }
+  }, [apiFetch, toast, columnFilters, searchTerm]);
 
   useEffect(() => {
-    const fetchUsers = async () => {
-        setIsLoading(true);
-        try {
-            const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-            const response = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}`);
-            if (!response.ok) throw new Error('Failed to fetch users');
-            const data = await response.json();
-            
-            setUsers(data.data);
-
-        } catch (error) {
-            toast({ title: "Error", description: "No se pudieron cargar los usuarios.", variant: "destructive" });
-        } finally {
-            setIsLoading(false);
-        }
-    };
-    if (!fetchInitiated.current) {
-        fetchInitiated.current = true;
-        fetchUsers();
-    }
-  }, [apiFetch, toast, columnFilters, searchTerm]);
+    fetchUsers();
+  }, [fetchUsers]);
 
 
   const handleAddUser = () => {
@@ -85,6 +81,7 @@ export default function CustomersPage() {
   };
 
   const handleDeleteUser = async (id: number) => {
+    setIsDeletingId(id);
     try {
         const response = await apiFetch(`/api/admin/users/${id}`, { method: 'DELETE' });
         if (!response.ok) {
@@ -92,14 +89,11 @@ export default function CustomersPage() {
             throw new Error(errorData.message);
         }
         toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente.' });
-        
-        // Refetch users after deletion
-        const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-        const refetchResponse = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}`);
-        const data = await refetchResponse.json();
-        setUsers(data.data);
+        fetchUsers();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo eliminar el usuario.', variant: 'destructive'});
+    } finally {
+        setIsDeletingId(null);
     }
   };
   
@@ -118,7 +112,8 @@ export default function CustomersPage() {
     onDelete: handleDeleteUser,
     onSendCredentials: handleSendCredentials,
     isSendingCredentialsFor,
-  }), [isSendingCredentialsFor]);
+    isDeletingId,
+  }), [isSendingCredentialsFor, isDeletingId]);
 
   const table = useReactTable({
     data: users,
@@ -165,11 +160,7 @@ export default function CustomersPage() {
       toast({ title: '¡Usuarios Eliminados!', description: result.message });
       table.resetRowSelection();
       
-      // Refetch users
-      const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-      const refetchResponse = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}`);
-      const data = await refetchResponse.json();
-      setUsers(data.data);
+      fetchUsers();
 
     } catch (error: any) {
       toast({ title: 'Error en la eliminación masiva', description: error.message, variant: 'destructive' });
@@ -206,12 +197,7 @@ export default function CustomersPage() {
         
         setIsFormOpen(false);
         setSelectedUser(null);
-        
-        // Refetch users
-        const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-        const refetchResponse = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}`);
-        const data = await refetchResponse.json();
-        setUsers(data.data);
+        fetchUsers();
 
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo guardar el usuario.', variant: 'destructive'});
@@ -220,7 +206,7 @@ export default function CustomersPage() {
     }
   };
   
-  if (isLoading) {
+  if (isLoading && users.length === 0) {
     return (
       <div className="flex-1 space-y-4 p-8 pt-6">
         <div className="flex items-center justify-between space-y-2">
