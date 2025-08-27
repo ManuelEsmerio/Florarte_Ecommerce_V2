@@ -39,7 +39,7 @@ type ColumnsProps = {
   isDeletingId: number | null;
 }
 
-const CustomerActionsCell = ({ row, onEdit, onDelete, onViewDetails, onSendCredentials, isSendingCredentialsFor, isDeletingId }: { row: any } & ColumnsProps) => {
+const CustomerActionsCell = ({ row, onEdit, onDelete, onViewDetails, onSendCredentials, isSendingCredentialsFor, isDeletingId }: { row: any } & Omit<ColumnsProps, 'onViewDetails'> & { onViewDetails: (user: User) => void; }) => {
     const user = row.original as User;
     const { toast } = useToast();
     const isSending = isSendingCredentialsFor === user.id;
