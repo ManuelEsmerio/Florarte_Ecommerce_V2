@@ -1,6 +1,7 @@
 
 // src/mappers/cartMapper.ts
 import type { CartItem, Product } from '@/lib/definitions';
+import { getPublicUrlForPath } from '@/utils/file-utils';
 
 /**
  * Mapea una fila del resultado del SP sp_Cart_GetContents a un objeto CartItem.
@@ -8,6 +9,10 @@ import type { CartItem, Product } from '@/lib/definitions';
  * @returns Un objeto CartItem para usar en el frontend.
  */
 export function mapDbCartItemToCartItem(dbItem: any): CartItem {
+  const imageUrl = dbItem.product_image 
+    ? getPublicUrlForPath(dbItem.product_image) 
+    : 'https://placehold.co/100x100.png'; // Fallback image
+
   return {
     id: dbItem.product_id,
     cartItemId: dbItem.id.toString(), // El ID único del renglón en el carrito
@@ -28,7 +33,7 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
       description: '',
       image_url: '',
     },
-    image: dbItem.product_image || 'https://placehold.co/100x100.png', // Fallback image
+    image: imageUrl,
     quantity: parseInt(dbItem.quantity, 10),
     variants: dbItem.variant_id ? [{
       id: dbItem.variant_id,
