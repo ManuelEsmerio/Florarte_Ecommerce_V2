@@ -94,15 +94,15 @@ export default function RootLayout({
           enableSystem
           storageKey="florarte-theme"
         >
-          <AuthProvider>
-            <ProductProvider>
-              <CartProvider>
+          <CartProvider>
+            <AuthProvider>
+              <ProductProvider>
                   {children}
                   <Toaster />
                   <GlobalComponents />
-              </CartProvider>
-            </ProductProvider>
-          </AuthProvider>
+              </ProductProvider>
+            </AuthProvider>
+          </CartProvider>
         </ThemeProvider>
       </body>
     </html>
