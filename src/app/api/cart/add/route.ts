@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     let { userId, sessionId } = await getIdentity(req);
     let response: NextResponse | undefined;
 
-    // Si no hay usuario logueado y no hay sessionId, es un nuevo invitado.
+    // Si no hay usuario logueado y no hay sessionId en la cookie, es un nuevo invitado.
     if (!userId && !sessionId) {
         sessionId = uuidv4();
         // Preparamos una nueva respuesta para poder setear la cookie
@@ -76,20 +76,21 @@ export async function POST(req: NextRequest) {
       message: result.message,
     };
     
-    // Si creamos una nueva sesión, usamos la respuesta preparada, si no, una nueva.
     const finalResponse = response || new NextResponse();
     
     // Escribimos el cuerpo de la respuesta de éxito en el objeto finalResponse
-    return new NextResponse(JSON.stringify({
+    const body = JSON.stringify({
         success: true,
         data: data,
         message: null,
         errorCode: null,
-    }), {
+    });
+    
+    finalResponse.headers.set('Content-Type', 'application/json');
+
+    return new NextResponse(body, {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
-        // Transferimos las cookies de la respuesta (si las hay)
-        ...finalResponse
+        headers: finalResponse.headers,
     });
 
   } catch (error: any) {
