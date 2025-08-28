@@ -12,6 +12,25 @@ import Link from "next/link";
 import { SheetFooter } from "./ui/sheet";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "./ui/skeleton";
+
+const CartItemSkeleton = () => (
+    <li className="flex py-6 space-x-4">
+        <div className="flex-shrink-0">
+            <Skeleton className="h-20 w-20 rounded-md" />
+        </div>
+        <div className="flex-1 flex flex-col justify-between space-y-2">
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-8 w-32" />
+        </div>
+        <div className="flex flex-col justify-between items-end space-y-2">
+            <Skeleton className="h-5 w-16" />
+            <Skeleton className="h-8 w-8 rounded-md" />
+        </div>
+    </li>
+);
+
 
 const ShoppingCartButton = () => {
     const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId } = useCart();
@@ -43,8 +62,10 @@ const ShoppingCartButton = () => {
                             <ul className="divide-y divide-border">
                                 {cart.map((item, index) => {
                                     const isUpdating = updatingItemId === item.cartItemId;
+                                    if(isUpdating) return <CartItemSkeleton key={item.cartItemId} />;
+
                                     return (
-                                        <li key={`${item.slug}-${index}`} className="flex py-6 space-x-4">
+                                        <li key={item.cartItemId} className="flex py-6 space-x-4">
                                             <div className="flex-shrink-0">
                                                 <Image 
                                                     src={item.image} 

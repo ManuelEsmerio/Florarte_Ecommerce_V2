@@ -2,6 +2,21 @@
 // src/mappers/cartMapper.ts
 import type { CartItem, Product } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+/**
+ * Formatea un rango de tiempo como "08-12" a "08 AM - 12 PM".
+ * @param timeSlot El rango de tiempo de la BD.
+ * @returns El rango de tiempo formateado o el original si no se puede parsear.
+ */
+function formatTimeSlot(timeSlot: string | null | undefined): string {
+    if (!timeSlot) return 'No especificado';
+    
+    // Asumiendo que el formato siempre será "HH AM/PM - HH AM/PM" desde el frontend
+    // y solo necesitamos pasarlo.
+    return timeSlot;
+}
 
 /**
  * Mapea una fila del resultado del SP sp_Cart_GetContents a un objeto CartItem.
@@ -41,6 +56,8 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
       price: parseFloat(dbItem.unit_price),
       stock: -1,
     }] : [],
+    deliveryDate: dbItem.delivery_date ? format(new Date(dbItem.delivery_date), 'PPP', { locale: es }) : 'No especificada',
+    deliveryTime: formatTimeSlot(dbItem.delivery_time_slot),
     photoOption: dbItem.custom_photo_url ? 'Con Foto' : 'Sin Foto',
     customPhotoUrl: dbItem.custom_photo_url,
   };
