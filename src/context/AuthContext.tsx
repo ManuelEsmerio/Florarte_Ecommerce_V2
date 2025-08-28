@@ -1,3 +1,4 @@
+
 // src/context/AuthContext.tsx
 'use client';
 
@@ -56,7 +57,7 @@ interface AuthContextType {
   fetchUserData: () => Promise<User | null>;
   fetchWishlistShipping: () => Promise<any>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
-  login: (email: string, pass: string, fetchCart: () => Promise<void>) => Promise<AuthResult>;
+  login: (email: string, pass: string) => Promise<AuthResult>;
   logout: () => void;
   register: (name: string, email: string, pass: string) => Promise<AuthResult>;
   sendVerificationEmail: () => Promise<AuthResult>;
@@ -173,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return () => unsubscribe();
     }, [clearSession, fetchWishlistShipping, fetchUserData]);
 
-   const login = async (email: string, pass: string, fetchCart: () => Promise<void>): Promise<AuthResult> => {
+   const login = async (email: string, pass: string): Promise<AuthResult> => {
     if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.'};
     setLoading(true);
     isActionRunning.current = true;
@@ -191,7 +192,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       await fetchUserData(true);
-      await fetchCart();
 
       return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
@@ -225,8 +225,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
-      setUser(result.data);
       
+      setUser(result.data);
+
+      const sessionId = getCookie('cart_session_id');
+      if (sessionId) {
+        await apiFetch('/api/cart/merge', {
+          method: 'POST',
+          body: JSON.stringify({ sessionId }),
+        });
+        deleteCookie('cart_session_id');
+      }
+
       await sendVerificationEmail();
 
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);

@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -90,15 +91,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             formData.append('customPhotoFile', customPhotoFile);
         }
 
-        // We can't send complex objects like `product` or `complements` via FormData directly in a standard way.
-        // The backend should rely on IDs to get necessary info.
-        // For simplicity, let's assume the API endpoint is adapted for FormData or we send JSON.
-        // Given the file upload, FormData is necessary.
-
         const res = await fetch('/api/cart/add', {
             method: 'POST',
             body: formData,
-            // Headers are not set to 'application/json' when using FormData
         });
         
         await handleApiResponse(res);

@@ -1,7 +1,7 @@
 
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
-import type { RowDataPacket } from 'mysql2/promise';
+import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 type UpsertParams = {
     sessionId: string | null;
@@ -128,7 +128,16 @@ export const cartRepository = {
    */
   async deleteBySessionId(sessionId: string): Promise<number> {
     const sql = 'UPDATE cart_items_stage SET is_deleted = 1, deleted_at = NOW() WHERE session_id = ?';
-    const [result] = await db.query<any>(sql, [sessionId]);
+    const [result] = await db.query<ResultSetHeader>(sql, [sessionId]);
+    return result.affectedRows;
+  },
+
+  /**
+   * Asocia un carrito de invitado a un user_id y limpia el session_id.
+   */
+  async assignToUser(sessionId: string, userId: number): Promise<number> {
+    const sql = 'UPDATE cart_items_stage SET user_id = ?, session_id = NULL WHERE session_id = ?';
+    const [result] = await db.query<ResultSetHeader>(sql, [userId, sessionId]);
     return result.affectedRows;
   }
 };

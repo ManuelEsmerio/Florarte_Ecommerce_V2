@@ -84,7 +84,7 @@ export const cartService = {
     let lastResult;
     for (const item of guestItems) {
       lastResult = await this.upsertItem({
-        sessionId,
+        sessionId: null, // Pasamos null para que el SP se base en el userId
         userId,
         mode: 'add',
         productId: item.product_id,
