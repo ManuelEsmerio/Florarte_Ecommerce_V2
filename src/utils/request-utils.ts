@@ -30,7 +30,7 @@ interface Identity {
  * Prioriza la sesión de usuario autenticado (token) y, si no existe,
  * recurre al ID de sesión de invitado (cookie).
  * @param req La petición entrante de Next.js.
- * @returns Una promesa que resuelve a un objeto con `userId` o `sessionId`.
+ * @returns Una promesa que resuelve a un objeto con `userId` O `sessionId`.
  */
 export async function getIdentity(req: NextRequest): Promise<Identity> {
   // 1. Intentar obtener el usuario autenticado a partir del token JWT.
