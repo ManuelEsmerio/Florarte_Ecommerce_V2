@@ -43,19 +43,19 @@ export async function getIdentity(req: NextRequest): Promise<Identity> {
   let sessionId = req.cookies.get(CART_SESSION_COOKIE)?.value;
   let response: NextResponse | undefined;
 
-  if (!sessionId) {
-    sessionId = uuidv4();
-    response = new NextResponse();
-    response.cookies.set({
-      name: CART_SESSION_COOKIE,
-      value: sessionId,
-      httpOnly: true,
-      secure: process.env.NODE_ENV !== 'development',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30, // 30 días
-      path: '/',
-    });
-  }
+  // if (!sessionId) {
+  //   sessionId = uuidv4();
+  //   response = new NextResponse();
+  //   response.cookies.set({
+  //     name: CART_SESSION_COOKIE,
+  //     value: sessionId,
+  //     httpOnly: true,
+  //     secure: process.env.NODE_ENV !== 'development',
+  //     sameSite: 'lax',
+  //     maxAge: 60 * 60 * 24 * 30, // 30 días
+  //     path: '/',
+  //   });
+  // }
   
   return {
     userId: user?.dbId ?? null,
