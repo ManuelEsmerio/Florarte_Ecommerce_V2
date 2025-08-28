@@ -22,7 +22,7 @@ interface AddToCartParams {
 interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
-  addToCart: (params: AddToCartParams) => void;
+  addToCart: (params: AddToCartParams) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
   addComplementsToCart?: (mainCartItemId: string, complements: Product[]) => void;
@@ -83,6 +83,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           title: '¡Agregado al carrito!',
           description: `${product.name} ha sido agregado a tu carrito.`,
         });
+        setCartOpen(true);
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
     }

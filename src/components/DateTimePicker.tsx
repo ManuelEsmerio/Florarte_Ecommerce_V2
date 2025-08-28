@@ -166,7 +166,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const finalPrice = currentPrice + totalComplementsPrice + photoPrice;
   const originalPrice = displayPrice + totalComplementsPrice + photoPrice;
   
-  const handleAction = () => {
+  const handleAction = async () => {
     if (!date || !selectedTime) {
       toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha y un horario de entrega para poder continuar.', variant: 'destructive'});
       return;
@@ -210,14 +210,9 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
       });
       router.push(`/products/${product.slug}`);
     } else {
-      addToCart(actionParams);
-       toast({
-        title: '¡Agregado al carrito!', description: `${productForCart.name} ha sido agregado a tu carrito.`,
-        action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
-      });
+      await addToCart(actionParams);
     }
 
-    if (setCartOpen) setCartOpen(true);
     if (onProductAdded) onProductAdded();
   };
   
