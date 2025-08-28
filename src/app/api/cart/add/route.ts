@@ -3,6 +3,9 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { cartService } from '@/services/cartService';
 import { getIdentity, toIntOrThrow, toIntOrNull } from '@/utils/request-utils';
 import { successResponse, errorHandler } from '@/utils/api-utils';
+import { v4 as uuidv4 } from 'uuid';
+
+const CART_SESSION_COOKIE = 'cart_session_id';
 
 /**
  * POST /api/cart/add
@@ -10,7 +13,25 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
  */
 export async function POST(req: NextRequest) {
   try {
-    const { userId, sessionId } = await getIdentity(req);
+    let { userId, sessionId } = await getIdentity(req);
+    let response: NextResponse | undefined;
+
+    // Si no hay usuario logueado y no hay sessionId, es un nuevo invitado.
+    if (!userId && !sessionId) {
+        sessionId = uuidv4();
+        // Preparamos una nueva respuesta para poder setear la cookie
+        response = new NextResponse();
+        response.cookies.set({
+            name: CART_SESSION_COOKIE,
+            value: sessionId,
+            httpOnly: true,
+            secure: process.env.NODE_ENV !== 'development',
+            sameSite: 'lax',
+            maxAge: 60 * 60 * 24 * 30, // 30 días
+            path: '/',
+        });
+    }
+
     const formData = await req.formData();
     
     // Extraer datos del FormData
@@ -25,7 +46,6 @@ export async function POST(req: NextRequest) {
       throw new Error('La cantidad debe ser al menos 1.');
     }
     
-    // La sesión o usuario debe estar definido aquí
     if (!sessionId && !userId) {
         throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
     }
@@ -49,12 +69,29 @@ export async function POST(req: NextRequest) {
       throw new Error(result.message || 'No se pudo agregar el artículo al carrito.');
     }
 
-    return successResponse({
+    const data = {
       itemId: result.itemId,
       totalItems: result.totalItems,
       subtotal: result.subtotal,
       message: result.message,
+    };
+    
+    // Si creamos una nueva sesión, usamos la respuesta preparada, si no, una nueva.
+    const finalResponse = response || new NextResponse();
+    
+    // Escribimos el cuerpo de la respuesta de éxito en el objeto finalResponse
+    return new NextResponse(JSON.stringify({
+        success: true,
+        data: data,
+        message: null,
+        errorCode: null,
+    }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+        // Transferimos las cookies de la respuesta (si las hay)
+        ...finalResponse
     });
+
   } catch (error: any) {
     // El errorHandler estandariza la respuesta de error.
     return errorHandler(error, 400);

@@ -1,4 +1,3 @@
-
 // src/utils/request-utils.ts
 import { type NextRequest } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
@@ -28,38 +27,21 @@ export function toIntOrThrow(value: any, fieldName: string): number {
 interface Identity {
   userId: number | null;
   sessionId: string | null;
-  response?: NextResponse;
 }
 
 /**
  * Obtiene la identidad de la solicitud, ya sea a través de un token de usuario
- * o de una cookie de sesión garantizada.
+ * o de una cookie de sesión existente. NO CREA una nueva sesión.
  * @param req La solicitud entrante (NextRequest).
  * @returns Una promesa que resuelve a un objeto con `userId` y/o `sessionId`.
  */
 export async function getIdentity(req: NextRequest): Promise<Identity> {
   const user: UserSession | null = await getDecodedToken(req);
 
-  let sessionId = req.cookies.get(CART_SESSION_COOKIE)?.value;
-  let response: NextResponse | undefined;
-
-  // if (!sessionId) {
-  //   sessionId = uuidv4();
-  //   response = new NextResponse();
-  //   response.cookies.set({
-  //     name: CART_SESSION_COOKIE,
-  //     value: sessionId,
-  //     httpOnly: true,
-  //     secure: process.env.NODE_ENV !== 'development',
-  //     sameSite: 'lax',
-  //     maxAge: 60 * 60 * 24 * 30, // 30 días
-  //     path: '/',
-  //   });
-  // }
+  let sessionId = req.cookies.get(CART_SESSION_COOKIE)?.value || null;
   
   return {
     userId: user?.dbId ?? null,
     sessionId,
-    response,
   };
 }
