@@ -1,3 +1,4 @@
+
 // src/app/api/cart/add/route.ts
 import { type NextRequest, NextResponse } from 'next/server';
 import { cartService } from '@/services/cartService';
@@ -40,8 +41,8 @@ export async function POST(req: NextRequest) {
       customPhotoId: null,
       customPhotoUrl: null,
       customPhotoFile: photoFile,
-      deliveryDate,
-      deliveryTimeSlot,
+      deliveryDate: deliveryDate || null,
+      deliveryTimeSlot: deliveryTimeSlot || null,
     });
 
     if (result.resultCode <= 0) {
