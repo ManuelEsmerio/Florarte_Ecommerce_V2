@@ -5,23 +5,12 @@ import { v4 as uuidv4 } from 'uuid';
 const CART_SESSION_COOKIE = 'cart_session_id';
 
 export function middleware(request: NextRequest) {
-  // 1. Clona las cabeceras de la solicitud para poder modificarlas.
-  const requestHeaders = new Headers(request.headers);
-  const response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
-
-  // 2. Obtiene la cookie de sesión del carrito de la solicitud entrante.
   let sessionId = request.cookies.get(CART_SESSION_COOKIE)?.value;
+  const response = NextResponse.next();
 
-  // 3. Si no existe una cookie de sesión, crea una nueva.
   if (!sessionId) {
     sessionId = uuidv4();
-    console.log(`MIDDLEWARE: No session found. Creating new session ID: ${sessionId}`);
-
-    // 4. Establece la nueva cookie en la respuesta que se enviará al cliente.
+    // Set the cookie for future requests
     response.cookies.set({
       name: CART_SESSION_COOKIE,
       value: sessionId,
@@ -32,15 +21,16 @@ export function middleware(request: NextRequest) {
       path: '/',
     });
   }
+  
+  // Ensure the API route has access to the session ID on the current request
+  response.headers.set('x-session-id', sessionId);
 
-  // 5. Devuelve la respuesta, que puede incluir la nueva cookie si se creó.
   return response;
 }
 
-// 6. Define en qué rutas se ejecutará este middleware.
-// Se aplica a todas las rutas excepto las de assets estáticos y archivos de Next.js.
+// Apply middleware to all relevant paths
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|assets).*)',
+    '/((?!api/auth|_next/static|_next/image|favicon.ico|assets).*)',
   ],
 };

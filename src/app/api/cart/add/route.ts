@@ -9,9 +9,8 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
  * Endpoint para agregar un artículo al carrito.
  */
 export async function POST(req: NextRequest) {
-  const res = new NextResponse();
   try {
-    const { userId, sessionId } = await getIdentity(req, res);
+    const { userId, sessionId } = await getIdentity(req);
     const formData = await req.formData();
     
     // Extraer datos del FormData
@@ -55,7 +54,7 @@ export async function POST(req: NextRequest) {
       totalItems: result.totalItems,
       subtotal: result.subtotal,
       message: result.message,
-    }, 200, res);
+    });
   } catch (error: any) {
     // El errorHandler estandariza la respuesta de error.
     return errorHandler(error, 400);

@@ -9,9 +9,8 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
  * Endpoint para eliminar un artículo del carrito.
  */
 export async function POST(req: NextRequest) {
-  const res = new NextResponse();
   try {
-    const { userId, sessionId } = await getIdentity(req, res);
+    const { userId, sessionId } = await getIdentity(req);
     const body = await req.json();
 
     // Validar los datos de entrada
@@ -45,7 +44,7 @@ export async function POST(req: NextRequest) {
       totalItems: result.totalItems,
       subtotal: result.subtotal,
       message: result.message,
-    }, 200, res);
+    });
   } catch (error: any) {
     return errorHandler(error, 400);
   }
