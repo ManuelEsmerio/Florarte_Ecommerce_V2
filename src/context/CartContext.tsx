@@ -71,7 +71,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         variantId: product.has_variants && product.variants ? product.variants[0].id : null,
         quantity: quantity,
         customPhotoUrl: customPhotoUrl,
-        mode: 'add'
+        mode: 'add',
+        deliveryDate: deliveryDate,
+        deliveryTimeSlot: deliveryTime
     };
     
     try {
@@ -110,7 +112,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const payload = {
         productId: itemToRemove.id,
         variantId: itemToRemove.variants?.[0]?.id || null,
-        customPhotoUrl: itemToRemove.customPhotoUrl || null
+        customPhotoUrl: itemToRemove.customPhotoUrl || null,
+        deliveryDate: null,
+        deliveryTimeSlot: null
     };
 
     try {
@@ -133,7 +137,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         productId: itemToUpdate.id,
         variantId: itemToUpdate.variants?.[0]?.id || null,
         customPhotoUrl: itemToUpdate.customPhotoUrl || null,
-        quantity: newQuantity
+        quantity: newQuantity,
+        deliveryDate: null,
+        deliveryTimeSlot: null
     };
 
     try {

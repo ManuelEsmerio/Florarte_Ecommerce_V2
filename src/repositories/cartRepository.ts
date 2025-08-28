@@ -11,6 +11,8 @@ type UpsertParams = {
     quantity: number;
     customPhotoId: number | null;
     customPhotoUrl: string | null;
+    deliveryDate?: string | null;
+    deliveryTimeSlot?: string | null;
 }
 
 type UpsertResult = {
@@ -78,7 +80,7 @@ export const cartRepository = {
    */
   async findItemsBySessionId(sessionId: string): Promise<any[]> {
     const sql = `
-      SELECT product_id, variant_id, quantity, custom_photo_id, custom_photo_url
+      SELECT product_id, variant_id, quantity, custom_photo_id, custom_photo_url, delivery_date, delivery_time_slot
       FROM cart_items_stage
       WHERE session_id = ? AND is_deleted = 0;
     `;
@@ -92,8 +94,8 @@ export const cartRepository = {
    * @returns El resultado de la operación desde el SP.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl } = params;
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
+    const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot } = params;
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
     
     await db.query(sql, [
         sessionId,
@@ -103,7 +105,9 @@ export const cartRepository = {
         variantId,
         quantity,
         customPhotoId,
-        customPhotoUrl
+        customPhotoUrl,
+        deliveryDate || null,
+        deliveryTimeSlot || null
     ]);
     
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_item_id as itemId, @out_items as totalItems, @out_subtotal as subtotal, @out_result as resultCode, @out_message as message');

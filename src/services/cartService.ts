@@ -11,6 +11,8 @@ interface ItemParams {
   quantity: number;
   customPhotoId: number | null;
   customPhotoUrl: string | null;
+  deliveryDate?: string | null;
+  deliveryTimeSlot?: string | null;
 }
 
 interface RemoveItemParams {
@@ -80,6 +82,8 @@ export const cartService = {
         quantity: item.quantity,
         customPhotoId: item.custom_photo_id,
         customPhotoUrl: item.custom_photo_url,
+        deliveryDate: item.delivery_date,
+        deliveryTimeSlot: item.delivery_time_slot,
       });
     }
 

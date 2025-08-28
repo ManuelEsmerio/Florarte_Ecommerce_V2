@@ -28,6 +28,8 @@ export async function POST(req: NextRequest) {
       quantity: 0,
       customPhotoId,
       customPhotoUrl: null, // No es necesario para eliminar
+      deliveryDate: null,
+      deliveryTimeSlot: null,
     });
 
     if (result.resultCode <= 0) {

@@ -21,6 +21,8 @@ export async function POST(req: NextRequest) {
     const variantId = toIntOrNull(body.variantId);
     const customPhotoId = toIntOrNull(body.customPhotoId);
     const customPhotoUrl = body.customPhotoUrl || null;
+    const deliveryDate = body.deliveryDate || null;
+    const deliveryTimeSlot = body.deliveryTimeSlot || null;
 
     if (quantity < 0) {
       throw new Error('La cantidad no puede ser negativa.');
@@ -35,6 +37,8 @@ export async function POST(req: NextRequest) {
       quantity,
       customPhotoId,
       customPhotoUrl,
+      deliveryDate,
+      deliveryTimeSlot,
     });
 
     if (result.resultCode <= 0) {
