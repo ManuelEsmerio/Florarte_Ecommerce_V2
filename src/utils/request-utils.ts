@@ -26,19 +26,30 @@ interface Identity {
 }
 
 /**
- * Obtiene la identidad de la solicitud, ya sea a través de un token de usuario
- * o de un sessionId de la cabecera (inyectado por el middleware).
- * @param req La petición entrante (NextRequest).
- * @returns Una promesa que resuelve a un objeto con `userId` y/o `sessionId`.
+ * Obtiene la identidad del usuario para una petición.
+ * Prioriza la sesión de usuario autenticado (token) y, si no existe,
+ * recurre al ID de sesión de invitado (cookie).
+ * @param req La petición entrante de Next.js.
+ * @returns Una promesa que resuelve a un objeto con `userId` o `sessionId`.
  */
 export async function getIdentity(req: NextRequest): Promise<Identity> {
+  // 1. Intentar obtener el usuario autenticado a partir del token JWT.
   const user: UserSession | null = await getDecodedToken(req);
-  
-  // El middleware se encarga de poner siempre el session_id en la cabecera.
-  const sessionId = req.headers.get('x-session-id');
-  
+
+  if (user && user.dbId) {
+    // Si el usuario está autenticado, devolvemos su ID y un sessionId nulo.
+    // El backend priorizará el userId.
+    return {
+      userId: user.dbId,
+      sessionId: null, 
+    };
+  }
+
+  // 2. Si no hay usuario autenticado, es un invitado. Obtenemos el sessionId de la cookie.
+  const sessionId = req.cookies.get('cart_session_id')?.value || null;
+
   return {
-    userId: user?.dbId ?? null,
+    userId: null,
     sessionId: sessionId,
   };
 }
