@@ -1,14 +1,9 @@
 // src/utils/request-utils.ts
 import { type NextRequest } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
+import { getOrCreateSessionId } from '@/utils/session';
+import { NextResponse } from 'next/server';
 
-/**
- * Obtiene el ID de sesión de la cabecera inyectada por el middleware.
- * El middleware garantiza que esta cabecera siempre existirá.
- */
-export function getSessionId(req: NextRequest): string | null {
-    return req.headers.get('x-session-id');
-}
 
 /**
  * Convierte un valor a un número entero o null.
@@ -31,6 +26,7 @@ export function toIntOrThrow(value: any, fieldName: string): number {
 interface Identity {
   userId: number | null;
   sessionId: string | null;
+  response?: NextResponse;
 }
 
 /**
@@ -41,10 +37,13 @@ interface Identity {
  */
 export async function getIdentity(req: NextRequest): Promise<Identity> {
   const user: UserSession | null = await getDecodedToken(req);
-  const sessionId = getSessionId(req);
+  
+  // Usamos el helper para obtener o crear la sesión
+  const { sessionId, response } = getOrCreateSessionId(req);
   
   return {
     userId: user?.dbId ?? null,
     sessionId,
+    response,
   };
 }

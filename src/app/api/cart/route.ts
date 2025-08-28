@@ -1,6 +1,6 @@
 
 // src/app/api/cart/route.ts
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getIdentity } from '@/utils/request-utils';
 import { cartService } from '@/services/cartService';
@@ -11,7 +11,7 @@ import { cartService } from '@/services/cartService';
  */
 export async function GET(req: NextRequest) {
   try {
-    const { userId, sessionId } = await getIdentity(req);
+    const { userId, sessionId, response: res } = await getIdentity(req);
     
     if (!sessionId && !userId) {
       // This should theoretically not be hit if middleware is active
@@ -23,7 +23,8 @@ export async function GET(req: NextRequest) {
       sessionId: sessionId,
     });
     
-    return successResponse(cartContents);
+    // Si se creó una nueva sesión, la respuesta se pasa para establecer la cookie.
+    return successResponse(cartContents, 200, res);
   } catch (error) {
     return errorHandler(error);
   }
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const { userId, sessionId } = await getIdentity(req);
+    const { userId, sessionId, response: res } = await getIdentity(req);
 
     if (!sessionId) {
       // Este error ya no debería ocurrir gracias al middleware, pero lo mantenemos como salvaguarda.
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
       totalItems: result.totalItems,
       subtotal: result.subtotal,
       message: result.message
-    });
+    }, 200, res);
 
   } catch (error) {
     return errorHandler(error);
