@@ -1,7 +1,7 @@
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 
-interface AddItemParams {
+interface ItemParams {
   sessionId: string | null;
   userId: number | null;
   productId: number;
@@ -13,28 +13,39 @@ interface AddItemParams {
 
 export const cartService = {
   /**
-   * Agrega un artículo al carrito.
+   * Agrega un artículo al carrito (modo 'add').
    * @param params - Los parámetros para agregar el artículo.
    * @returns El resultado de la operación del repositorio.
    */
-  async addItem(params: AddItemParams) {
+  async addItem(params: ItemParams) {
     if (!params.sessionId && !params.userId) {
       throw new Error('Se requiere una sesión o un usuario para agregar al carrito.');
     }
     
-    // El servicio puede contener más lógica de negocio en el futuro,
-    // por ahora, pasa directamente los datos validados al repositorio.
     const result = await cartRepository.upsertItem({
-        sessionId: params.sessionId,
-        userId: params.userId,
+        ...params,
         mode: 'add',
-        productId: params.productId,
-        variantId: params.variantId,
-        quantity: params.quantity,
-        customPhotoId: params.customPhotoId,
-        customPhotoUrl: params.customPhotoUrl
     });
     
     return result;
   },
+
+  /**
+   * Establece la cantidad de un artículo en el carrito (modo 'set').
+   * Si la cantidad es 0, el SP eliminará el artículo.
+   * @param params - Los parámetros para establecer la cantidad del artículo.
+   * @returns El resultado de la operación del repositorio.
+   */
+  async setQuantity(params: ItemParams) {
+    if (!params.sessionId && !params.userId) {
+      throw new Error('Se requiere una sesión o un usuario para modificar el carrito.');
+    }
+
+    const result = await cartRepository.upsertItem({
+        ...params,
+        mode: 'set',
+    });
+
+    return result;
+  }
 };

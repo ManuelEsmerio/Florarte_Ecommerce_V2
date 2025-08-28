@@ -1,0 +1,54 @@
+// src/app/api/cart/set-quantity/route.ts
+import { type NextRequest, NextResponse } from 'next/server';
+import { cartService } from '@/services/cartService';
+import { getIdentity, toIntOrThrow, toIntOrNull } from '@/utils/request-utils';
+import { successResponse, errorHandler } from '@/utils/api-utils';
+
+/**
+ * POST /api/cart/set-quantity
+ * Endpoint para establecer una cantidad específica de un artículo en el carrito.
+ * Si la cantidad es 0, el artículo es eliminado.
+ */
+export async function POST(req: NextRequest) {
+  const res = new NextResponse();
+  try {
+    const { userId, sessionId } = await getIdentity(req, res);
+    const body = await req.json();
+
+    // Validar los datos de entrada
+    const productId = toIntOrThrow(body.productId, 'productId');
+    const quantity = toIntOrThrow(body.quantity, 'quantity'); // Permite 0
+    const variantId = toIntOrNull(body.variantId);
+    const customPhotoId = toIntOrNull(body.customPhotoId);
+    const customPhotoUrl = body.customPhotoUrl || null;
+
+    if (quantity < 0) {
+      throw new Error('La cantidad no puede ser negativa.');
+    }
+
+    const params = {
+      sessionId,
+      userId,
+      productId,
+      variantId,
+      quantity,
+      customPhotoId,
+      customPhotoUrl,
+    };
+
+    const result = await cartService.setQuantity(params);
+
+    if (result.resultCode <= 0) {
+      throw new Error(result.message || 'No se pudo actualizar la cantidad del artículo.');
+    }
+
+    return successResponse({
+      itemId: result.itemId,
+      totalItems: result.totalItems,
+      subtotal: result.subtotal,
+      message: result.message,
+    }, 200, res.headers);
+  } catch (error: any) {
+    return errorHandler(error, 400);
+  }
+}
