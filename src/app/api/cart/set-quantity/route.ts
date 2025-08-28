@@ -26,17 +26,16 @@ export async function POST(req: NextRequest) {
       throw new Error('La cantidad no puede ser negativa.');
     }
 
-    const params = {
+    const result = await cartService.upsertItem({
       sessionId,
       userId,
+      mode: 'set',
       productId,
       variantId,
       quantity,
       customPhotoId,
       customPhotoUrl,
-    };
-
-    const result = await cartService.setQuantity(params);
+    });
 
     if (result.resultCode <= 0) {
       throw new Error(result.message || 'No se pudo actualizar la cantidad del artículo.');

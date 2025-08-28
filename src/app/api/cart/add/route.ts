@@ -25,17 +25,16 @@ export async function POST(req: NextRequest) {
       throw new Error('La cantidad debe ser al menos 1.');
     }
 
-    const params = {
+    const result = await cartService.upsertItem({
       sessionId,
       userId,
+      mode: 'add',
       productId,
       variantId,
       quantity,
       customPhotoId,
       customPhotoUrl,
-    };
-
-    const result = await cartService.addItem(params);
+    });
 
     if (result.resultCode <= 0) {
       // Si el SP indica un error, lo lanzamos para que sea manejado por el errorHandler.

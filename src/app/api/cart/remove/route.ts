@@ -19,15 +19,16 @@ export async function POST(req: NextRequest) {
     const variantId = toIntOrNull(body.variantId);
     const customPhotoId = toIntOrNull(body.customPhotoId);
 
-    const params = {
+    const result = await cartService.upsertItem({
       sessionId,
       userId,
+      mode: 'set', // Usamos 'set' con cantidad 0 para eliminar
       productId,
       variantId,
+      quantity: 0,
       customPhotoId,
-    };
-
-    const result = await cartService.removeItem(params);
+      customPhotoUrl: null, // No es necesario para eliminar
+    });
 
     if (result.resultCode <= 0) {
       throw new Error(result.message || 'No se pudo eliminar el artículo del carrito.');
