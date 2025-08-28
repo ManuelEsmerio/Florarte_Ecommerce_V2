@@ -62,7 +62,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const [selectedComplements, setSelectedComplements] = useState<Product[]>([]);
   const { toast } = useToast();
-  const { cart, addToCart, editCartItem, setCartOpen } = useCart();
+  const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart } = useCart();
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -203,7 +203,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     };
     
     if (editCartItemId && editCartItem) {
-      editCartItem(editCartItemId, actionParams);
+      await editCartItem(editCartItemId, actionParams);
        toast({
         title: '¡Producto Actualizado!', description: `${productForCart.name} ha sido actualizado en tu carrito.`,
         action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
@@ -412,7 +412,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         </div>
       </div>
       <div className="mt-8">
-        {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg"><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg">Agregar al Carrito</Button>)}
+        {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>Agregar al Carrito</Button>)}
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
       {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} isSelected={isComplementSelected(selectedComplement.id)} onToggleComplement={handleComplementToggle}/>)}

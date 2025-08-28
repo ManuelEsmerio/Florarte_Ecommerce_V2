@@ -40,6 +40,7 @@ interface CartContextType {
   isCartOpen: boolean;
   setCartOpen: (isOpen: boolean) => void;
   updatingItemId: string | null;
+  isAddingToCart: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -51,6 +52,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
 
   const fetchCart = useCallback(async () => {
     try {
@@ -78,10 +80,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         deliveryTimeSlot: deliveryTime
     };
     
+    setIsAddingToCart(true);
     try {
         await handleApiResponse(await apiFetch('/api/cart/add', {
             method: 'POST', body: JSON.stringify(payload)
         }));
+        
         await fetchCart();
         setCartOpen(true);
         toast({
@@ -90,6 +94,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         });
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+        setIsAddingToCart(false);
     }
   }, [fetchCart, toast]);
 
@@ -115,9 +121,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         productId: itemToRemove.id,
         variantId: itemToRemove.variants?.[0]?.id || null,
         customPhotoUrl: itemToRemove.customPhotoUrl || null,
-        quantity: 0,
-        deliveryDate: null,
-        deliveryTimeSlot: null
     };
 
     try {
@@ -242,6 +245,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       isCartOpen,
       setCartOpen,
       updatingItemId,
+      isAddingToCart,
   };
 
   return (
