@@ -6,11 +6,29 @@ const CART_SESSION_COOKIE = 'cart_session_id';
 
 export function middleware(request: NextRequest) {
   let sessionId = request.cookies.get(CART_SESSION_COOKIE)?.value;
-  const response = NextResponse.next();
+  
+  // Clone the request headers and set a new header.
+  // This is the correct way to modify headers in Next.js middleware.
+  const requestHeaders = new Headers(request.headers);
 
   if (!sessionId) {
     sessionId = uuidv4();
-    // Set the cookie for future requests
+    // Setting the header here makes it available to the API route in the current request.
+    requestHeaders.set('x-session-id', sessionId);
+  } else {
+    // If the cookie already exists, ensure the header is also set for consistency.
+    requestHeaders.set('x-session-id', sessionId);
+  }
+  
+  // Create the response object with the modified headers.
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+
+  // If a new session ID was created, set it as a cookie on the response.
+  if (!request.cookies.has(CART_SESSION_COOKIE)) {
     response.cookies.set({
       name: CART_SESSION_COOKIE,
       value: sessionId,
@@ -21,9 +39,6 @@ export function middleware(request: NextRequest) {
       path: '/',
     });
   }
-  
-  // Ensure the API route has access to the session ID on the current request
-  response.headers.set('x-session-id', sessionId);
 
   return response;
 }
@@ -31,6 +46,6 @@ export function middleware(request: NextRequest) {
 // Apply middleware to all relevant paths
 export const config = {
   matcher: [
-    '/((?!api/auth|_next/static|_next/image|favicon.ico|assets).*)',
+    '/((?!_next/static|_next/image|favicon.ico|assets).*)',
   ],
 };

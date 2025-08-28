@@ -1,16 +1,14 @@
 // src/utils/request-utils.ts
-import { type NextRequest, NextResponse } from 'next/server';
+import { type NextRequest } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
 
-const CART_SESSION_COOKIE = 'cart_session_id';
-
 /**
- * Obtiene el ID de sesión de la cookie de la solicitud o de la cabecera inyectada por el middleware.
+ * Obtiene el ID de sesión de la cabecera inyectada por el middleware.
+ * El middleware garantiza que esta cabecera siempre existirá.
  */
 export function getSessionId(req: NextRequest): string | null {
-    return req.cookies.get(CART_SESSION_COOKIE)?.value || req.headers.get('x-session-id');
+    return req.headers.get('x-session-id');
 }
-
 
 /**
  * Convierte un valor a un número entero o null.
