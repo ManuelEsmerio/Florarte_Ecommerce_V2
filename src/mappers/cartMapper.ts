@@ -28,7 +28,7 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
       description: '',
       image_url: '',
     },
-    image: dbItem.product_image,
+    image: dbItem.product_image || 'https://placehold.co/100x100.png', // Fallback image
     quantity: parseInt(dbItem.quantity, 10),
     variants: dbItem.variant_id ? [{
       id: dbItem.variant_id,
