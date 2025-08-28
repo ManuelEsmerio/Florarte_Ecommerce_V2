@@ -21,15 +21,6 @@ export async function POST(req: NextRequest) {
         sessionId = uuidv4();
         // Preparamos una nueva respuesta para poder setear la cookie
         response = new NextResponse();
-        response.cookies.set({
-            name: CART_SESSION_COOKIE,
-            value: sessionId,
-            httpOnly: true,
-            secure: process.env.NODE_ENV !== 'development',
-            sameSite: 'lax',
-            maxAge: 60 * 60 * 24 * 30, // 30 días
-            path: '/',
-        });
     }
 
     const formData = await req.formData();
@@ -76,6 +67,8 @@ export async function POST(req: NextRequest) {
       message: result.message,
     };
     
+    // Si preparamos una respuesta (porque creamos una nueva sesión), la usamos.
+    // Si no, creamos una vacía.
     const finalResponse = response || new NextResponse();
     
     // Escribimos el cuerpo de la respuesta de éxito en el objeto finalResponse
@@ -88,9 +81,24 @@ export async function POST(req: NextRequest) {
     
     finalResponse.headers.set('Content-Type', 'application/json');
 
+    // Si se generó un nuevo sessionId, lo establecemos en la cookie.
+    if (response && sessionId) {
+        finalResponse.cookies.set({
+            name: CART_SESSION_COOKIE,
+            value: sessionId,
+            httpOnly: true,
+            secure: process.env.NODE_ENV !== 'development',
+            sameSite: 'lax',
+            maxAge: 60 * 60 * 24 * 30, // 30 días
+            path: '/',
+        });
+    }
+
+    // Devolvemos la respuesta final, que podría contener la nueva cookie.
     return new NextResponse(body, {
         status: 200,
         headers: finalResponse.headers,
+        cookies: finalResponse.cookies,
     });
 
   } catch (error: any) {
