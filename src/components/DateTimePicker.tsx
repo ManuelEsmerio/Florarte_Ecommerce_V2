@@ -192,14 +192,14 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
       variants: selectedVariant ? [selectedVariant] : undefined,
     };
 
-    const actionParams = {
+    const actionParams: AddToCartParams = {
       product: productForCart,
       quantity: 1, // Cantidad fija en 1
       deliveryDate: format(date, 'yyyy-MM-dd'),
       deliveryTime: selectedTime,
       complements: selectedComplements,
       photoOption: product.allow_photo ? photoOption : undefined,
-      customPhotoUrl: customPhoto ? URL.createObjectURL(customPhoto) : customPhotoPreview,
+      customPhotoFile: customPhoto,
     };
     
     if (editCartItemId && editCartItem) {

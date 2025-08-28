@@ -2,6 +2,7 @@
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
 import type { CartItem } from '@/lib/definitions';
+import { saveCartPhoto } from './file.service';
 
 interface ItemParams {
   sessionId: string | null;
@@ -11,6 +12,7 @@ interface ItemParams {
   quantity: number;
   customPhotoId: number | null;
   customPhotoUrl: string | null;
+  customPhotoFile?: File | null;
   deliveryDate?: string | null;
   deliveryTimeSlot?: string | null;
 }
@@ -54,7 +56,14 @@ export const cartService = {
     if (!params.sessionId && !params.userId) {
       throw new Error('Se requiere una sesión o un usuario para modificar el carrito.');
     }
-    return cartRepository.upsertItem(params);
+    
+    let finalPhotoUrl = params.customPhotoUrl;
+    if (params.customPhotoFile) {
+        const sessionId = params.sessionId || `user_${params.userId}`;
+        finalPhotoUrl = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
+    }
+
+    return cartRepository.upsertItem({ ...params, customPhotoUrl: finalPhotoUrl });
   },
 
   /**

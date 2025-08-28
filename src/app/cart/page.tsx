@@ -234,7 +234,25 @@ const ShippingDetailsModal = ({
     )
 }
 
-const CartSkeleton = () => (
+const CartItemSkeleton = () => (
+    <div className="flex items-start p-4 space-x-4 border-b last:border-b-0 animate-pulse">
+      <Skeleton className="w-20 h-20 rounded-md" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-1/4" />
+      </div>
+      <div className="hidden md:flex w-7/12 items-center">
+        <div className="w-3/12 text-center"><Skeleton className="h-5 w-16 mx-auto" /></div>
+        <div className="w-4/12 flex justify-center"><Skeleton className="h-8 w-32" /></div>
+        <div className="w-4/12 text-right"><Skeleton className="h-5 w-20 ml-auto" /></div>
+        <div className="w-1/12 flex flex-col items-center justify-center"><Skeleton className="h-8 w-8" /></div>
+      </div>
+    </div>
+);
+
+
+const CartPageSkeleton = () => (
   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
     <div className="lg:col-span-2 space-y-4">
       <Skeleton className="h-48 w-full rounded-lg" />
@@ -248,7 +266,7 @@ const CartSkeleton = () => (
 
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, addComplementsToCart } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, addComplementsToCart, updatingItemId } = useCart();
   const { categories } = useProductContext();
   const [isClient, setIsClient] = useState(false);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
@@ -297,6 +315,10 @@ export default function CartPage() {
   }, [categories]);
 
  const renderCartItem = (item: any) => {
+    if (updatingItemId === item.cartItemId) {
+      return <CartItemSkeleton key={item.cartItemId} />;
+    }
+    
     const isComplement = item.category.slug === 'complemento';
     const itemTotal = item.price * item.quantity;
     const hasPhoto = item.photoOption === 'Con Foto' && item.customPhotoUrl;

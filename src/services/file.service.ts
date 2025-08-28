@@ -93,3 +93,33 @@ export async function saveCategoryImage(file: File, categoryId: number): Promise
 
     return filePath;
 }
+
+/**
+ * Saves a custom photo for a cart item.
+ * @param file The image file.
+ * @param sessionId The user's session ID.
+ * @param productId The product ID it's associated with.
+ * @returns The public URL of the saved image.
+ */
+export async function saveCartPhoto(file: File, sessionId: string, productId: number): Promise<string> {
+    const imageBuffer = Buffer.from(await file.arrayBuffer());
+
+    const webpBuffer = await sharp(imageBuffer)
+        .webp({ quality: 75 })
+        .toBuffer();
+
+    const bucket = adminStorage.bucket();
+    const filename = `photo-${productId}-${Date.now()}.webp`;
+    const filePath = `cart-photos/${sessionId}/${filename}`;
+    const fileRef = bucket.file(filePath);
+
+    await fileRef.save(webpBuffer, {
+        metadata: {
+            contentType: 'image/webp',
+            cacheControl: 'public, max-age=86400', // Cache for 1 day
+        },
+        public: true,
+    });
+
+    return fileRef.publicUrl();
+}

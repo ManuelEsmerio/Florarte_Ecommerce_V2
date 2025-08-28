@@ -18,6 +18,7 @@ interface AddToCartParams {
   complements: Product[];
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoUrl?: string;
+  customPhotoFile?: File | null;
 }
 
 interface CartContextType {
@@ -72,20 +73,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchCart, authLoading]);
   
   const addToCart = useCallback(async (params: AddToCartParams) => {
-    const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl } = params;
-
-    const payload = {
-        productId: product.id,
-        variantId: product.has_variants && product.variants ? product.variants[0].id : null,
-        quantity: quantity,
-        customPhotoUrl: customPhotoUrl,
-        mode: 'add',
-        deliveryDate: deliveryDate,
-        deliveryTimeSlot: deliveryTime
-    };
-    
     setIsAddingToCart(true);
     try {
+        const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoFile } = params;
+
+        const payload = {
+            productId: product.id,
+            variantId: product.has_variants && product.variants ? product.variants[0].id : null,
+            quantity: quantity,
+            customPhotoFile: customPhotoFile,
+            mode: 'add',
+            deliveryDate: deliveryDate,
+            deliveryTimeSlot: deliveryTime
+        };
+
         await handleApiResponse(await apiFetch('/api/cart/add', {
             method: 'POST', body: JSON.stringify(payload)
         }));
