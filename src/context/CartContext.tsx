@@ -8,6 +8,7 @@ import { allCoupons } from '@/lib/data/coupon-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { apiFetch } from '@/app/api/apiFetch';
+import { useAuth } from './AuthContext';
 
 interface AddToCartParams {
   product: Product;
@@ -47,6 +48,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
+  const { loading: authLoading } = useAuth();
   const [cart, setCart] = useState<CartItem[]>([]);
   
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
@@ -64,8 +66,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    fetchCart();
-  }, [fetchCart]);
+    // Solo cargamos el carrito cuando el estado de autenticación ya no esté pendiente.
+    if (!authLoading) {
+      fetchCart();
+    }
+  }, [fetchCart, authLoading]);
   
   const addToCart = useCallback(async (params: AddToCartParams) => {
     const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl } = params;

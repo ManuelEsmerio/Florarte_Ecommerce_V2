@@ -30,6 +30,7 @@ export function getOrCreateSessionId(req: NextRequest, res: NextResponse): strin
     return sessionId;
 }
 
+
 /**
  * Convierte un valor a un número entero o null.
  * Útil para manejar parámetros opcionales de forma segura.

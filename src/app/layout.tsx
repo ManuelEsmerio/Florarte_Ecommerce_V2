@@ -1,5 +1,4 @@
 
-
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
@@ -94,15 +93,15 @@ export default function RootLayout({
           enableSystem
           storageKey="florarte-theme"
         >
-          <CartProvider>
-            <AuthProvider>
+          <AuthProvider>
+            <CartProvider>
               <ProductProvider>
                   {children}
                   <Toaster />
                   <GlobalComponents />
               </ProductProvider>
-            </AuthProvider>
-          </CartProvider>
+            </CartProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>
