@@ -2,34 +2,14 @@
 // src/utils/request-utils.ts
 import { type NextRequest, NextResponse } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
-import { v4 as uuidv4 } from 'uuid';
-import { cookies } from 'next/headers';
 
 /**
- * Obtiene el ID de sesión de la cookie.
+ * Obtiene el ID de sesión de la cookie de la solicitud.
+ * El middleware asegura que esta cookie casi siempre existirá.
  */
 export function getSessionId(req: NextRequest): string | null {
     return req.cookies.get('cart_session_id')?.value || null;
 }
-
-/**
- * Obtiene o crea un ID de sesión y lo establece en la cookie de respuesta.
- */
-export function getOrCreateSessionId(req: NextRequest, res: NextResponse): string {
-    let sessionId = getSessionId(req);
-    if (!sessionId) {
-        sessionId = uuidv4();
-        res.cookies.set('cart_session_id', sessionId, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV !== 'development',
-            sameSite: 'lax',
-            maxAge: 60 * 60 * 24 * 30, // 30 days
-            path: '/',
-        });
-    }
-    return sessionId;
-}
-
 
 /**
  * Convierte un valor a un número entero o null.
@@ -71,17 +51,11 @@ interface Identity {
  * Obtiene la identidad de la solicitud, ya sea a través de un token de usuario
  * autenticado o de una cookie de sesión.
  * @param req La solicitud entrante (NextRequest).
- * @param res La respuesta saliente (NextResponse), necesaria si se debe crear una sesión.
  * @returns Una promesa que resuelve a un objeto con `userId` y/o `sessionId`.
  */
-export async function getIdentity(req: NextRequest, res?: NextResponse): Promise<Identity> {
+export async function getIdentity(req: NextRequest): Promise<Identity> {
   const user: UserSession | null = await getDecodedToken(req);
-  
-  let sessionId = getSessionId(req);
-  
-  if (!user && !sessionId && res) {
-      sessionId = getOrCreateSessionId(req, res);
-  }
+  const sessionId = getSessionId(req);
 
   return {
     userId: user?.dbId ?? null,
