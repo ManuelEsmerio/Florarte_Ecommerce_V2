@@ -71,6 +71,19 @@ export const cartRepository = {
   },
 
   /**
+   * Obtiene los artículos de un carrito de invitado por su session_id.
+   */
+  async findItemsBySessionId(sessionId: string): Promise<any[]> {
+    const sql = `
+      SELECT product_id, variant_id, quantity, custom_photo_id, custom_photo_url
+      FROM cart_items_stage
+      WHERE session_id = ? AND is_deleted = 0;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [sessionId]);
+    return rows;
+  },
+
+  /**
    * Llama al SP para añadir, actualizar o eliminar un ítem del carrito.
    * @param params - Los parámetros para el SP.
    * @returns El resultado de la operación desde el SP.
@@ -99,5 +112,14 @@ export const cartRepository = {
         resultCode: Number(result.resultCode),
         message: result.message
     };
+  },
+
+  /**
+   * Elimina (soft delete) todos los artículos de un carrito de invitado.
+   */
+  async deleteBySessionId(sessionId: string): Promise<number> {
+    const sql = 'UPDATE cart_items_stage SET is_deleted = 1, deleted_at = NOW() WHERE session_id = ?';
+    const [result] = await db.query<any>(sql, [sessionId]);
+    return result.affectedRows;
   }
 };

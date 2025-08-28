@@ -1,4 +1,3 @@
-
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
@@ -54,5 +53,43 @@ export const cartService = {
       throw new Error('Se requiere una sesión o un usuario para modificar el carrito.');
     }
     return cartRepository.upsertItem(params);
+  },
+
+  /**
+   * Fusiona el carrito de un invitado con el de un usuario autenticado.
+   * @param sessionId El ID de la sesión del invitado.
+   * @param userId El ID del usuario autenticado.
+   * @returns El estado final del carrito del usuario.
+   */
+  async mergeGuestCart(sessionId: string, userId: number): Promise<{ merged: number, items: number, subtotal: number }> {
+    const guestItems = await cartRepository.findItemsBySessionId(sessionId);
+
+    if (guestItems.length === 0) {
+      const userCart = await this.getCartContents({ userId, sessionId: null });
+      return { merged: 0, items: userCart.totalItems, subtotal: userCart.subtotal };
+    }
+
+    let lastResult;
+    for (const item of guestItems) {
+      lastResult = await this.upsertItem({
+        sessionId,
+        userId,
+        mode: 'add',
+        productId: item.product_id,
+        variantId: item.variant_id,
+        quantity: item.quantity,
+        customPhotoId: item.custom_photo_id,
+        customPhotoUrl: item.custom_photo_url,
+      });
+    }
+
+    // Después de transferir todos los artículos, eliminamos el carrito del invitado.
+    await cartRepository.deleteBySessionId(sessionId);
+
+    return {
+      merged: guestItems.length,
+      items: lastResult?.totalItems ?? 0,
+      subtotal: lastResult?.subtotal ?? 0,
+    };
   }
 };
