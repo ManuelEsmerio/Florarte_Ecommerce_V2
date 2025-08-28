@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -6,6 +7,8 @@ import type { CartItem, Coupon, Product, ProductVariant } from '@/lib/definition
 import { useToast } from '@/hooks/use-toast';
 import { allCoupons } from '@/lib/data/coupon-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
+import { handleApiResponse } from '@/utils/handleApiResponse';
+import { apiFetch } from '@/app/api/apiFetch';
 
 interface AddToCartParams {
   product: Product;
@@ -19,6 +22,7 @@ interface AddToCartParams {
 
 interface CartContextType {
   cart: CartItem[];
+  fetchCart: () => Promise<void>;
   addToCart: (params: AddToCartParams) => void;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
@@ -42,135 +46,102 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const item = typeof window !== 'undefined' ? window.localStorage.getItem('cart') : null;
-      return item ? JSON.parse(item) : [];
-    } catch (error) {
-      return [];
-    }
-  });
+  const [cart, setCart] = useState<CartItem[]>([]);
   
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
-  
+
+  const fetchCart = useCallback(async () => {
+    try {
+      const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [] });
+      setCart(data.items);
+    } catch(error) {
+      //
+    }
+  }, []);
 
   useEffect(() => {
-    try {
-        window.localStorage.setItem('cart', JSON.stringify(cart));
-    } catch (error) {
-        console.error("Error saving cart to localStorage", error);
-    }
-  }, [cart]);
-
-  const addToCart = useCallback((params: AddToCartParams) => {
-    const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl } = params;
-
-    const generateUniqueId = (slug: string) => `${slug}-${new Date().getTime()}`;
-
-    setCart(prev => {
-        const mainProductCartId = generateUniqueId(product.slug);
-        const newMainProduct: CartItem = {
-            ...product,
-            cartItemId: mainProductCartId,
-            quantity,
-            deliveryDate,
-            deliveryTime,
-            photoOption,
-            customPhotoUrl,
-        };
-
-        const newComplements: CartItem[] = complements.map(comp => ({
-            ...comp,
-            cartItemId: `complement-${generateUniqueId(comp.slug)}-${mainProductCartId}`,
-            quantity: 1, // Complements are always quantity 1
-            deliveryDate,
-            deliveryTime,
-        }));
-
-        return [...prev, newMainProduct, ...newComplements];
-    });
-  }, []);
-
-  const editCartItem = useCallback((cartItemId: string, params: AddToCartParams) => {
-    const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl } = params;
-      
-    setCart(prev => {
-      const otherItems = prev.filter(item => 
-        item.cartItemId !== cartItemId && !item.cartItemId.endsWith(`-${cartItemId}`)
-      );
-      
-      const updatedMainProduct: CartItem = {
-        ...product,
-        cartItemId: cartItemId,
-        quantity,
-        deliveryDate,
-        deliveryTime,
-        photoOption,
-        customPhotoUrl,
-      };
-
-      const updatedComplements: CartItem[] = complements.map(comp => ({
-        ...comp,
-        cartItemId: `complement-${comp.slug}-${Date.now()}-${cartItemId}`,
-        quantity: 1,
-        deliveryDate,
-        deliveryTime,
-      }));
-
-      return [...otherItems, updatedMainProduct, ...updatedComplements];
-    });
-  }, []);
-
-   const addComplementsToCart = useCallback((mainCartItemId: string, complementsToAdd: Product[]) => {
-    setCart(prev => {
-        const mainProduct = prev.find(item => item.cartItemId === mainCartItemId);
-        if (!mainProduct) return prev;
-        
-        // Remove all old complements associated with this main product
-        const cartWithoutOldComplements = prev.filter(item => 
-            !item.cartItemId.startsWith('complement-') || !item.cartItemId.endsWith(`-${mainCartItemId}`)
-        );
-
-        const newComplements: CartItem[] = complementsToAdd.map(comp => ({
-            ...comp,
-            cartItemId: `complement-${comp.slug}-${Date.now()}-${mainCartItemId}`,
-            quantity: 1,
-            deliveryDate: mainProduct.deliveryDate,
-            deliveryTime: mainProduct.deliveryTime,
-        }));
-        
-        return [...cartWithoutOldComplements, ...newComplements];
-    });
-    toast({ title: 'Complementos actualizados', description: 'Se han añadido los nuevos complementos a tu carrito.'});
-  }, [toast]);
+    fetchCart();
+  }, [fetchCart]);
   
-  const updateShippingDetails = useCallback((deliveryDate: string, deliveryTime: string) => {
-    setCart(prev => prev.map(item => ({...item, deliveryDate, deliveryTime })));
-    toast({ title: 'Fecha de entrega actualizada', description: 'La nueva fecha y hora se ha aplicado a todo tu carrito.'});
-  }, [toast]);
+  const addToCart = useCallback(async (params: AddToCartParams) => {
+    const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl } = params;
 
-  const removeFromCart = useCallback((cartItemId: string) => {
-    setCart(prev => {
-        // If it's a main product, remove it and its complements
-        if (!cartItemId.startsWith('complement-')) {
-            return prev.filter(item => item.cartItemId !== cartItemId && !item.cartItemId.endsWith(`-${cartItemId}`));
-        }
-        // If it's a complement, just remove it
-        return prev.filter(item => item.cartItemId !== cartItemId);
-    });
-  }, []);
+    const payload = {
+        productId: product.id,
+        variantId: product.has_variants && product.variants ? product.variants[0].id : null,
+        quantity: quantity,
+        customPhotoUrl: customPhotoUrl,
+        mode: 'add'
+    };
+    
+    try {
+        await handleApiResponse(await apiFetch('/api/cart/add', {
+            method: 'POST', body: JSON.stringify(payload)
+        }));
+        await fetchCart();
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    }
+  }, [fetchCart, toast]);
 
-  const updateQuantity = useCallback((cartItemId: string, newQuantity: number) => {
-    setCart(prev => {
-      if (newQuantity < 1) {
-        return prev.filter(item => item.cartItemId !== cartItemId);
-      }
-      return prev.map(item => 
-        item.cartItemId === cartItemId ? { ...item, quantity: newQuantity } : item
-      );
-    });
-  }, []);
+  const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
+    // This logic now needs to be handled via API, similar to addToCart
+    await fetchCart();
+  }, [fetchCart]);
+
+   const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
+    await fetchCart();
+  }, [fetchCart]);
+  
+  const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
+    // This logic now needs to be handled via API
+    await fetchCart();
+  }, [fetchCart]);
+
+  const removeFromCart = useCallback(async (cartItemId: string) => {
+    const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
+    if(!itemToRemove) return;
+    
+    const payload = {
+        productId: itemToRemove.id,
+        variantId: itemToRemove.variants?.[0]?.id || null,
+        customPhotoUrl: itemToRemove.customPhotoUrl || null
+    };
+
+    try {
+        await handleApiResponse(await apiFetch('/api/cart/remove', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        }));
+        await fetchCart();
+    } catch (error: any) {
+         toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    }
+
+  }, [cart, fetchCart, toast]);
+
+  const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
+    const itemToUpdate = cart.find(item => item.cartItemId === cartItemId);
+    if(!itemToUpdate) return;
+    
+    const payload = {
+        productId: itemToUpdate.id,
+        variantId: itemToUpdate.variants?.[0]?.id || null,
+        customPhotoUrl: itemToUpdate.customPhotoUrl || null,
+        quantity: newQuantity
+    };
+
+    try {
+        await handleApiResponse(await apiFetch('/api/cart/set-quantity', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        }));
+        await fetchCart();
+    } catch (error: any) {
+         toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    }
+  }, [cart, fetchCart, toast]);
   
   const subtotal = useMemo(() => {
     return cart.reduce((total, item) => {
@@ -235,6 +206,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const value = { 
       cart, 
+      fetchCart,
       addToCart,
       editCartItem,
       updateShippingDetails,

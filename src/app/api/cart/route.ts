@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     
     const result = await cartService.upsertItem(params);
     
-    if(result.resultCode === 0) { // Si el SP devuelve un error
+    if(result.resultCode <= 0) { // Si el SP devuelve un error
         return errorHandler(new Error(result.message), 400);
     }
     
