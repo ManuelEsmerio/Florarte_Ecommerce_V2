@@ -2,8 +2,6 @@
 import { type NextRequest } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
 
-const CART_SESSION_COOKIE = 'cart_session_id';
-
 /**
  * Convierte un valor a un número entero o null.
  */
@@ -29,16 +27,18 @@ interface Identity {
 
 /**
  * Obtiene la identidad de la solicitud, ya sea a través de un token de usuario
- * o de una cookie de sesión existente.
+ * o de un sessionId de la cabecera (inyectado por el middleware).
  * @param req La petición entrante (NextRequest).
  * @returns Una promesa que resuelve a un objeto con `userId` y/o `sessionId`.
  */
 export async function getIdentity(req: NextRequest): Promise<Identity> {
   const user: UserSession | null = await getDecodedToken(req);
-  const sessionId = req.cookies.get(CART_SESSION_COOKIE)?.value || null;
+  
+  // El middleware se encarga de poner siempre el session_id en la cabecera.
+  const sessionId = req.headers.get('x-session-id');
   
   return {
     userId: user?.dbId ?? null,
-    sessionId,
+    sessionId: sessionId,
   };
 }
