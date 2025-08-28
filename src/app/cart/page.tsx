@@ -446,7 +446,7 @@ export default function CartPage() {
           </h1>
 
           {!isClient ? (
-            <CartSkeleton />
+            <CartPageSkeleton />
           ) : cart.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
