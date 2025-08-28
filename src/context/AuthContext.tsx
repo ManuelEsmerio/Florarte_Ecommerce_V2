@@ -34,7 +34,6 @@ import {
 import { auth as firebaseAuth } from '@/lib/firebase'; 
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAppData } from '@/hooks/use-wishlist-shipping';
-import { useCart } from './CartContext';
 import { apiFetch } from '@/app/api/apiFetch';
 
 interface AuthResult {
@@ -57,7 +56,7 @@ interface AuthContextType {
   fetchUserData: () => Promise<User | null>;
   fetchWishlistShipping: () => Promise<any>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
-  login: (email: string, pass: string) => Promise<AuthResult>;
+  login: (email: string, pass: string, fetchCart: () => Promise<void>) => Promise<AuthResult>;
   logout: () => void;
   register: (name: string, email: string, pass: string) => Promise<AuthResult>;
   sendVerificationEmail: () => Promise<AuthResult>;
@@ -90,7 +89,6 @@ function deleteCookie(name: string) {
 
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { fetchCart } = useCart();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [wishlist, setWishlist] = useState<Product[]>([]);
@@ -139,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
       return null;
     }
-  }, [apiFetch, logout, toast]);
+  }, [logout, toast]);
 
 
   const { fetchWishlistShipping } = useAppData({
@@ -175,13 +173,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return () => unsubscribe();
     }, [clearSession, fetchWishlistShipping, fetchUserData]);
 
-   const login = async (email: string, pass: string): Promise<AuthResult> => {
+   const login = async (email: string, pass: string, fetchCart: () => Promise<void>): Promise<AuthResult> => {
     if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.'};
     setLoading(true);
     isActionRunning.current = true;
     try {
       const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
-      const idToken = await userCredential.user.getIdToken();
       
       const sessionId = getCookie('cart_session_id');
 
@@ -288,7 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
         return { success: false, message: error.message };
     }
-  }, [user, apiFetch]);
+  }, [user]);
 
   const deleteAccount = useCallback(async (): Promise<AuthResult> => {
     if (!firebaseAuth.currentUser) return { success: false, message: 'No autenticado.' };
@@ -310,7 +307,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Delete account error:", error);
         return { success: false, message: error.message || 'Error al eliminar la cuenta.'};
     }
-  }, [apiFetch]);
+  }, []);
   
   const changePassword = async (newPass: string): Promise<AuthResult> => {
     if (!firebaseAuth.currentUser) return { success: false, message: 'No autenticado.' };
@@ -381,7 +378,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
       return { success: false, message: error.message };
     }
-  }, [user, apiFetch]);
+  }, [user]);
 
   const updateAddress = useCallback(async (addressToUpdate: Address): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.'};
@@ -410,7 +407,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
       return { success: false, message: error.message };
     }
-  }, [user, apiFetch]);
+  }, [user]);
 
   const deleteAddress = useCallback(async (addressId: number): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.'};
@@ -430,7 +427,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
       return { success: false, message: error.message };
     }
-  }, [user, apiFetch]);
+  }, [user]);
   
   const toggleWishlist = useCallback(async (productId: number, product: Product): Promise<ToggleWishlistResult> => {
     if (!user) {
@@ -465,7 +462,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast({ title: 'Error de Red', description: 'No se pudo conectar con el servidor.', variant: 'destructive'});
       return { success: false };
     }
-  }, [user, wishlist, apiFetch, router, toast]);
+  }, [user, wishlist, router, toast]);
 
   const contextValue: AuthContextType = { 
       user,

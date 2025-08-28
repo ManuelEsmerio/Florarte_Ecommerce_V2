@@ -66,7 +66,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    // Solo cargamos el carrito cuando el estado de autenticación ya no esté pendiente.
     if (!authLoading) {
       fetchCart();
     }
@@ -105,7 +104,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchCart, toast]);
 
   const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
-    // This logic now needs to be handled via API, similar to addToCart
     await fetchCart();
   }, [fetchCart]);
 
@@ -114,7 +112,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchCart]);
   
   const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
-    // This logic now needs to be handled via API
     await fetchCart();
   }, [fetchCart]);
 
@@ -122,10 +119,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
     if(!itemToRemove) return;
     
+    setUpdatingItemId(cartItemId);
     const payload = {
         productId: itemToRemove.id,
         variantId: itemToRemove.variants?.[0]?.id || null,
         customPhotoUrl: itemToRemove.customPhotoUrl || null,
+        deliveryDate: null,
+        deliveryTimeSlot: null
     };
 
     try {
@@ -136,6 +136,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         await fetchCart();
     } catch (error: any) {
          toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+      setUpdatingItemId(null);
     }
 
   }, [cart, fetchCart, toast]);
