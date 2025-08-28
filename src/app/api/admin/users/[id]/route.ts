@@ -4,6 +4,8 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { ZodError } from 'zod';
+import { getAuth } from 'firebase-admin/auth';
+import { userRepository } from '@/repositories/userRepository';
 
 interface RouteParams {
   params: { id: string };
@@ -22,6 +24,21 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     
     const userIdToUpdate = parseInt(params.id, 10);
     const body = await req.json();
+    
+    const userToUpdate = await userRepository.findById(userIdToUpdate);
+    if (!userToUpdate) return errorHandler(new Error("Usuario no encontrado."), 404);
+
+    if (body.email && body.email !== userToUpdate.email) {
+        const existing = await userRepository.findByEmail(body.email);
+        if (existing && existing.id !== userIdToUpdate) {
+            return errorHandler(new Error("El correo electrónico ya está en uso por otra cuenta."), 409);
+        }
+        await getAuth().updateUser(userToUpdate.firebase_uid, { email: body.email });
+    }
+
+    if (body.password) {
+        await getAuth().updateUser(userToUpdate.firebase_uid, { password: body.password });
+    }
 
     const updatedUser = await userService.updateUserByAdmin(userIdToUpdate, body, session.dbId);
     
@@ -54,7 +71,11 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (userIdToDelete === session.dbId) {
       return errorHandler(new Error('No puedes eliminar tu propia cuenta.'), 400);
     }
+    
+    const userToDelete = await userRepository.findById(userIdToDelete);
+    if (!userToDelete) return errorHandler(new Error("Usuario no encontrado."), 404);
 
+    await getAuth().updateUser(userToDelete.firebase_uid, { disabled: true });
     await userService.deleteUser(userIdToDelete, session.dbId);
 
     return successResponse({ message: 'Usuario eliminado correctamente (borrado lógico).' });

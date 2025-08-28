@@ -1,6 +1,6 @@
 // src/lib/order-data.ts
 import type { Testimonial } from './definitions';
-import { allProducts } from './data/product-data';
+import { allProducts } from './product-data';
 
 export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'entregado' | 'cancelado';
 

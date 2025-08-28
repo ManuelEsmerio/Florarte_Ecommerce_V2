@@ -1,9 +1,8 @@
-
-
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
-import { saveCategoryImage, getPublicUrlForPath } from '@/utils/file-utils';
+import { getPublicUrlForPath } from '@/utils/file-utils';
+import { saveCategoryImage } from './file.service';
 import { dbWithAudit } from '@/lib/db';
 
 export const categoryService = {
@@ -76,16 +75,9 @@ export const categoryService = {
     const existing = await categoryRepository.findById(id);
     if(!existing) throw new Error('Categoría no encontrada.');
     
-    let imageUrl = data.image_url;
+    let imageUrl = existing.image_url; // Default to existing
      if (imageFile) {
         imageUrl = await saveCategoryImage(imageFile, id);
-    } else if (imageUrl) {
-        // La URL que viene del cliente es pública, necesitamos la ruta de almacenamiento
-        // Esto es una simplificación; en un caso real, no se debería poder sobreescribir la ruta así.
-        const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-        if(imageUrl.startsWith(`https://storage.googleapis.com/${bucketName}/`)){
-          imageUrl = imageUrl.replace(`https://storage.googleapis.com/${bucketName}/`, '');
-        }
     }
     
     const dataToUpdate = {

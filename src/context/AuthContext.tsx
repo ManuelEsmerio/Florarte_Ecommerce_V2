@@ -35,6 +35,7 @@ import { auth as firebaseAuth } from '@/lib/firebase';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAppData } from '@/hooks/use-wishlist-shipping';
 import { useCart } from './CartContext';
+import { apiFetch } from '@/app/api/apiFetch';
 
 interface AuthResult {
   success: boolean;
@@ -113,25 +114,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/login');
     toast({ title: 'Has cerrado sesión' });
   }, [clearSession, router, toast]);
-
-  const apiFetch = useCallback(async (url: string, options: RequestInit = {}) => {
-    const currentUser = firebaseAuth.currentUser;
-    const headers = new Headers(options.headers);
-  
-    if (currentUser) {
-      const idToken = await currentUser.getIdToken();
-      headers.set('Authorization', `Bearer ${idToken}`);
-    }
-  
-    if (!(options.body instanceof FormData)) {
-      if (!headers.has('Content-Type')) {
-        headers.set('Content-Type', 'application/json');
-      }
-    }
-    
-    options.headers = headers;
-    return fetch(url, options);
-  }, []);
   
   const fetchUserData = useCallback(async (forceRefresh = false): Promise<User | null> => {
     if (!firebaseAuth.currentUser) return null;

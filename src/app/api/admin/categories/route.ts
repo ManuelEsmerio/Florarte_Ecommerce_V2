@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     }
 
     const categoryData = JSON.parse(categoryDataString);
-    const newCategory = await categoryService.createCategory(categoryData, imageFile);
+    const newCategory = await categoryService.createCategory(categoryData, imageFile, session.dbId);
 
     return successResponse(newCategory, 201);
   } catch (error) {

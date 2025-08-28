@@ -26,13 +26,15 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status') || 'active';
     const searchTerm = searchParams.get('search') || '';
+    const roles = searchParams.get('roles')?.split(',').filter(Boolean) || [];
 
     const users = await userService.getAllUsersForAdmin({
       status: status as 'active' | 'deleted' | 'all',
       searchTerm,
+      roles,
     });
     
-    return successResponse(users);
+    return successResponse({data: users});
 
   } catch (error) {
     console.error('[API_ADMIN_USERS_GET_ERROR]', error);
@@ -56,7 +58,15 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const newUser = await userService.createUserByAdmin(body, session.dbId);
+    
+    // Create user in Firebase Auth
+    const firebaseUser = await firebaseAdminAuth.createUser({
+        email: body.email,
+        password: body.password,
+        displayName: body.name,
+    });
+
+    const newUser = await userService.createUserByAdmin({ ...body, firebase_uid: firebaseUser.uid }, session.dbId);
     
     return successResponse(newUser, 201);
 

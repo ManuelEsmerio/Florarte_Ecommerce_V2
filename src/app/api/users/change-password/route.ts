@@ -1,9 +1,9 @@
 // src/app/api/users/change-password/route.ts
 import { NextRequest } from 'next/server';
-import { userService } from '@/services/userService';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import * as z from 'zod';
+import { getAuth } from 'firebase-admin/auth';
 
 const passwordSchema = z.object({
   newPassword: z.string().min(6, 'La nueva contraseña debe tener al menos 6 caracteres.'),
@@ -25,11 +25,17 @@ export async function POST(req: NextRequest) {
     
     const { newPassword } = validation.data;
 
-    await userService.changePassword(session.firebaseUid, newPassword);
+    await getAuth().updateUser(session.firebaseUid, {
+        password: newPassword
+    });
     
     return successResponse({ message: 'Contraseña actualizada correctamente.' }, 200);
 
   } catch (error: any) {
-    return errorHandler(error);
+    let message = 'No se pudo cambiar la contraseña.';
+    if(error.code === 'auth/weak-password') {
+        message = 'La nueva contraseña es demasiado débil.';
+    }
+    return errorHandler(new Error(message));
   }
 }

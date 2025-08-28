@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { cartService } from '@/services/cartService';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
 import { successResponse, errorHandler } from '@/utils/api-utils';
+import { getAuth } from 'firebase-admin/auth';
 
 /**
  * POST /api/cart/merge
@@ -20,12 +21,10 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Validar que el proveedor de autenticación sea email/password.
-    // Esta es una lógica de negocio específica que se ha solicitado.
-    // En un caso real, esto podría ser más flexible.
-    // const firebaseUser = await getAuth().getUser(user.firebaseUid);
-    // if (firebaseUser.providerData.some(p => p.providerId !== 'password')) {
-    //    return errorHandler(new Error('La fusión de carrito solo está permitida para usuarios con email/contraseña.'), 403);
-    // }
+    const firebaseUser = await getAuth().getUser(user.firebaseUid);
+    if (firebaseUser.providerData.some(p => p.providerId !== 'password')) {
+       return errorHandler(new Error('La fusión de carrito solo está permitida para usuarios con email/contraseña.'), 403);
+    }
     
     const { sessionId } = await req.json();
 

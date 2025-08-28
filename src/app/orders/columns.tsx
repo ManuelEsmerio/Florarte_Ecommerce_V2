@@ -29,12 +29,13 @@ import { Order, OrderStatus } from '@/lib/definitions';
 import Link from 'next/link';
 import { CheckCircle, Package, PhoneCall, Truck, ArrowUpDown, XCircle, Ban, Star, MessageSquarePlus, Clock, CreditCard, Gift, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useEffect } from 'react';
-import { getCancellationInfo } from '@/lib/business-logic/order-logic';
+import { useState, useEffect, useCallback } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Testimonial } from '@/lib/definitions';
-import { allOrders } from '@/lib/data/order-data';
+import { useAuth } from '@/context/AuthContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
+
 
 const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
   switch (status) {
@@ -141,19 +142,26 @@ const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { ord
 
 const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) => {
     const { toast } = useToast();
+    const { apiFetch } = useAuth();
     const [isCancelling, setIsCancelling] = useState(false);
-    const { canCancel, message: cancelMessage } = getCancellationInfo(row);
+    const [cancellationInfo, setCancellationInfo] = useState<{canCancel: boolean, message: string}>({canCancel: false, message: ''});
     const [view, setView] = useState<'details' | 'review'>('details');
+
+     const fetchCancellationInfo = useCallback(async () => {
+        try {
+            const res = await apiFetch(`/api/orders/${row.id}/cancellation-info`);
+            const data = await handleApiResponse(res);
+            setCancellationInfo(data);
+        } catch (error: any) {
+            console.error("Failed to fetch cancellation info:", error.message);
+        }
+    }, [apiFetch, row.id]);
 
     const handleCancelOrder = async () => {
         setIsCancelling(true);
+        // Simulate API call
         await new Promise(resolve => setTimeout(resolve, 1000));
         
-        const orderIndex = allOrders.findIndex(o => o.id === row.id);
-        if (orderIndex > -1) {
-            allOrders[orderIndex].status = 'cancelado';
-        }
-
         toast({ title: 'Pedido Cancelado', description: 'Tu pedido ha sido cancelado exitosamente (simulación).' });
         window.location.reload();
         setIsCancelling(false);
@@ -165,7 +173,10 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
     }
     
     return (
-        <Dialog onOpenChange={(open) => !open && setView('details')}>
+        <Dialog onOpenChange={(open) => {
+            if (open) fetchCancellationInfo();
+            else setView('details');
+        }}>
             <DialogTrigger asChild>
                 {trigger}
             </DialogTrigger>
@@ -279,7 +290,7 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
                                 )}
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
-                                    <Button variant="destructive" disabled={!canCancel}>
+                                    <Button variant="destructive" disabled={!cancellationInfo.canCancel}>
                                             <Ban className="mr-2 h-4 w-4" />
                                             Cancelar Pedido
                                     </Button>
@@ -288,7 +299,7 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>¿Confirmar cancelación?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                                {cancelMessage}
+                                                {cancellationInfo.message}
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>

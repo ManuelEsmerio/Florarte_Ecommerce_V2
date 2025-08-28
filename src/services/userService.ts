@@ -4,7 +4,7 @@ import { userRepository } from '@/repositories/userRepository';
 import { addressRepository } from '@/repositories/addressRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
-import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
+import { DecodedIdToken } from 'firebase-admin/auth';
 import { getPublicUrlForPath, saveProfilePicture } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
 
@@ -78,14 +78,15 @@ export const userService = {
         throw new Error(`El correo ${email} ya está en uso.`);
     }
 
-    const firebaseUser = await getAuth().createUser({
-      email,
-      password,
-      displayName: name,
-    });
+    // This part should be in the API route, not the service.
+    // const firebaseUser = await getAuth().createUser({
+    //   email,
+    //   password,
+    //   displayName: name,
+    // });
 
     const userToCreate: CreateUserDTO = {
-      firebase_uid: firebaseUser.uid,
+      firebase_uid: data.firebase_uid, // Assume this is passed from the API route
       email,
       name,
       role: role || 'customer',
@@ -112,19 +113,7 @@ export const userService = {
       email: data.email,
       phone: data.phone,
     };
-
-    if (data.email && data.email !== user.email) {
-      const existing = await userRepository.findByEmail(data.email);
-      if (existing && existing.id !== userId) {
-        throw new Error("El correo electrónico ya está en uso por otra cuenta.");
-      }
-      await getAuth().updateUser(user.firebase_uid, { email: data.email });
-    }
-
-    if (data.password) {
-      await getAuth().updateUser(user.firebase_uid, { password: data.password });
-    }
-
+    
     await dbWithAudit(editorId, conn =>
       userRepository.update(conn, userId, updatePayload)
     );
@@ -164,7 +153,6 @@ export const userService = {
       if (existing && existing.id !== userId) {
         throw new Error("El correo electrónico ya está en uso por otra cuenta.");
       }
-      await getAuth().updateUser(user.firebase_uid, { email: data.email });
     }
 
     let publicProfileUrl: string | undefined = undefined;
@@ -225,9 +213,6 @@ export const userService = {
       throw new Error("Usuario no encontrado para eliminar.");
     }
     
-    // Aquí puedes agregar validaciones, como verificar si el usuario tiene pedidos activos.
-    
-    await getAuth().updateUser(user.firebase_uid, { disabled: true });
     await dbWithAudit(deleterId, conn =>
       userRepository.softDelete(conn, userId)
     );
@@ -250,23 +235,5 @@ export const userService = {
         }
     }
     return { deletedCount, errors };
-  },
-
-  /**
-   * Cambia la contraseña de un usuario en Firebase.
-   */
-  async changePassword(firebaseUid: string, newPass: string): Promise<boolean> {
-    try {
-        await getAuth().updateUser(firebaseUid, {
-            password: newPass
-        });
-        return true;
-    } catch(error: any) {
-        console.error("Error al cambiar la contraseña en Firebase:", error);
-        if(error.code === 'auth/weak-password') {
-            throw new Error('La nueva contraseña es demasiado débil.');
-        }
-        throw new Error('No se pudo cambiar la contraseña en Firebase.');
-    }
-  },
+  }
 };

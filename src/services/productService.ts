@@ -7,7 +7,8 @@ import { occasionRepository } from '@/repositories/occasionRepository';
 import { tagRepository } from '@/repositories/tagRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
-import { saveProductImage, getPublicUrlForPath } from '@/utils/file-utils';
+import { saveProductImage } from './file.service';
+import { getPublicUrlForPath } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection } from 'mysql2/promise';
 

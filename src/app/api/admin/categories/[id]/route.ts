@@ -31,7 +31,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     }
     
     const categoryData = JSON.parse(categoryDataString);
-    const updatedCategory = await categoryService.updateCategory(categoryId, categoryData, imageFile);
+    const updatedCategory = await categoryService.updateCategory(categoryId, categoryData, imageFile, session.dbId);
 
     return successResponse(updatedCategory);
   } catch (error) {
@@ -53,7 +53,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
     const categoryId = parseInt(params.id, 10);
-    await categoryService.deleteCategory(categoryId);
+    await categoryService.deleteCategory(categoryId, session.dbId);
 
     return successResponse({ message: 'Categoría eliminada correctamente.' });
   } catch (error) {

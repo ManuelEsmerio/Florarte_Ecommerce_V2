@@ -1,4 +1,3 @@
-
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket } from 'mysql2/promise';
@@ -34,6 +33,10 @@ export const cartRepository = {
   async getContents({ userId, sessionId }: GetContentsParams): Promise<{ items: any[], totals: { totalItems: number, subtotal: number } }> {
     const whereClause = userId ? 'ci.user_id = ?' : 'ci.session_id = ?';
     const whereParam = userId || sessionId;
+
+    if (!whereParam) {
+        return { items: [], totals: { totalItems: 0, subtotal: 0 } };
+    }
 
     const itemsSql = `
       SELECT 
