@@ -34,6 +34,7 @@ import {
 import { auth as firebaseAuth } from '@/lib/firebase'; 
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAppData } from '@/hooks/use-wishlist-shipping';
+import { useCart } from './CartContext';
 
 interface AuthResult {
   success: boolean;
@@ -73,7 +74,22 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function getCookie(name: string): string | null {
+    if (typeof window === 'undefined') return null;
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
+    return null;
+}
+
+function deleteCookie(name: string) {
+    if (typeof window === 'undefined') return;
+    document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+}
+
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { fetchCart } = useCart();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [wishlist, setWishlist] = useState<Product[]>([]);
@@ -107,8 +123,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       headers.set('Authorization', `Bearer ${idToken}`);
     }
   
-    // Si el body es FormData, NO establecemos Content-Type.
-    // El navegador lo hará automáticamente con el boundary correcto.
     if (!(options.body instanceof FormData)) {
       if (!headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
@@ -187,24 +201,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
       const idToken = await userCredential.user.getIdToken();
       
-      const response = await fetch('/api/users/login', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-          // Si el backend nos dice que el email no está verificado, lo manejamos.
-          if (result.errorCode === 'EMAIL_NOT_VERIFIED') {
-              router.push(`/verify-email?email=${encodeURIComponent(email)}`);
-              return { success: false, message: result.message, errorCode: result.errorCode };
-          }
-          throw new Error(result.message);
+      const sessionId = getCookie('cart_session_id');
+
+      if(sessionId) {
+          await apiFetch('/api/cart/merge', {
+            method: 'POST',
+            body: JSON.stringify({ sessionId })
+          });
+          deleteCookie('cart_session_id');
       }
-      
-      setUser(result.data);
-      if (!wishlistLoaded.current) {
-        wishlistLoaded.current = true;
-        await fetchWishlistShipping();
-      }
+
+      await fetchUserData(true);
+      await fetchCart();
+
       return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
         let message = 'Ocurrió un error inesperado.';
@@ -239,7 +248,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error(result.message);
       setUser(result.data);
       
-      // Enviar correo de verificación después del registro
       await sendVerificationEmail();
 
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
