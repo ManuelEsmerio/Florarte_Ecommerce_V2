@@ -49,7 +49,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
-  const { loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [cart, setCart] = useState<CartItem[]>([]);
   
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
@@ -77,20 +77,31 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     try {
         const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoFile } = params;
 
-        const payload = {
-            productId: product.id,
-            variantId: product.has_variants && product.variants ? product.variants[0].id : null,
-            quantity: quantity,
-            customPhotoFile: customPhotoFile,
-            mode: 'add',
-            deliveryDate: deliveryDate,
-            deliveryTimeSlot: deliveryTime
-        };
-
-        await handleApiResponse(await apiFetch('/api/cart/add', {
-            method: 'POST', body: JSON.stringify(payload)
-        }));
+        const formData = new FormData();
+        formData.append('productId', String(product.id));
+        formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
+        formData.append('quantity', String(quantity));
+        formData.append('mode', 'add');
+        formData.append('deliveryDate', deliveryDate);
+        formData.append('deliveryTimeSlot', deliveryTime);
+        formData.append('photoOption', photoOption || 'Sin Foto');
         
+        if (customPhotoFile) {
+            formData.append('customPhotoFile', customPhotoFile);
+        }
+
+        // We can't send complex objects like `product` or `complements` via FormData directly in a standard way.
+        // The backend should rely on IDs to get necessary info.
+        // For simplicity, let's assume the API endpoint is adapted for FormData or we send JSON.
+        // Given the file upload, FormData is necessary.
+
+        const res = await fetch('/api/cart/add', {
+            method: 'POST',
+            body: formData,
+            // Headers are not set to 'application/json' when using FormData
+        });
+        
+        await handleApiResponse(res);
         await fetchCart();
         setCartOpen(true);
         toast({
@@ -103,6 +114,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         setIsAddingToCart(false);
     }
   }, [fetchCart, toast]);
+
 
   const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
     await fetchCart();

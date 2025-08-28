@@ -110,7 +110,7 @@ export async function saveCartPhoto(file: File, sessionId: string, productId: nu
 
     const bucket = adminStorage.bucket();
     const filename = `photo-${productId}-${Date.now()}.webp`;
-    const filePath = `cart-photos/${sessionId}/${filename}`;
+    const filePath = `carts/${sessionId}/${filename}`;
     const fileRef = bucket.file(filePath);
 
     await fileRef.save(webpBuffer, {
