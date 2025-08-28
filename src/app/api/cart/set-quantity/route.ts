@@ -28,6 +28,10 @@ export async function POST(req: NextRequest) {
       throw new Error('La cantidad no puede ser negativa.');
     }
 
+    if (!sessionId && !userId) {
+        throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
+    }
+
     const result = await cartService.upsertItem({
       sessionId,
       userId,
@@ -50,7 +54,7 @@ export async function POST(req: NextRequest) {
       totalItems: result.totalItems,
       subtotal: result.subtotal,
       message: result.message,
-    }, 200, res.headers);
+    }, 200, res);
   } catch (error: any) {
     return errorHandler(error, 400);
   }

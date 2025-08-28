@@ -26,6 +26,11 @@ export async function POST(req: NextRequest) {
       throw new Error('La cantidad debe ser al menos 1.');
     }
     
+    // La sesión o usuario debe estar definido aquí
+    if (!sessionId && !userId) {
+        throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
+    }
+
     const result = await cartService.upsertItem({
       sessionId,
       userId,
@@ -33,8 +38,8 @@ export async function POST(req: NextRequest) {
       productId,
       variantId,
       quantity,
-      customPhotoId: null, // El ID se manejará en la BD
-      customPhotoUrl: null, // La URL se genera en el servicio
+      customPhotoId: null,
+      customPhotoUrl: null,
       customPhotoFile: photoFile,
       deliveryDate,
       deliveryTimeSlot,
@@ -50,7 +55,7 @@ export async function POST(req: NextRequest) {
       totalItems: result.totalItems,
       subtotal: result.subtotal,
       message: result.message,
-    });
+    }, 200, res);
   } catch (error: any) {
     // El errorHandler estandariza la respuesta de error.
     return errorHandler(error, 400);

@@ -60,6 +60,7 @@ export const cartService = {
     let finalPhotoUrl = params.customPhotoUrl;
     if (params.customPhotoFile) {
         const sessionId = params.sessionId || `user_${params.userId}`;
+        if (!sessionId) throw new Error('No se pudo determinar un identificador de sesión para guardar la foto.');
         finalPhotoUrl = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
     }
 
