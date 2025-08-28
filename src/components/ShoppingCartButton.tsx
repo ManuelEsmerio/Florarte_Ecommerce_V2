@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const ShoppingCartButton = () => {
-    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen } = useCart();
+    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId } = useCart();
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -41,47 +41,50 @@ const ShoppingCartButton = () => {
                     <>
                         <div className="flex-grow overflow-y-auto pr-4 -mr-4 my-4">
                             <ul className="divide-y divide-border">
-                                {cart.map((item, index) => (
-                                    <li key={`${item.slug}-${index}`} className="flex py-6 space-x-4">
-                                        <div className="flex-shrink-0">
-                                            <Image 
-                                                src={item.image} 
-                                                alt={item.name} 
-                                                width={80} 
-                                                height={80} 
-                                                className="rounded-md object-cover"
-                                            />
-                                        </div>
-                                        <div className="flex-1 flex flex-col justify-between">
-                                            <div>
-                                                <h3 className="font-medium">{item.name}</h3>
-                                                {item.photoOption === 'Con Foto' && (
-                                                    <p className="text-xs text-primary font-semibold">Incluye Mini Foto</p>
-                                                )}
-                                                <p className="text-primary font-bold mt-1">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</p>
-                                                {item.category.slug !== 'complemento' && (
-                                                    <div className="text-sm text-muted-foreground mt-1">
-                                                        <p>Entrega: {item.deliveryDate}</p>
-                                                        <p>Horario: {item.deliveryTime}</p>
-                                                    </div>
-                                                )}
+                                {cart.map((item, index) => {
+                                    const isUpdating = updatingItemId === item.cartItemId;
+                                    return (
+                                        <li key={`${item.slug}-${index}`} className="flex py-6 space-x-4">
+                                            <div className="flex-shrink-0">
+                                                <Image 
+                                                    src={item.image} 
+                                                    alt={item.name} 
+                                                    width={80} 
+                                                    height={80} 
+                                                    className="rounded-md object-cover"
+                                                />
                                             </div>
-                                             {item.category.slug !== 'complemento' && (
-                                                <div className="flex items-center space-x-2 mt-2">
-                                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}>–</Button>
-                                                    <Input readOnly value={item.quantity || 1} className="w-12 h-8 text-center" />
-                                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}>+</Button>
+                                            <div className="flex-1 flex flex-col justify-between">
+                                                <div>
+                                                    <h3 className="font-medium">{item.name}</h3>
+                                                    {item.photoOption === 'Con Foto' && (
+                                                        <p className="text-xs text-primary font-semibold">Incluye Mini Foto</p>
+                                                    )}
+                                                    <p className="text-primary font-bold mt-1">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</p>
+                                                    {item.category.slug !== 'complemento' && (
+                                                        <div className="text-sm text-muted-foreground mt-1">
+                                                            <p>Entrega: {item.deliveryDate}</p>
+                                                            <p>Horario: {item.deliveryTime}</p>
+                                                        </div>
+                                                    )}
                                                 </div>
-                                             )}
-                                        </div>
-                                        <div className="flex flex-col justify-between items-end">
-                                            <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price * item.quantity)}</p>
-                                            <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
-                                                <X className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </li>
-                                ))}
+                                                 {item.category.slug !== 'complemento' && (
+                                                    <div className="flex items-center space-x-2 mt-2">
+                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} loading={isUpdating}>–</Button>
+                                                        <Input readOnly value={item.quantity || 1} className="w-12 h-8 text-center" disabled={isUpdating}/>
+                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} loading={isUpdating}>+</Button>
+                                                    </div>
+                                                 )}
+                                            </div>
+                                            <div className="flex flex-col justify-between items-end">
+                                                <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price * item.quantity)}</p>
+                                                <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </li>
+                                    )
+                                })}
                             </ul>
                         </div>
                         <SheetFooter>

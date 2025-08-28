@@ -39,6 +39,7 @@ interface CartContextType {
   getTotalWithDiscount: (subtotal: number, shippingCost: number) => number;
   isCartOpen: boolean;
   setCartOpen: (isOpen: boolean) => void;
+  updatingItemId: string | null;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -49,6 +50,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
+  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
 
   const fetchCart = useCallback(async () => {
     try {
@@ -81,11 +83,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             method: 'POST', body: JSON.stringify(payload)
         }));
         await fetchCart();
+        setCartOpen(true);
         toast({
           title: '¡Agregado al carrito!',
           description: `${product.name} ha sido agregado a tu carrito.`,
         });
-        setCartOpen(true);
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
     }
@@ -113,6 +115,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         productId: itemToRemove.id,
         variantId: itemToRemove.variants?.[0]?.id || null,
         customPhotoUrl: itemToRemove.customPhotoUrl || null,
+        quantity: 0,
         deliveryDate: null,
         deliveryTimeSlot: null
     };
@@ -131,7 +134,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
     const itemToUpdate = cart.find(item => item.cartItemId === cartItemId);
-    if(!itemToUpdate) return;
+    if(!itemToUpdate || newQuantity < 0) return;
+
+    setUpdatingItemId(cartItemId);
     
     const payload = {
         productId: itemToUpdate.id,
@@ -150,6 +155,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         await fetchCart();
     } catch (error: any) {
          toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+      setUpdatingItemId(null);
     }
   }, [cart, fetchCart, toast]);
   
@@ -234,6 +241,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       getTotalWithDiscount,
       isCartOpen,
       setCartOpen,
+      updatingItemId,
   };
 
   return (
