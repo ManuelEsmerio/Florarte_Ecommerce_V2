@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -80,6 +79,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             method: 'POST', body: JSON.stringify(payload)
         }));
         await fetchCart();
+        toast({
+          title: '¡Agregado al carrito!',
+          description: `${product.name} ha sido agregado a tu carrito.`,
+        });
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
     }
