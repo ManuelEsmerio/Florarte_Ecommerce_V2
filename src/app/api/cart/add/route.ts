@@ -3,7 +3,6 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { cartService } from '@/services/cartService';
 import { getIdentity, toIntOrThrow, toIntOrNull } from '@/utils/request-utils';
 import { successResponse, errorHandler } from '@/utils/api-utils';
-import { saveCartPhoto } from '@/services/file.service';
 
 /**
  * POST /api/cart/add
@@ -26,14 +25,6 @@ export async function POST(req: NextRequest) {
     if (quantity < 1) {
       throw new Error('La cantidad debe ser al menos 1.');
     }
-
-    let customPhotoUrl = null;
-    if (photoFile) {
-        // Asegura un session ID para el nombre de la carpeta
-        const folderSessionId = sessionId || `user_${userId}`;
-        if(!folderSessionId) throw new Error("Se requiere una sesión para subir una foto.");
-        customPhotoUrl = await saveCartPhoto(photoFile, folderSessionId, productId);
-    }
     
     const result = await cartService.upsertItem({
       sessionId,
@@ -43,7 +34,8 @@ export async function POST(req: NextRequest) {
       variantId,
       quantity,
       customPhotoId: null, // El ID se manejará en la BD
-      customPhotoUrl,
+      customPhotoUrl: null, // La URL se genera en el servicio
+      customPhotoFile: photoFile,
       deliveryDate,
       deliveryTimeSlot,
     });
