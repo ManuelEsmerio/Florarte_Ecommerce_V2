@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const { userId, sessionId, response: res } = await getIdentity(req);
     
     if (!sessionId && !userId) {
-      // This should theoretically not be hit if middleware is active
+      // This should theoretically not be hit if getIdentity works correctly
       return successResponse({ items: [], totalItems: 0, subtotal: 0 });
     }
 
