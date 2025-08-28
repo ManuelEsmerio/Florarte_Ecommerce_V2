@@ -2,8 +2,7 @@
 // src/app/api/cart/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
-import { getDecodedToken } from '@/utils/auth';
-import { getSessionId } from '@/utils/session';
+import { getIdentity } from '@/utils/request-utils';
 import { cartService } from '@/services/cartService';
 
 /**
@@ -12,16 +11,15 @@ import { cartService } from '@/services/cartService';
  */
 export async function GET(req: NextRequest) {
   try {
-    const session = await getDecodedToken(req);
-    const sessionId = getSessionId(req);
+    const { userId, sessionId } = await getIdentity(req);
     
-    if (!sessionId && !session?.dbId) {
+    if (!sessionId && !userId) {
       return successResponse({ items: [], totalItems: 0, subtotal: 0 });
     }
 
     const cartContents = await cartService.getCartContents({
-      userId: session?.dbId || null,
-      sessionId: sessionId || '',
+      userId: userId,
+      sessionId: sessionId,
     });
     
     return successResponse(cartContents);
@@ -37,8 +35,7 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await getDecodedToken(req);
-    const sessionId = getSessionId(req); 
+    const { userId, sessionId } = await getIdentity(req);
 
     if (!sessionId) {
       // Este error ya no debería ocurrir gracias al middleware, pero lo mantenemos como salvaguarda.
@@ -49,7 +46,7 @@ export async function POST(req: NextRequest) {
 
     const params = {
       sessionId: sessionId,
-      userId: session?.dbId || null,
+      userId: userId || null,
       mode: body.mode,
       productId: body.productId,
       variantId: body.variantId || null,

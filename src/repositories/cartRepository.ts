@@ -1,3 +1,4 @@
+
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket } from 'mysql2/promise';
@@ -21,7 +22,54 @@ type UpsertResult = {
     message: string;
 }
 
+type GetContentsParams = {
+    sessionId: string | null;
+    userId: number | null;
+}
+
 export const cartRepository = {
+  /**
+   * Obtiene el contenido detallado y los totales del carrito.
+   */
+  async getContents({ userId, sessionId }: GetContentsParams): Promise<{ items: any[], totals: { totalItems: number, subtotal: number } }> {
+    const whereClause = userId ? 'ci.user_id = ?' : 'ci.session_id = ?';
+    const whereParam = userId || sessionId;
+
+    const itemsSql = `
+      SELECT 
+          ci.id, ci.product_id, ci.variant_id, ci.quantity, ci.unit_price, ci.custom_photo_url,
+          p.name AS product_name, p.slug as product_slug, p.code as product_code,
+          img.image_url AS product_image,
+          v.name AS variant_name, v.code as variant_code,
+          cat.name as category_name, cat.slug as category_slug
+      FROM cart_items_stage ci
+      JOIN products p ON p.id = ci.product_id
+      JOIN categories cat ON p.category_id = cat.id
+      LEFT JOIN product_variants v ON v.id = ci.variant_id
+      LEFT JOIN product_images img ON img.product_id = p.id AND img.is_primary = 1
+      WHERE ${whereClause} AND ci.is_deleted = 0;
+    `;
+    
+    const totalsSql = `
+      SELECT 
+          COALESCE(SUM(quantity), 0) AS totalItems,
+          ROUND(COALESCE(SUM(quantity * unit_price), 0), 2) AS subtotal
+      FROM cart_items_stage ci
+      WHERE ${whereClause} AND ci.is_deleted = 0;
+    `;
+
+    const [items] = await db.query<RowDataPacket[]>(itemsSql, [whereParam]);
+    const [[totals]] = await db.query<RowDataPacket[]>(totalsSql, [whereParam]);
+    
+    return {
+        items: items as any[],
+        totals: {
+            totalItems: Number(totals.totalItems),
+            subtotal: Number(totals.subtotal),
+        }
+    };
+  },
+
   /**
    * Llama al SP para añadir, actualizar o eliminar un ítem del carrito.
    * @param params - Los parámetros para el SP.

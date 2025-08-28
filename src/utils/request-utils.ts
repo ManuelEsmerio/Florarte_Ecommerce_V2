@@ -1,7 +1,8 @@
+
 // src/utils/request-utils.ts
 import { type NextRequest, NextResponse } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
-import { randomUUID } from 'crypto';
+import { getOrCreateSessionId, getSessionId } from '@/utils/session';
 
 /**
  * Convierte un valor a un número entero o null.
@@ -33,22 +34,6 @@ export function toIntOrThrow(value: any, fieldName: string): number {
   return num;
 }
 
-/**
- * Asegura la existencia de un session_id, creándolo si no existe
- * y estableciéndolo en una cookie en la respuesta.
- * @param res El objeto NextResponse para establecer la cookie.
- * @returns El nuevo session_id.
- */
-export function ensureSessionId(res: NextResponse): string {
-  const sessionId = randomUUID().replace(/-/g, '');
-  res.cookies.set('session_id', sessionId, {
-    httpOnly: true,
-    sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 30, // 30 días
-    path: '/',
-  });
-  return sessionId;
-}
 
 interface Identity {
   userId: number | null;
@@ -57,19 +42,13 @@ interface Identity {
 
 /**
  * Obtiene la identidad de la solicitud, ya sea a través de un token de usuario
- * autenticado o de una cookie de sesión. Si ninguna existe, crea una nueva
- * cookie de sesión.
+ * autenticado o de una cookie de sesión. El middleware asegura que la cookie de sesión siempre exista.
  * @param req La solicitud entrante (NextRequest).
- * @param res La respuesta saliente (NextResponse) para poder establecer la cookie si es necesario.
  * @returns Una promesa que resuelve a un objeto con `userId` y/o `sessionId`.
  */
-export async function getIdentity(req: NextRequest, res: NextResponse): Promise<Identity> {
+export async function getIdentity(req: NextRequest): Promise<Identity> {
   const user: UserSession | null = await getDecodedToken(req);
-  let sessionId: string | null = req.cookies.get('session_id')?.value ?? null;
-
-  if (!user && !sessionId) {
-    sessionId = ensureSessionId(res);
-  }
+  const sessionId: string | null = getSessionId(req);
 
   return {
     userId: user?.dbId ?? null,

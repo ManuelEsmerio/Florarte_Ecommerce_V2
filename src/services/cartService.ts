@@ -1,5 +1,8 @@
+
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
+import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
+import type { CartItem } from '@/lib/definitions';
 
 interface ItemParams {
   sessionId: string | null;
@@ -19,62 +22,37 @@ interface RemoveItemParams {
   customPhotoId: number | null;
 }
 
+interface GetContentsParams {
+  sessionId: string | null;
+  userId: number | null;
+}
 
 export const cartService = {
   /**
-   * Agrega un artículo al carrito (modo 'add').
-   * @param params - Los parámetros para agregar el artículo.
-   * @returns El resultado de la operación del repositorio.
+   * Obtiene el contenido completo del carrito.
    */
-  async addItem(params: ItemParams) {
+  async getCartContents(params: GetContentsParams): Promise<{ items: CartItem[], totalItems: number, subtotal: number }> {
     if (!params.sessionId && !params.userId) {
-      throw new Error('Se requiere una sesión o un usuario para agregar al carrito.');
+      return { items: [], totalItems: 0, subtotal: 0 };
     }
+    const { items: dbItems, totals } = await cartRepository.getContents(params);
+
+    const items = dbItems.map(mapDbCartItemToCartItem);
     
-    const result = await cartRepository.upsertItem({
-        ...params,
-        mode: 'add',
-    });
-    
-    return result;
+    return {
+      items,
+      totalItems: totals.totalItems,
+      subtotal: totals.subtotal,
+    };
   },
 
   /**
-   * Establece la cantidad de un artículo en el carrito (modo 'set').
-   * Si la cantidad es 0, el SP eliminará el artículo.
-   * @param params - Los parámetros para establecer la cantidad del artículo.
-   * @returns El resultado de la operación del repositorio.
+   * Llama al repositorio para realizar una operación de upsert en el carrito.
    */
-  async setQuantity(params: ItemParams) {
+  async upsertItem(params: ItemParams & { mode: 'add' | 'set' }) {
     if (!params.sessionId && !params.userId) {
       throw new Error('Se requiere una sesión o un usuario para modificar el carrito.');
     }
-
-    const result = await cartRepository.upsertItem({
-        ...params,
-        mode: 'set',
-    });
-
-    return result;
-  },
-
-  /**
-   * Elimina un artículo del carrito estableciendo su cantidad a 0.
-   * @param params - Los parámetros para identificar el artículo a eliminar.
-   * @returns El resultado de la operación del repositorio.
-   */
-  async removeItem(params: RemoveItemParams) {
-    if (!params.sessionId && !params.userId) {
-      throw new Error('Se requiere una sesión o un usuario para eliminar del carrito.');
-    }
-
-    const result = await cartRepository.upsertItem({
-      ...params,
-      quantity: 0,
-      customPhotoUrl: null, // No es necesario para eliminar
-      mode: 'set',
-    });
-
-    return result;
+    return cartRepository.upsertItem(params);
   }
 };
