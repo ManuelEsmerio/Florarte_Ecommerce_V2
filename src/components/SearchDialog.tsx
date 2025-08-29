@@ -31,12 +31,13 @@ export function SearchDialog() {
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   useEffect(() => {
-    if (isOpen && contextProducts.length === 0) {
-      // Si el contexto está vacío, forza la carga de datos del admin que incluye todo
+    // Si el diálogo se abre y los productos no se han cargado (o la lista está vacía),
+    // y no hay una carga en curso, entonces se inicia la carga de datos.
+    if (isOpen && !isContextLoading && contextProducts.length === 0) {
       fetchAppData();
     }
     setAllProducts(contextProducts);
-  }, [isOpen, contextProducts, fetchAppData]);
+  }, [isOpen, contextProducts, isContextLoading, fetchAppData]);
 
 
   useEffect(() => {
