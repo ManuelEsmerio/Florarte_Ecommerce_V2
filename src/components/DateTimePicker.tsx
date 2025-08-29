@@ -6,7 +6,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { format, isToday, setHours, setMinutes, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera, ImageUp, X } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera, ImageUp, X, Share2, Link as LinkIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -14,6 +14,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -22,7 +28,7 @@ import { useCart } from '@/context/CartContext';
 import type { Product, ProductVariant, ProductCategory } from '@/lib/definitions';
 import { Checkbox } from './ui/checkbox';
 import Image from 'next/image';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
 import { ToastAction } from '@/components/ui/toast';
@@ -34,6 +40,8 @@ import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Input } from './ui/input';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { FacebookIcon } from './icons/facebook-icon';
+import { WhatsAppIcon } from './icons/whatsapp-icon';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -65,6 +73,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart } = useCart();
   const { user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const editCartItemId = searchParams.get('edit');
   const [isNotifying, setIsNotifying] = useState(false);
@@ -110,7 +119,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return selectedVariant?.code || product.code;
   }, [product.code, selectedVariant]);
 
-  const currentPrice = displaySalePrice ?? displayPrice;
+  const currentPrice = useMemo(() => displaySalePrice ?? displayPrice, [displaySalePrice, displayPrice]);
 
   useEffect(() => {
     if (editCartItemId) {
@@ -282,11 +291,54 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return categories.filter(c => c.parent_id === parentCategory.id);
   }, [categories]);
 
+  const productUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const shareText = `¡Mira este increíble arreglo de Florería Florarte: ${product.name}!`;
+
+  const handleShareFacebook = () => {
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(productUrl)}`, '_blank');
+  };
+
+  const handleShareWhatsApp = () => {
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText + ' ' + productUrl)}`, '_blank');
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(productUrl);
+    toast({ title: '¡Enlace copiado!', description: 'El enlace del producto se ha copiado al portapapeles.' });
+  };
+
+
   return (
     <>
       <div className="space-y-3">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">{name}</h1>
-        {selectedVariant && (<p className="text-sm text-muted-foreground font-mono -mt-2">{selectedVariant.name}</p>)}
+        <div className="flex justify-between items-start gap-4">
+            <div className="flex-1">
+                <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">{name}</h1>
+                {selectedVariant && (<p className="text-sm text-muted-foreground font-mono -mt-2">{selectedVariant.name}</p>)}
+            </div>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon">
+                        <Share2 className="h-5 w-5" />
+                        <span className="sr-only">Compartir</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={handleShareFacebook}>
+                        <FacebookIcon className="mr-2 h-4 w-4" />
+                        <span>Facebook</span>
+                    </DropdownMenuItem>
+                     <DropdownMenuItem onClick={handleShareWhatsApp}>
+                        <WhatsAppIcon className="mr-2 h-4 w-4" />
+                        <span>WhatsApp</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleCopyLink}>
+                        <LinkIcon className="mr-2 h-4 w-4" />
+                        <span>Copiar Enlace</span>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
         {displayStock <= 0 && (<Badge variant="destructive" className="text-base">Sin existencias</Badge>)}
         <div className="flex items-baseline gap-4">
             <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}</p>
@@ -422,3 +474,4 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 };
 
 export default DateTimePicker;
+
