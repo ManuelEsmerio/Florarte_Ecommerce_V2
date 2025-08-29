@@ -1,60 +1,84 @@
-// src/context/ProductContext.tsx
+
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
-import type { Product, ProductCategory, Testimonial } from '@/lib/definitions';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useRef } from 'react';
+import type { Product, ProductCategory, Occasion, Tag, Order, Testimonial } from '@/lib/definitions';
+import { useAuth } from './AuthContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useToast } from '@/hooks/use-toast';
+import { usePathname } from 'next/navigation';
 
 interface ProductContextType {
   products: Product[];
+  setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
   categories: ProductCategory[];
+  setCategories: React.Dispatch<React.SetStateAction<ProductCategory[]>>;
+  occasions: Occasion[];
+  setOccasions: React.Dispatch<React.SetStateAction<Occasion[]>>;
+  tags: Tag[];
+  setTags: React.Dispatch<React.SetStateAction<Tag[]>>;
+  orders: Order[];
+  setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
   recommendedProducts: Product[];
   testimonials: Testimonial[];
   isLoading: boolean;
+  fetchAppData: () => Promise<void>;
 }
 
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
+  const { apiFetch } = useAuth();
+  const { toast } = useToast();
+  const pathname = usePathname();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
   const fetchInitiated = useRef(false);
 
   const fetchAppData = useCallback(async () => {
+    const isAdminRoute = pathname.startsWith('/admin');
     setIsLoading(true);
+
     try {
-      // Fetch all initial data in one go
-      const [productsRes, homeRes] = await Promise.all([
-          fetch('/api/products'),
-          fetch('/api/home')
-      ]);
-      
-      if (!productsRes.ok || !homeRes.ok) throw new Error('Failed to fetch initial app data');
+      if (isAdminRoute) {
+          const [productsRes, ordersRes] = await Promise.all([
+            apiFetch('/api/admin/products'),
+            apiFetch('/api/admin/orders?search=&status='),
+          ]);
 
-      const productsData = await productsRes.json();
-      const homeData = await homeRes.json();
-      
-      setProducts(productsData.data.products || []);
-      setCategories(homeData.data.categories || []);
-      setRecommendedProducts(homeData.data.recommendedProducts || []);
-      setTestimonials(homeData.data.testimonials || []);
+          const productsData = await handleApiResponse(productsRes);
+          const ordersData = await handleApiResponse(ordersRes);
 
-    } catch (error) {
-      toast({
-        title: "Error al cargar datos de la tienda",
-        description: "No se pudieron obtener los datos iniciales. Por favor, recarga la página.",
-        variant: "destructive",
-        duration: Infinity
-      });
+          setProducts(productsData.products || []);
+          setCategories(productsData.categories || []);
+          setOccasions(productsData.occasions || []);
+          setTags(productsData.tags || []);
+          setOrders(ordersData || []);
+      } else {
+          // Fetch data for public pages
+          const res = await fetch('/api/home');
+          const data = await handleApiResponse(res);
+          setRecommendedProducts(data.recommendedProducts || []);
+          setCategories(data.categories || []);
+          setTestimonials(data.testimonials || []);
+      }
+    } catch (error: any) {
+        toast({
+            title: "Error al cargar datos",
+            description: error.message || "No se pudieron obtener los datos necesarios.",
+            variant: "destructive",
+        });
     } finally {
-      setIsLoading(false);
+        setIsLoading(false);
     }
-  }, [toast]);
-
+  }, [apiFetch, toast, pathname]);
+  
   useEffect(() => {
     if (!fetchInitiated.current) {
         fetchInitiated.current = true;
@@ -62,8 +86,26 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [fetchAppData]);
 
+
+  const value: ProductContextType = {
+    products,
+    setProducts,
+    categories,
+    setCategories,
+    occasions,
+    setOccasions,
+    tags,
+    setTags,
+    orders,
+    setOrders,
+    recommendedProducts,
+    testimonials,
+    isLoading,
+    fetchAppData
+  };
+
   return (
-    <ProductContext.Provider value={{ products, categories, recommendedProducts, testimonials, isLoading }}>
+    <ProductContext.Provider value={value}>
       {children}
     </ProductContext.Provider>
   );

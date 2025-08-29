@@ -9,29 +9,38 @@ import { DataTable } from '@/components/ui/data-table/data-table';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, RowSelectionState, PaginationState, SortingState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { ShippingZone } from '@/lib/definitions';
-import { allShippingZones } from '@/lib/data/shipping-zones';
 import { columns } from './columns';
 import { ShippingZoneForm } from './shipping-zone-form';
+import { useAuth } from '@/context/AuthContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 
 export default function ShippingPage() {
   const { toast } = useToast();
-  const [zones, setZones] = useState<ShippingZone[]>([]);
+  const { apiFetch } = useAuth();
+  const [shippingZones, setShippingZones] = useState<ShippingZone[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedZone, setSelectedZone] = useState<ShippingZone | null>(null);
 
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'postalCode', desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 300));
-    setZones(allShippingZones);
-    setIsLoading(false);
-  }, []);
+    try {
+      const res = await apiFetch('/api/admin/shipping');
+      const data = await handleApiResponse(res, []);
+      setShippingZones(data);
+    } catch(err: any) {
+        toast({ title: 'Error', description: err.message, variant: 'destructive'});
+    } finally {
+        setIsLoading(false);
+    }
+  }, [apiFetch, toast]);
 
   useEffect(() => {
     fetchData();
@@ -48,44 +57,54 @@ export default function ShippingPage() {
   };
 
   const handleDelete = async (id: number) => {
-    const zoneIndex = allShippingZones.findIndex(z => z.id === id);
-    if (zoneIndex > -1) {
-        allShippingZones.splice(zoneIndex, 1);
-        toast({ title: '¡Zona Eliminada!', description: 'La zona de envío ha sido eliminada.' });
-        await fetchData();
-    } else {
-        toast({ title: 'Error', description: 'Zona no encontrada', variant: 'destructive'});
+    setIsDeletingId(id);
+    try {
+      const response = await apiFetch(`/api/admin/shipping/${id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Ocurrió un error al eliminar.');
+      }
+      toast({ title: '¡Zona Eliminada!', description: 'La zona de envío ha sido eliminada.' });
+      await fetchData();
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+        setIsDeletingId(null);
     }
   };
   
   const handleSave = async (data: Omit<ShippingZone, 'id'>, id?: number) => {
     setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 500));
     const isEditing = !!id;
+    const url = isEditing ? `/api/admin/shipping/${id}` : '/api/admin/shipping';
+    const method = isEditing ? 'PUT' : 'POST';
 
-    if (isEditing) {
-        const index = allShippingZones.findIndex(z => z.id === id);
-        if(index > -1) {
-            allShippingZones[index] = { ...allShippingZones[index], ...data };
-        }
-    } else {
-        const newZone: ShippingZone = {
-            id: Math.max(...allShippingZones.map(z => z.id), 0) + 1,
-            ...data,
-        };
-        allShippingZones.push(newZone);
+    try {
+      const response = await apiFetch(url, { 
+        method, 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify(data) 
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Ocurrió un error al guardar.');
+      }
+      
+      toast({ title: isEditing ? '¡Zona Actualizada!' : '¡Zona Creada!', description: 'La zona de envío ha sido guardada.'});
+      setIsFormOpen(false);
+      await fetchData();
+    } catch (error: any) {
+      toast({ title: 'Error al guardar', description: error.message, variant: 'destructive'});
+    } finally {
+      setIsSaving(false);
     }
-    
-    await fetchData();
-    toast({ title: isEditing ? '¡Zona Actualizada!' : '¡Zona Creada!', description: 'La zona de envío ha sido guardada.'});
-    setIsFormOpen(false);
-    setIsSaving(false);
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete }), [handleDelete]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [handleDelete, isDeletingId]);
 
   const table = useReactTable({
-    data: zones,
+    data: shippingZones,
     columns: tableColumns,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
@@ -127,7 +146,7 @@ export default function ShippingPage() {
         zone={selectedZone}
         isSaving={isSaving}
       />
-      <DataTable table={table} columns={tableColumns} data={zones} isLoading={isLoading} />
+      <DataTable table={table} columns={tableColumns} data={shippingZones} isLoading={isLoading} />
     </div>
   );
 }

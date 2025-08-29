@@ -1,3 +1,4 @@
+
 import type { DbUser, User } from '@/lib/definitions';
 
 /**
@@ -8,7 +9,7 @@ import type { DbUser, User } from '@/lib/definitions';
  */
 export function mapDbUserToUser(row: DbUser): User {
   // Excluimos campos que no queremos exponer directamente o que ya se han mapeado.
-  const { is_deleted, created_at, updated_at, ...safeData } = row;
+  const { created_at, updated_at, ...safeData } = row;
 
   return {
     ...safeData,
@@ -16,11 +17,10 @@ export function mapDbUserToUser(row: DbUser): User {
     dbId: row.id,
     uid: row.firebase_uid,
     name: row.name,
-    // La URL de la foto de perfil se genera como una URL firmada en la capa de servicio,
-    // por lo que aquí la inicializamos como nula y el servicio se encargará de llenarla.
     profilePic: row.profile_pic_url || null,
     phone: row.phone,
     role: row.role,
     loyalty_points: row.loyalty_points,
+    is_deleted: !!row.is_deleted, // Aseguramos que siempre sea un booleano
   };
 }

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React from 'react';
@@ -54,9 +55,9 @@ import { Calendar } from '@/components/ui/calendar';
 import { format, isToday, setHours, setMinutes } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
-import { allComplements, allComplementCategories } from '@/lib/data/product-data';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useProductContext } from '@/context/ProductContext';
 
 
 const checkoutSchema = z.object({
@@ -233,7 +234,25 @@ const ShippingDetailsModal = ({
     )
 }
 
-const CartSkeleton = () => (
+const CartItemSkeleton = () => (
+    <div className="flex items-start p-4 space-x-4 border-b last:border-b-0 animate-pulse">
+      <Skeleton className="w-20 h-20 rounded-md" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-1/4" />
+      </div>
+      <div className="hidden md:flex w-7/12 items-center">
+        <div className="w-3/12 text-center"><Skeleton className="h-5 w-16 mx-auto" /></div>
+        <div className="w-4/12 flex justify-center"><Skeleton className="h-8 w-32" /></div>
+        <div className="w-4/12 text-right"><Skeleton className="h-5 w-20 ml-auto" /></div>
+        <div className="w-1/12 flex flex-col items-center justify-center"><Skeleton className="h-8 w-8" /></div>
+      </div>
+    </div>
+);
+
+
+const CartPageSkeleton = () => (
   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
     <div className="lg:col-span-2 space-y-4">
       <Skeleton className="h-48 w-full rounded-lg" />
@@ -247,7 +266,8 @@ const CartSkeleton = () => (
 
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, addComplementsToCart } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, addComplementsToCart, updatingItemId } = useCart();
+  const { categories } = useProductContext();
   const [isClient, setIsClient] = useState(false);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
   const [isComplementModalOpen, setIsComplementModalOpen] = useState(false);
@@ -272,28 +292,33 @@ export default function CartPage() {
   }
 
   const handleConfirmComplements = (newSelection: any[]) => {
-    const hasChanged = newSelection.length !== cart.filter(item => item.category.slug === 'complemento').length ||
-      !newSelection.every(s => cart.some(c => c.id === s.id));
-
-    if (!hasChanged) {
-        toast({
-            title: 'No hay cambios',
-            description: 'No has seleccionado ningún complemento nuevo.',
-        });
-        return;
-    }
-    
     if (addComplementsToCart) {
         const mainProductCartId = activeCartItemId || cart.find(item => item.category.slug !== 'complemento')?.cartItemId;
         if(mainProductCartId) {
             addComplementsToCart(mainProductCartId, newSelection);
+        } else {
+             toast({
+                title: 'Error',
+                description: 'No se encontró un producto principal para añadir los complementos.',
+                variant: 'destructive',
+            });
         }
     }
   };
 
   const { toast } = useToast();
+  
+  const complementCategories = useMemo(() => {
+    const parentCategory = categories.find(c => c.slug === 'complemento');
+    if (!parentCategory) return [];
+    return categories.filter(c => c.parent_id === parentCategory.id);
+  }, [categories]);
 
  const renderCartItem = (item: any) => {
+    if (updatingItemId === item.cartItemId) {
+      return <CartItemSkeleton key={item.cartItemId} />;
+    }
+    
     const isComplement = item.category.slug === 'complemento';
     const itemTotal = item.price * item.quantity;
     const hasPhoto = item.photoOption === 'Con Foto' && item.customPhotoUrl;
@@ -352,11 +377,11 @@ export default function CartPage() {
                         <div className="text-center w-12 h-8 flex items-center justify-center font-semibold">{item.quantity}</div>
                     ) : (
                         <div className="flex items-center space-x-2">
-                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>
+                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}>
                                 -
                             </Button>
                             <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
-                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>
+                            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}>
                                 +
                             </Button>
                         </div>
@@ -377,11 +402,11 @@ export default function CartPage() {
                  <div className="flex items-center space-x-2">
                     {!isComplement ? (
                         <>
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity - 1, item.cartItemId)}>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}>
                             -
                         </Button>
                         <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.slug, item.quantity + 1, item.cartItemId)}>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}>
                             +
                         </Button>
                         </>
@@ -421,7 +446,7 @@ export default function CartPage() {
           </h1>
 
           {!isClient ? (
-            <CartSkeleton />
+            <CartPageSkeleton />
           ) : cart.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
@@ -570,9 +595,10 @@ export default function CartPage() {
       <ComplementCategoryModal
         isOpen={isComplementModalOpen}
         onOpenChange={setIsComplementModalOpen}
-        complementCategories={allComplementCategories}
+        complementCategories={complementCategories}
         selectedComplements={cart.filter(item => item.cartItemId.startsWith('complement-'))}
         onConfirm={handleConfirmComplements}
+        startView="all"
       />
     </div>
   );

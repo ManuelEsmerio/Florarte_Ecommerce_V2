@@ -2,7 +2,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, ArrowUpDown, Send, Loader2 } from "lucide-react"
+import { MoreHorizontal, ArrowUpDown, Send, Loader2, Gem, Eye } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -33,25 +33,32 @@ import type { User } from '@/lib/definitions';
 type ColumnsProps = {
   onEdit: (user: User) => void;
   onDelete: (id: number) => void;
+  onViewDetails: (user: User) => void;
   onSendCredentials: (user: User) => void;
   isSendingCredentialsFor: number | null;
+  isDeletingId: number | null;
 }
 
-const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendingCredentialsFor }: { row: any } & Omit<ColumnsProps, 'onDelete'> & { onDelete: (id: number) => void }) => {
+const CustomerActionsCell = ({ row, onEdit, onDelete, onViewDetails, onSendCredentials, isSendingCredentialsFor, isDeletingId }: { row: any } & Omit<ColumnsProps, 'onViewDetails'> & { onViewDetails: (user: User) => void; }) => {
     const user = row.original as User;
     const { toast } = useToast();
     const isSending = isSendingCredentialsFor === user.id;
+    const isDeleting = isDeletingId === user.id;
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
+            <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
                 <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
+                 {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
             </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+             <DropdownMenuItem onSelect={() => onViewDetails(user)}>
+                <Eye className="mr-2 h-4 w-4" />
+                Ver Detalle
+            </DropdownMenuItem>
             <DropdownMenuItem 
                 onSelect={() => onEdit(user)} 
                 disabled={user.is_deleted}>
@@ -113,7 +120,7 @@ const CustomerActionsCell = ({ row, onEdit, onDelete, onSendCredentials, isSendi
     )
 }
 
-export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredentialsFor }: ColumnsProps): ColumnDef<User>[] => [
+export const columns = ({ onEdit, onDelete, onViewDetails, onSendCredentials, isSendingCredentialsFor, isDeletingId }: ColumnsProps): ColumnDef<User>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -131,6 +138,7 @@ export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredenti
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
         aria-label="Select row"
+        disabled={row.original.is_deleted}
       />
     ),
     enableSorting: false,
@@ -160,18 +168,42 @@ export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredenti
     cell: ({ row }) => row.getValue("phone") || 'N/A'
   },
   {
+    accessorKey: "loyalty_points",
+    header: ({ column }) => (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      >
+        Puntos
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    ),
+    cell: ({ row }) => {
+        const points = row.getValue("loyalty_points") as number;
+        return (
+            <div className="flex items-center justify-center gap-1 font-semibold">
+                <Gem className="h-4 w-4 text-blue-400" />
+                {points}
+            </div>
+        )
+    }
+  },
+  {
     accessorKey: "role",
     header: "Rol",
      cell: ({ row }) => {
       const role = row.getValue("role") as string
       return <span className="capitalize">{role}</span>
     },
+     filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+    },
   },
   {
     accessorKey: "is_deleted",
     header: "Estado",
     cell: ({ row }) => {
-      const isDeleted = row.getValue("is_deleted");
+      const isDeleted = row.getValue("is_deleted") as boolean;
       return (
         <Badge variant={isDeleted ? "destructive" : "success"}>
           {isDeleted ? "Eliminado" : "Activo"}
@@ -179,7 +211,7 @@ export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredenti
       );
     },
     filterFn: (row, id, value) => {
-        const isDeleted = row.getValue(id);
+        const isDeleted = row.getValue(id) as boolean;
         if (value === 'all') return true;
         if (value === 'deleted') return isDeleted;
         return !isDeleted;
@@ -191,8 +223,10 @@ export const columns = ({ onEdit, onDelete, onSendCredentials, isSendingCredenti
         row={row} 
         onEdit={onEdit} 
         onDelete={onDelete} 
+        onViewDetails={onViewDetails}
         onSendCredentials={onSendCredentials} 
         isSendingCredentialsFor={isSendingCredentialsFor} 
+        isDeletingId={isDeletingId}
     />,
   },
 ]

@@ -9,31 +9,38 @@ import { DataTable } from '@/components/ui/data-table/data-table';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, RowSelectionState, PaginationState, SortingState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { Occasion } from '@/lib/definitions';
-import { allProducts } from '@/lib/data/product-data';
-import { occasions as allOccasions } from '@/lib/data/occasions-data';
 import { columns } from './columns';
 import { OccasionForm } from './occasion-form';
+import { useAuth } from '@/context/AuthContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 
 export default function OccasionsPage() {
   const { toast } = useToast();
+  const { apiFetch } = useAuth();
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion | null>(null);
 
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 300));
-    setOccasions(allOccasions);
-    setIsLoading(false);
-  }, []);
+    try {
+        const res = await apiFetch('/api/admin/occasions');
+        const data = await handleApiResponse(res, []);
+        setOccasions(data);
+    } catch(err: any) {
+        toast({ title: 'Error', description: err.message, variant: 'destructive'});
+    } finally {
+        setIsLoading(false);
+    }
+  }, [apiFetch, toast]);
 
   useEffect(() => {
     fetchData();
@@ -50,51 +57,43 @@ export default function OccasionsPage() {
   };
 
   const handleDelete = async (id: number) => {
-    // This is a simplified check. In a real app, you'd query the database.
-    const productsWithOccasion = allProducts.filter(p => p.occasions?.some(o => o.id === id));
-    if (productsWithOccasion.length > 0) {
-        toast({ title: 'Error al eliminar', description: 'No se puede eliminar la ocasión porque tiene productos asociados.', variant: 'destructive' });
-        return;
-    }
-
-    const occasionIndex = allOccasions.findIndex(o => o.id === id);
-    if(occasionIndex > -1) {
-        allOccasions.splice(occasionIndex, 1);
-        toast({ title: '¡Ocasión Eliminada!', description: 'La ocasión ha sido eliminada.' });
-        await fetchData();
-    } else {
-         toast({ title: 'Error al eliminar', description: 'Ocasión no encontrada.', variant: 'destructive' });
+    setIsDeletingId(id);
+     try {
+      const res = await apiFetch(`/api/admin/occasions/${id}`, { method: 'DELETE' });
+      await handleApiResponse(res);
+      toast({ title: '¡Ocasión Eliminada!', description: 'La ocasión se ha eliminado correctamente.' });
+      await fetchData();
+    } catch (error: any) {
+      toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
+    } finally {
+      setIsDeletingId(null);
     }
   };
   
   const handleSave = async (data: Omit<Occasion, 'id' | 'slug'> & {slug?:string}, id?: number) => {
     setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
     const isEditing = !!id;
-    const slug = data.slug || data.name.toLowerCase().replace(/\s+/g, '-');
-
-    if (isEditing) {
-        const index = allOccasions.findIndex(o => o.id === id);
-        if(index > -1) {
-            allOccasions[index] = { ...allOccasions[index], ...data, slug };
-        }
-    } else {
-        const newOccasion: Occasion = {
-            id: Math.max(...allOccasions.map(o => o.id), 0) + 1,
-            ...data,
-            slug,
-        };
-        allOccasions.push(newOccasion);
+    const url = isEditing ? `/api/admin/occasions/${id}` : '/api/admin/occasions';
+    const method = isEditing ? 'PUT' : 'POST';
+    
+    try {
+        const res = await apiFetch(url, { 
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data) 
+        });
+        await handleApiResponse(res);
+        toast({ title: isEditing ? '¡Ocasión Actualizada!' : '¡Ocasión Creada!', description: 'La ocasión ha sido guardada.'});
+        setIsFormOpen(false);
+        await fetchData();
+    } catch (error: any) {
+        toast({ title: 'Error al guardar', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsSaving(false);
     }
-      
-    await fetchData();
-    toast({ title: isEditing ? '¡Ocasión Actualizada!' : '¡Ocasión Creada!', description: 'La ocasión ha sido guardada.'});
-    setIsFormOpen(false);
-    setIsSaving(false);
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete }), [handleDelete]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [handleDelete, isDeletingId]);
 
   const table = useReactTable({
     data: occasions,

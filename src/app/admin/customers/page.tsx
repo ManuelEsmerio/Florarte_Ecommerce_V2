@@ -3,7 +3,7 @@
 
 import { User, columns } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { CustomerForm } from './customer-form';
@@ -19,18 +19,16 @@ import {
   SortingState,
   VisibilityState,
   RowSelectionState,
-  PaginationState,
 } from '@tanstack/react-table';
 import { DataTableToolbar } from './customer-table-toolbar';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
-import { allUsers } from '@/lib/data/user-data';
+import { CustomerDetailModal } from './customer-detail-modal';
 
 
 export default function CustomersPage() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, apiFetch } = useAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -38,16 +36,11 @@ export default function CustomersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isSendingCredentialsFor, setIsSendingCredentialsFor] = useState<number | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }]);
-  
-  const pagination = useMemo<PaginationState>(
-    () => ({ pageIndex: 0, pageSize: 10 }),
-    []
-  );
-
-  const [totalRows, setTotalRows] = useState(0);
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
@@ -56,27 +49,25 @@ export default function CustomersPage() {
   const [searchTerm, setSearchTerm] = useState('');
 
   const fetchUsers = useCallback(async () => {
-    setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 300));
-
-    const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-    const { pageIndex, pageSize } = pagination;
-    
-    const filtered = allUsers.filter(u => {
-        const statusMatch = statusFilter === 'all' || (statusFilter === 'active' && !u.is_deleted) || (statusFilter === 'deleted' && u.is_deleted);
-        const searchMatch = searchTerm === '' || u.name.toLowerCase().includes(searchTerm.toLowerCase()) || u.email.toLowerCase().includes(searchTerm.toLowerCase());
-        return statusMatch && searchMatch;
-    });
-
-    setUsers(filtered.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
-    setTotalRows(filtered.length);
-
-    setIsLoading(false);
-  }, [pagination, searchTerm, columnFilters]);
+      setIsLoading(true);
+      try {
+          const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
+          const roleFilters = columnFilters.find(f => f.id === 'role')?.value as string[] || [];
+          const response = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}&roles=${roleFilters.join(',')}`);
+          if (!response.ok) throw new Error('Failed to fetch users');
+          const data = await response.json();
+          setUsers(data.data);
+      } catch (error) {
+          toast({ title: "Error", description: "No se pudieron cargar los usuarios.", variant: "destructive" });
+      } finally {
+          setIsLoading(false);
+      }
+  }, [apiFetch, toast, columnFilters, searchTerm]);
 
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
 
   const handleAddUser = () => {
     setSelectedUser(null);
@@ -92,14 +83,25 @@ export default function CustomersPage() {
     }, 100);
   };
 
+  const handleViewDetails = (user: User) => {
+    setSelectedUser(user);
+    setIsDetailModalOpen(true);
+  };
+
   const handleDeleteUser = async (id: number) => {
-    const userIndex = allUsers.findIndex(u => u.id === id);
-    if (userIndex > -1) {
-        allUsers[userIndex].is_deleted = true;
+    setIsDeletingId(id);
+    try {
+        const response = await apiFetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message);
+        }
         toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente.' });
-        await fetchUsers();
-    } else {
-        toast({ title: 'Error', description: 'Usuario no encontrado', variant: 'destructive'});
+        fetchUsers();
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message || 'No se pudo eliminar el usuario.', variant: 'destructive'});
+    } finally {
+        setIsDeletingId(null);
     }
   };
   
@@ -116,28 +118,25 @@ export default function CustomersPage() {
   const tableColumns = useMemo(() => columns({
     onEdit: handleEditUser,
     onDelete: handleDeleteUser,
+    onViewDetails: handleViewDetails,
     onSendCredentials: handleSendCredentials,
     isSendingCredentialsFor,
-  }), [isSendingCredentialsFor]);
+    isDeletingId,
+  }), [isSendingCredentialsFor, isDeletingId]);
 
   const table = useReactTable({
     data: users,
     columns: tableColumns,
-    pageCount: Math.ceil(totalRows / pagination.pageSize),
-    onPaginationChange: (updater) => {
-      const newState = typeof updater === 'function' ? updater(table.getState().pagination) : updater;
-      table.setPagination(newState);
-    },
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
-    manualPagination: true,
-    manualFiltering: true,
-    manualSorting: true,
+    enableRowSelection: (row) => !row.original.is_deleted,
     state: {
-      pagination,
       sorting,
       rowSelection,
       columnFilters,
@@ -147,57 +146,74 @@ export default function CustomersPage() {
 
   const handleBulkDelete = async () => {
     setIsDeleting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     const selectedIds = selectedRows.map(row => row.original.id);
     
-    let deletedCount = 0;
-    selectedIds.forEach(id => {
-        if (id === currentUser?.id) return;
-        const index = allUsers.findIndex(u => u.id === id);
-        if (index > -1) {
-            allUsers[index].is_deleted = true;
-            deletedCount++;
-        }
-    });
+    if (selectedIds.length === 0) {
+      setIsDeleting(false);
+      return;
+    }
 
-    toast({ title: '¡Usuarios Eliminados!', description: `${deletedCount} usuarios han sido eliminados.` });
-    table.resetRowSelection();
-    await fetchUsers();
-    setIsDeleting(false);
+    try {
+      const response = await apiFetch(`/api/admin/users`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userIds: selectedIds }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message);
+      }
+
+      toast({ title: '¡Usuarios Eliminados!', description: result.message });
+      table.resetRowSelection();
+      
+      fetchUsers();
+
+    } catch (error: any) {
+      toast({ title: 'Error en la eliminación masiva', description: error.message, variant: 'destructive' });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
 
   const handleSaveUser = async (userData: Partial<User & { password?: string }>) => {
     setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
     
     const isEditing = !!selectedUser;
+    const url = isEditing ? `/api/admin/users/${selectedUser.id}` : '/api/admin/users';
+    const method = isEditing ? 'PUT' : 'POST';
 
-    if (isEditing) {
-        const index = allUsers.findIndex(u => u.id === selectedUser.id);
-        if (index > -1) {
-            allUsers[index] = { ...allUsers[index], ...userData };
+    try {
+        const response = await apiFetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(userData),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message);
         }
-    } else {
-        const newUser: User = {
-            id: Math.max(...allUsers.map(u => u.id)) + 1,
-            name: userData.name!,
-            email: userData.email!,
-            password: userData.password!,
-            role: userData.role || 'customer',
-        };
-        allUsers.push(newUser);
+
+        toast({
+          title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
+          description: `El usuario ${userData.name} ha sido guardado.`,
+        });
+        
+        setIsFormOpen(false);
+        setSelectedUser(null);
+        fetchUsers();
+
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message || 'No se pudo guardar el usuario.', variant: 'destructive'});
+    } finally {
+        setIsSaving(false);
     }
-    
-    await fetchUsers();
-    toast({
-      title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
-      description: `El usuario ${userData.name} ha sido guardado.`,
-    });
-    setIsFormOpen(false);
-    setSelectedUser(null);
-    setIsSaving(false);
   };
   
   if (isLoading && users.length === 0) {
@@ -235,6 +251,13 @@ export default function CustomersPage() {
         user={selectedUser}
         isSaving={isSaving}
       />
+      {selectedUser && (
+        <CustomerDetailModal
+            isOpen={isDetailModalOpen}
+            onOpenChange={setIsDetailModalOpen}
+            user={selectedUser}
+        />
+      )}
        <div className="space-y-4">
           <div className="flex items-center justify-between">
             <DataTableToolbar 

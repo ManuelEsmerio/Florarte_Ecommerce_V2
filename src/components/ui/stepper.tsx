@@ -43,22 +43,21 @@ const Navigation = () => {
   const { activeStep, steps } = useStepperContext();
   return (
     <nav aria-label="Progress" className="w-full">
-      <ol role="list" className="flex items-center">
+      <ol role="list" className="flex justify-between items-center relative">
+        {/* The connecting line */}
+        <div className="absolute left-5 right-5 top-5 -ml-px mt-0.5 h-0.5 bg-border z-0" aria-hidden="true" />
+        <div 
+          className="absolute left-5 top-5 -ml-px mt-0.5 h-0.5 bg-primary z-0 transition-all duration-300" 
+          style={{ width: `calc(${activeStep * 100/(steps.length - 1)}% - 2.5rem)` }}
+          aria-hidden="true" 
+        />
+        
         {steps.map((step, index) => (
-          <li key={step.label} className={cn("relative flex-1", index < steps.length - 1 ? "pr-8 sm:pr-12" : "")}>
-             {index < steps.length - 1 && (
-              <div
-                className={cn(
-                  "absolute left-5 top-5 -ml-px mt-0.5 h-0.5 w-full bg-border transition-colors duration-300",
-                  index < activeStep && "bg-primary"
-                )}
-                aria-hidden="true"
-              />
-            )}
-            <div className="relative flex items-center text-sm font-medium">
+          <li key={step.label} className="relative z-10">
+            <div className="flex items-center text-sm font-medium">
               <span
                 className={cn(
-                  "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-colors duration-300 z-10",
+                  "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-colors duration-300",
                   index < activeStep
                     ? "bg-primary text-primary-foreground"
                     : index === activeStep

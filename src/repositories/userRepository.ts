@@ -1,11 +1,38 @@
 // src/repositories/userRepository.ts
 import db from '@/lib/db';
 import type { DbUser, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
-const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url', 'password'];
+const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url'];
 
 export const userRepository = {
+
+  async findAllForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string }): Promise<DbUser[]> {
+    let sql = 'SELECT * FROM users';
+    const params: (string | number)[] = [];
+
+    const conditions: string[] = [];
+    if (filters.status === 'active') {
+        conditions.push('is_deleted = 0');
+    } else if (filters.status === 'deleted') {
+        conditions.push('is_deleted = 1');
+    }
+    
+    if (filters.searchTerm) {
+        conditions.push('(name LIKE ? OR email LIKE ?)');
+        params.push(`%${filters.searchTerm}%`, `%${filters.searchTerm}%`);
+    }
+    
+    if (conditions.length > 0) {
+        sql += ` WHERE ${conditions.join(' AND ')}`;
+    }
+
+    sql += ' ORDER BY created_at DESC';
+
+    const [rows] = await db.query<RowDataPacket[]>(sql, params);
+    return rows as DbUser[];
+  },
+
   async findByFirebaseUid(uid: string): Promise<DbUser | null> {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM users WHERE firebase_uid = ? AND is_deleted = 0 LIMIT 1', [uid]);
     return (rows[0] as DbUser) || null;
@@ -23,27 +50,40 @@ export const userRepository = {
 
   async findAddressesByUserId(userId: number): Promise<Address[]> {
     const sql = `
-      SELECT id, recipient_name as recipientName, recipient_phone as phone, street_name as streetName, 
-             street_number as streetNumber, interior_number as interiorNumber, neighborhood, 
-             city, state, postal_code as postalCode, address_type as addressType, reference_notes
-      FROM addresses 
+      SELECT 
+        id,
+        address_name,
+        recipient_name AS recipientName,
+        recipient_phone AS phone,
+        street_name AS streetName,
+        street_number AS streetNumber,
+        interior_number AS interiorNumber,
+        neighborhood,
+        city,
+        state,
+        postal_code AS postalCode,
+        address_type as addressType,
+        reference_notes
+      FROM addresses
       WHERE user_id = ?
+      AND is_deleted = 0
       ORDER BY id DESC
     `;
+  
     const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
     return rows as Address[];
   },
 
-  async create(data: CreateUserDTO): Promise<number> {
+  async create(connection: PoolConnection, data: CreateUserDTO): Promise<number> {
     const columns = Object.keys(data);
     const values = Object.values(data);
     const placeholders = Array(values.length).fill('?').join(', ');
     const sql = `INSERT INTO users (${columns.join(', ')}) VALUES (${placeholders})`;
-    const [result] = await db.query<ResultSetHeader>(sql, values);
+    const [result] = await connection.query<ResultSetHeader>(sql, values);
     return result.insertId;
   },
 
-  async update(id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic' | 'password'>> & { profile_pic_url?: string | null, password?: string }): Promise<void> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic'>> & { profile_pic_url?: string | null }): Promise<void> {
     const validData: { [key: string]: any } = {};
 
     for (const key of userTableColumns) {
@@ -59,11 +99,11 @@ export const userRepository = {
 
     const setClause = fields.map(field => `${field} = ?`).join(', ');
     const sql = `UPDATE users SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
-    await db.query(sql, [...values, id]);
+    await connection.query(sql, [...values, id]);
   },
   
-  async softDelete(id: number): Promise<void> {
-    const sql = `UPDATE users SET is_deleted = 1, email = CONCAT(email, '_del_${id}'), firebase_uid = NULL WHERE id = ?`;
-    await db.query(sql, [id]);
+  async softDelete(connection: PoolConnection, id: number): Promise<void> {
+    const sql = 'UPDATE users SET is_deleted = 1, deleted_at = CURRENT_TIMESTAMP, email = CONCAT(email, "_del_", id), firebase_uid = NULL WHERE id = ?';
+    await connection.query(sql, [id]);
   },
 };

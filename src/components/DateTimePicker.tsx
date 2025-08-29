@@ -1,3 +1,5 @@
+
+
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -17,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
-import type { Product, ProductVariant } from '@/lib/definitions';
+import type { Product, ProductVariant, ProductCategory } from '@/lib/definitions';
 import { Checkbox } from './ui/checkbox';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -31,8 +33,7 @@ import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Input } from './ui/input';
-import { useProductContext } from '@/context/ProductContext';
-import { allComplementCategories } from '@/lib/data/product-data';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -61,7 +62,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const [selectedComplements, setSelectedComplements] = useState<Product[]>([]);
   const { toast } = useToast();
-  const { cart, addToCart, editCartItem, setCartOpen } = useCart();
+  const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart } = useCart();
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -73,9 +74,21 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [photoOption, setPhotoOption] = useState<PhotoOption>('Sin Foto');
   const [customPhoto, setCustomPhoto] = useState<File | null>(null);
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
-  
-  const { categories } = useProductContext();
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
 
+  useEffect(() => {
+    const fetchCategories = async () => {
+        try {
+            const res = await fetch('/api/products');
+            const data = await handleApiResponse(res);
+            setCategories(data.categories || []);
+        } catch (error) {
+            console.error(error)
+        }
+    }
+    fetchCategories();
+  }, []);
+  
   const { name } = product;
   
   const displayPrice = useMemo(() => {
@@ -97,7 +110,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return selectedVariant?.code || product.code;
   }, [product.code, selectedVariant]);
 
-  const pricePrefix = product.has_variants ? 'Desde ' : '';
   const currentPrice = displaySalePrice ?? displayPrice;
 
   useEffect(() => {
@@ -112,7 +124,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         setSelectedTime(itemToEdit.deliveryTime);
         const variantToEdit = product.variants?.find(v => v.id === itemToEdit.variants?.[0]?.id) || null;
         setSelectedVariant(variantToEdit);
-
+        
         const associatedComplements = cart.filter(item => 
           item.category.slug === 'complemento' && item.cartItemId.endsWith(`-${editCartItemId}`)
         );
@@ -133,7 +145,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         // Clear fields for new products
         setDate(undefined);
         setSelectedTime(undefined);
-        setSelectedVariant(null);
+        const defaultVariant = product.has_variants ? product.variants?.find(v => v.stock > 0) || null : null;
+        setSelectedVariant(defaultVariant);
         setSelectedComplements([]);
         setPhotoOption('Sin Foto');
         setCustomPhoto(null);
@@ -153,7 +166,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const finalPrice = currentPrice + totalComplementsPrice + photoPrice;
   const originalPrice = displayPrice + totalComplementsPrice + photoPrice;
   
-  const handleAction = () => {
+  const handleAction = async () => {
     if (!date || !selectedTime) {
       toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha y un horario de entrega para poder continuar.', variant: 'destructive'});
       return;
@@ -179,32 +192,27 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
       variants: selectedVariant ? [selectedVariant] : undefined,
     };
 
-
-    const actionParams = {
+    const actionParams: AddToCartParams = {
       product: productForCart,
+      quantity: 1, // Cantidad fija en 1
       deliveryDate: format(date, 'yyyy-MM-dd'),
       deliveryTime: selectedTime,
       complements: selectedComplements,
       photoOption: product.allow_photo ? photoOption : undefined,
-      customPhotoUrl: customPhoto ? URL.createObjectURL(customPhoto) : customPhotoPreview,
+      customPhotoFile: customPhoto,
     };
     
     if (editCartItemId && editCartItem) {
-      editCartItem(editCartItemId, actionParams);
+      await editCartItem(editCartItemId, actionParams);
        toast({
         title: '¡Producto Actualizado!', description: `${productForCart.name} ha sido actualizado en tu carrito.`,
         action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
       });
       router.push(`/products/${product.slug}`);
     } else {
-      addToCart(actionParams);
-       toast({
-        title: '¡Agregado al carrito!', description: `${productForCart.name} ha sido agregado a tu carrito.`,
-        action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
-      });
+      await addToCart(actionParams);
     }
 
-    if (setCartOpen) setCartOpen(true);
     if (onProductAdded) onProductAdded();
   };
   
@@ -281,7 +289,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         {selectedVariant && (<p className="text-sm text-muted-foreground font-mono -mt-2">{selectedVariant.name}</p>)}
         {displayStock <= 0 && (<Badge variant="destructive" className="text-base">Sin existencias</Badge>)}
         <div className="flex items-baseline gap-4">
-            <p className="text-4xl font-bold text-primary">{pricePrefix}{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}</p>
+            <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}</p>
             {displaySalePrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
         </div>
       </div>
@@ -404,7 +412,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         </div>
       </div>
       <div className="mt-8">
-        {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg"><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg">Agregar al Carrito</Button>)}
+        {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>Agregar al Carrito</Button>)}
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
       {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} isSelected={isComplementSelected(selectedComplement.id)} onToggleComplement={handleComplementToggle}/>)}

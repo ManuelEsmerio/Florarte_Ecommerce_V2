@@ -1,6 +1,7 @@
 
 'use client';
 
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,7 +9,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { Product } from '@/lib/product-data';
+import type { Product, ProductVariant } from '@/lib/definitions';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import {
@@ -19,6 +20,8 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel';
 import { Separator } from '@/components/ui/separator';
+import { useAuth } from '@/context/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface ProductDetailModalProps {
   isOpen: boolean;
@@ -41,104 +44,157 @@ const DetailRow = ({ label, value }: { label: string; value: React.ReactNode }) 
     )
 };
 
+const ProductDetailSkeleton = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-4">
+            <Skeleton className="w-full aspect-square rounded-lg" />
+            <Skeleton className="h-20 w-full" />
+        </div>
+        <div className="space-y-4">
+            <div className="space-y-2"><Skeleton className="h-5 w-1/4" /><Skeleton className="h-5 w-1/2" /></div>
+            <Skeleton className="h-px w-full" />
+            <div className="space-y-2"><Skeleton className="h-5 w-1/4" /><Skeleton className="h-5 w-1/2" /></div>
+            <Skeleton className="h-px w-full" />
+            <div className="space-y-2"><Skeleton className="h-5 w-1/4" /><Skeleton className="h-5 w-1/2" /></div>
+        </div>
+    </div>
+);
+
 
 export function ProductDetailModal({
   isOpen,
   onOpenChange,
-  product,
+  product: initialProduct,
 }: ProductDetailModalProps) {
+
+  const { apiFetch } = useAuth();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchProductDetails = async () => {
+        if (isOpen && initialProduct?.slug) {
+            setIsLoading(true);
+            try {
+                const response = await apiFetch(`/api/admin/products/${initialProduct.slug}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    setProduct(data.data);
+                } else {
+                    console.error("Failed to fetch product details");
+                    setProduct(null);
+                }
+            } catch (error) {
+                console.error("Error fetching product details", error);
+                setProduct(null);
+            } finally {
+                setIsLoading(false);
+            }
+        }
+    };
+    fetchProductDetails();
+  }, [isOpen, initialProduct, apiFetch]);
+
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">{product.name}</DialogTitle>
+          <DialogTitle className="font-headline text-2xl">{initialProduct.name}</DialogTitle>
           <DialogDescription>
-            Detalles completos del producto <span className="font-mono">{product.code}</span>
+            Detalles completos del producto <span className="font-mono">{initialProduct.code}</span>
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-grow overflow-y-auto pr-4 -mr-4">
-            {/* Left Column - Image & Description */}
-            <div className="space-y-4">
-                <Carousel className="w-full">
-                    <CarouselContent>
-                        {product.images?.map((image, index) => (
-                        <CarouselItem key={index}>
-                            <div className="aspect-square relative rounded-lg overflow-hidden">
-                            <Image
-                                src={image.src}
-                                alt={image.alt}
-                                fill
-                                className="object-cover"
-                            />
-                            </div>
-                        </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2"/>
-                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2"/>
-                </Carousel>
-                <div>
-                    <h4 className="font-semibold text-foreground mb-1">Descripción</h4>
-                    <p className="text-sm text-muted-foreground">{product.description || 'N/A'}</p>
-                </div>
-                 <div>
-                    <h4 className="font-semibold text-foreground mb-1">Incluye</h4>
-                    <p className="text-sm text-muted-foreground">{product.includes || 'N/A'}</p>
-                </div>
-                 <div>
-                    <h4 className="font-semibold text-foreground mb-1">Cuidados</h4>
-                    <p className="text-sm text-muted-foreground">{product.care || 'N/A'}</p>
-                </div>
-            </div>
-
-            {/* Right Column - Details */}
-            <div className="space-y-4">
-                <dl className="space-y-2">
-                    {!product.has_variants && <DetailRow label="Precio" value={formatCurrency(product.price)} />}
-                    {!product.has_variants && <DetailRow label="Precio de Oferta" value={formatCurrency(product.sale_price)} />}
-                    {!product.has_variants && <DetailRow label="Stock" value={product.stock} />}
-                    <DetailRow label="Estado" value={<Badge className="capitalize">{product.status}</Badge>} />
-                    <DetailRow label="Categoría" value={product.category?.name} />
-                </dl>
-                <Separator />
-                <dl className="space-y-2">
-                    <DetailRow label="Dimensiones" value={product.dimensions} />
-                    <DetailRow label="Desc. Cantidad" value={product.quantity_description} />
-                    <DetailRow label="Desc. Color" value={product.color_description} />
-                    <DetailRow label="Slug" value={<span className="font-mono text-xs">{product.slug}</span>} />
-                    <DetailRow label="Etiquetas" value={product.tags && product.tags.length > 0 ? (
-                        <div className="flex flex-wrap gap-1 justify-end">
-                            {product.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
-                        </div>
-                    ) : 'N/A'} />
-                     <DetailRow label="Ocasiones" value={product.occasions && product.occasions.length > 0 ? (
-                        <div className="flex flex-wrap gap-1 justify-end">
-                            {product.occasions.map(occ => <Badge key={occ.id} variant="outline">{occ.name}</Badge>)}
-                        </div>
-                    ) : 'N/A'} />
-                </dl>
-
-                {product.has_variants && product.variants && product.variants.length > 0 && (
-                    <>
-                        <Separator />
-                         <div>
-                            <h4 className="font-semibold text-foreground mb-2">Variantes</h4>
-                            <div className="space-y-2">
-                                {product.variants.map(variant => (
-                                    <div key={variant.id} className="p-2 rounded-md border text-sm">
-                                        <p className="font-bold">{variant.name}</p>
-                                        <div className="flex justify-between items-center text-muted-foreground">
-                                            <span>Precio: {formatCurrency(variant.price)}</span>
-                                            {variant.sale_price && <span>Oferta: {formatCurrency(variant.sale_price)}</span>}
-                                            <span>Stock: {variant.stock}</span>
-                                        </div>
+        <div className="flex-grow overflow-y-auto pr-4 -mr-4">
+            {isLoading || !product ? <ProductDetailSkeleton /> : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Left Column - Image & Description */}
+                    <div className="space-y-4">
+                        <Carousel className="w-full">
+                            <CarouselContent>
+                                {product.images?.map((image, index) => (
+                                <CarouselItem key={image.id || index}>
+                                    <div className="aspect-square relative rounded-lg overflow-hidden">
+                                    <Image
+                                        src={image.src}
+                                        alt={image.alt}
+                                        fill
+                                        className="object-cover"
+                                    />
                                     </div>
+                                </CarouselItem>
                                 ))}
-                            </div>
-                         </div>
-                    </>
-                )}
-            </div>
+                            </CarouselContent>
+                            <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2"/>
+                            <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2"/>
+                        </Carousel>
+                        <div>
+                            <h4 className="font-semibold text-foreground mb-1">Descripción</h4>
+                            <p className="text-sm text-muted-foreground">{product.description || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <h4 className="font-semibold text-foreground mb-1">Incluye</h4>
+                            <p className="text-sm text-muted-foreground">{product.includes || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <h4 className="font-semibold text-foreground mb-1">Cuidados</h4>
+                            <p className="text-sm text-muted-foreground">{product.care || 'N/A'}</p>
+                        </div>
+                    </div>
+
+                    {/* Right Column - Details */}
+                    <div className="space-y-4">
+                        <dl className="space-y-2">
+                            {!product.has_variants && <DetailRow label="Precio" value={formatCurrency(product.price)} />}
+                            {!product.has_variants && <DetailRow label="Precio de Oferta" value={formatCurrency(product.sale_price)} />}
+                            {!product.has_variants && <DetailRow label="Stock" value={product.stock} />}
+                            <DetailRow label="Estado" value={<Badge className="capitalize">{product.status}</Badge>} />
+                            <DetailRow label="Categoría" value={product.category?.name} />
+                        </dl>
+                        <Separator />
+                        <dl className="space-y-2">
+                            <DetailRow label="Dimensiones" value={product.dimensions} />
+                            <DetailRow label="Slug" value={<span className="font-mono text-xs">{product.slug}</span>} />
+                            <DetailRow label="Etiquetas" value={product.tags && product.tags.length > 0 ? (
+                                <div className="flex flex-wrap gap-1 justify-end">
+                                    {product.tags.map(tag => <Badge key={tag.id} variant="secondary">{tag.name}</Badge>)}
+                                </div>
+                            ) : 'N/A'} />
+                            <DetailRow label="Ocasiones" value={product.occasions && product.occasions.length > 0 ? (
+                                <div className="flex flex-wrap gap-1 justify-end">
+                                    {product.occasions.map(occ => <Badge key={occ.id} variant="outline">{occ.name}</Badge>)}
+                                </div>
+                            ) : 'N/A'} />
+                        </dl>
+
+                        {product.has_variants && product.variants && product.variants.length > 0 && (
+                            <>
+                                <Separator />
+                                <div>
+                                    <h4 className="font-semibold text-foreground mb-2">Variantes</h4>
+                                    <div className="space-y-2">
+                                        {product.variants.map(variant => (
+                                            <div key={variant.id} className="p-3 rounded-md border text-sm bg-muted/50">
+                                                <div className="flex justify-between items-center">
+                                                    <p className="font-bold">{variant.name}</p>
+                                                    {variant.code && <Badge variant="secondary" className="font-mono">{variant.code}</Badge>}
+                                                </div>
+                                                {variant.description && <p className="text-xs text-muted-foreground mt-1">{variant.description}</p>}
+                                                <div className="grid grid-cols-2 gap-x-4 mt-2 text-xs">
+                                                    <span>Precio: <span className="font-semibold">{formatCurrency(variant.price)}</span></span>
+                                                    {variant.sale_price && <span>Oferta: <span className="font-semibold">{formatCurrency(variant.sale_price)}</span></span>}
+                                                    <span>Stock: <span className="font-semibold">{variant.stock}</span></span>
+                                                    {variant.dimensions && <span>Dimensiones: <span className="font-semibold">{variant.dimensions}</span></span>}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
       </DialogContent>
     </Dialog>

@@ -4,9 +4,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { columns } from './columns';
-import { Coupon, CouponStatus } from '@/lib/coupon-data';
-import { allCoupons } from '@/lib/data/coupon-data';
-import { allUsers } from '@/lib/data/user-data';
+import type { Coupon, User, ProductCategory, Product } from '@/lib/definitions';
 import { CouponForm } from './coupon-form';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -46,12 +44,16 @@ import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleto
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
-import type { User } from '@/lib/definitions';
-import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
+import type { CouponStatus } from '@/lib/definitions';
+import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useProductContext } from '@/context/ProductContext';
 
 
 export default function CouponsPage() {
   const { toast } = useToast();
+  const { apiFetch } = useAuth();
+  const { products, categories } = useProductContext();
+
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [customers, setCustomers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,14 +62,12 @@ export default function CouponsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
   const [isSendingCouponId, setIsSendingCouponId] = useState<number | null>(null);
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
 
   const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   
-  const pagination = useMemo<PaginationState>(
-    () => ({ pageIndex: 0, pageSize: 10 }),
-    []
-  );
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
 
   const [totalRows, setTotalRows] = useState(0);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -77,37 +77,91 @@ export default function CouponsPage() {
   const handleSendCoupon = useCallback(async (coupon: Coupon) => {
     setIsSendingCouponId(coupon.id);
     await new Promise(resolve => setTimeout(resolve, 1000));
-    toast({ title: '¡Éxito! (Simulación)', description: `Correo de cupón enviado a ${coupon.customerName}.` });
+    toast({ title: '¡Éxito! (Simulación)', description: `Correo de cupón enviado.` });
     setIsSendingCouponId(null);
   }, [toast]);
+  
+  const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+        const params = new URLSearchParams();
+        params.append('search', filters.search);
+        params.append('status', filters.status.join(','));
+        params.append('page', (pagination.pageIndex + 1).toString());
+        params.append('limit', pagination.pageSize.toString());
+        params.append('withDetails', 'true');
+        
+        const res = await apiFetch(`/api/admin/coupons?${params.toString()}`);
+        const data = await handleApiResponse(res, { coupons: [], total: 0 });
+        
+        setCoupons(data.coupons);
+        setTotalRows(data.total);
+
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsLoading(false);
+    }
+  }, [apiFetch, toast, filters, pagination]);
+  
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+  
+  const fetchCustomers = useCallback(async () => {
+     try {
+        const res = await apiFetch('/api/admin/users?status=active');
+        const data = await handleApiResponse(res, []);
+        setCustomers(data);
+     } catch (error: any) {
+        toast({ title: 'Error', description: 'No se pudieron cargar los clientes.', variant: 'destructive' });
+     }
+  }, [apiFetch, toast]);
+
+  useEffect(() => {
+    if (isFormOpen) {
+        fetchCustomers();
+    }
+  }, [isFormOpen, fetchCustomers]);
 
   const handleDeleteCoupon = useCallback(async (id: number) => {
-    const index = allCoupons.findIndex(c => c.id === id);
-    if(index > -1) {
-        allCoupons.splice(index, 1);
+    setIsDeletingId(id);
+    try {
+        const res = await apiFetch(`/api/admin/coupons/${id}`, { method: 'DELETE' });
+        await handleApiResponse(res);
         toast({ title: '¡Cupón Eliminado!', description: 'El cupón ha sido eliminado correctamente.' });
-        setCoupons(prev => prev.filter(c => c.id !== id));
-        setTotalRows(prev => prev - 1);
-    } else {
-        toast({ title: 'Error', description: 'Cupón no encontrado', variant: 'destructive'});
+        fetchData(); // Recargar datos
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+        setIsDeletingId(null);
     }
-  }, [toast]);
+  }, [apiFetch, toast, fetchData]);
+
+  const handleEditCoupon = useCallback(async (coupon: Coupon) => {
+    try {
+      const res = await apiFetch(`/api/admin/coupons/${coupon.id}`);
+      const fullCoupon = await handleApiResponse(res);
+      setSelectedCoupon(fullCoupon);
+      setTimeout(() => setIsFormOpen(true), 100);
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'No se pudieron cargar los detalles del cupón.', variant: 'destructive' });
+    }
+  }, [apiFetch, toast]);
 
   const tableColumns = useMemo(() => columns({
-    onEdit: (coupon: Coupon) => handleEditCoupon(coupon),
+    onEdit: handleEditCoupon,
     onDelete: handleDeleteCoupon,
     onSendCoupon: handleSendCoupon,
     isSendingCouponId,
-  }), [handleSendCoupon, isSendingCouponId, handleDeleteCoupon]);
+    isDeletingId,
+  }), [handleSendCoupon, isSendingCouponId, handleDeleteCoupon, isDeletingId, handleEditCoupon]);
 
   const table = useReactTable({
     data: coupons,
     columns: tableColumns,
     pageCount: Math.ceil(totalRows / pagination.pageSize),
-    onPaginationChange: (updater) => {
-      const newState = typeof updater === 'function' ? updater(table.getState().pagination) : updater;
-      table.setPagination(newState);
-    },
+    onPaginationChange: setPagination,
     onSortingChange: setSorting,
     onRowSelectionChange: setRowSelection,
     onColumnVisibilityChange: setColumnVisibility,
@@ -123,53 +177,13 @@ export default function CouponsPage() {
     },
   });
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    const { pageIndex, pageSize } = table.getState().pagination;
-
-    const filtered = allCoupons.map(c => ({ ...c, status: getCouponStatus(c) }))
-        .filter(c => {
-            const searchMatch = filters.search === '' || c.code.toLowerCase().includes(filters.search.toLowerCase()) || c.description.toLowerCase().includes(filters.search.toLowerCase());
-            const statusMatch = filters.status.length === 0 || filters.status.includes(c.status);
-            return searchMatch && statusMatch;
-        });
-
-    setCoupons(filtered.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize));
-    setTotalRows(filtered.length);
-    setIsLoading(false);
-  }, [table, filters]);
-  
-  const fetchCustomers = useCallback(async () => {
-     setCustomers(allUsers.filter((u: any) => u.role === 'customer'));
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-  
-  useEffect(() => {
-    fetchCustomers();
-  }, [fetchCustomers]);
-
   const handleAddCoupon = () => {
     setSelectedCoupon(null);
-    setTimeout(() => {
-      setIsFormOpen(true);
-    }, 100);
+    setTimeout(() => setIsFormOpen(true), 100);
   };
 
-  function handleEditCoupon(coupon: Coupon) {
-    setSelectedCoupon(coupon);
-    setTimeout(() => {
-      setIsFormOpen(true);
-    }, 100);
-  }
-  
   const handleBulkDelete = async () => {
     setIsDeleting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     const selectedIds = selectedRows.map(row => row.original.id);
     
@@ -177,49 +191,49 @@ export default function CouponsPage() {
       setIsDeleting(false);
       return;
     }
-
-    const initialLength = allCoupons.length;
-    const couponsAfterDelete = allCoupons.filter(c => !selectedIds.includes(c.id));
-    allCoupons.length = 0;
-    allCoupons.push(...couponsAfterDelete);
     
-    const deletedCount = initialLength - allCoupons.length;
-    
-    toast({ title: '¡Cupones Eliminados!', description: `${deletedCount} cupones han sido eliminados.` });
-    table.resetRowSelection();
-    await fetchData();
-    setIsDeleting(false);
+    try {
+        const res = await apiFetch('/api/admin/coupons', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: selectedIds }),
+        });
+        const data = await handleApiResponse(res);
+        toast({ title: '¡Cupones Eliminados!', description: data.message });
+        table.resetRowSelection();
+        fetchData();
+    } catch (error: any) {
+         toast({ title: 'Error en la eliminación masiva', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsDeleting(false);
+    }
   };
 
   const handleSaveCoupon = async (couponData: any, id?: number) => {
     setIsSaving(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
     const isEditing = !!id;
+    const url = isEditing ? `/api/admin/coupons/${id}` : '/api/admin/coupons';
+    const method = isEditing ? 'PUT' : 'POST';
 
-    if (isEditing) {
-        const index = allCoupons.findIndex(c => c.id === id);
-        if(index > -1) {
-            allCoupons[index] = { ...allCoupons[index], ...couponData };
-        }
-    } else {
-        const newCoupon: Coupon = {
-            id: Math.max(...allCoupons.map(c => c.id), 0) + 1,
-            uses_count: 0,
-            ...couponData,
-            valid_from: couponData.validity.from.toISOString(),
-            valid_until: couponData.validity.to.toISOString(),
-        };
-        allCoupons.push(newCoupon);
+    try {
+        const res = await apiFetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(couponData),
+        });
+        await handleApiResponse(res);
+        toast({
+          title: isEditing ? '¡Cupón Actualizado!' : '¡Cupón Creado!',
+          description: `El cupón ${couponData.code} ha sido guardado.`,
+        });
+        setIsFormOpen(false);
+        setSelectedCoupon(null);
+        fetchData();
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+        setIsSaving(false);
     }
-
-    await fetchData();
-    toast({
-      title: isEditing ? '¡Cupón Actualizado!' : '¡Cupón Creado!',
-      description: `El cupón ${couponData.code} ha sido guardado.`,
-    });
-    setIsFormOpen(false);
-    setSelectedCoupon(null);
-    setIsSaving(false);
   };
 
   const statusOptions: CouponStatus[] = ['vigente', 'vencido', 'utilizado'];
@@ -264,6 +278,8 @@ export default function CouponsPage() {
         coupon={selectedCoupon}
         isSaving={isSaving}
         customers={customers}
+        products={products}
+        categories={categories}
       />
       
        <div className="space-y-4">

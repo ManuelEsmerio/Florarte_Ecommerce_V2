@@ -1,13 +1,12 @@
 
-"use client"
-
+// src/app/admin/products/product-table-toolbar.tsx
+import React from 'react';
 import { Table } from "@tanstack/react-table"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { SlidersHorizontal, ChevronDown, CheckCircle, EyeOff } from "lucide-react"
 import { useEffect, useState } from "react"
-import { useDebounce } from "@/hooks/use-debounce"
 import type { ProductStatus } from "@/lib/definitions"
 import type { ProductCategory } from "@/lib/definitions"
 
@@ -17,42 +16,65 @@ interface ProductTableToolbarProps<TData> {
   onBulkUpdate: (status: ProductStatus) => void;
 }
 
+const statusTranslations: Record<ProductStatus, string> = {
+    publicado: "Publicado",
+    oculto: "Oculto",
+    borrador: "Borrador"
+}
+
 export function ProductTableToolbar<TData>({
   table,
   categories,
   onBulkUpdate,
 }: ProductTableToolbarProps<TData>) {
-
-  const [filterValue, setFilterValue] = useState(
-    (table.getColumn("name")?.getFilterValue() as string) ?? ""
-  );
-  const debouncedFilterValue = useDebounce(filterValue, 300);
-
-  useEffect(() => {
-    table.getColumn("name")?.setFilterValue(debouncedFilterValue);
-  }, [debouncedFilterValue, table]);
-
-  const handleCategoryFilterChange = (categoryName: string) => {
-    const currentFilter = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
-    const newFilter = currentFilter.includes(categoryName)
-      ? currentFilter.filter(s => s !== categoryName)
-      : [...currentFilter, categoryName];
-    
-    table.getColumn("category")?.setFilterValue(newFilter.length > 0 ? newFilter : undefined);
-  };
   
-  const selectedCategories = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
+  const selectedCategorySlugs = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
   const selectedRowsCount = table.getFilteredSelectedRowModel().rows.length;
 
   const mainCategories = categories.filter(c => !c.parent_id);
+
+  const handleCategoryFilterChange = (category: ProductCategory) => {
+    const isParent = !category.parent_id;
+    const childrenSlugs = isParent ? categories.filter(c => c.parent_id === category.id).map(c => c.slug) : [];
+
+    let newFilter = [...selectedCategorySlugs];
+    const isSelected = newFilter.includes(category.slug);
+
+    if (isSelected) {
+      // Deselect
+      newFilter = newFilter.filter(s => s !== category.slug);
+      if (isParent) {
+        newFilter = newFilter.filter(s => !childrenSlugs.includes(s));
+      }
+    } else {
+      // Select
+      newFilter.push(category.slug);
+      if (isParent) {
+        newFilter.push(...childrenSlugs);
+      }
+    }
+    
+    table.getColumn("category")?.setFilterValue([...new Set(newFilter)]);
+  };
+  
+  const handleStatusFilterChange = (status: ProductStatus) => {
+    const currentFilter = (table.getColumn("status")?.getFilterValue() as string[]) ?? [];
+    const newFilter = currentFilter.includes(status)
+      ? currentFilter.filter(s => s !== status)
+      : [...currentFilter, status];
+    
+    table.getColumn("status")?.setFilterValue(newFilter.length > 0 ? newFilter : undefined);
+  }
+
+  const selectedStatuses = (table.getColumn("status")?.getFilterValue() as string[]) ?? [];
 
   return (
     <div className="flex flex-col md:flex-row items-center justify-between gap-4">
       <div className="flex flex-col md:flex-row flex-1 items-center space-y-2 md:space-y-0 md:space-x-2 w-full">
         <Input
           placeholder="Filtrar por nombre o código..."
-          value={filterValue}
-          onChange={(event) => setFilterValue(event.target.value)}
+          value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
+          onChange={(event) => table.getColumn("name")?.setFilterValue(event.target.value)}
           className="h-8 w-full md:w-[250px]"
         />
         <DropdownMenu>
@@ -62,18 +84,56 @@ export function ProductTableToolbar<TData>({
               Categoría
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
             <DropdownMenuLabel>Filtrar por categoría</DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {mainCategories.map((category, index) => {
+                const children = categories.filter(c => c.parent_id === category.id);
+                const allChildrenSelected = children.length > 0 && children.every(c => selectedCategorySlugs.includes(c.slug));
+                return (
+                    <React.Fragment key={category.id}>
+                        <DropdownMenuCheckboxItem
+                            className="capitalize font-semibold"
+                            checked={selectedCategorySlugs.includes(category.slug) || allChildrenSelected}
+                            onCheckedChange={() => handleCategoryFilterChange(category)}
+                        >
+                            {category.name}
+                        </DropdownMenuCheckboxItem>
+                        {children.map(child => (
+                           <DropdownMenuCheckboxItem
+                                key={child.id}
+                                className="capitalize pl-8"
+                                checked={selectedCategorySlugs.includes(child.slug)}
+                                onCheckedChange={() => handleCategoryFilterChange(child)}
+                            >
+                                {child.name}
+                            </DropdownMenuCheckboxItem> 
+                        ))}
+                        {index < mainCategories.length - 1 && <DropdownMenuSeparator />}
+                    </React.Fragment>
+                )
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-8 w-full md:w-auto">
+              <SlidersHorizontal className="mr-2 h-4 w-4" />
+              Estado
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Filtrar por estado</DropdownMenuLabel>
+            <DropdownMenuSeparator />
             
-            {mainCategories.map(category => (
+            {Object.keys(statusTranslations).map((status) => (
                 <DropdownMenuCheckboxItem
-                    key={category.id}
+                    key={status}
                     className="capitalize"
-                    checked={selectedCategories.includes(category.name)}
-                    onCheckedChange={() => handleCategoryFilterChange(category.name)}
+                    checked={selectedStatuses.includes(status)}
+                    onCheckedChange={() => handleStatusFilterChange(status as ProductStatus)}
                 >
-                    {category.name}
+                    {statusTranslations[status as ProductStatus]}
                 </DropdownMenuCheckboxItem>
             ))}
           </DropdownMenuContent>

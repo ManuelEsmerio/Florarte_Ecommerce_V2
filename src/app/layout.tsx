@@ -1,15 +1,15 @@
 
-
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
-import { ProductProvider } from '@/context/ProductContext';
 import { Alegreya, Alegreya_Sans } from 'next/font/google';
 import GlobalComponents from '@/components/GlobalComponents';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { ProductProvider } from '@/context/ProductContext';
+import CartSessionBootstrap from '@/components/CartSessionBootstrap';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreriaflorarte.com';
 
@@ -88,6 +88,7 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <body className={cn('min-h-screen bg-background font-sans antialiased', fontHeadline.variable, fontSans.variable)}>
+        <CartSessionBootstrap />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

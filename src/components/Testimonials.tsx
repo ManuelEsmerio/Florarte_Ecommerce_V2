@@ -1,7 +1,8 @@
+
 // src/components/Testimonials.tsx
 'use client';
 
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Star } from "lucide-react";
@@ -31,7 +32,7 @@ const TestimonialSkeleton = () => (
 
 export function Testimonials() {
   const { testimonials, isLoading } = useProductContext();
-
+  
   const autoplayPlugin = useRef(
     Autoplay({ delay: 5000, stopOnInteraction: true, stopOnMouseEnter: true })
   );

@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { Coupon, CouponStatus } from '@/lib/coupon-data';
+import { Coupon, CouponStatus } from '@/lib/definitions';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import React from 'react';
-import type { User } from '@/lib/definitions';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 
 const getStatusVariant = (status: CouponStatus): 'success' | 'destructive' | 'secondary' => {
@@ -51,6 +51,7 @@ type CouponColumnsProps = {
   onDelete: (id: number) => void;
   onSendCoupon: (coupon: Coupon) => void;
   isSendingCouponId: number | null;
+  isDeletingId: number | null;
 };
 
 export const columns = ({
@@ -58,6 +59,7 @@ export const columns = ({
   onDelete,
   onSendCoupon,
   isSendingCouponId,
+  isDeletingId
 }: CouponColumnsProps): ColumnDef<Coupon>[] => [
   {
     id: "select",
@@ -122,13 +124,40 @@ export const columns = ({
     accessorKey: 'scope',
     header: 'Ámbito',
     cell: ({ row }) => {
-      const scope = row.getValue('scope') as string;
-      const customerName = row.original.customerName;
+      const coupon = row.original;
+      const scope = coupon.scope;
+      
+      let details = '';
+      let detailCount = 0;
+      if(scope === 'users' && coupon.details?.users) {
+        detailCount = coupon.details.users.length;
+        details = detailCount === 1 ? coupon.details.users[0].name : `${detailCount} usuarios`;
+      } else if (scope === 'categories' && coupon.details?.categories) {
+        detailCount = coupon.details.categories.length;
+        details = detailCount === 1 ? coupon.details.categories[0].name : `${detailCount} categorías`;
+      } else if (scope === 'products' && coupon.details?.products) {
+        detailCount = coupon.details.products.length;
+        details = detailCount === 1 ? coupon.details.products[0].name : `${detailCount} productos`;
+      }
+
       return (
         <div>
             <p className="capitalize">{scope}</p>
-            {scope === 'specific' && customerName && (
-                <p className="text-xs text-muted-foreground">{customerName}</p>
+            {details && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <p className="text-xs text-muted-foreground underline decoration-dashed">{details}</p>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                       {detailCount > 1 ? (
+                          <ul className='list-disc pl-4'>
+                            {(coupon.details?.users || coupon.details?.categories || coupon.details?.products)?.map(item => <li key={item.id}>{item.name}</li>)}
+                          </ul>
+                       ) : <p>{details}</p>}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
             )}
         </div>
       );
@@ -141,7 +170,8 @@ export const columns = ({
     accessorKey: 'valid_until',
     header: 'Vence',
     cell: ({ row }) => {
-      const validUntil = new Date(row.original.valid_until);
+      const validUntil = row.original.valid_until ? new Date(row.original.valid_until) : null;
+      if (!validUntil) return <span className='text-muted-foreground'>Nunca</span>;
       return (
         <div>
           <p>{format(validUntil, 'P', { locale: es })}</p>
@@ -172,14 +202,15 @@ export const columns = ({
     cell: ({ row }) => {
       const coupon = row.original;
       const isSending = isSendingCouponId === coupon.id;
+      const isDeleting = isDeletingId === coupon.id;
       
       return (
         <div className="text-right">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
+              <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
                 <span className="sr-only">Abrir menú</span>
-                <MoreHorizontal className="h-4 w-4" />
+                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -187,7 +218,7 @@ export const columns = ({
               <DropdownMenuItem onSelect={() => onEdit(coupon)}>
                 Editar
               </DropdownMenuItem>
-              {coupon.scope === 'specific' && coupon.customerName && (
+              {coupon.scope === 'users' && coupon.details?.users && coupon.details.users.length > 0 && (
                 <DropdownMenuItem onSelect={() => onSendCoupon(coupon)} disabled={isSending}>
                   {isSending ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

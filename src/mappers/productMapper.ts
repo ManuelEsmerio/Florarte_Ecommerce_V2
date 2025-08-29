@@ -1,5 +1,5 @@
 
-import type { DbProduct, Product, ProductCategory } from '@/lib/definitions';
+import type { DbProduct, Product, Tag } from '@/lib/definitions';
 
 /**
  * Mapea una fila de la tabla `products` a un objeto `Product` limpio.
@@ -24,15 +24,14 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     price: row.price ?? 0,
     sale_price: row.sale_price,
     stock: row.stock ?? 0,
-    has_variants: row.has_variants,
+    has_variants: !!row.has_variants, // Coerce 0/1 to boolean
     status: row.status,
+    is_deleted: !!row.is_deleted,
     // Mapeamos los nombres de columna de snake_case a camelCase.
     care: row.care_instructions,
     includes: row.includes_description,
     dimensions: row.dimensions,
-    quantity_description: row.quantity_description,
-    color_description: row.color_description,
-    allow_photo: row.allow_photo,
+    allow_photo: !!row.allow_photo,
     photo_price: row.photo_price ?? undefined,
     
     // Las siguientes propiedades son RELACIONES y deben ser añadidas por el servicio

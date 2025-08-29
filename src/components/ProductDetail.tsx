@@ -1,3 +1,4 @@
+
 // src/components/ProductDetail.tsx
 'use client';
 
@@ -24,7 +25,12 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
         if (!product.has_variants || !product.variants || product.variants.length === 0) {
             return null;
         }
-        return product.variants.find(v => v.stock > 0) || product.variants[0];
+        
+        // Clonamos y ordenamos las variantes por precio para encontrar la más barata con stock.
+        const sortedVariants = [...product.variants].sort((a, b) => a.price - b.price);
+        
+        // Encuentra la primera variante que tenga stock.
+        return sortedVariants.find(v => v.stock > 0) || null;
     });
 
 

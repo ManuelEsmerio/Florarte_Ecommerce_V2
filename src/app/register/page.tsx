@@ -33,9 +33,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [isSocialLoading, setIsSocialLoading] = useState(false);
-    // const { user, login, loginWithGoogle, loginWithFacebook, loading: authLoading } = useAuth();
-    const { user, register, login, loading: authLoading } = useAuth();
+    const { user, register, loading: authLoading } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
     
@@ -57,46 +55,17 @@ export default function RegisterPage() {
 
     const onSubmit = async (data: RegisterFormValues) => {
         setIsLoading(true);
-        // 3. Delegamos toda la lógica de registro al contexto.
         const result = await register(data.name, data.email, data.password);
 
         if (result.success) {
-          // El toast de éxito y la redirección se pueden manejar aquí o en el contexto.
-          // Lo dejamos aquí para que la página controle lo que pasa después de su acción.
           toast({
             title: '¡Cuenta creada con éxito!',
             description: 'Serás redirigido a la página principal.'
           });
-          // La redirección será manejada por el useEffect de arriba cuando el estado 'user' se actualice.
         }
-        // Ya no necesitamos un bloque 'else' o 'catch' aquí, porque el AuthContext
-        // se encarga de mostrar los toasts de error de forma centralizada.
 
         setIsLoading(false);
     };
-    
-    // const handleSocialLogin = async (provider: 'google' | 'facebook') => {
-    //   if (!loginWithGoogle || !loginWithFacebook) return;
-    //   setIsSocialLoading(true);
-    //   try {
-    //     const loginFn = provider === 'google' ? loginWithGoogle : loginWithFacebook;
-    //     const { success, message } = await loginFn();
-    //     if (success) {
-    //       toast({ title: '¡Bienvenido!' });
-    //       router.push('/');
-    //     } else {
-    //       toast({ title: 'Error de autenticación social', description: message, variant: 'destructive' });
-    //     }
-    //   } catch (error) {
-    //      toast({
-    //         title: 'Error inesperado',
-    //         description: 'No se pudo iniciar sesión con tu red social.',
-    //         variant: 'destructive',
-    //     });
-    //   } finally {
-    //     setIsSocialLoading(false);
-    //   }
-    // }
 
     if (authLoading) {
         return (
@@ -136,7 +105,7 @@ export default function RegisterPage() {
                             <FormItem>
                               <FormLabel>Nombre Completo</FormLabel>
                               <FormControl>
-                                <Input placeholder="Juan Pérez" {...field} disabled={isLoading || isSocialLoading} />
+                                <Input placeholder="Juan Pérez" {...field} disabled={isLoading} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -149,7 +118,7 @@ export default function RegisterPage() {
                             <FormItem>
                               <FormLabel>Correo electrónico</FormLabel>
                               <FormControl>
-                                <Input type="email" placeholder="nombre@ejemplo.com" {...field} disabled={isLoading || isSocialLoading} />
+                                <Input type="email" placeholder="nombre@ejemplo.com" {...field} disabled={isLoading} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -166,7 +135,7 @@ export default function RegisterPage() {
                                       <Input 
                                           type={showPassword ? "text" : "password"}
                                           {...field}
-                                          disabled={isLoading || isSocialLoading}
+                                          disabled={isLoading}
                                       />
                                   </FormControl>
                                   <Button
@@ -193,7 +162,7 @@ export default function RegisterPage() {
                                   <Checkbox
                                     checked={field.value}
                                     onCheckedChange={field.onChange}
-                                    disabled={isLoading || isSocialLoading}
+                                    disabled={isLoading}
                                   />
                                 </FormControl>
                               <div className="space-y-1 leading-none">
@@ -209,7 +178,7 @@ export default function RegisterPage() {
                           )}
                         />
 
-                      <Button type="submit" className="w-full" loading={isLoading || isSocialLoading}>
+                      <Button type="submit" className="w-full" loading={isLoading}>
                           Crear Cuenta
                       </Button>
                   </form>

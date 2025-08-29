@@ -2,40 +2,41 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { ShippingZone } from '@/lib/data/shipping-zones';
+import { ShippingZone } from '@/lib/definitions';
 import React from 'react';
 
 type ColumnsProps = {
   onEdit: (zone: ShippingZone) => void;
   onDelete: (id: number) => void;
+  isDeletingId: number | null;
 };
 
 const formatCurrency = (amount: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
 
-export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ShippingZone>[] => [
+export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): ColumnDef<ShippingZone>[] => [
   {
-    accessorKey: 'postal_code',
+    accessorKey: 'postalCode',
     header: ({ column }) => (
       <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
         Código Postal
         <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => <div className="font-mono">{row.getValue('postal_code')}</div>,
+    cell: ({ row }) => <div className="font-mono">{row.getValue('postalCode')}</div>,
   },
   {
     accessorKey: 'locality',
     header: 'Localidad',
   },
   {
-    accessorKey: 'shipping_cost',
+    accessorKey: 'shippingCost',
     header: () => <div className="text-right">Costo de Envío</div>,
     cell: ({ row }) => {
-      const amount = parseFloat(row.getValue('shipping_cost'));
+      const amount = parseFloat(row.getValue('shippingCost'));
       return <div className="text-right font-medium">{formatCurrency(amount)}</div>;
     },
   },
@@ -43,14 +44,15 @@ export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ShippingZ
     id: 'actions',
     cell: ({ row }) => {
       const zone = row.original;
+      const isDeleting = isDeletingId === zone.id;
 
       return (
         <div className="text-right">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
+              <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
                 <span className="sr-only">Abrir menú</span>
-                <MoreHorizontal className="h-4 w-4" />
+                {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -67,7 +69,7 @@ export const columns = ({ onEdit, onDelete }: ColumnsProps): ColumnDef<ShippingZ
                   <AlertDialogHeader>
                     <AlertDialogTitle>¿Estás seguro de que quieres eliminar esta zona?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Esta acción no se puede deshacer. La zona para el código postal <span className="font-mono font-bold">{zone.postal_code}</span> será eliminada permanentemente.
+                      Esta acción no se puede deshacer. La zona para el código postal <span className="font-mono font-bold">{zone.postalCode}</span> será eliminada permanentemente.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

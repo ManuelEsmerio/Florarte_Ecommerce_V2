@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -6,7 +7,7 @@ import { useForm, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -15,14 +16,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Badge } from '@/components/ui/badge';
-import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, Image as ImageIcon } from 'lucide-react';
+import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, Image as ImageIcon, Camera } from 'lucide-react';
 import { DndContext, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { Stepper } from '@/components/ui/stepper';
-import type { Product, ProductCategory, Occasion, ProductVariant } from '@/lib/definitions';
+import type { Product, ProductCategory, Occasion, ProductVariant, Tag } from '@/lib/definitions';
 
 
 const variantSchema = z.object({
@@ -31,8 +32,9 @@ const variantSchema = z.object({
   price: z.coerce.number().min(0, "El precio debe ser positivo."),
   sale_price: z.coerce.number().optional().nullable(),
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
-  code: z.string().optional(),
-  description: z.string().optional(),
+  code: z.string().optional().nullable(),
+  dimensions: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
 });
 
 const productFormSchema = z.object({
@@ -43,17 +45,19 @@ const productFormSchema = z.object({
   description: z.string().optional(),
   category_id: z.coerce.number({ required_error: "Debes seleccionar una categoría." }).gt(0, "Debes seleccionar una categoría."),
   occasion_ids: z.array(z.number()).optional().default([]),
-  tags: z.array(z.string()).optional().default([]),
+  tag_ids: z.array(z.number()).optional().default([]),
   
   has_variants: z.boolean().default(false),
   price: z.coerce.number().optional(),
-  sale_price: z.coerce.number().optional(),
+  sale_price: z.coerce.number().optional().nullable(),
   stock: z.coerce.number().int().optional(),
   variants: z.array(variantSchema).optional().default([]),
 
   dimensions: z.string().optional(),
   includes: z.string().optional(),
   care: z.string().optional(),
+  allow_photo: z.boolean().default(false),
+  photo_price: z.coerce.number().optional(),
 }).superRefine((data, ctx) => {
     if (data.has_variants) {
         if (!data.variants || data.variants.length === 0) {
@@ -67,6 +71,9 @@ const productFormSchema = z.object({
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
         }
     }
+    if (data.allow_photo && (data.photo_price === undefined || data.photo_price <= 0)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El precio de la foto debe ser mayor a 0.", path: ["photo_price"] });
+    }
 });
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
@@ -74,7 +81,7 @@ type ImageObject = { id: string; file?: File; preview: string; isNew: boolean };
 
 // --- Sub-components for Stepper ---
 
-function Step1_Info({ categories, occasions }: { categories: ProductCategory[], occasions: Occasion[] }) {
+function Step1_Info({ categories, occasions, tags }: { categories: ProductCategory[], occasions: Occasion[], tags: Tag[] }) {
     const { control } = useFormContext<ProductFormValues>();
     
     const mainCategories = useMemo(() => categories.filter(cat => !cat.parent_id), [categories]);
@@ -105,15 +112,24 @@ function Step1_Info({ categories, occasions }: { categories: ProductCategory[], 
                             </SelectContent>
                         </Select><FormMessage />
                     </FormItem>)} />
-                <FormField control={control} name="code" render={({ field }) => (<FormItem><FormLabel>SKU (Código)</FormLabel><FormControl><Input placeholder="ARR001" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={control} name="code" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>SKU (Código)</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Se genera automáticamente" {...field} disabled />
+                        </FormControl>
+                        <FormDescription className="text-xs">Se genera automáticamente al guardar.</FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                )} />
             </div>
              <FormField control={control} name="occasion_ids" render={({ field }) => (
                 <FormItem><FormLabel>Ocasiones</FormLabel><FormControl>
                     <MultiSelect options={occasions.map((o: Occasion) => ({ value: o.id, label: o.name }))} selected={field.value || []} onChange={field.onChange} placeholder="Selecciona ocasiones..." />
                 </FormControl><FormMessage /></FormItem>)} />
-            <FormField control={control} name="tags" render={({ field }) => (
+            <FormField control={control} name="tag_ids" render={({ field }) => (
                 <FormItem><FormLabel>Etiquetas</FormLabel><FormControl>
-                    <TagInput selectedTags={field.value || []} onTagsChange={field.onChange} placeholder="Ej: más vendido, amor..." />
+                    <MultiSelect options={tags.map((t: Tag) => ({ value: t.id, label: t.name }))} selected={field.value || []} onChange={field.onChange} placeholder="Ej: más vendido, amor..." />
                 </FormControl><FormMessage /></FormItem>)} />
         </div>
     );
@@ -129,12 +145,34 @@ function Step2_PriceAndMedia({ imageObjects, setImageObjects, isSaving }: { imag
 }
 
 function Step3_Details() {
-    const { control } = useFormContext<ProductFormValues>();
+    const { control, watch } = useFormContext<ProductFormValues>();
+    const allowPhoto = watch('allow_photo');
+
     return (
          <div className="space-y-4">
             <FormField control={control} name="dimensions" render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Aprox. 60cm de alto x 40cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="includes" render={({ field }) => (<FormItem><FormLabel>Qué Incluye</FormLabel><FormControl><Textarea placeholder="Ej: 12 rosas, follaje, envoltura..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="care" render={({ field }) => (<FormItem><FormLabel>Cuidados del Producto</FormLabel><FormControl><Textarea placeholder="Ej: Mantener en agua fresca..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+            
+            <div className="p-4 border rounded-lg space-y-4">
+                <FormField control={control} name="allow_photo" render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between">
+                        <div className="space-y-0.5">
+                            <FormLabel className="flex items-center gap-2"><Camera className="w-4 h-4"/> Permitir personalización con foto</FormLabel>
+                        </div>
+                        <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                    </FormItem>
+                )} />
+                {allowPhoto && (
+                    <FormField control={control} name="photo_price" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Precio de la foto</FormLabel>
+                            <FormControl><Input type="number" placeholder="50.00" value={field.value ?? ''} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                )}
+            </div>
         </div>
     );
 }
@@ -148,7 +186,7 @@ function PriceFields() {
     return (
         <div>
             <FormField control={control} name="has_variants" render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm"><div className="space-y-0.5"><FormLabel>Producto con Variantes</FormLabel><FormMessage>{(errors as any)?.variants?.message}</FormMessage></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm"><div className="space-y-0.5"><FormLabel>Producto con Variantes</FormLabel><FormMessage>{(errors as any)?.variants?.message || (errors as any)?.has_variants?.message}</FormMessage></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>
             )} />
 
             {hasVariants ? (
@@ -169,7 +207,7 @@ function VariantsField() {
     const variants = watch('variants', []);
 
     const addVariant = () => {
-        const newVariant = { name: '', price: 0, sale_price: undefined, stock: 0, description: '' };
+        const newVariant: ProductVariant = { id: Date.now(), name: '', price: 0, sale_price: undefined, stock: 0, description: '', dimensions: '', code: '' };
         setValue('variants', [...(variants || []), newVariant]);
     };
 
@@ -179,16 +217,18 @@ function VariantsField() {
     
     return (
         <div className="space-y-2 mt-4">
-            {variants.map((_, index) => (
-                <div key={index} className="flex gap-2 items-start p-3 border rounded-md bg-muted/50">
+            {variants.map((variant, index) => (
+                <div key={variant.id || index} className="flex gap-2 items-start p-3 border rounded-md bg-muted/50">
                      <div className="flex-grow space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                            <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Variante</FormLabel><FormControl><Input {...field} placeholder="Ej: 50 Rosas" /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio de Oferta</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : null)} /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel className="text-xs">SKU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Se genera al guardar" disabled /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Dimensiones (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Aprox. 70cm de alto" /></FormControl><FormMessage /></FormItem>)} />
                         </div>
-                        <FormField control={control} name={`variants.${index}.description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción (Opcional)</FormLabel><FormControl><Input {...field} placeholder="Breve descripción de la variante" /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name={`variants.${index}.description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Breve descripción de la variante" /></FormControl><FormMessage /></FormItem>)} />
                     </div>
                      <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} className="mt-1 hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                 </div>
@@ -315,47 +355,6 @@ function MultiSelect({ options, selected, onChange, placeholder }: { options: { 
   );
 }
 
-function TagInput({ selectedTags, onTagsChange, placeholder }: { selectedTags: string[], onTagsChange: (tags: string[]) => void, placeholder: string }) {
-    const [inputValue, setInputValue] = useState('');
-
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if ((e.key === 'Enter' || e.key === ',') && inputValue.trim()) {
-            e.preventDefault();
-            const newTag = inputValue.trim();
-            if (!selectedTags.includes(newTag)) {
-                onTagsChange([...selectedTags, newTag]);
-            }
-            setInputValue('');
-        }
-    };
-    
-    const removeTag = (tagToRemove: string) => {
-        onTagsChange(selectedTags.filter(tag => tag !== tagToRemove));
-    };
-
-    return (
-         <div className="flex flex-wrap gap-2 items-center w-full rounded-md border border-input p-2 min-h-10">
-            {selectedTags.map(tag => (
-                <Badge key={tag} variant="secondary">
-                    {tag}
-                    <button type="button" onClick={() => removeTag(tag)} className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2">
-                        <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                    </button>
-                </Badge>
-            ))}
-            <Input
-                type="text"
-                value={inputValue}
-                onChange={e => setInputValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={selectedTags.length === 0 ? placeholder : ''}
-                className="flex-1 bg-transparent border-none shadow-none focus-visible:ring-0 h-auto p-0"
-            />
-        </div>
-    );
-}
-
-
 // --- Main ProductForm Component ---
 
 interface ProductFormProps {
@@ -365,10 +364,11 @@ interface ProductFormProps {
   product: Product | null;
   categories: ProductCategory[];
   occasions: Occasion[];
+  tags: Tag[];
   isSaving: boolean;
 }
 
-export function ProductForm({ isOpen, onOpenChange, onSave, product, categories, occasions, isSaving }: ProductFormProps) {
+export function ProductForm({ isOpen, onOpenChange, onSave, product, categories, occasions, tags, isSaving }: ProductFormProps) {
     const [imageObjects, setImageObjects] = useState<ImageObject[]>([]);
     const isEditing = !!product;
   
@@ -380,7 +380,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         description: '',
         category_id: undefined,
         occasion_ids: [],
-        tags: [],
+        tag_ids: [],
         has_variants: false,
         price: undefined,
         stock: undefined,
@@ -388,10 +388,12 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         dimensions: '',
         includes: '',
         care: '',
+        allow_photo: false,
+        photo_price: undefined,
       }
     });
   
-    const { handleSubmit, reset, trigger } = form;
+    const { handleSubmit, reset, trigger, watch } = form;
   
     useEffect(() => {
       if (isOpen) {
@@ -403,14 +405,17 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           description: product?.description || '',
           category_id: product?.category.id,
           occasion_ids: product?.occasions?.map(o => o.id) || [],
-          tags: product?.tags?.map(t => typeof t === 'string' ? t : (t as any).name) || [],
-          has_variants: product?.has_variants || false,
+          tag_ids: product?.tags?.map(t => t.id) || [],
+          has_variants: !!product?.has_variants,
           price: product?.has_variants ? undefined : product?.price,
+          sale_price: product?.has_variants ? null : (product?.sale_price || null),
           stock: product?.has_variants ? undefined : product?.stock,
-          variants: product?.has_variants ? product.variants : [],
+          variants: product?.has_variants ? product.variants?.map(v => ({...v, sale_price: v.sale_price || null})) : [],
           dimensions: product?.dimensions || '',
           includes: product?.includes || '',
           care: product?.care || '',
+          allow_photo: product?.allow_photo || false,
+          photo_price: product?.photo_price || undefined,
         };
         reset(defaultValues);
         if (product?.images) {
@@ -432,7 +437,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         
         const finalData = {
           ...data,
-          // Guardamos las imágenes existentes que no se han eliminado
           existingImages: imageObjects.filter(img => !img.isNew).map(img => ({ src: img.preview, alt: data.name }))
         };
 
@@ -445,6 +449,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         { label: "Multimedia", icon: <ImageIcon />},
         { label: "Detalles", icon: <List /> }
     ];
+
+    const hasVariants = watch('has_variants');
   
     return (
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -466,7 +472,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                             <Stepper.Navigation />
                         </div>
                         <div className="flex-grow overflow-y-auto p-6 min-h-0">
-                            <Stepper.Step index={0}><Step1_Info categories={categories} occasions={occasions} /></Stepper.Step>
+                            <Stepper.Step index={0}><Step1_Info categories={categories} occasions={occasions} tags={tags} /></Stepper.Step>
                             <Stepper.Step index={1}><PriceFields /></Stepper.Step>
                             <Stepper.Step index={2}><MediaFields imageObjects={imageObjects} setImageObjects={setImageObjects} isSaving={isSaving} /></Stepper.Step>
                             <Stepper.Step index={3}><Step3_Details /></Stepper.Step>
@@ -481,14 +487,13 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     type="button"
                                     disabled={isSaving}
                                     onClick={async () => {
-                                        let fieldsToValidate: (keyof ProductFormValues)[] = [];
-                                        switch(stepperProps.activeStep) {
-                                            case 0: fieldsToValidate = ["name", "category_id"]; break;
-                                            case 1: fieldsToValidate = ["has_variants", "price", "stock", "variants"]; break;
+                                        let isValid = true;
+                                        if (stepperProps.activeStep === 0) {
+                                            isValid = await trigger(["name", "category_id"], { shouldFocus: true });
+                                        } else if (stepperProps.activeStep === 1) {
+                                            isValid = true; // No validar en este paso, permitir avanzar.
                                         }
             
-                                        const isValid = fieldsToValidate.length > 0 ? await trigger(fieldsToValidate, { shouldFocus: true }) : true;
-                                        
                                         if (isValid) {
                                             if (stepperProps.isLastStep) {
                                                 await handleSubmit(onSubmit)();
@@ -512,6 +517,3 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     );
   }
 
-    
-
-    

@@ -1,0 +1,229 @@
+
+'use client';
+
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { PlusCircle, Calendar as CalendarIcon } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { DataTable } from '@/components/ui/data-table/data-table';
+import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, RowSelectionState, PaginationState, SortingState } from '@tanstack/react-table';
+import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
+import { PeakDate } from '@/lib/definitions';
+import { columns } from './columns';
+import { PeakDateForm } from './peak-date-form';
+import { useAuth } from '@/context/AuthContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
+import { DateRange } from 'react-day-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+
+const DateRangePicker = ({
+    date,
+    setDate,
+    className
+} : {
+    date: DateRange | undefined,
+    setDate: (date: DateRange | undefined) => void,
+    className?: string
+}) => {
+    return (
+        <div className={cn("grid gap-2", className)}>
+            <Popover>
+                <PopoverTrigger asChild>
+                <Button
+                    id="date"
+                    variant={"outline"}
+                    className={cn(
+                    "w-[250px] justify-start text-left font-normal h-8",
+                    !date && "text-muted-foreground"
+                    )}
+                >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {date?.from ? (
+                    date.to ? (
+                        <>
+                        {format(date.from, "LLL dd, y", { locale: es })} -{" "}
+                        {format(date.to, "LLL dd, y", { locale: es })}
+                        </>
+                    ) : (
+                        format(date.from, "LLL dd, y", { locale: es })
+                    )
+                    ) : (
+                    <span>Filtrar por fecha...</span>
+                    )}
+                </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={date?.from}
+                    selected={date}
+                    onSelect={setDate}
+                    numberOfMonths={2}
+                    locale={es}
+                />
+                </PopoverContent>
+            </Popover>
+        </div>
+    )
+}
+
+export default function PeakDatesPage() {
+  const { toast } = useToast();
+  const { apiFetch } = useAuth();
+  const [allPeakDates, setAllPeakDates] = useState<PeakDate[]>([]);
+  const [filteredPeakDates, setFilteredPeakDates] = useState<PeakDate[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [selectedPeakDate, setSelectedPeakDate] = useState<PeakDate | null>(null);
+
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'peak_date', desc: true }]);
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  
+  const fetchInitiated = useRef(false);
+
+  const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+        const res = await apiFetch('/api/admin/peak-dates');
+        const data = await handleApiResponse(res, []);
+        setAllPeakDates(data);
+    } catch(err: any) {
+        toast({ title: 'Error', description: err.message, variant: 'destructive'});
+    } finally {
+        setIsLoading(false);
+    }
+  }, [apiFetch, toast]);
+
+  useEffect(() => {
+    if (!fetchInitiated.current) {
+        fetchInitiated.current = true;
+        fetchData();
+    }
+  }, [fetchData]);
+
+  useEffect(() => {
+    let filteredData = allPeakDates;
+    if (dateRange?.from) {
+        filteredData = filteredData.filter(peakDate => {
+            const date = parseISO(peakDate.peak_date);
+            const from = dateRange.from!;
+            const to = dateRange.to ?? from;
+            return date >= from && date <= to;
+        });
+    }
+    setFilteredPeakDates(filteredData);
+  }, [allPeakDates, dateRange]);
+
+
+  const handleAdd = () => {
+    setSelectedPeakDate(null);
+    setIsFormOpen(true);
+  };
+
+  const handleEdit = (peakDate: PeakDate) => {
+    setSelectedPeakDate(peakDate);
+    setIsFormOpen(true);
+  };
+
+  const handleDelete = async (id: number) => {
+    setIsDeletingId(id);
+     try {
+      const res = await apiFetch(`/api/admin/peak-dates/${id}`, { method: 'DELETE' });
+      await handleApiResponse(res);
+      toast({ title: '¡Fecha Pico Eliminada!', description: 'El registro se ha eliminado correctamente.' });
+      await fetchData();
+    } catch (error: any) {
+      toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
+    } finally {
+      setIsDeletingId(null);
+    }
+  };
+  
+  const handleSave = async (data: Omit<PeakDate, 'id'>, id?: number) => {
+    setIsSaving(true);
+    const isEditing = !!id;
+    const url = isEditing ? `/api/admin/peak-dates/${id}` : '/api/admin/peak-dates';
+    const method = isEditing ? 'PUT' : 'POST';
+    
+    try {
+        const res = await apiFetch(url, { 
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data) 
+        });
+        await handleApiResponse(res);
+        toast({ title: isEditing ? '¡Fecha Pico Actualizada!' : '¡Fecha Pico Creada!', description: 'El registro ha sido guardado.'});
+        setIsFormOpen(false);
+        await fetchData();
+    } catch (error: any) {
+        toast({ title: 'Error al guardar', description: error.message, variant: 'destructive' });
+    } finally {
+        setIsSaving(false);
+    }
+  };
+
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId]);
+
+  const table = useReactTable({
+    data: filteredPeakDates,
+    columns: tableColumns,
+    onPaginationChange: setPagination,
+    onSortingChange: setSorting,
+    onRowSelectionChange: setRowSelection,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    state: { pagination, sorting, rowSelection },
+  });
+
+  if (isLoading && allPeakDates.length === 0) {
+    return (
+      <div className="flex-1 space-y-4 p-8 pt-6">
+        <div className="flex items-center justify-between">
+            <h2 className="text-3xl font-bold tracking-tight">Fechas Pico</h2>
+            <Button disabled>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Agregar Fecha Pico
+            </Button>
+        </div>
+        <DataTableSkeleton columnCount={5} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 space-y-4 p-8 pt-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-3xl font-bold tracking-tight">Fechas Pico</h2>
+        <Button onClick={handleAdd}>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Agregar Fecha Pico
+        </Button>
+      </div>
+      <PeakDateForm
+        isOpen={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        onSave={handleSave}
+        peakDate={selectedPeakDate}
+        isSaving={isSaving}
+      />
+      <DataTable 
+        table={table} 
+        columns={tableColumns} 
+        data={filteredPeakDates} 
+        isLoading={isLoading} 
+        toolbar={<DateRangePicker date={dateRange} setDate={setDateRange} />}
+      />
+    </div>
+  );
+}

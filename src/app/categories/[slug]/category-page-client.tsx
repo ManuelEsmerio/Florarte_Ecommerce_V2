@@ -25,7 +25,7 @@ import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
 import { adData } from '@/lib/ad-data';
 import { Search } from 'lucide-react';
-import { useProductContext } from '@/context/ProductContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 
 interface CategoryPageClientProps {
@@ -38,7 +38,9 @@ export function CategoryPageClient({
     pageType 
 }: CategoryPageClientProps) {
   
-  const { products: allProducts, categories: allCategories, isLoading } = useProductContext();
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [filteredClientProducts, setFilteredClientProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -46,6 +48,23 @@ export function CategoryPageClient({
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  
+  useEffect(() => {
+    const fetchPageData = async () => {
+        try {
+            setIsLoading(true);
+            const res = await fetch('/api/products');
+            const data = await handleApiResponse(res);
+            setAllProducts(data.products || []);
+            setAllCategories(data.categories || []);
+        } catch (error) {
+            console.error("Failed to fetch page data", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    fetchPageData();
+  }, []);
 
   const { currentCategory, initialProducts, subcategories } = useMemo(() => {
     let currentCategory: ProductCategory | null = null;

@@ -1,13 +1,24 @@
+
 // src/services/userService.ts
 import { userRepository } from '@/repositories/userRepository';
-import { orderRepository } from '@/repositories/orderRepository';
+import { addressRepository } from '@/repositories/addressRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
-import type { User, CreateUserDTO, UpdateUserDTO } from '@/lib/definitions';
-import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
+import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
+import { DecodedIdToken } from 'firebase-admin/auth';
 import { getPublicUrlForPath, saveProfilePicture } from '@/utils/file-utils';
+import { dbWithAudit } from '@/lib/db';
 
 export const userService = {
   
+  /**
+   * Obtiene todos los usuarios para el panel de administración, aplicando filtros.
+   */
+  async getAllUsersForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string }): Promise<User[]> {
+    const dbUsers = await userRepository.findAllForAdmin(filters);
+    const users = dbUsers.map(mapDbUserToUser);
+    return users;
+  },
+
   /**
    * Lógica de LOGIN: Solo busca al usuario. Si no existe, falla.
    */
@@ -21,7 +32,6 @@ export const userService = {
 
     const user = mapDbUserToUser(dbUser);
     
-    // Si hay una ruta de imagen de perfil, generamos una URL firmada.
     if(user.profilePic) {
       user.profilePic = getPublicUrlForPath(user.profilePic);
     }
@@ -31,7 +41,7 @@ export const userService = {
   /**
    * Lógica de REGISTRO: Valida que no exista y crea.
    */
-  async registerUser(decodedToken: DecodedIdToken): Promise<User> {
+  async registerUser(decodedToken: DecodedIdToken, nameFromForm?: string): Promise<User> {
     const { uid, email, name, picture } = decodedToken;
     if (!uid || !email) throw new Error('Token de Firebase inválido para registro.');
 
@@ -43,16 +53,74 @@ export const userService = {
     const userToCreate: CreateUserDTO = {
       firebase_uid: uid,
       email,
-      name: name || email.split('@')[0] || 'Nuevo Usuario',
+      name: nameFromForm || name || email.split('@')[0] || 'Nuevo Usuario',
       role: 'customer',
-      profile_pic_url: null, // Se establece a null, la subida de foto es una acción posterior
+      profile_pic_url: null,
     };
     
-    const newUserId = await userRepository.create(userToCreate);
+    const newUserId = await dbWithAudit(0, conn => // 0 for system/self-registration
+      userRepository.create(conn, userToCreate)
+    );
     const newUser = await userRepository.findById(newUserId);
     if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
     
     return mapDbUserToUser(newUser);
+  },
+
+  /**
+   * Crea un nuevo usuario desde el panel de administración.
+   */
+  async createUserByAdmin(data: any, creatorId: number): Promise<User> {
+    const { email, password, name, role } = data;
+
+    const existingUser = await userRepository.findByEmail(email);
+    if (existingUser) {
+        throw new Error(`El correo ${email} ya está en uso.`);
+    }
+
+    // This part should be in the API route, not the service.
+    // const firebaseUser = await getAuth().createUser({
+    //   email,
+    //   password,
+    //   displayName: name,
+    // });
+
+    const userToCreate: CreateUserDTO = {
+      firebase_uid: data.firebase_uid, // Assume this is passed from the API route
+      email,
+      name,
+      role: role || 'customer',
+    };
+
+    const newUserId = await dbWithAudit(creatorId, conn =>
+      userRepository.create(conn, userToCreate)
+    );
+    const newUser = await userRepository.findById(newUserId);
+    if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
+
+    return mapDbUserToUser(newUser);
+  },
+
+  /**
+   * Actualiza un usuario desde el panel de administración.
+   */
+  async updateUserByAdmin(userId: number, data: Partial<User & { password?: string }>, editorId: number): Promise<User> {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new Error("Usuario no encontrado.");
+
+    const updatePayload: Partial<UpdateUserDTO & { password?: string }> = {
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+    };
+    
+    await dbWithAudit(editorId, conn =>
+      userRepository.update(conn, userId, updatePayload)
+    );
+    const updatedUser = await this.getUserById(userId);
+    if(!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
+    
+    return updatedUser;
   },
   
   /**
@@ -66,7 +134,6 @@ export const userService = {
     const user = mapDbUserToUser(dbUser);
     user.addresses = addresses;
     
-    // Si hay una ruta de imagen de perfil, generamos una URL firmada.
     if(user.profilePic) {
       user.profilePic = getPublicUrlForPath(user.profilePic);
     }
@@ -86,7 +153,6 @@ export const userService = {
       if (existing && existing.id !== userId) {
         throw new Error("El correo electrónico ya está en uso por otra cuenta.");
       }
-      await getAuth().updateUser(user.firebase_uid, { email: data.email });
     }
 
     let publicProfileUrl: string | undefined = undefined;
@@ -104,11 +170,12 @@ export const userService = {
       dataToUpdate.profile_pic_url = publicProfileUrl;
     }
     
-    // Remove undefined fields before updating
-    Object.keys(dataToUpdate).forEach(key => dataToUpdate[key as keyof typeof dataToUpdate] === undefined && delete dataToUpdate[key as keyof typeof dataToUpdate]);
+    Object.keys(dataToUpdate).forEach(key => (dataToUpdate as any)[key] === undefined && delete (dataToUpdate as any)[key]);
     
     if (Object.keys(dataToUpdate).length > 0) {
-      await userRepository.update(userId, dataToUpdate);
+      await dbWithAudit(userId, conn =>
+        userRepository.update(conn, userId, dataToUpdate)
+      );
     }
 
     const updatedUser = await this.getUserById(userId);
@@ -116,40 +183,57 @@ export const userService = {
     
     return updatedUser;
   },
+  
+  async addOrUpdateAddress(userId: number, address: Partial<Address>): Promise<User> {
+    const addressData = { ...address, user_id: userId };
+    
+    await dbWithAudit(userId, (conn) => addressRepository.upsert(conn, addressData as Address & { user_id: number }));
+
+    const updatedUser = await this.getUserById(userId);
+    if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
+    
+    return updatedUser;
+  },
+
+  async deleteAddress(userId: number, addressId: number): Promise<User> {
+    await dbWithAudit(userId, (conn) => addressRepository.softDelete(conn, addressId));
+    
+    const updatedUser = await this.getUserById(userId);
+    if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
+    
+    return updatedUser;
+  },
 
   /**
    * Realiza un borrado lógico de la cuenta de usuario.
    */
-  async deleteUser(userId: number): Promise<void> {
-    const activeOrders = await orderRepository.findActiveOrdersByUserId(userId);
-    if (activeOrders.length > 0) {
-      throw new Error("No puedes eliminar tu cuenta porque tienes pedidos en proceso. Por favor, contacta a soporte.");
-    }
-    
+  async deleteUser(userId: number, deleterId: number): Promise<void> {
     const user = await userRepository.findById(userId);
     if (!user) {
       throw new Error("Usuario no encontrado para eliminar.");
     }
-
-    await getAuth().updateUser(user.firebase_uid, { disabled: true });
-    await userRepository.softDelete(userId);
+    
+    await dbWithAudit(deleterId, conn =>
+      userRepository.softDelete(conn, userId)
+    );
   },
 
   /**
-   * Cambia la contraseña de un usuario en Firebase.
+   * Elimina en lote a los usuarios.
    */
-  async changePassword(firebaseUid: string, newPass: string): Promise<boolean> {
-    try {
-        await getAuth().updateUser(firebaseUid, {
-            password: newPass
-        });
-        return true;
-    } catch(error: any) {
-        console.error("Error al cambiar la contraseña en Firebase:", error);
-        if(error.code === 'auth/weak-password') {
-            throw new Error('La nueva contraseña es demasiado débil.');
+  async bulkDeleteUsers(userIds: number[], deleterId: number): Promise<{ deletedCount: number, errors: string[] }> {
+    let deletedCount = 0;
+    const errors: string[] = [];
+
+    for (const userId of userIds) {
+        try {
+            await this.deleteUser(userId, deleterId);
+            deletedCount++;
+        } catch (error: any) {
+            console.error(`Error eliminando usuario ${userId}:`, error.message);
+            errors.push(`Usuario ID ${userId}: ${error.message}`);
         }
-        throw new Error('No se pudo cambiar la contraseña en Firebase.');
     }
-  },
+    return { deletedCount, errors };
+  }
 };

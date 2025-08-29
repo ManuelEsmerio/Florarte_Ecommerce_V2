@@ -47,6 +47,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Link from 'next/link';
 import { allProducts } from '@/lib/data/product-data';
 import { Switch } from '@/components/ui/switch';
+import { handleApiResponse } from '@/utils/handleApiResponse';
+
 
 const checkoutSchema = z.object({
   dedication: z.string().optional(),
@@ -66,7 +68,7 @@ const steps = [
 
 const CheckoutPageContent = () => {
   const { cart, subtotal, getCartTotal, cartItemCount, clearCart, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, removeFromCart } = useCart();
-  const { user, loading: authLoading, addAddress, updateAddress, deleteAddress, shippingZones } = useAuth();
+  const { user, loading: authLoading, addAddress, updateAddress, deleteAddress, shippingZones, apiFetch } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(1);
@@ -184,17 +186,46 @@ const CheckoutPageContent = () => {
   
   const handleSubmit = async (data: CheckoutFormValues) => {
     setIsProcessing(true);
-    // Simulate payment processing
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setIsProcessing(false);
 
-    toast({
-        title: "¡Pedido Realizado! (Simulación)",
-        description: "Tu pedido ha sido procesado exitosamente. Gracias por tu compra.",
-    });
+    try {
+        const payload = {
+            addressId: selectedAddress!.id,
+            couponCode: appliedCoupon?.code || null,
+            pointsToRedeem: 0, // Placeholder
+            paymentMethod: 'card_simulation',
+            paymentAmount: total,
+            paymentTxnId: `SIM_${Date.now()}`,
+            deliveryDate: cart[0].deliveryDate,
+            deliveryTimeSlot: cart[0].deliveryTime,
+            dedication: data.dedication || '',
+            isAnonymous: data.isAnonymous || false,
+            signature: data.isAnonymous ? '' : (data.signature || user?.name || ''),
+        };
 
-    if(clearCart) clearCart();
-    router.push(`/orders?orderId=${Math.floor(Math.random() * 10000)}`);
+        const res = await apiFetch('/api/checkout', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        });
+
+        const result = await handleApiResponse(res);
+
+        toast({
+            title: "¡Pedido Realizado!",
+            description: "Tu pedido ha sido procesado exitosamente. Gracias por tu compra.",
+        });
+
+        if(clearCart) clearCart();
+        router.push(`/orders?orderId=${result.orderId}`);
+
+    } catch(error: any) {
+        toast({
+            title: 'Error al procesar el pedido',
+            description: error.message,
+            variant: 'destructive',
+        });
+    } finally {
+        setIsProcessing(false);
+    }
   };
 
   const handleApplyCoupon = async () => {

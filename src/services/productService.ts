@@ -4,10 +4,13 @@
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
 import { occasionRepository } from '@/repositories/occasionRepository';
+import { tagRepository } from '@/repositories/tagRepository';
 import { mapDbProductToProduct } from '@/mappers/productMapper';
-import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant } from '@/lib/definitions';
-import { saveProductImage } from '@/utils/file-utils';
-import slugify from 'slugify';
+import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
+import { saveProductImage } from './file.service';
+import { getPublicUrlForPath } from '@/utils/file-utils';
+import { dbWithAudit } from '@/lib/db';
+import type { PoolConnection } from 'mysql2/promise';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
@@ -24,10 +27,11 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
 
   return {
     ...mappedProduct,
+    is_deleted: dbProduct.is_deleted,
     category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
-    image: primaryImage?.src || 'https://placehold.co/400x400.png',
-    images: images,
-    tags: tags.map(t => t.name),
+    image: getPublicUrlForPath(primaryImage?.src || ''),
+    images: images.map(img => ({ ...img, src: getPublicUrlForPath(img.src) })),
+    tags: tags.map(t => ({ id: t.id, name: t.name })),
     variants,
     occasions,
   };
@@ -39,109 +43,230 @@ export const productService = {
    * Obtiene la lista completa de productos para el panel de administración.
    */
   async getAdminProductList() {
-    const [dbProducts, categories, occasions] = await Promise.all([
+    const [dbProducts, dbCategories, dbOccasions, dbTags] = await Promise.all([
       productRepository.findAllForAdmin(),
       categoryRepository.findAll(),
       occasionRepository.findAll(),
+      tagRepository.findAll(),
     ]);
+
+    // Ensure category images have full public URLs
+    const categories = dbCategories.map(c => ({
+        ...c,
+        image_url: getPublicUrlForPath(c.image_url)
+    }));
 
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
 
-    return { products, categories, occasions };
+    return { products, categories, occasions: dbOccasions, tags: dbTags };
   },
 
   /**
    * Crea un nuevo producto, sube sus imágenes y guarda las relaciones.
+   * Devuelve el conjunto de datos completo para actualizar el contexto del frontend.
    */
-  async createProduct(productData: any, files: File[], creatorId: number): Promise<Product> {
-    const slug = slugify(productData.name, { lower: true, strict: true });
+  async createProduct(productData: any, files: File[], creatorId: number) {
     
-    // Subir imágenes primero para obtener URLs
+    // 1. Subir todas las imágenes primero para obtener sus URLs
     const imageUrls = await Promise.all(
-      files.map((file, index) => 
-        saveProductImage(file, `${slug}-${Date.now()}-${index}`)
-      )
+      files.map((file, index) => saveProductImage(file, `${productData.name}-${Date.now()}-${index}`))
     );
 
-    // Preparar datos para la base de datos
-    const productToCreate = {
-      ...productData,
-      slug,
-      // aquí más campos si son necesarios
-    };
+    // 2. Preparar los parámetros para el Stored Procedure
+    const primaryImage = imageUrls.length > 0 ? imageUrls[0] : null;
+    const secondaryImages = imageUrls.length > 1 ? imageUrls.slice(1) : [];
 
-    const newProductId = await productRepository.create(productToCreate, imageUrls, creatorId);
+    const spParams = {
+        p_name: productData.name,
+        p_slug_opt: productData.slug || '',
+        p_description: productData.description || null,
+        p_price: productData.has_variants ? null : productData.price,
+        p_sale_price: productData.has_variants ? null : productData.sale_price,
+        p_stock: productData.has_variants ? null : productData.stock,
+        p_has_variants: productData.has_variants || false,
+        p_status: 'publicado',
+        p_category_id: productData.category_id,
+        p_allow_photo: productData.allow_photo || false,
+        p_photo_price: productData.photo_price || null,
+        p_care: productData.care || null,
+        p_includes: productData.includes || null,
+        p_dimensions: productData.dimensions || null,
+        p_tag_ids_csv: productData.tag_ids?.join(',') || null,
+        p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
+        p_primary_image_url: primaryImage,
+        p_primary_image_alt: productData.name,
+    };
     
-    // Devolvemos el producto completo recién creado
-    const newDbProduct = await productRepository.findById(newProductId);
-    if (!newDbProduct) throw new Error("Fallo al recuperar el producto recién creado.");
+    // 3. Ejecutar la transacción con el SP y las imágenes secundarias
+    await dbWithAudit(creatorId, async (conn: PoolConnection) => {
+      const { productId } = await productRepository.createFull(conn, spParams);
+
+      if (!productId) {
+        throw new Error('Failed to create product: Could not retrieve new product ID.');
+      }
+      
+      // 4. Insertar las imágenes secundarias (si existen)
+      if (secondaryImages.length > 0) {
+        for (let i = 0; i < secondaryImages.length; i++) {
+          await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?, @p_out_image_id)', [
+            productId,
+            secondaryImages[i],
+            productData.name,
+            i + 1, // display_order (0 es la principal)
+            0, // is_primary
+          ]);
+        }
+      }
+      
+      // 5. Insertar las variantes (si existen)
+      if (productData.has_variants && productData.variants && productData.variants.length > 0) {
+        for (const variant of productData.variants) {
+           await conn.query('CALL sp_Variant_Create(?, ?, ?, ?, ?, ?, ?, ?, @p_out_id)', [
+             productId,
+             variant.name,
+             variant.price,
+             variant.sale_price || null,
+             variant.stock,
+             null, // El código se genera en el SP
+             variant.dimensions || null,
+             variant.description || null,
+           ]);
+        }
+      }
+    });
     
-    const categories = await categoryRepository.findAll();
-    return enrichProduct(newDbProduct, categories);
+    // 6. Después de crear, devolvemos la lista completa y actualizada.
+    return this.getAdminProductList();
   },
 
   /**
    * Actualiza un producto existente.
    */
-  async updateProduct(slug: string, productData: any, files: File[]): Promise<Product> {
+  async updateProduct(slug: string, productData: any, files: File[], editorId: number) {
     const existingProduct = await productRepository.findBySlug(slug);
     if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
     
-    const newSlug = productData.name ? slugify(productData.name, { lower: true, strict: true }) : slug;
-
-    // Subir nuevas imágenes
     const newImageUrls = await Promise.all(
-      files.map((file, index) => 
-        saveProductImage(file, `${newSlug}-${Date.now()}-${index}`)
-      )
+      files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
     );
 
-    const allImageUrls = [...(productData.existingImages?.map((img: any) => img.src) || []), ...newImageUrls];
+    const existingImageSrcs = productData.existingImages.map((img: any) => img.src);
+    const allFinalImages = [...existingImageSrcs, ...newImageUrls];
+    
+    const primaryImage = allFinalImages.length > 0 ? allFinalImages[0] : null;
+    const secondaryImages = allFinalImages.length > 1 ? allFinalImages.slice(1) : [];
 
-    const productToUpdate = {
-        ...productData,
-        slug: newSlug,
+    const getRelativePath = (fullUrl: string | null): string | null => {
+        if (!fullUrl) return null;
+        try {
+            const url = new URL(fullUrl);
+            return url.pathname.substring(1).split('/').slice(1).join('/');
+        } catch (e) {
+            return fullUrl;
+        }
     };
     
-    await productRepository.update(existingProduct.id, productToUpdate, allImageUrls);
-    
-    const updatedDbProduct = await productRepository.findById(existingProduct.id);
-    if (!updatedDbProduct) throw new Error("Fallo al recuperar el producto actualizado.");
+    const spParams = {
+        p_product_id: existingProduct.id,
+        p_name: productData.name,
+        p_slug_opt: '', // Regenerar slug a partir del nombre
+        p_description: productData.description,
+        p_price: productData.has_variants ? null : productData.price,
+        p_sale_price: productData.has_variants ? null : productData.sale_price,
+        p_stock: productData.has_variants ? null : productData.stock,
+        p_has_variants: productData.has_variants,
+        p_status: productData.status || 'publicado',
+        p_category_id: productData.category_id,
+        p_allow_photo: productData.allow_photo,
+        p_photo_price: productData.photo_price,
+        p_care: productData.care,
+        p_includes: productData.includes,
+        p_dimensions: productData.dimensions,
+        p_tag_ids_csv: productData.tag_ids?.join(',') || null,
+        p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
+        p_replace_tags: 1,
+        p_replace_occasions: 1,
+        p_primary_image_url: getRelativePath(primaryImage),
+        p_primary_image_alt: productData.name,
+    };
 
-    const categories = await categoryRepository.findAll();
-    return enrichProduct(updatedDbProduct, categories);
+    await dbWithAudit(editorId, async conn => {
+        await productRepository.update(conn, spParams);
+        
+        await conn.query('UPDATE product_images SET is_deleted = 1, deleted_at = NOW() WHERE product_id = ? AND is_primary = 0', [existingProduct.id]);
+        
+        if (secondaryImages.length > 0) {
+          for (let i = 0; i < secondaryImages.length; i++) {
+            await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?, @p_out_image_id)', [
+              existingProduct.id,
+              getRelativePath(secondaryImages[i]),
+              productData.name,
+              i + 1,
+              0
+            ]);
+          }
+        }
+        
+        const existingVariants = await productRepository.findVariantsByProductId(existingProduct.id);
+        const variantsToUpdate = productData.variants || [];
+
+        const existingVariantIds = new Set(existingVariants.map(v => v.id));
+        const incomingVariantIds = new Set(variantsToUpdate.map((v: ProductVariant) => v.id).filter(Boolean));
+
+        for (const existingVariant of existingVariants) {
+          if (!incomingVariantIds.has(existingVariant.id)) {
+            await conn.query('CALL sp_Variant_Delete(?)', [existingVariant.id]);
+          }
+        }
+        
+        for (const variant of variantsToUpdate) {
+            if (variant.id && existingVariantIds.has(variant.id)) {
+                await conn.query('CALL sp_Variant_Update(?, ?, ?, ?, ?, ?, ?, ?)', [
+                    variant.id,
+                    variant.name,
+                    variant.price,
+                    variant.sale_price || null,
+                    variant.stock,
+                    variant.code || null,
+                    variant.dimensions || null,
+                    variant.description || null,
+                ]);
+            } else {
+                 await conn.query('CALL sp_Variant_Create(?, ?, ?, ?, ?, ?, ?, ?, @p_out_id)', [
+                     existingProduct.id,
+                     variant.name,
+                     variant.price,
+                     variant.sale_price || null,
+                     variant.stock,
+                     null,
+                     variant.dimensions || null,
+                     variant.description || null,
+                 ]);
+            }
+        }
+    });
+
+    return this.getAdminProductList();
   },
 
-  /**
-   * Obtiene los productos recomendados.
-   */
   async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {
     const dbProducts = await productRepository.findRecommended(limit, excludeSlug);
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
-  /**
-   * Obtiene todos los productos publicados con stock para el catálogo.
-   */
   async getPublishedProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findAllPublishedWithStock();
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
-  /**
-   * Obtiene los productos de una categoría específica.
-   */
   async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
     const dbProducts = await productRepository.findByCategorySlug(categorySlug);
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
   
-  /**
-   * Obtiene todos los detalles de un producto por su slug.
-   */
   async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {
     const [dbProduct, categories] = await Promise.all([
       productRepository.findBySlug(slug),
@@ -153,26 +278,33 @@ export const productService = {
     return enrichProduct(dbProduct, categories);
   },
 
-  /**
-   * Obtiene todos los productos de la categoría 'complemento' y sus subcategorías.
-   */
   async getComplementProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findComplements();
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
-  /**
-   * Actualiza el estado de un producto.
-   */
-  async updateProductStatus(slug: string, status: ProductStatus): Promise<boolean> {
-    return productRepository.updateStatus(slug, status);
+  async updateProductStatus(slug: string, status: ProductStatus, editorId: number): Promise<boolean> {
+    const product = await productRepository.findBySlug(slug);
+    if (!product) {
+      throw new Error('Producto no encontrado.');
+    }
+    return dbWithAudit(editorId, conn => productRepository.updateStatus(conn, slug, status));
   },
 
-  /**
-   * Actualiza el estado de múltiples productos en lote.
-   */
-  async bulkUpdateStatus(slugs: string[], status: ProductStatus): Promise<number> {
-    return productRepository.bulkUpdateStatus(slugs, status);
+  async softDeleteProduct(slug: string, deleterId: number): Promise<boolean> {
+    const product = await productRepository.findBySlug(slug);
+    if (!product) {
+        throw new Error('Producto no encontrado para eliminar.');
+    }
+    return dbWithAudit(deleterId, conn => 
+      productRepository.softDelete(conn, product.id, deleterId, 'Eliminado desde el panel de administración')
+    );
+  },
+  
+  async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
+    return dbWithAudit(editorId, conn =>
+      productRepository.bulkUpdateStatus(conn, slugs, status)
+    );
   },
 };

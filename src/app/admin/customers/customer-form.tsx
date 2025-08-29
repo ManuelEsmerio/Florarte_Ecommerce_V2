@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, UserCircle, KeyRound } from 'lucide-react';
 import type { User } from '@/lib/definitions';
 import { Stepper } from '@/components/ui/stepper';
 
@@ -102,9 +102,9 @@ const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
                             <FormLabel>Contraseña</FormLabel>
                             <div className="relative">
                             <FormControl>
-                                <Input type={showPassword || generatePasswordFlag ? 'text' : 'password'} {...field} readOnly={generatePasswordFlag && !isEditing} disabled={generatePasswordFlag && !isEditing && isEditing} />
+                                <Input type={showPassword || (generatePasswordFlag && !isEditing) ? 'text' : 'password'} {...field} readOnly={generatePasswordFlag && !isEditing} />
                             </FormControl>
-                            <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-primary" onClick={() => setShowPassword(!showPassword)}><span className="sr-only">Toggle password visibility</span>{showPassword || generatePasswordFlag ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                            <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-primary" onClick={() => setShowPassword(!showPassword)}><span className="sr-only">Toggle password visibility</span>{showPassword || (generatePasswordFlag && !isEditing) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
                             </div>
                             <FormMessage />
                              <p className="text-sm text-muted-foreground">{isEditing ? 'Déjalo en blanco si no quieres cambiarla.' : ''}</p>
@@ -183,8 +183,8 @@ export function CustomerForm({
   };
   
   const steps = [
-    { label: "Información" },
-    { label: "Acceso" }
+    { label: "Información", icon: <UserCircle /> },
+    { label: "Acceso y Roles", icon: <KeyRound /> }
   ];
 
   return (
@@ -192,38 +192,57 @@ export function CustomerForm({
         if (!open && isSaving) return;
         onOpenChange(open);
     }}>
-      <DialogContent className="sm:max-w-xl" onInteractOutside={(e) => {
+      <DialogContent className="sm:max-w-xl flex flex-col min-h-0 p-0" onInteractOutside={(e) => {
         if (isSaving) e.preventDefault();
       }}>
-        <DialogHeader>
+        <DialogHeader className="p-6 pb-0">
           <DialogTitle className="font-headline text-2xl">{isEditing ? 'Editar Usuario' : 'Crear Usuario'}</DialogTitle>
           <DialogDescription>{isEditing ? 'Modifica los detalles del usuario.' : 'Completa el formulario para crear un nuevo usuario.'}</DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(onSubmit)}>
                 <Stepper initialStep={0} steps={steps}>
-                  {(stepperProps) => (
-                      <>
-                        <StepperForm isEditing={isEditing} />
-                        <DialogFooter>
-                            {!stepperProps.isFirstStep && (
-                                <Button id="stepper-back-button" type="button" variant="outline" onClick={stepperProps.prevStep}>Atrás</Button>
-                            )}
-                            <div className='flex-grow' />
-                            <Button id="stepper-cancel-button" type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
-                            {stepperProps.isLastStep ? 
-                              <Button type="submit" loading={isSaving}>Guardar</Button> : 
-                              <Button id="stepper-next-button" type="button" onClick={async () => {
-                                  const fields: (keyof z.infer<typeof customerSchema>)[] = ["name", "email", "phone"];
-                                  const isValid = await trigger(fields);
-                                  if (isValid) {
-                                      stepperProps.nextStep();
-                                  }
-                              }}>Siguiente</Button>
-                            }
+                {(stepperProps) => (
+                    <div className="flex flex-col h-full">
+                        <div className="p-6 pt-4 border-b flex-shrink-0">
+                            <Stepper.Navigation />
+                        </div>
+                        <div className="flex-grow overflow-y-auto p-6 min-h-[300px]">
+                            <StepperForm isEditing={isEditing} />
+                        </div>
+                        <DialogFooter className="p-6 border-t flex-shrink-0 flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
+                            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
+                            <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
+                                {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
+                                
+                                <Button
+                                    type="button"
+                                    loading={isSaving && stepperProps.isLastStep}
+                                    disabled={isSaving}
+                                    onClick={async () => {
+                                        let fieldsToValidate: (keyof z.infer<typeof customerSchema>)[];
+                                        if (stepperProps.activeStep === 0) {
+                                            fieldsToValidate = ["name", "email", "phone"];
+                                        } else {
+                                            fieldsToValidate = ["role", "password"];
+                                        }
+                                        const isValid = await trigger(fieldsToValidate);
+                                        if (isValid) {
+                                            if (stepperProps.isLastStep) {
+                                                handleSubmit(onSubmit)();
+                                            } else {
+                                                stepperProps.nextStep();
+                                            }
+                                        }
+                                    }}
+                                    className="w-full sm:w-auto"
+                                >
+                                    {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar') : 'Siguiente'}
+                                </Button>
+                            </div>
                         </DialogFooter>
-                      </>
-                  )}
+                    </div>
+                )}
                 </Stepper>
             </form>
         </FormProvider>
@@ -231,5 +250,3 @@ export function CustomerForm({
     </Dialog>
   );
 }
-
-    

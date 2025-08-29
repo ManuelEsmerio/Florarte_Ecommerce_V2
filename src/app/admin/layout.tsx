@@ -29,6 +29,9 @@ import {
   MessageSquare,
   LayoutDashboard,
   CalendarHeart,
+  Tags,
+  CalendarClock,
+  Gem,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -89,15 +92,14 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/admin/shipping', label: 'Zonas de Envío', icon: MapPin },
     { href: '/admin/categories', label: 'Categorías', icon: LayoutList },
     { href: '/admin/occasions', label: 'Ocasiones', icon: CalendarHeart },
+    { href: '/admin/tags', label: 'Etiquetas', icon: Tags },
+    { href: '/admin/peak-dates', label: 'Fechas Pico', icon: CalendarClock },
+    { href: '/admin/loyalty', label: 'Historial de Puntos', icon: Gem },
   ];
 
   const allAdminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
   
   const adminLinks = allAdminLinks.filter(link => link.href !== pathname);
-
-  const handleMobileLinkClick = () => {
-    // This is a placeholder, mobile sheet management is handled by Sidebar component now
-  };
 
   return (
       <SidebarProvider>
@@ -121,7 +123,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                       <DropdownMenuSeparator />
                       {adminLinks.map((link) => (
                         <DropdownMenuItem key={link.href} asChild>
-                          <Link href={link.href} onClick={handleMobileLinkClick}>
+                          <Link href={link.href}>
                             <link.icon className="mr-2 h-4 w-4" />
                             <span>{link.label}</span>
                           </Link>

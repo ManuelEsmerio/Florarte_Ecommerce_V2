@@ -5,6 +5,7 @@
 import ProductCarousel from './ProductCarousel';
 import { useProductContext } from '@/context/ProductContext';
 
+
 export function RecommendedProducts() {
   const { recommendedProducts, isLoading } = useProductContext();
 

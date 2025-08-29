@@ -1,4 +1,4 @@
-
+// src/app/admin/dashboard/page.tsx
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -19,7 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useEffect, useState, useCallback } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import type { Order, OrderStatus } from '@/lib/data/order-data';
+import type { Order, OrderStatus } from '@/lib/definitions';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Activity, DashboardStats, RecentOrder } from '@/lib/definitions';
@@ -38,19 +38,19 @@ const Rectangle = dynamic(() => import('recharts').then(mod => mod.Rectangle), {
 const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
 
 const statusStyles: { [key in OrderStatus]: string } = {
-  pending: 'bg-gray-500 text-gray-50',
-  delivered: 'bg-green-100 text-green-800 border-green-200',
-  shipped: 'bg-blue-100 text-blue-800 border-blue-200',
-  processing: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  cancelled: 'bg-red-100 text-red-800 border-red-200',
+  pendiente: 'bg-gray-500 text-gray-50',
+  entregado: 'bg-green-100 text-green-800 border-green-200',
+  en_reparto: 'bg-blue-100 text-blue-800 border-blue-200',
+  procesando: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  cancelado: 'bg-red-100 text-red-800 border-red-200',
 };
 
 const statusTranslations: { [key in OrderStatus]: string } = {
-  pending: 'Pendiente',
-  processing: 'En Proceso',
-  shipped: 'En Reparto',
-  delivered: 'Entregado',
-  cancelled: 'Cancelado',
+  pendiente: 'Pendiente',
+  procesando: 'En Proceso',
+  en_reparto: 'En Reparto',
+  entregado: 'Entregado',
+  cancelado: 'Cancelado',
 };
 
 const activityIcons: Record<Activity['type'], React.ReactNode> = {

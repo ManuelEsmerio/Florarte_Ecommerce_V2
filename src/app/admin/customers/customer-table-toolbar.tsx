@@ -20,6 +20,12 @@ const statusOptions = {
     all: "Todos"
 }
 
+const roleOptions: Record<string, string> = {
+    admin: 'Administradores',
+    customer: 'Clientes',
+    delivery: 'Repartidores'
+}
+
 export function DataTableToolbar<TData>({
   table,
   searchTerm,
@@ -27,6 +33,7 @@ export function DataTableToolbar<TData>({
 }: DataTableToolbarProps<TData>) {
   const isFiltered = searchTerm !== ''
   const statusFilter = table.getColumn("is_deleted")?.getFilterValue() as string ?? "active"
+  const selectedRoles = (table.getColumn("role")?.getFilterValue() as string[]) ?? [];
 
   return (
     <div className="flex items-center justify-between">
@@ -41,7 +48,7 @@ export function DataTableToolbar<TData>({
             <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8">
                     <SlidersHorizontal className="mr-2 h-4 w-4" />
-                    Ver: {statusOptions[statusFilter as keyof typeof statusOptions]}
+                    Estado
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -58,13 +65,46 @@ export function DataTableToolbar<TData>({
                 ))}
             </DropdownMenuContent>
         </DropdownMenu>
+         <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8">
+                    <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    Rol
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Filtrar por rol</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                 <DropdownMenuCheckboxItem
+                    checked={selectedRoles.length === 0}
+                    onCheckedChange={() => table.getColumn("role")?.setFilterValue([])}
+                 >
+                    Todos los roles
+                 </DropdownMenuCheckboxItem>
+                 <DropdownMenuSeparator />
+                {Object.entries(roleOptions).map(([key, value]) => (
+                    <DropdownMenuCheckboxItem
+                        key={key}
+                        checked={selectedRoles.includes(key)}
+                        onCheckedChange={(checked) => {
+                            const newSelection = checked
+                                ? [...selectedRoles, key]
+                                : selectedRoles.filter(role => role !== key);
+                            table.getColumn("role")?.setFilterValue(newSelection.length > 0 ? newSelection : undefined);
+                        }}
+                    >
+                        {value}
+                    </DropdownMenuCheckboxItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
         {isFiltered && (
           <Button
             variant="ghost"
             onClick={() => setSearchTerm('')}
             className="h-8 px-2 lg:px-3"
           >
-            Reset
+            Limpiar
             <Cross2Icon className="ml-2 h-4 w-4" />
           </Button>
         )}

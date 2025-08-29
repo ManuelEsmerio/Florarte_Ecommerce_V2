@@ -1,4 +1,4 @@
-// src/hooks/useAppData.ts
+// src/hooks/use-wishlist-shipping.ts
 import { apiFetch } from "@/app/api/apiFetch";
 import { handleApiResponse } from "@/utils/handleApiResponse";
 import { useCallback } from "react";
@@ -17,8 +17,7 @@ export function useAppData({ setWishlist, setShippingZones }: any) {
         throw new Error("No autorizado. Inicia sesión nuevamente.");
       }
 
-      // Se extrae la propiedad `wishlistItems` de la respuesta
-      const wishlistData = await handleApiResponse(wishlistRes, { wishlistItems: [] });
+      const wishlistData = await handleApiResponse(wishlistRes, { wishlist: [] });
       const shipping = await handleApiResponse(shippingRes, []);
 
       setWishlist(wishlistData.wishlistItems || []);

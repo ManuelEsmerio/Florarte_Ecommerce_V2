@@ -1,361 +1,270 @@
 
-
+// src/context/CartContext.tsx
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback } from 'react';
-import type { CartItem, Coupon, Complement, Product, User } from '@/lib/definitions';
+import type { CartItem, Coupon, Product, ProductVariant } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { allCoupons } from '@/lib/data/coupon-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
-import { allProducts } from '@/lib/data/product-data';
+import { handleApiResponse } from '@/utils/handleApiResponse';
+import { apiFetch } from '@/app/api/apiFetch';
 import { useAuth } from './AuthContext';
 
 interface AddToCartParams {
   product: Product;
+  quantity: number;
   deliveryDate: string;
   deliveryTime: string;
   complements: Product[];
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoUrl?: string;
+  customPhotoFile?: File | null;
 }
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (params: AddToCartParams) => void;
+  fetchCart: () => Promise<void>;
+  addToCart: (params: AddToCartParams) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
+  updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
+  addComplementsToCart?: (mainCartItemId: string, complements: Product[]) => void;
   removeFromCart: (cartItemId: string) => void;
-  updateQuantity: (slug: string, quantity: number, cartItemId: string) => void;
+  updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
   cartItemCount: number;
   subtotal: number;
-  getCartTotal: () => string; // For display only
+  getCartTotal: () => string;
   appliedCoupon: Coupon | null;
   applyCoupon?: (code: string) => void;
   removeCoupon?: () => void;
   getDiscountAmount: (subtotal: number) => number;
+  getTotalWithDiscount: (subtotal: number, shippingCost: number) => number;
   isCartOpen: boolean;
   setCartOpen: (isOpen: boolean) => void;
-  verifyStock: () => Promise<number[]>; 
-  updateShippingDetails?: (date: string, time: string) => void;
-  addComplementsToCart?: (mainProductCartId: string, complements: Product[]) => void;
+  updatingItemId: string | null;
+  isAddingToCart: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const [cart, setCart] = useState<CartItem[]>([]);
   
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const item = window.localStorage.getItem('cart');
-      return item ? JSON.parse(item) : [];
-    } catch (error) {
-      return [];
-    }
-  });
-
-  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const item = window.localStorage.getItem('coupon');
-      return item ? JSON.parse(item) : null;
-    } catch (error) {
-      return null;
-    }
-  });
-  
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
+  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+
+  const fetchCart = useCallback(async () => {
+    try {
+      const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [] });
+      setCart(data.items);
+    } catch(error) {
+      //
+    }
+  }, []);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem('cart', JSON.stringify(cart));
-    } catch (error) {
-      //
+    if (!authLoading) {
+      fetchCart();
     }
-  }, [cart]);
+  }, [fetchCart, authLoading]);
   
-   useEffect(() => {
+  const addToCart = useCallback(async (params: AddToCartParams) => {
+    setIsAddingToCart(true);
     try {
-      if(appliedCoupon) {
-        window.localStorage.setItem('coupon', JSON.stringify(appliedCoupon));
-      } else {
-        window.localStorage.removeItem('coupon');
-      }
-    } catch (error) {
-      //
-    }
-  }, [appliedCoupon]);
+        const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoFile } = params;
 
-
-  const addToCart = ({ product, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl }: AddToCartParams) => {
-    setCart(prevCart => {
-        const existingMainProduct = prevCart.find(item => 
-            item.id === product.id &&
-            item.deliveryDate === deliveryDate &&
-            item.deliveryTime === deliveryTime &&
-            item.category.slug !== 'complemento'
-        );
-
-        if (existingMainProduct) {
-            return prevCart.map(item => {
-                if (item.cartItemId === existingMainProduct.cartItemId) {
-                    return { ...item, quantity: item.quantity + 1 };
-                }
-                if (item.cartItemId.endsWith(`-${existingMainProduct.cartItemId}`)) {
-                     return { ...item, quantity: item.quantity + 1 };
-                }
-                return item;
-            });
-
-        } else {
-            const newCartItems: CartItem[] = [];
-            const mainProductCartId = `${product.slug}-${Date.now()}`;
-
-            const mainProductToAdd: CartItem = {
-              ...product,
-              cartItemId: mainProductCartId,
-              quantity: 1,
-              deliveryDate: deliveryDate,
-              deliveryTime: deliveryTime,
-              price: product.sale_price || product.price,
-              photoOption: photoOption,
-              customPhotoUrl: customPhotoUrl,
-              photoPrice: photoOption === 'Con Foto' ? product.photo_price : 0,
-            };
-            newCartItems.push(mainProductToAdd);
-
-            complements.forEach(complement => {
-              const complementToAdd: CartItem = {
-                ...complement,
-                cartItemId: `${complement.slug}-${mainProductCartId}`,
-                quantity: 1, 
-                deliveryDate: deliveryDate,
-                deliveryTime: deliveryTime,
-                price: complement.sale_price || complement.price
-              };
-              newCartItems.push(complementToAdd);
-            });
-
-            return [...prevCart, ...newCartItems];
-        }
-    });
-  };
-  
-  const addComplementsToCart = (mainProductCartId: string, complements: Product[]) => {
-    setCart(prevCart => {
-        const mainProduct = prevCart.find(item => item.cartItemId === mainProductCartId);
-        if (!mainProduct) return prevCart;
-
-        const existingComplements = new Set(prevCart.filter(item => item.cartItemId.endsWith(`-${mainProductCartId}`)).map(item => item.id));
-
-        const newComplementsToAdd = complements.filter(c => !existingComplements.has(c.id));
+        const formData = new FormData();
+        formData.append('productId', String(product.id));
+        formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
+        formData.append('quantity', String(quantity));
+        formData.append('mode', 'add');
+        formData.append('deliveryDate', deliveryDate);
+        formData.append('deliveryTimeSlot', deliveryTime);
+        formData.append('photoOption', photoOption || 'Sin Foto');
         
-        const newCartItems = newComplementsToAdd.map(complement => ({
-            ...complement,
-            cartItemId: `${complement.slug}-${mainProductCartId}`,
-            quantity: 1,
-            deliveryDate: mainProduct.deliveryDate,
-            deliveryTime: mainProduct.deliveryTime,
-            price: complement.sale_price || complement.price
-        }));
+        if (customPhotoFile) {
+            formData.append('customPhotoFile', customPhotoFile);
+        }
 
-        return [...prevCart, ...newCartItems];
-    });
-    toast({
-        title: "¡Complementos Agregados!",
-        description: `${complements.length} productos han sido añadidos a tu carrito.`
-    });
-  };
-
-  const editCartItem = (cartItemId: string, { product, deliveryDate, deliveryTime, complements, photoOption, customPhotoUrl }: AddToCartParams) => {
-    setCart(prevCart => {
-      const filteredCart = prevCart.filter(item => 
-        item.cartItemId !== cartItemId && 
-        !(item.cartItemId.endsWith(`-${cartItemId}`))
-      );
-
-      const newItems: CartItem[] = [];
-      const mainProductToAdd: CartItem = {
-        ...product,
-        cartItemId: cartItemId,
-        quantity: 1,
-        deliveryDate: deliveryDate,
-        deliveryTime: deliveryTime,
-        price: product.sale_price || product.price,
-        photoOption: photoOption,
-        customPhotoUrl: customPhotoUrl,
-        photoPrice: photoOption === 'Con Foto' ? product.photo_price : 0,
-      };
-      newItems.push(mainProductToAdd);
-
-      complements.forEach(complement => {
-        const complementToAdd: CartItem = {
-          ...complement,
-          cartItemId: `${complement.slug}-${cartItemId}`,
-          quantity: 1,
-          deliveryDate: deliveryDate,
-          deliveryTime: deliveryTime,
-          price: complement.sale_price || complement.price
-        };
-        newItems.push(complementToAdd);
-      });
-
-      return [...filteredCart, ...newItems];
-    });
-  };
-
-  const removeFromCart = (cartItemId: string) => {
-    setCart(prevCart => {
-      const itemToRemove = prevCart.find(item => item.cartItemId === cartItemId);
-      if (itemToRemove && itemToRemove.category.slug !== 'complemento') {
-        return prevCart.filter(item => item.cartItemId !== cartItemId && (!item.cartItemId || !item.cartItemId.endsWith(`-${cartItemId}`)));
-      }
-      return prevCart.filter(item => item.cartItemId !== cartItemId);
-    });
-  };
-
-  const updateQuantity = (slug: string, quantity: number, cartItemId: string) => {
-    if (quantity <= 0) {
-      removeFromCart(cartItemId);
-      return;
+        const res = await fetch('/api/cart/add', {
+            method: 'POST',
+            body: formData,
+        });
+        
+        await handleApiResponse(res);
+        await fetchCart();
+        setCartOpen(true);
+        toast({
+          title: '¡Agregado al carrito!',
+          description: `${product.name} ha sido agregado a tu carrito.`,
+        });
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+        setIsAddingToCart(false);
     }
+  }, [fetchCart, toast]);
+
+
+  const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
+    await fetchCart();
+  }, [fetchCart]);
+
+   const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
+    await fetchCart();
+  }, [fetchCart]);
+  
+  const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
+    await fetchCart();
+  }, [fetchCart]);
+
+  const removeFromCart = useCallback(async (cartItemId: string) => {
+    const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
+    if(!itemToRemove) return;
     
-    setCart(prevCart =>
-      prevCart.map(item => {
-        if (item.cartItemId === cartItemId) {
-          return { ...item, quantity };
-        }
-        if (item.cartItemId.endsWith(`-${cartItemId}`)) {
-          return { ...item, quantity };
-        }
-        return item;
-      })
-    );
-  };
+    setUpdatingItemId(cartItemId);
+    const payload = {
+        productId: itemToRemove.id,
+        variantId: itemToRemove.variants?.[0]?.id || null,
+        customPhotoUrl: itemToRemove.customPhotoUrl || null,
+        deliveryDate: null,
+        deliveryTimeSlot: null
+    };
+
+    try {
+        await handleApiResponse(await apiFetch('/api/cart/remove', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        }));
+        await fetchCart();
+    } catch (error: any) {
+         toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+      setUpdatingItemId(null);
+    }
+
+  }, [cart, fetchCart, toast]);
+
+  const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
+    const itemToUpdate = cart.find(item => item.cartItemId === cartItemId);
+    if(!itemToUpdate || newQuantity < 0) return;
+
+    setUpdatingItemId(cartItemId);
+    
+    const payload = {
+        productId: itemToUpdate.id,
+        variantId: itemToUpdate.variants?.[0]?.id || null,
+        customPhotoUrl: itemToUpdate.customPhotoUrl || null,
+        quantity: newQuantity,
+        deliveryDate: null,
+        deliveryTimeSlot: null
+    };
+
+    try {
+        await handleApiResponse(await apiFetch('/api/cart/set-quantity', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        }));
+        await fetchCart();
+    } catch (error: any) {
+         toast({ title: 'Error', description: error.message, variant: 'destructive'});
+    } finally {
+      setUpdatingItemId(null);
+    }
+  }, [cart, fetchCart, toast]);
   
   const subtotal = useMemo(() => {
     return cart.reduce((total, item) => {
       const price = typeof item.price === 'string'
-        ? parseFloat(item.price.replace(/[^\\d.]/g, ''))
+        ? parseFloat(item.price.replace(/[$,]/g, ''))
         : item.price;
-      const photoPrice = item.photoPrice || 0;
-      return total + ((price + photoPrice) * item.quantity);
+      return total + (price * item.quantity);
     }, 0);
   }, [cart]);
-  
 
   const getCartTotal = () => {
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal);
   };
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCart([]);
     setAppliedCoupon(null);
-  }
+  }, []);
 
-  const applyCoupon = async (code: string) => {
-    const coupon = allCoupons.find(c => c.code.toLowerCase() === code.toLowerCase());
+  const applyCoupon = (code: string) => {
+    const coupon = allCoupons.find(c => c.code.toUpperCase() === code.toUpperCase());
     
     if (!coupon) {
-        toast({ title: "Cupón no válido", description: "El código del cupón no existe.", variant: "destructive" });
-        return;
-    }
-
-    if (getCouponStatus(coupon) !== 'vigente') {
-      toast({ title: "Cupón no válido", description: "El código del cupón no es válido o ha expirado.", variant: "destructive" });
-      return;
-    }
-
-    if (coupon.scope === 'specific' && (!user || coupon.user_id !== user.id)) {
-        toast({ title: "Cupón no válido", description: "Este cupón no es válido para tu cuenta.", variant: "destructive" });
+        toast({ title: "Cupón no válido", description: "El código que ingresaste no existe.", variant: "destructive" });
         return;
     }
     
+    const status = getCouponStatus(coupon);
+    if(status !== 'vigente') {
+        toast({ title: "Cupón no aplicable", description: `Este cupón está ${status}.`, variant: "destructive" });
+        return;
+    }
+
     setAppliedCoupon(coupon);
-    toast({ title: "¡Cupón aplicado!", description: `Has obtenido un descuento.` });
+    toast({ title: "¡Cupón aplicado!", description: `Se ha aplicado el descuento: ${coupon.description}` });
   };
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
-    toast({ title: "Cupón eliminado."});
+  }
+  
+  const getDiscountAmount = (currentSubtotal: number): number => {
+    if (!appliedCoupon) return 0;
+
+    if (appliedCoupon.discount_type === 'percentage') {
+      return currentSubtotal * (appliedCoupon.discount_value / 100);
+    }
+    if (appliedCoupon.discount_type === 'fixed') {
+      return Math.min(currentSubtotal, appliedCoupon.discount_value);
+    }
+    return 0;
+  };
+  
+  const getTotalWithDiscount = (currentSubtotal: number, shippingCost: number = 0): number => {
+      const discount = getDiscountAmount(currentSubtotal);
+      return currentSubtotal - discount + shippingCost;
   }
 
-  const cleanNumber = (val: number | string | null | undefined): number => {
-    if (typeof val === 'number') return val;
-    if (typeof val === 'string') {
-      const cleaned = val.replace(/[^\\d.]/g, '');
-      const parsed = parseFloat(cleaned);
-      return isNaN(parsed) ? 0 : parsed;
-    }
-    return 0;
-  };  
-  
-  const getDiscountAmount = useCallback((currentSubtotal: number) => {
-    if (!appliedCoupon || currentSubtotal <= 0) return 0;
-  
-    const discountValue = cleanNumber(appliedCoupon.discount_value);
-  
-    if (appliedCoupon.discount_type === 'percentage') {
-      return currentSubtotal * (discountValue / 100);
-    }
-  
-    if (appliedCoupon.discount_type === 'fixed') {
-      return Math.min(discountValue, currentSubtotal);
-    }
-  
-    return 0;
-  }, [appliedCoupon]);  
-  
-  const verifyStock = useCallback(async (): Promise<number[]> => {
-    if (cart.length === 0) return [];
-    
-    const outOfStockItems: number[] = [];
-    cart.forEach(item => {
-        const product = allProducts.find(p => p.id === item.id);
-        if(!product || product.stock < item.quantity) {
-            outOfStockItems.push(item.id);
-        }
-    })
-    return outOfStockItems;
+  const cartItemCount = useMemo(() => {
+    return cart.reduce((count, item) => count + item.quantity, 0);
   }, [cart]);
 
-  const updateShippingDetails = (date: string, time: string) => {
-    setCart(prevCart => 
-        prevCart.map(item => ({
-            ...item,
-            deliveryDate: date,
-            deliveryTime: time,
-        }))
-    );
-    toast({ title: "Detalles de envío actualizados", description: "La fecha y hora se han aplicado a todos los productos del carrito." });
+  const value = { 
+      cart, 
+      fetchCart,
+      addToCart,
+      editCartItem,
+      updateShippingDetails,
+      addComplementsToCart,
+      removeFromCart, 
+      updateQuantity, 
+      cartItemCount,
+      subtotal,
+      getCartTotal, 
+      clearCart,
+      appliedCoupon,
+      applyCoupon,
+      removeCoupon,
+      getDiscountAmount,
+      getTotalWithDiscount,
+      isCartOpen,
+      setCartOpen,
+      updatingItemId,
+      isAddingToCart,
   };
 
-
-  const cartItemCount = cart.reduce((count, item) => count + item.quantity, 0);
-
   return (
-    <CartContext.Provider value={{ 
-        cart, 
-        addToCart,
-        editCartItem,
-        removeFromCart, 
-        updateQuantity, 
-        cartItemCount,
-        subtotal,
-        getCartTotal, 
-        clearCart,
-        appliedCoupon,
-        applyCoupon,
-        removeCoupon,
-        getDiscountAmount,
-        isCartOpen,
-        setCartOpen,
-        verifyStock,
-        updateShippingDetails,
-        addComplementsToCart,
-    }}>
+    <CartContext.Provider value={value}>
       {children}
     </CartContext.Provider>
   );

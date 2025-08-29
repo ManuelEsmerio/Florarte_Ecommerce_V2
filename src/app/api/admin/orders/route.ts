@@ -1,0 +1,35 @@
+// src/app/api/admin/orders/route.ts
+import { NextRequest } from 'next/server';
+import { successResponse, errorHandler } from '@/utils/api-utils';
+import { getDecodedToken, UserSession } from '@/utils/auth';
+import { userService } from '@/services/userService';
+import { orderService } from '@/services/orderService';
+
+/**
+ * GET /api/admin/orders
+ * Endpoint protegido para obtener todos los pedidos para el panel de administración.
+ */
+export async function GET(req: NextRequest) {
+  try {
+    const session: UserSession | null = await getDecodedToken(req);
+    if (!session?.dbId) {
+      return errorHandler(new Error('Acceso denegado.'), 401);
+    }
+    const user = await userService.getUserById(session.dbId);
+    if (user?.role !== 'admin') {
+      return errorHandler(new Error('Acceso prohibido.'), 403);
+    }
+
+    const { searchParams } = new URL(req.url);
+    // Aquí puedes añadir parámetros para filtros y paginación
+    const search = searchParams.get('search') || '';
+    const status = searchParams.get('status')?.split(',') || [];
+    
+    const orders = await orderService.getAllOrdersForAdmin({ search, status });
+    
+    return successResponse(orders);
+  } catch (error) {
+    console.error('[API_ADMIN_ORDERS_GET_ERROR]', error);
+    return errorHandler(error);
+  }
+}

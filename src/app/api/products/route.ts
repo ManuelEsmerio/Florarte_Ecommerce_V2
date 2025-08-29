@@ -1,4 +1,3 @@
-
 // src/app/api/products/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -17,7 +16,9 @@ export async function GET(req: NextRequest) {
 
     let productsPromise;
 
-    if (categorySlug) {
+    if (categorySlug === 'complemento') {
+      productsPromise = productService.getComplementProducts();
+    } else if (categorySlug) {
       productsPromise = productService.getPublishedProductsByCategory(categorySlug);
     } else {
       productsPromise = productService.getPublishedProducts();
