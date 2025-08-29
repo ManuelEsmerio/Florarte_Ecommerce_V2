@@ -119,7 +119,12 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return selectedVariant?.code || product.code;
   }, [product.code, selectedVariant]);
 
-  const currentPrice = useMemo(() => displaySalePrice ?? displayPrice, [displaySalePrice, displayPrice]);
+  const currentPrice = useMemo(() => {
+    if (product.has_variants) {
+        return selectedVariant ? (selectedVariant.sale_price ?? selectedVariant.price) : 0;
+    }
+    return product.sale_price ?? product.price;
+  }, [product, selectedVariant]);
 
   useEffect(() => {
     if (editCartItemId) {
@@ -318,6 +323,11 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     toast({ title: '¡Enlace copiado!', description: 'El enlace del producto se ha copiado al portapapeles.' });
   };
 
+  const randomComplements = useMemo(() => {
+    if (!complementProducts || complementProducts.length === 0) return [];
+    const shuffled = [...complementProducts].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, 4);
+  }, [complementProducts]);
 
   return (
     <>
@@ -448,11 +458,11 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
             <div className="flex justify-between items-center mb-2">
                 <Label className="text-base font-semibold">{product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)</Label>
             </div>
-            {complementProducts && complementProducts.length > 0 ? (
+            {randomComplements && randomComplements.length > 0 ? (
               <div className="flex items-center gap-4">
                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
                   <CarouselContent className="-ml-2">
-                    {complementProducts.filter(c => c.stock > 0).map(complement => (
+                    {randomComplements.filter(c => c.stock > 0).map(complement => (
                       <CarouselItem key={complement.id} className="basis-1/2 md:basis-1/3 pl-2">
                         <Card className={cn("relative group overflow-hidden h-full flex flex-col", displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60")} onClick={() => displayStock > 0 && handleComplementClick(complement)}>
                           <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
@@ -485,3 +495,4 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 };
 
 export default DateTimePicker;
+
