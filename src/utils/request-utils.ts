@@ -1,4 +1,3 @@
-
 // src/utils/request-utils.ts
 import { type NextRequest } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
@@ -29,7 +28,7 @@ interface Identity {
 /**
  * Obtiene la identidad del usuario para una petición, priorizando al usuario autenticado.
  * - Si el usuario está logueado, devuelve el `userId`.
- * - Si es un invitado, devuelve el `sessionId` de la cookie 'cart_session_id'.
+ * - Si es un invitado, devuelve el `sessionId` de la cookie 'session_id'.
  * @param req La petición entrante de Next.js.
  * @returns Una promesa que resuelve a un objeto con `userId` O `sessionId`.
  */
