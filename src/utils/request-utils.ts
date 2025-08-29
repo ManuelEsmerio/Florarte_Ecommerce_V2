@@ -1,3 +1,4 @@
+
 // src/utils/request-utils.ts
 import { type NextRequest } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
@@ -46,7 +47,7 @@ export async function getIdentity(req: NextRequest): Promise<Identity> {
   }
 
   // 2. Si no hay usuario autenticado, es un invitado. Obtenemos el sessionId de la cookie.
-  const sessionId = req.cookies.get('cart_session_id')?.value || null;
+  const sessionId = req.cookies.get('session_id')?.value || null;
 
   return {
     userId: null,
