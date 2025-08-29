@@ -18,15 +18,26 @@ import Link from 'next/link';
 import { Badge } from './ui/badge';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useProductContext } from '@/context/ProductContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 export function SearchDialog() {
-  const { products, isLoading: isContextLoading } = useProductContext();
+  const { products: contextProducts, isLoading: isContextLoading, fetchAppData } = useProductContext();
+  const [allProducts, setAllProducts] = useState<Product[]>(contextProducts);
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
+
+  useEffect(() => {
+    if (isOpen && contextProducts.length === 0) {
+      // Si el contexto está vacío, forza la carga de datos del admin que incluye todo
+      fetchAppData();
+    }
+    setAllProducts(contextProducts);
+  }, [isOpen, contextProducts, fetchAppData]);
+
 
   useEffect(() => {
     if (!isOpen) {
@@ -38,18 +49,24 @@ export function SearchDialog() {
   const filterProducts = useCallback((term: string) => {
     if (term.length < 2) {
       setResults([]);
+      setIsSearching(false);
       return;
     }
     setIsSearching(true);
     const lowercasedTerm = term.toLowerCase();
-    const filtered = products.filter(p => 
-      p.name.toLowerCase().includes(lowercasedTerm) || 
-      p.code.toLowerCase().includes(lowercasedTerm) ||
-      p.tags?.some(t => t.toLowerCase().includes(lowercasedTerm))
-    );
+
+    const filtered = allProducts.filter(p => {
+        const nameMatch = p.name.toLowerCase().includes(lowercasedTerm);
+        const codeMatch = p.code.toLowerCase().includes(lowercasedTerm);
+        const tagMatch = p.tags?.some(tag => tag.name.toLowerCase().includes(lowercasedTerm));
+        const variantMatch = p.variants?.some(v => v.name.toLowerCase().includes(lowercasedTerm) || v.code?.toLowerCase().includes(lowercasedTerm));
+        
+        return nameMatch || codeMatch || tagMatch || variantMatch;
+    });
+
     setResults(filtered);
     setIsSearching(false);
-  }, [products]);
+  }, [allProducts]);
 
   useEffect(() => {
     filterProducts(debouncedSearchTerm);
@@ -109,7 +126,7 @@ export function SearchDialog() {
                         )}
                     </div>
                   </div>
-                  {product.tags?.[0] && <Badge variant="secondary">{product.tags[0]}</Badge>}
+                  {product.tags?.[0]?.name && <Badge variant="secondary">{product.tags[0].name}</Badge>}
                 </Link>
               ))}
             </div>
