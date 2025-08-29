@@ -31,8 +31,6 @@ export function SearchDialog() {
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   useEffect(() => {
-    // Si el diálogo se abre y los productos no se han cargado (o la lista está vacía),
-    // y no hay una carga en curso, entonces se inicia la carga de datos.
     if (isOpen && !isContextLoading && contextProducts.length === 0) {
       fetchAppData();
     }
@@ -72,6 +70,31 @@ export function SearchDialog() {
   useEffect(() => {
     filterProducts(debouncedSearchTerm);
   }, [debouncedSearchTerm, filterProducts]);
+  
+  const renderPrice = (product: Product) => {
+    if (product.has_variants && product.variants && product.variants.length > 0) {
+      const prices = product.variants.map(v => v.sale_price ?? v.price);
+      const minPrice = Math.min(...prices);
+      return (
+        <p className="text-primary font-bold group-hover:text-accent-foreground">
+            Desde {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(minPrice)}
+        </p>
+      );
+    }
+    
+    if (product.sale_price) {
+      return (
+        <>
+          <p className="text-primary font-bold group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.sale_price)}</p>
+          <p className="text-sm text-muted-foreground line-through group-hover:text-accent-foreground/80">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
+        </>
+      );
+    }
+
+    return (
+      <p className="text-primary font-bold group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
+    );
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -117,14 +140,7 @@ export function SearchDialog() {
                     <p className="font-semibold">{product.name}</p>
                     <p className="text-xs text-muted-foreground font-mono group-hover:text-accent-foreground/80">{product.code}</p>
                     <div className="flex items-baseline gap-2">
-                        {product.sale_price ? (
-                            <>
-                                <p className="text-primary font-bold group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.sale_price)}</p>
-                                <p className="text-sm text-muted-foreground line-through group-hover:text-accent-foreground/80">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
-                            </>
-                        ) : (
-                             <p className="text-primary font-bold group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
-                        )}
+                        {renderPrice(product)}
                     </div>
                   </div>
                   {product.tags?.[0]?.name && <Badge variant="secondary">{product.tags[0].name}</Badge>}
