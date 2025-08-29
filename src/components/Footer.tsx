@@ -19,7 +19,7 @@ export function Footer() {
     <footer className="bg-secondary text-secondary-foreground">
       <div className="container mx-auto px-4 py-12 md:px-6">
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 text-sm">
-          
+
           <div className="col-span-2 lg:col-span-2 text-center md:text-left">
             <Link href="/" className="flex items-center justify-center md:justify-start space-x-2 mb-4">
               <Isotype className="h-8 w-8 text-foreground" />
@@ -34,8 +34,8 @@ export function Footer() {
             <h3 className="font-bold uppercase tracking-wider text-foreground mb-4">Colecciones</h3>
             <nav className="flex flex-col space-y-2 text-muted-foreground">
               <Link href="/products/all" className="hover:text-primary transition-colors">Ver Todo</Link>
-              <Link href="/categories/arreglos" className="hover:text-primary transition-colors">Arreglos</Link>
-              <Link href="/categories/ramos" className="hover:text-primary transition-colors">Ramos</Link>
+              <Link href="/categories/arreglos-florales" className="hover:text-primary transition-colors">Arreglos</Link>
+              <Link href="/categories/ramos-florales" className="hover:text-primary transition-colors">Ramos</Link>
               <Link href="/categories/plantas" className="hover:text-primary transition-colors">Plantas</Link>
               <Link href="/categories/paquetes" className="hover:text-primary transition-colors">Paquetes</Link>
             </nav>
@@ -49,7 +49,7 @@ export function Footer() {
               <Link href="/blog" className="hover:text-primary transition-colors">Blog</Link>
             </nav>
           </div>
-          
+
           <div className="col-span-2 md:col-span-1 text-center md:text-left">
             <h3 className="font-bold uppercase tracking-wider text-foreground mb-4">Síguenos</h3>
             <div className="flex space-x-4 justify-center md:justify-start">

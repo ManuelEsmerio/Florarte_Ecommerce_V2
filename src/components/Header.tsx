@@ -24,7 +24,7 @@ import { LoadingSpinner } from './LoadingSpinner';
 import dynamic from 'next/dynamic';
 
 const ShoppingCartButton = dynamic(() => import('./ShoppingCartButton'), {
-  ssr: false, 
+  ssr: false,
   loading: () => (
     <Button variant="ghost" size="icon" disabled>
       <ShoppingBag className="h-5 w-5" />
@@ -43,11 +43,11 @@ const Header = () => {
 
   useEffect(() => {
     setIsClient(true);
-    
+
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 10);
     };
-    
+
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
 
@@ -55,47 +55,48 @@ const Header = () => {
 
   const navLinks = [
     { href: '/products/all', label: 'Ver Todo' },
-    { href: '/categories/arreglos', label: 'Arreglos' },
-    { href: '/categories/ramos', label: 'Ramos' },
+    { href: '/categories/arreglos-florales', label: 'Arreglos' },
+    { href: '/categories/ramos-florales', label: 'Ramos' },
     { href: '/categories/plantas', label: 'Plantas' },
     { href: '/categories/paquetes', label: 'Paquetes' },
-    { href: '/products/all?view=secondary', label: 'Complementos' }
+    { href: '/categories/complementos', label: 'Complementos' }
+    // { href: '/products/all?view=secondary', label: 'Complementos' }
   ];
-  
+
   const userLinks = [
-      { href: '/profile', label: 'Mi Perfil', icon: UserCircle },
-      { href: '/orders', label: 'Mis Pedidos', icon: ShoppingBag },
-      { href: '/coupons', label: 'Mis Cupones', icon: Ticket },
-      { href: '/wishlist', label: 'Mi Wishlist', icon: Heart },
+    { href: '/profile', label: 'Mi Perfil', icon: UserCircle },
+    { href: '/orders', label: 'Mis Pedidos', icon: ShoppingBag },
+    { href: '/coupons', label: 'Mis Cupones', icon: Ticket },
+    { href: '/wishlist', label: 'Mi Wishlist', icon: Heart },
   ];
-  
+
   const adminLinks = [
-       { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   ];
 
   const isLinkActive = (href: string) => {
     const [hrefPath, hrefQuery] = href.split('?');
     const viewParam = searchParams.get('view');
-  
+
     // Check for exact match for all pages except '/products/all'
     if (hrefPath !== '/products/all') {
       return pathname.startsWith(hrefPath);
     }
-  
+
     // Logic for '/products/all' and '/products/all?view=secondary'
-    if (hrefQuery?.includes('view=secondary')) {
-      // "Complementos" link is active only if path is /products/all AND view=secondary
-      return pathname === hrefPath && viewParam === 'secondary';
+    if (hrefQuery?.includes('complementos')) {
+      // "Complementos" link is active only if path is /products/all AND view=complementos
+      return pathname === hrefPath && viewParam === 'complementos';
     } else {
       // "Ver Todo" link is active only if path is /products/all and there's NO view param
       return pathname === hrefPath && !viewParam;
     }
   };
-  
+
   const handleMobileLinkClick = () => {
     setIsSheetOpen(false);
   }
-  
+
   const renderUserAuth = () => {
     if (loading) {
       return <div className="w-24 h-10 flex items-center justify-center"><LoadingSpinner size={20} className='p-0' /></div>
@@ -114,11 +115,11 @@ const Header = () => {
             <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
             {user.role === 'customer' && (
               <>
-                 <DropdownMenuSeparator />
-                 <DropdownMenuItem disabled className="!opacity-100 !cursor-default focus:bg-transparent">
-                    <Gem className="mr-2 h-4 w-4 text-blue-500" />
-                    <span>{user.loyalty_points || 0} Puntos</span>
-                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled className="!opacity-100 !cursor-default focus:bg-transparent">
+                  <Gem className="mr-2 h-4 w-4 text-blue-500" />
+                  <span>{user.loyalty_points || 0} Puntos</span>
+                </DropdownMenuItem>
               </>
             )}
             <DropdownMenuSeparator />
@@ -141,11 +142,11 @@ const Header = () => {
     }
 
     return (
-       <Button variant="ghost" size="icon" asChild>
-          <Link href="/login" aria-label="Login">
-            <User className="h-5 w-5" />
-          </Link>
-        </Button>
+      <Button variant="ghost" size="icon" asChild>
+        <Link href="/login" aria-label="Login">
+          <User className="h-5 w-5" />
+        </Link>
+      </Button>
     )
   }
 
@@ -180,21 +181,21 @@ const Header = () => {
           {isClient && (
             <>
               <SearchDialog />
-               <ThemeToggle />
-               <Button 
-                variant="ghost" 
-                size="icon" 
-                asChild 
+              <ThemeToggle />
+              <Button
+                variant="ghost"
+                size="icon"
+                asChild
                 className="relative group"
-               >
-                  <Link href="/wishlist" aria-label="Wishlist">
-                    <Heart className={cn("h-5 w-5 transition-colors group-hover:text-accent-foreground", wishlist.length > 0 && "fill-primary text-primary")} />
-                     {wishlist.length > 0 && (
-                      <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground animate-in fade-in zoom-in">
-                        {wishlist.length}
-                      </span>
-                    )}
-                  </Link>
+              >
+                <Link href="/wishlist" aria-label="Wishlist">
+                  <Heart className={cn("h-5 w-5 transition-colors group-hover:text-accent-foreground", wishlist.length > 0 && "fill-primary text-primary")} />
+                  {wishlist.length > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground animate-in fade-in zoom-in">
+                      {wishlist.length}
+                    </span>
+                  )}
+                </Link>
               </Button>
               {renderUserAuth()}
             </>
@@ -202,8 +203,8 @@ const Header = () => {
           <ShoppingCartButton />
         </div>
         <div className="md:hidden flex items-center gap-2">
-           <SearchDialog />
-           <ThemeToggle />
+          <SearchDialog />
+          <ThemeToggle />
           <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open Menu">
@@ -223,38 +224,38 @@ const Header = () => {
                 </Link>
 
                 {isClient && user && user.name && (
-                    <nav className="flex flex-col space-y-4 border-b pb-6">
-                        <p className="font-semibold text-muted-foreground">Hola, {user.name.split(' ')[0]}</p>
-                         {user.role === 'customer' && (
-                            <div className="flex items-center gap-3 text-lg font-medium text-foreground/80">
-                                <Gem className="w-5 h-5 text-blue-500" />
-                                <span>{user.loyalty_points || 0} Puntos</span>
-                            </div>
-                         )}
-                        {(user.role === 'admin' ? adminLinks : userLinks).map((link) => (
-                             <Link
-                              key={link.href}
-                              href={link.href}
-                              onClick={handleMobileLinkClick}
-                              className="link-underline text-lg font-medium text-foreground/80 transition-colors hover:text-primary flex items-center gap-3"
-                            >
-                              <link.icon className="w-5 h-5" />
-                              {link.label}
-                            </Link>
-                        ))}
-                    </nav>
+                  <nav className="flex flex-col space-y-4 border-b pb-6">
+                    <p className="font-semibold text-muted-foreground">Hola, {user.name.split(' ')[0]}</p>
+                    {user.role === 'customer' && (
+                      <div className="flex items-center gap-3 text-lg font-medium text-foreground/80">
+                        <Gem className="w-5 h-5 text-blue-500" />
+                        <span>{user.loyalty_points || 0} Puntos</span>
+                      </div>
+                    )}
+                    {(user.role === 'admin' ? adminLinks : userLinks).map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={handleMobileLinkClick}
+                        className="link-underline text-lg font-medium text-foreground/80 transition-colors hover:text-primary flex items-center gap-3"
+                      >
+                        <link.icon className="w-5 h-5" />
+                        {link.label}
+                      </Link>
+                    ))}
+                  </nav>
                 )}
 
 
                 <nav className="flex flex-col space-y-4">
                   {navLinks.map((link) => (
-                     <Link
+                    <Link
                       key={link.href}
                       href={link.href}
                       onClick={handleMobileLinkClick}
                       className={cn(
                         "text-lg font-medium transition-colors hover:text-primary",
-                         isLinkActive(link.href) ? 'text-primary font-bold' : 'text-foreground/80'
+                        isLinkActive(link.href) ? 'text-primary font-bold' : 'text-foreground/80'
                       )}
                     >
                       {link.label}
@@ -262,38 +263,38 @@ const Header = () => {
                   ))}
                 </nav>
               </div>
-                <div className="flex items-center justify-between border-t p-4">
-                   {isClient && user ? (
-                     <Button onClick={() => { logout(); handleMobileLinkClick(); }} variant="ghost" size="icon" className="text-destructive" aria-label="Cerrar Sesión">
-                       <LogOut className="h-6 w-6" />
-                     </Button>
-                   ) : (
-                     <Button asChild variant="outline">
-                       <Link href="/login" onClick={handleMobileLinkClick}>
-                         <LogOut className="mr-2 h-5 w-5" />
-                         Iniciar Sesión
-                       </Link>
-                     </Button>
-                   )}
-                   <div className='flex items-center gap-2'>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            asChild 
-                            className="relative group"
-                        >
-                            <Link href="/wishlist" onClick={handleMobileLinkClick} aria-label="Wishlist">
-                                <Heart className={cn("h-5 w-5 transition-colors group-hover:text-accent-foreground", wishlist.length > 0 && "fill-primary text-primary")} />
-                                {wishlist.length > 0 && (
-                                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground animate-in fade-in zoom-in">
-                                    {wishlist.length}
-                                </span>
-                                )}
-                            </Link>
-                        </Button>
-                        <ShoppingCartButton />
-                   </div>
+              <div className="flex items-center justify-between border-t p-4">
+                {isClient && user ? (
+                  <Button onClick={() => { logout(); handleMobileLinkClick(); }} variant="ghost" size="icon" className="text-destructive" aria-label="Cerrar Sesión">
+                    <LogOut className="h-6 w-6" />
+                  </Button>
+                ) : (
+                  <Button asChild variant="outline">
+                    <Link href="/login" onClick={handleMobileLinkClick}>
+                      <LogOut className="mr-2 h-5 w-5" />
+                      Iniciar Sesión
+                    </Link>
+                  </Button>
+                )}
+                <div className='flex items-center gap-2'>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    asChild
+                    className="relative group"
+                  >
+                    <Link href="/wishlist" onClick={handleMobileLinkClick} aria-label="Wishlist">
+                      <Heart className={cn("h-5 w-5 transition-colors group-hover:text-accent-foreground", wishlist.length > 0 && "fill-primary text-primary")} />
+                      {wishlist.length > 0 && (
+                        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground animate-in fade-in zoom-in">
+                          {wishlist.length}
+                        </span>
+                      )}
+                    </Link>
+                  </Button>
+                  <ShoppingCartButton />
                 </div>
+              </div>
             </SheetContent>
           </Sheet>
         </div>

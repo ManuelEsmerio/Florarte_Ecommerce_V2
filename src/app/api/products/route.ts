@@ -16,14 +16,12 @@ export async function GET(req: NextRequest) {
 
     let productsPromise;
 
-    if (categorySlug === 'complemento') {
-      productsPromise = productService.getComplementProducts();
-    } else if (categorySlug) {
+    if (categorySlug) {
       productsPromise = productService.getPublishedProductsByCategory(categorySlug);
     } else {
       productsPromise = productService.getPublishedProducts();
     }
-    
+
     const [products, categories] = await Promise.all([
       productsPromise,
       categoryService.getAllCategories(),
