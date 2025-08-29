@@ -172,8 +172,19 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return photoOption === 'Con Foto' && product.photo_price ? product.photo_price : 0;
   }, [photoOption, product.photo_price]);
 
-  const finalPrice = currentPrice + totalComplementsPrice + photoPrice;
-  const originalPrice = displayPrice + totalComplementsPrice + photoPrice;
+  const finalPrice = useMemo(() => {
+    const base = Number(currentPrice) || 0;
+    const complements = Number(totalComplementsPrice) || 0;
+    const photo = Number(photoPrice) || 0;
+    return base + complements + photo;
+  }, [currentPrice, totalComplementsPrice, photoPrice]);
+
+  const originalPrice = useMemo(() => {
+      const base = Number(displayPrice) || 0;
+      const complements = Number(totalComplementsPrice) || 0;
+      const photo = Number(photoPrice) || 0;
+      return base + complements + photo;
+  }, [displayPrice, totalComplementsPrice, photoPrice]);
   
   const handleAction = async () => {
     if (!date || !selectedTime) {
@@ -342,7 +353,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         {displayStock <= 0 && (<Badge variant="destructive" className="text-base">Sin existencias</Badge>)}
         <div className="flex items-baseline gap-4">
             <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}</p>
-            {displaySalePrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
+            {displaySalePrice && finalPrice < originalPrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
         </div>
       </div>
       <div className="space-y-6">
@@ -353,7 +364,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
               {product.variants.map((variant) => (
                 <div key={variant.id}>
                   <RadioGroupItem value={String(variant.id)} id={`variant-${variant.id}`} className="sr-only" disabled={variant.stock <= 0}/>
-                  <Label htmlFor={`variant-${variant.id}`} className={cn('flex items-center justify-between rounded-md border-2 border-muted bg-popover p-4 transition-colors', variant.stock > 0 ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground' : 'opacity-50 cursor-not-allowed', selectedVariant?.id === variant.id && 'border-primary')}>
+                  <Label htmlFor={`variant-${variant.id}`} className={cn('flex items-center justify-between rounded-md border-2 border-muted bg-popover p-4 transition-colors', variant.stock > 0 ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground' : 'opacity-50 cursor-not-allowed', selectedVariant?.id === variant.id && 'border-primary bg-primary text-primary-foreground')}>
                     <span>{variant.name}</span>
                     <span className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(variant.price)}</span>
                   </Label>
@@ -474,4 +485,3 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 };
 
 export default DateTimePicker;
-
