@@ -18,10 +18,10 @@ export async function saveProfilePicture(base64Data: string, userId: number): Pr
 
     const base64Image = match[2];
     const imageBuffer = Buffer.from(base64Image, 'base64');
-    
+
     const webpBuffer = await sharp(imageBuffer)
-      .webp({ quality: 80 })
-      .toBuffer();
+        .webp({ quality: 80 })
+        .toBuffer();
 
     const bucket = adminStorage.bucket();
     const filePath = `users/${userId}/profile.webp`;
@@ -34,7 +34,7 @@ export async function saveProfilePicture(base64Data: string, userId: number): Pr
         },
         public: true,
     });
-    
+
     return filePath;
 }
 
@@ -80,7 +80,8 @@ export async function saveCategoryImage(file: File, categoryId: number): Promise
         .toBuffer();
 
     const bucket = adminStorage.bucket();
-    const filePath = `categories/${categoryId}/image.webp`;
+    // Use a timestamp to ensure the URL changes and avoids caching issues
+    const filePath = `categories/${categoryId}/image_${Date.now()}.webp`;
     const fileRef = bucket.file(filePath);
 
     await fileRef.save(webpBuffer, {

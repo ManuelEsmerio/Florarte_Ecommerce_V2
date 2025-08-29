@@ -9,7 +9,7 @@ import { getPublicUrlForPath, saveProfilePicture } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
 
 export const userService = {
-  
+
   /**
    * Obtiene todos los usuarios para el panel de administración, aplicando filtros.
    */
@@ -25,14 +25,14 @@ export const userService = {
   async loginUser(decodedToken: DecodedIdToken): Promise<User> {
     const { uid } = decodedToken;
     const dbUser = await userRepository.findByFirebaseUid(uid);
-    
+
     if (!dbUser || dbUser.is_deleted) {
       throw new Error('Usuario no encontrado o inactivo en nuestra base de datos.');
     }
 
     const user = mapDbUserToUser(dbUser);
-    
-    if(user.profilePic) {
+
+    if (user.profilePic) {
       user.profilePic = getPublicUrlForPath(user.profilePic);
     }
     return user;
@@ -57,39 +57,33 @@ export const userService = {
       role: 'customer',
       profile_pic_url: null,
     };
-    
+
     const newUserId = await dbWithAudit(0, conn => // 0 for system/self-registration
       userRepository.create(conn, userToCreate)
     );
     const newUser = await userRepository.findById(newUserId);
     if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
-    
+
     return mapDbUserToUser(newUser);
   },
 
   /**
    * Crea un nuevo usuario desde el panel de administración.
    */
-  async createUserByAdmin(data: any, creatorId: number): Promise<User> {
-    const { email, password, name, role } = data;
+  async createUserByAdmin(data: CreateUserDTO, creatorId: number): Promise<User> {
+    const { email, name, role, firebase_uid, profile_pic_url } = data;
 
     const existingUser = await userRepository.findByEmail(email);
     if (existingUser) {
-        throw new Error(`El correo ${email} ya está en uso.`);
+      throw new Error(`El correo ${email} ya está en uso.`);
     }
 
-    // This part should be in the API route, not the service.
-    // const firebaseUser = await getAuth().createUser({
-    //   email,
-    //   password,
-    //   displayName: name,
-    // });
-
     const userToCreate: CreateUserDTO = {
-      firebase_uid: data.firebase_uid, // Assume this is passed from the API route
+      firebase_uid,
       email,
       name,
       role: role || 'customer',
+      profile_pic_url: profile_pic_url || null,
     };
 
     const newUserId = await dbWithAudit(creatorId, conn =>
@@ -113,31 +107,31 @@ export const userService = {
       email: data.email,
       phone: data.phone,
     };
-    
+
     await dbWithAudit(editorId, conn =>
       userRepository.update(conn, userId, updatePayload)
     );
     const updatedUser = await this.getUserById(userId);
-    if(!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
-    
+    if (!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
+
     return updatedUser;
   },
-  
+
   /**
    * Obtiene un usuario por su ID de la base de datos.
    */
   async getUserById(id: number): Promise<User | null> {
     const dbUser = await userRepository.findById(id);
     if (!dbUser) return null;
-    
+
     const addresses = await userRepository.findAddressesByUserId(id);
     const user = mapDbUserToUser(dbUser);
     user.addresses = addresses;
-    
-    if(user.profilePic) {
+
+    if (user.profilePic) {
       user.profilePic = getPublicUrlForPath(user.profilePic);
     }
-    
+
     return user;
   },
 
@@ -159,7 +153,7 @@ export const userService = {
     if (data.profilePic && data.profilePic.startsWith('data:image')) {
       publicProfileUrl = await saveProfilePicture(data.profilePic, userId);
     }
-    
+
     const dataToUpdate: Partial<UpdateUserDTO & { profile_pic_url?: string }> = {
       name: data.name,
       email: data.email,
@@ -169,9 +163,9 @@ export const userService = {
     if (publicProfileUrl) {
       dataToUpdate.profile_pic_url = publicProfileUrl;
     }
-    
-    Object.keys(dataToUpdate).forEach(key => (dataToUpdate as any)[key] === undefined && delete (dataToUpdate as any)[key]);
-    
+
+    Object.keys(dataToUpdate).forEach(key => (dataToUpdate as UpdateUserDTO)[key] === undefined && delete (dataToUpdate as UpdateUserDTO)[key]);
+
     if (Object.keys(dataToUpdate).length > 0) {
       await dbWithAudit(userId, conn =>
         userRepository.update(conn, userId, dataToUpdate)
@@ -179,28 +173,28 @@ export const userService = {
     }
 
     const updatedUser = await this.getUserById(userId);
-    if(!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
-    
+    if (!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
+
     return updatedUser;
   },
-  
+
   async addOrUpdateAddress(userId: number, address: Partial<Address>): Promise<User> {
     const addressData = { ...address, user_id: userId };
-    
+
     await dbWithAudit(userId, (conn) => addressRepository.upsert(conn, addressData as Address & { user_id: number }));
 
     const updatedUser = await this.getUserById(userId);
     if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
-    
+
     return updatedUser;
   },
 
   async deleteAddress(userId: number, addressId: number): Promise<User> {
     await dbWithAudit(userId, (conn) => addressRepository.softDelete(conn, addressId));
-    
+
     const updatedUser = await this.getUserById(userId);
     if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
-    
+
     return updatedUser;
   },
 
@@ -212,7 +206,7 @@ export const userService = {
     if (!user) {
       throw new Error("Usuario no encontrado para eliminar.");
     }
-    
+
     await dbWithAudit(deleterId, conn =>
       userRepository.softDelete(conn, userId)
     );
@@ -226,13 +220,14 @@ export const userService = {
     const errors: string[] = [];
 
     for (const userId of userIds) {
-        try {
-            await this.deleteUser(userId, deleterId);
-            deletedCount++;
-        } catch (error: any) {
-            console.error(`Error eliminando usuario ${userId}:`, error.message);
-            errors.push(`Usuario ID ${userId}: ${error.message}`);
-        }
+      try {
+        await this.deleteUser(userId, deleterId);
+        deletedCount++;
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.error(`Error eliminando usuario ${userId}:`, errorMsg);
+        errors.push(`Usuario ID ${userId}: ${errorMsg}`);
+      }
     }
     return { deletedCount, errors };
   }

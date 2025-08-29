@@ -19,58 +19,58 @@ import { useProductContext } from '@/context/ProductContext';
 
 
 const CategoryToolbar = ({ table }: { table: ReturnType<typeof useReactTable<ProductCategory>> }) => {
-    const parentCategories = useMemo(() => {
-        return table.options.data.filter(c => !c.parent_id);
-    }, [table.options.data]);
+  const parentCategories = useMemo(() => {
+    return table.options.data.filter(c => !c.parent_id);
+  }, [table.options.data]);
 
-    const selectedParent = table.getColumn('parent_id')?.getFilterValue() as string || 'all';
+  const selectedParent = table.getColumn('parent_id')?.getFilterValue() as string || 'all';
 
-    return (
-        <div className="flex items-center space-x-2">
-            <Input
-                placeholder="Filtrar por nombre..."
-                value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
-                onChange={(event) =>
-                    table.getColumn("name")?.setFilterValue(event.target.value)
-                }
-                className="h-8 w-[150px] lg:w-[250px]"
-            />
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-8">
-                        <SlidersHorizontal className="mr-2 h-4 w-4" />
-                        Categoría Padre
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Filtrar por Padre</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuCheckboxItem
-                        checked={selectedParent === 'all'}
-                        onCheckedChange={() => table.getColumn("parent_id")?.setFilterValue('all')}
-                    >
-                        Todas
-                    </DropdownMenuCheckboxItem>
-                     <DropdownMenuCheckboxItem
-                        checked={selectedParent === 'main'}
-                        onCheckedChange={() => table.getColumn("parent_id")?.setFilterValue('main')}
-                    >
-                        Solo Principales
-                    </DropdownMenuCheckboxItem>
-                    <DropdownMenuSeparator />
-                    {parentCategories.map(cat => (
-                        <DropdownMenuCheckboxItem
-                            key={cat.id}
-                            checked={selectedParent === String(cat.id)}
-                            onCheckedChange={() => table.getColumn("parent_id")?.setFilterValue(String(cat.id))}
-                        >
-                            Hijas de "{cat.name}"
-                        </DropdownMenuCheckboxItem>
-                    ))}
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
-    )
+  return (
+    <div className="flex items-center space-x-2">
+      <Input
+        placeholder="Filtrar por nombre..."
+        value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
+        onChange={(event) =>
+          table.getColumn("name")?.setFilterValue(event.target.value)
+        }
+        className="h-8 w-[150px] lg:w-[250px]"
+      />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" className="h-8">
+            <SlidersHorizontal className="mr-2 h-4 w-4" />
+            Categoría Padre
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>Filtrar por Padre</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuCheckboxItem
+            checked={selectedParent === 'all'}
+            onCheckedChange={() => table.getColumn("parent_id")?.setFilterValue('all')}
+          >
+            Todas
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem
+            checked={selectedParent === 'main'}
+            onCheckedChange={() => table.getColumn("parent_id")?.setFilterValue('main')}
+          >
+            Solo Principales
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          {parentCategories.map(cat => (
+            <DropdownMenuCheckboxItem
+              key={cat.id}
+              checked={selectedParent === String(cat.id)}
+              onCheckedChange={() => table.getColumn("parent_id")?.setFilterValue(String(cat.id))}
+            >
+              Hijas de "{cat.name}"
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
 }
 
 
@@ -88,17 +88,37 @@ export default function CategoriesPage() {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
-  const sortedCategories = useMemo(() => {
-    const mainCategories = categories.filter(c => !c.parent_id);
-    const sorted: ProductCategory[] = [];
-    mainCategories.forEach(mainCat => {
-        sorted.push(mainCat);
-        const subCategories = categories.filter(c => c.parent_id === mainCat.id);
-        sorted.push(...subCategories);
-    });
-    return sorted;
-  }, [categories]);
+  console.log('categories: ', categories);
 
+  const sortedCategories = useMemo(() => {
+    if (!categories?.length) return [];
+
+    // 1) Agrupar por parent_id
+    const groups = categories.reduce((acc, cat) => {
+      const key = cat.parent_id ?? 0; // 0 = raíz (padres)
+      (acc[key] ||= []).push(cat);
+      return acc;
+    }, {} as Record<number, ProductCategory[]>);
+
+    // 2) Ordenar cada grupo por nombre (localeCompare con sensibilidad adecuada)
+    const sortByName = (a: ProductCategory, b: ProductCategory) =>
+      a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+
+    Object.values(groups).forEach(list => list.sort(sortByName));
+
+    // 3) Aplanar en el orden: padre -> hijas (recursivo por si hay más niveles)
+    const out: ProductCategory[] = [];
+    const visit = (cat: ProductCategory) => {
+      out.push(cat);
+      const children = groups[cat.id] || [];
+      children.forEach(visit);
+    };
+
+    const roots = groups[0] || []; // padres (parent_id = null)
+    roots.forEach(visit);
+
+    return out;
+  }, [categories]);
 
   const handleAdd = () => {
     setSelectedCategory(null);
@@ -111,8 +131,8 @@ export default function CategoriesPage() {
   };
 
   const handleDelete = async (id: number) => {
-     setIsDeletingId(id);
-     try {
+    setIsDeletingId(id);
+    try {
       const res = await apiFetch(`/api/admin/categories/${id}`, { method: 'DELETE' });
       await handleApiResponse(res);
       toast({ title: '¡Categoría Eliminada!', description: 'La categoría se ha eliminado correctamente.' });
@@ -123,30 +143,30 @@ export default function CategoriesPage() {
       setIsDeletingId(null);
     }
   };
-  
+
   const handleSave = async (data: any, imageFile: File | null, id?: number) => {
     setIsSaving(true);
-    
+
     const formData = new FormData();
     formData.append('categoryData', JSON.stringify(data));
     if (imageFile) {
-        formData.append('image', imageFile);
+      formData.append('image', imageFile);
     }
-    
+
     const isEditing = !!id;
     const url = isEditing ? `/api/admin/categories/${id}` : '/api/admin/categories';
     const method = isEditing ? 'PUT' : 'POST';
 
     try {
-        const res = await apiFetch(url, { method, body: formData });
-        await handleApiResponse(res);
-        toast({ title: isEditing ? '¡Categoría Actualizada!' : '¡Categoría Creada!', description: 'La categoría ha sido guardada.'});
-        setIsFormOpen(false);
-        await fetchAppData();
+      const res = await apiFetch(url, { method, body: formData });
+      await handleApiResponse(res);
+      toast({ title: isEditing ? '¡Categoría Actualizada!' : '¡Categoría Creada!', description: 'La categoría ha sido guardada.' });
+      setIsFormOpen(false);
+      await fetchAppData();
     } catch (error: any) {
-        toast({ title: 'Error al guardar', description: error.message, variant: 'destructive' });
+      toast({ title: 'Error al guardar', description: error.message, variant: 'destructive' });
     } finally {
-        setIsSaving(false);
+      setIsSaving(false);
     }
   };
 
@@ -155,6 +175,7 @@ export default function CategoriesPage() {
   const table = useReactTable({
     data: sortedCategories,
     columns: tableColumns,
+    manualSorting: true,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -170,11 +191,11 @@ export default function CategoriesPage() {
     return (
       <div className="flex-1 space-y-4 p-8 pt-6">
         <div className="flex items-center justify-between">
-            <h2 className="text-3xl font-bold tracking-tight">Categorías</h2>
-            <Button disabled>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Crear Categoría
-            </Button>
+          <h2 className="text-3xl font-bold tracking-tight">Categorías</h2>
+          <Button disabled>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Crear Categoría
+          </Button>
         </div>
         <DataTableSkeleton columnCount={7} />
       </div>
