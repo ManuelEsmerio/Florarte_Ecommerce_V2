@@ -41,7 +41,7 @@ export async function getIdentity(req: NextRequest): Promise<Identity> {
     // El backend priorizará el userId.
     return {
       userId: user.dbId,
-      sessionId: null, 
+      sessionId: null,
     };
   }
 

@@ -52,7 +52,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const [cart, setCart] = useState<CartItem[]>([]);
-  
+
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     try {
       const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [] });
       setCart(data.items);
-    } catch(error) {
+    } catch (error) {
       //
     }
   }, []);
@@ -72,41 +72,43 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       fetchCart();
     }
   }, [fetchCart, authLoading]);
-  
+
   const addToCart = useCallback(async (params: AddToCartParams) => {
     setIsAddingToCart(true);
     try {
-        const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoFile } = params;
+      const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoFile } = params;
 
-        const formData = new FormData();
-        formData.append('productId', String(product.id));
-        formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
-        formData.append('quantity', String(quantity));
-        formData.append('mode', 'add');
-        formData.append('deliveryDate', deliveryDate);
-        formData.append('deliveryTimeSlot', deliveryTime);
-        formData.append('photoOption', photoOption || 'Sin Foto');
-        
-        if (customPhotoFile) {
-            formData.append('customPhotoFile', customPhotoFile);
-        }
+      const formData = new FormData();
+      formData.append('productId', String(product.id));
+      formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
+      formData.append('quantity', String(quantity));
+      formData.append('mode', 'add');
+      formData.append('deliveryDate', deliveryDate);
+      formData.append('deliveryTimeSlot', deliveryTime);
+      formData.append('photoOption', photoOption || 'Sin Foto');
 
-        const res = await fetch('/api/cart/add', {
-            method: 'POST',
-            body: formData,
-        });
-        
-        await handleApiResponse(res);
-        await fetchCart();
-        setCartOpen(true);
-        toast({
-          title: '¡Agregado al carrito!',
-          description: `${product.name} ha sido agregado a tu carrito.`,
-        });
+      if (customPhotoFile) {
+        formData.append('customPhotoFile', customPhotoFile);
+      }
+
+      // Using apiFetch instead of fetch to include auth token
+      const res = await apiFetch('/api/cart/add', {
+        method: 'POST',
+        body: formData,
+        headers: {}, // Remove Content-Type, FormData will set it with boundary
+      });
+
+      await handleApiResponse(res);
+      await fetchCart();
+      setCartOpen(true);
+      toast({
+        title: '¡Agregado al carrito!',
+        description: `${product.name} ha sido agregado a tu carrito.`,
+      });
     } catch (error: any) {
-        toast({ title: 'Error', description: error.message, variant: 'destructive'});
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
-        setIsAddingToCart(false);
+      setIsAddingToCart(false);
     }
   }, [fetchCart, toast]);
 
@@ -115,35 +117,35 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     await fetchCart();
   }, [fetchCart]);
 
-   const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
+  const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
     await fetchCart();
   }, [fetchCart]);
-  
+
   const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
     await fetchCart();
   }, [fetchCart]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
-    if(!itemToRemove) return;
-    
+    if (!itemToRemove) return;
+
     setUpdatingItemId(cartItemId);
     const payload = {
-        productId: itemToRemove.id,
-        variantId: itemToRemove.variants?.[0]?.id || null,
-        customPhotoUrl: itemToRemove.customPhotoUrl || null,
-        deliveryDate: null,
-        deliveryTimeSlot: null
+      productId: itemToRemove.id,
+      variantId: itemToRemove.variants?.[0]?.id || null,
+      customPhotoUrl: itemToRemove.customPhotoUrl || null,
+      deliveryDate: null,
+      deliveryTimeSlot: null
     };
 
     try {
-        await handleApiResponse(await apiFetch('/api/cart/remove', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        }));
-        await fetchCart();
+      await handleApiResponse(await apiFetch('/api/cart/remove', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }));
+      await fetchCart();
     } catch (error: any) {
-         toast({ title: 'Error', description: error.message, variant: 'destructive'});
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
       setUpdatingItemId(null);
     }
@@ -152,32 +154,32 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
     const itemToUpdate = cart.find(item => item.cartItemId === cartItemId);
-    if(!itemToUpdate || newQuantity < 0) return;
+    if (!itemToUpdate || newQuantity < 0) return;
 
     setUpdatingItemId(cartItemId);
-    
+
     const payload = {
-        productId: itemToUpdate.id,
-        variantId: itemToUpdate.variants?.[0]?.id || null,
-        customPhotoUrl: itemToUpdate.customPhotoUrl || null,
-        quantity: newQuantity,
-        deliveryDate: null,
-        deliveryTimeSlot: null
+      productId: itemToUpdate.id,
+      variantId: itemToUpdate.variants?.[0]?.id || null,
+      customPhotoUrl: itemToUpdate.customPhotoUrl || null,
+      quantity: newQuantity,
+      deliveryDate: null,
+      deliveryTimeSlot: null
     };
 
     try {
-        await handleApiResponse(await apiFetch('/api/cart/set-quantity', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        }));
-        await fetchCart();
+      await handleApiResponse(await apiFetch('/api/cart/set-quantity', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }));
+      await fetchCart();
     } catch (error: any) {
-         toast({ title: 'Error', description: error.message, variant: 'destructive'});
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
       setUpdatingItemId(null);
     }
   }, [cart, fetchCart, toast]);
-  
+
   const subtotal = useMemo(() => {
     return cart.reduce((total, item) => {
       const price = typeof item.price === 'string'
@@ -198,16 +200,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const applyCoupon = (code: string) => {
     const coupon = allCoupons.find(c => c.code.toUpperCase() === code.toUpperCase());
-    
+
     if (!coupon) {
-        toast({ title: "Cupón no válido", description: "El código que ingresaste no existe.", variant: "destructive" });
-        return;
+      toast({ title: "Cupón no válido", description: "El código que ingresaste no existe.", variant: "destructive" });
+      return;
     }
-    
+
     const status = getCouponStatus(coupon);
-    if(status !== 'vigente') {
-        toast({ title: "Cupón no aplicable", description: `Este cupón está ${status}.`, variant: "destructive" });
-        return;
+    if (status !== 'vigente') {
+      toast({ title: "Cupón no aplicable", description: `Este cupón está ${status}.`, variant: "destructive" });
+      return;
     }
 
     setAppliedCoupon(coupon);
@@ -217,7 +219,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const removeCoupon = () => {
     setAppliedCoupon(null);
   }
-  
+
   const getDiscountAmount = (currentSubtotal: number): number => {
     if (!appliedCoupon) return 0;
 
@@ -229,38 +231,38 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
     return 0;
   };
-  
+
   const getTotalWithDiscount = (currentSubtotal: number, shippingCost: number = 0): number => {
-      const discount = getDiscountAmount(currentSubtotal);
-      return currentSubtotal - discount + shippingCost;
+    const discount = getDiscountAmount(currentSubtotal);
+    return currentSubtotal - discount + shippingCost;
   }
 
   const cartItemCount = useMemo(() => {
     return cart.reduce((count, item) => count + item.quantity, 0);
   }, [cart]);
 
-  const value = { 
-      cart, 
-      fetchCart,
-      addToCart,
-      editCartItem,
-      updateShippingDetails,
-      addComplementsToCart,
-      removeFromCart, 
-      updateQuantity, 
-      cartItemCount,
-      subtotal,
-      getCartTotal, 
-      clearCart,
-      appliedCoupon,
-      applyCoupon,
-      removeCoupon,
-      getDiscountAmount,
-      getTotalWithDiscount,
-      isCartOpen,
-      setCartOpen,
-      updatingItemId,
-      isAddingToCart,
+  const value = {
+    cart,
+    fetchCart,
+    addToCart,
+    editCartItem,
+    updateShippingDetails,
+    addComplementsToCart,
+    removeFromCart,
+    updateQuantity,
+    cartItemCount,
+    subtotal,
+    getCartTotal,
+    clearCart,
+    appliedCoupon,
+    applyCoupon,
+    removeCoupon,
+    getDiscountAmount,
+    getTotalWithDiscount,
+    isCartOpen,
+    setCartOpen,
+    updatingItemId,
+    isAddingToCart,
   };
 
   return (

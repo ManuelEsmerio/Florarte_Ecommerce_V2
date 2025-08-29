@@ -12,13 +12,13 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 export async function POST(req: NextRequest) {
   try {
     const { userId, sessionId } = await getIdentity(req);
-    
+
     if (!sessionId && !userId) {
-        throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
+      throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
     }
 
     const formData = await req.formData();
-    
+
     // Extraer datos del FormData
     const productId = toIntOrThrow(formData.get('productId'), 'productId');
     const quantity = toIntOrThrow(formData.get('quantity'), 'quantity');
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const deliveryDate = formData.get('deliveryDate') as string | null;
     const deliveryTimeSlot = formData.get('deliveryTimeSlot') as string | null;
     const photoFile = formData.get('customPhotoFile') as File | null;
-    
+
     if (quantity < 1) {
       throw new Error('La cantidad debe ser al menos 1.');
     }
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       subtotal: result.subtotal,
       message: result.message,
     };
-    
+
     return successResponse(data, 200);
 
   } catch (error: any) {
