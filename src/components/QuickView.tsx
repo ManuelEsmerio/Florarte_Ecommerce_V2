@@ -1,4 +1,5 @@
 
+
 // src/components/QuickView.tsx
 'use client';
 

@@ -1,4 +1,5 @@
 
+
 // src/app/products/[slug]/page.tsx
 'use client';
 
@@ -118,7 +119,7 @@ export default function ProductPage() {
       <main>
         <ProductDetail 
           product={product}
-          complementProducts={complementProducts}
+          complementProducts={complementProducts || []}
         />
         <ProductCarousel
           title="También te podría interesar"
