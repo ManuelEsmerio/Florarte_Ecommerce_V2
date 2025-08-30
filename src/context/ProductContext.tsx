@@ -43,27 +43,37 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   const fetchAppData = useCallback(async () => {
     setIsLoading(true);
+    const isAdminRoute = pathname.startsWith('/admin');
+
     try {
-      // Siempre se obtienen los datos de admin/products que contiene la lista completa de productos
-      // para asegurar que el buscador global funcione correctamente en todo el sitio.
-      const productsRes = await apiFetch('/api/admin/products');
-      const productsData = await handleApiResponse(productsRes);
-
-      setProducts(productsData.products || []);
-      setCategories(productsData.categories || []);
-      setOccasions(productsData.occasions || []);
-      setTags(productsData.tags || []);
-
-      const isAdminRoute = pathname.startsWith('/admin');
-
       if (isAdminRoute) {
-        const ordersRes = await apiFetch('/api/admin/orders?search=&status=');
+        // Admin-specific data fetching
+        const [productsRes, ordersRes] = await Promise.all([
+            apiFetch('/api/admin/products'),
+            apiFetch('/api/admin/orders?search=&status='),
+        ]);
+        
+        const productsData = await handleApiResponse(productsRes);
         const ordersData = await handleApiResponse(ordersRes);
+
+        setProducts(productsData.products || []);
+        setCategories(productsData.categories || []);
+        setOccasions(productsData.occasions || []);
+        setTags(productsData.tags || []);
         setOrders(ordersData || []);
+
       } else {
-        // En las rutas públicas, también cargamos los datos de la home page.
-        const homeRes = await fetch('/api/home');
+        // Public data fetching
+        const [productsRes, homeRes] = await Promise.all([
+            fetch('/api/products'), // Public endpoint
+            fetch('/api/home'),     // Public endpoint
+        ]);
+
+        const productsData = await handleApiResponse(productsRes);
         const homeData = await handleApiResponse(homeRes);
+
+        setProducts(productsData.products || []);
+        setCategories(productsData.categories || []);
         setRecommendedProducts(homeData.recommendedProducts || []);
         setTestimonials(homeData.testimonials || []);
       }

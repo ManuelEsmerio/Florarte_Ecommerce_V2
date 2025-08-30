@@ -256,7 +256,7 @@ export const productService = {
   },
 
   async getPublishedProducts(): Promise<Product[]> {
-    const dbProducts = await productRepository.findAllPublishedWithStock();
+    const dbProducts = await productRepository.findAllPublished();
     const categories = await categoryRepository.findAll();
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },

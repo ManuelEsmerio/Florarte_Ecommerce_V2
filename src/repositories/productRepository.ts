@@ -16,6 +16,15 @@ export const productRepository = {
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbProduct[];
   },
+
+  /**
+   * Obtiene todos los productos publicados, sin importar el stock.
+   */
+  async findAllPublished(): Promise<DbProduct[]> {
+    const sql = `SELECT * FROM products p WHERE p.status = 'publicado' AND p.is_deleted = 0 ORDER BY p.created_at DESC;`;
+    const [rows] = await db.query<RowDataPacket[]>(sql);
+    return rows as DbProduct[];
+  },
   
   /**
    * Obtiene productos recomendados, excluyendo opcionalmente un slug específico.
