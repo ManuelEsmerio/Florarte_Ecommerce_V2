@@ -1,4 +1,5 @@
 
+
 // src/app/api/products/[slug]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';

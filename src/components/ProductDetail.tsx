@@ -1,4 +1,5 @@
 
+
 // src/components/ProductDetail.tsx
 'use client';
 
