@@ -164,7 +164,7 @@ export const productRepository = {
       FROM products p
       JOIN categories c ON p.category_id = c.id
       WHERE 
-        (c.slug = 'complemento' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complemento'))
+        (c.slug = 'complementos' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complementos'))
         AND p.status = 'publicado' AND p.stock > 0 AND p.is_deleted = 0
       ORDER BY c.id, p.price;
     `;

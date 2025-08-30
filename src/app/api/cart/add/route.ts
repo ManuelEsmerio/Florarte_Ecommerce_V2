@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
     const deliveryDate = formData.get('deliveryDate') as string | null;
     const deliveryTimeSlot = formData.get('deliveryTimeSlot') as string | null;
     const photoFile = formData.get('customPhotoFile') as File | null;
+    const isComplement = formData.get('isComplement') === 'true';
 
     if (quantity < 1) {
       throw new Error('La cantidad debe ser al menos 1.');
@@ -43,6 +44,7 @@ export async function POST(req: NextRequest) {
       customPhotoFile: photoFile,
       deliveryDate: deliveryDate || null,
       deliveryTimeSlot: deliveryTimeSlot || null,
+      isComplement,
     });
 
     if (result.resultCode <= 0) {

@@ -1,5 +1,4 @@
 
-
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -68,12 +67,10 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
-  const [selectedComplements, setSelectedComplements] = useState<Product[]>([]);
   const { toast } = useToast();
   const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart } = useCart();
   const { user } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const editCartItemId = searchParams.get('edit');
   const [isNotifying, setIsNotifying] = useState(false);
@@ -139,15 +136,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         const variantToEdit = product.variants?.find(v => v.id === itemToEdit.variants?.[0]?.id) || null;
         setSelectedVariant(variantToEdit);
         
-        const associatedComplements = cart.filter(item => 
-          item.category.slug === 'complemento' && item.cartItemId.endsWith(`-${editCartItemId}`)
-        );
-        const complementIds = associatedComplements.map(comp => comp.id);
-        
-        if (complementProducts.length > 0) {
-            setSelectedComplements(complementProducts.filter(comp => complementIds.includes(comp.id)));
-        }
-
         if (itemToEdit.photoOption) {
             setPhotoOption(itemToEdit.photoOption);
         }
@@ -156,22 +144,15 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         }
       }
     } else {
-        // Clear fields for new products
         setDate(undefined);
         setSelectedTime(undefined);
         const defaultVariant = product.has_variants ? product.variants?.find(v => v.stock > 0) || null : null;
         setSelectedVariant(defaultVariant);
-        setSelectedComplements([]);
         setPhotoOption('Sin Foto');
         setCustomPhoto(null);
         setCustomPhotoPreview(null);
     }
-  }, [editCartItemId, cart, complementProducts, product, setSelectedVariant]);
-
-
-  const totalComplementsPrice = useMemo(() => {
-    return selectedComplements.reduce((total, comp) => total + (comp.sale_price || comp.price), 0);
-  }, [selectedComplements]);
+  }, [editCartItemId, cart, product, setSelectedVariant]);
 
   const photoPrice = useMemo(() => {
     return photoOption === 'Con Foto' && product.photo_price ? product.photo_price : 0;
@@ -179,17 +160,15 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 
   const finalPrice = useMemo(() => {
     const base = Number(currentPrice) || 0;
-    const complements = Number(totalComplementsPrice) || 0;
     const photo = Number(photoPrice) || 0;
-    return base + complements + photo;
-  }, [currentPrice, totalComplementsPrice, photoPrice]);
+    return base + photo;
+  }, [currentPrice, photoPrice]);
 
   const originalPrice = useMemo(() => {
       const base = Number(displayPrice) || 0;
-      const complements = Number(totalComplementsPrice) || 0;
       const photo = Number(photoPrice) || 0;
-      return base + complements + photo;
-  }, [displayPrice, totalComplementsPrice, photoPrice]);
+      return base + photo;
+  }, [displayPrice, photoPrice]);
   
   const handleAction = async () => {
     if (!date || !selectedTime) {
@@ -222,7 +201,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
       quantity: 1, // Cantidad fija en 1
       deliveryDate: format(date, 'yyyy-MM-dd'),
       deliveryTime: selectedTime,
-      complements: selectedComplements,
+      complements: [], // Complements are added separately now
       photoOption: product.allow_photo ? photoOption : undefined,
       customPhotoFile: customPhoto,
     };
@@ -269,20 +248,12 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return now > cutoffTime;
   }
   
-  const handleComplementToggle = (complement: Product) => {
-    setSelectedComplements(prev => {
-        const isSelected = prev.find(c => c.id === complement.id);
-        if(isSelected) return prev.filter(c => c.id !== complement.id);
-        else return [...prev, complement];
-    });
-  }
-  
   const handleComplementClick = (complement: Product) => {
     setSelectedComplement(complement);
     setIsQuickViewOpen(true);
   }
 
-  const isComplementSelected = (complementId: number) => !!selectedComplements.find(c => c.id === complementId);
+  const isComplementSelected = (complementId: number) => !!cart.find(c => c.id === complementId);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -467,7 +438,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
                         <Card className={cn("relative group overflow-hidden h-full flex flex-col", displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60")} onClick={() => displayStock > 0 && handleComplementClick(complement)}>
                           <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
                             <div className="p-2 text-center bg-background"><p className="text-sm truncate font-medium">{complement.name}</p><p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p></div>
-                            <div className="absolute top-2 right-2"><Checkbox checked={isComplementSelected(complement.id)} className="h-6 w-6 border-2 bg-white pointer-events-none" disabled={displayStock <= 0}/></div>
                           </CardContent>
                         </Card>
                       </CarouselItem>
@@ -488,15 +458,10 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>Agregar al Carrito</Button>)}
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
-      {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} isSelected={isComplementSelected(selectedComplement.id)} onToggleComplement={handleComplementToggle}/>)}
-      <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={complementCategories} selectedComplements={selectedComplements} onConfirm={(newSelection) => setSelectedComplements(newSelection)}/>
+      {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} />)}
+      <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={complementCategories} selectedComplements={cart.filter(item => item.isComplement)} onConfirm={() => {}}/>
     </>
   );
 };
 
 export default DateTimePicker;
-
-
-
-
-

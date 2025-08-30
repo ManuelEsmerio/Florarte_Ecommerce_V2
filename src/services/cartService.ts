@@ -1,3 +1,4 @@
+
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
@@ -15,6 +16,7 @@ interface ItemParams {
   customPhotoFile?: File | null;
   deliveryDate?: string | null;
   deliveryTimeSlot?: string | null;
+  isComplement?: boolean;
 }
 
 interface RemoveItemParams {

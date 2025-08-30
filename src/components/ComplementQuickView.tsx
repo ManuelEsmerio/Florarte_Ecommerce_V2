@@ -1,10 +1,9 @@
+
 'use client';
 
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -12,24 +11,48 @@ import type { Product } from '@/lib/product-data';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { PlusCircle, Trash2 } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
+import { useToast } from '@/hooks/use-toast';
 
 interface ComplementQuickViewProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   complement: Product;
-  isSelected: boolean;
-  onToggleComplement: (complement: Product) => void;
 }
 
 export function ComplementQuickView({
   isOpen,
   onOpenChange,
   complement,
-  isSelected,
-  onToggleComplement,
 }: ComplementQuickViewProps) {
-  const handleAction = () => {
-    onToggleComplement(complement);
+  const { cart, addToCart, removeFromCart, isAddingToCart } = useCart();
+  const { toast } = useToast();
+
+  const cartItem = cart.find(item => item.id === complement.id);
+  const isSelected = !!cartItem;
+
+  const handleAction = async () => {
+    if (isSelected) {
+      // Remove from cart
+      if (cartItem) {
+        await removeFromCart(cartItem.cartItemId);
+        toast({
+          title: 'Complemento quitado',
+          description: `${complement.name} se ha quitado de tu carrito.`,
+        });
+      }
+    } else {
+      // Add to cart
+      // Complements don't have delivery details, they inherit from the main product.
+      // We can pass empty strings as they won't be used for complements.
+      await addToCart({
+        product: { ...complement, isComplement: true },
+        quantity: 1,
+        deliveryDate: '',
+        deliveryTime: '',
+        complements: [], // Complements don't have their own complements
+      });
+    }
     onOpenChange(false);
   };
 
@@ -60,8 +83,8 @@ export function ComplementQuickView({
             )}
           </div>
         </div>
-        <DialogFooter>
-          <Button onClick={handleAction} className="w-full" size="lg">
+        <div className="pt-4">
+          <Button onClick={handleAction} className="w-full" size="lg" loading={isAddingToCart}>
             {isSelected ? (
               <>
                 <Trash2 className="mr-2 h-5 w-5" />
@@ -74,7 +97,7 @@ export function ComplementQuickView({
               </>
             )}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -12,7 +12,7 @@ import { apiFetch } from '@/app/api/apiFetch';
 import { useAuth } from './AuthContext';
 
 interface AddToCartParams {
-  product: Product;
+  product: Product & { isComplement?: boolean };
   quantity: number;
   deliveryDate: string;
   deliveryTime: string;
@@ -86,25 +86,34 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       formData.append('deliveryDate', deliveryDate);
       formData.append('deliveryTimeSlot', deliveryTime);
       formData.append('photoOption', photoOption || 'Sin Foto');
+      formData.append('isComplement', String(product.isComplement || false));
 
       if (customPhotoFile) {
         formData.append('customPhotoFile', customPhotoFile);
       }
 
-      // Using apiFetch instead of fetch to include auth token
       const res = await apiFetch('/api/cart/add', {
         method: 'POST',
         body: formData,
-        headers: {}, // Remove Content-Type, FormData will set it with boundary
+        headers: {}, 
       });
 
       await handleApiResponse(res);
       await fetchCart();
-      setCartOpen(true);
-      toast({
-        title: '¡Agregado al carrito!',
-        description: `${product.name} ha sido agregado a tu carrito.`,
-      });
+      
+      if (!product.isComplement) {
+        setCartOpen(true);
+        toast({
+          title: '¡Agregado al carrito!',
+          description: `${product.name} ha sido agregado a tu carrito.`,
+        });
+      } else {
+         toast({
+          title: '¡Complemento agregado!',
+          description: `${product.name} ha sido agregado a tu carrito.`,
+        });
+      }
+
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
