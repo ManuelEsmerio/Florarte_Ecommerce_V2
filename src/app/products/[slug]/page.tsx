@@ -1,3 +1,4 @@
+
 // src/app/products/[slug]/page.tsx
 'use client';
 
@@ -11,6 +12,7 @@ import type { Product, Occasion } from '@/lib/definitions';
 import { useEffect, useState, useRef } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 const ProductPageSkeleton = () => (
     <div className="container mx-auto px-4 py-12">
@@ -50,16 +52,8 @@ export default function ProductPage() {
       setIsLoading(true);
       try {
         const response = await fetch(`/api/products/${slug}`);
-        if (!response.ok) {
-          if (response.status === 404) {
-            setData(null);
-          } else {
-            throw new Error('Failed to fetch product data');
-          }
-        } else {
-          const result = await response.json();
-          setData(result.data);
-        }
+        const result = await handleApiResponse(response);
+        setData(result);
       } catch (error) {
         toast({
           title: 'Error al cargar el producto',
@@ -72,12 +66,11 @@ export default function ProductPage() {
       }
     };
 
-    // This block prevents re-fetching on component re-renders in development's Strict Mode.
     if (!fetchInitiated.current) {
         fetchInitiated.current = true;
         fetchProductData();
     }
-  }, [slug]);
+  }, [slug, toast]);
 
 
   if (isLoading) {

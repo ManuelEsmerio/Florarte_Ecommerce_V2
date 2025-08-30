@@ -3,7 +3,7 @@
 'use client';
 
 import { useState } from "react";
-import { Product, ProductVariant } from "@/lib/product-data";
+import { Product, ProductVariant } from "@/lib/definitions";
 import { Ruler, Package, Flower2, ArrowLeft } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import DateTimePicker from "./DateTimePicker";
@@ -26,10 +26,8 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
             return null;
         }
         
-        // Clonamos y ordenamos las variantes por precio para encontrar la más barata con stock.
         const sortedVariants = [...product.variants].sort((a, b) => a.price - b.price);
         
-        // Encuentra la primera variante que tenga stock.
         return sortedVariants.find(v => v.stock > 0) || null;
     });
 

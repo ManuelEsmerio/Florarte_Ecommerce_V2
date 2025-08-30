@@ -1,3 +1,4 @@
+
 // src/app/api/products/[slug]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -26,7 +27,6 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       return errorHandler(new Error('Producto no encontrado'), 404);
     }
     
-    // El servicio de recomendados ya podría excluir el slug, pero lo filtramos de nuevo por seguridad.
     const filteredRecommended = recommendedProducts.filter(p => p.slug !== slug);
 
     return successResponse({

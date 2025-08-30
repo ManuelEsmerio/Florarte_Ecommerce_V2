@@ -12,11 +12,12 @@ import { Ruler, Package, Flower2, Loader2 } from 'lucide-react';
 import ShippingPolicyDisplay from './ShippingPolicyDisplay';
 import SubstitutionPolicyDisplay from './SubstitutionPolicyDisplay';
 import { Skeleton } from './ui/skeleton';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 interface QuickViewProps {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
-    product: Product; // We still receive the basic product to get the slug
+    product: Product;
 }
 
 const QuickViewSkeleton = () => (
@@ -46,23 +47,20 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
         const fetchDetailedProduct = async () => {
             if (isOpen && initialProduct) {
                 setIsLoading(true);
-                setDetailedProduct(null); // Clear previous data
+                setDetailedProduct(null);
                 try {
                     const res = await fetch(`/api/products/${initialProduct.slug}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        const productData = data.data.product;
-                        setDetailedProduct(productData);
-                        setComplementProducts(data.data.complementProducts || []);
-                        
-                        // Initialize selected variant
-                        if (productData.has_variants && productData.variants && productData.variants.length > 0) {
-                            const sortedVariants = [...productData.variants].sort((a: ProductVariant, b: ProductVariant) => a.price - b.price);
-                            const defaultVariant = sortedVariants.find((v: ProductVariant) => v.stock > 0) || null;
-                            setSelectedVariant(defaultVariant);
-                        } else {
-                            setSelectedVariant(null);
-                        }
+                    const data = await handleApiResponse(res);
+                    const productData = data.product;
+                    setDetailedProduct(productData);
+                    setComplementProducts(data.complementProducts || []);
+                    
+                    if (productData.has_variants && productData.variants && productData.variants.length > 0) {
+                        const sortedVariants = [...productData.variants].sort((a: ProductVariant, b: ProductVariant) => a.price - b.price);
+                        const defaultVariant = sortedVariants.find((v: ProductVariant) => v.stock > 0) || null;
+                        setSelectedVariant(defaultVariant);
+                    } else {
+                        setSelectedVariant(null);
                     }
                 } catch (error) {
                     console.error("Failed to fetch detailed product for QuickView", error);
