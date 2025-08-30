@@ -1,3 +1,4 @@
+
 // src/app/api/wishlist/route.ts
 import { NextRequest } from 'next/server';
 import { wishlistService } from '@/services/wishlistService';
@@ -12,7 +13,9 @@ export async function GET(req: NextRequest) {
   try {
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
-      return errorHandler(new Error('No autorizado.'), 401);
+      // Si no hay usuario, es un invitado. Devolvemos una wishlist vacía.
+      // La lógica del lado del cliente podría manejar una wishlist local.
+      return successResponse({ wishlistItems: [], productIds: [] });
     }
 
     const wishlistData = await wishlistService.getWishlistByUserId(session.dbId);
@@ -33,7 +36,7 @@ export async function POST(req: NextRequest) {
   try {
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
-      return errorHandler(new Error('No autorizado.'), 401);
+      return errorHandler(new Error('No autorizado. Debes iniciar sesión para guardar favoritos.'), 401);
     }
     const { productId } = await req.json();
     if (!productId) {

@@ -1,3 +1,4 @@
+
 // src/utils/request-utils.ts
 import { type NextRequest } from 'next/server';
 import { getDecodedToken, type UserSession } from '@/utils/auth';
@@ -26,30 +27,21 @@ interface Identity {
 }
 
 /**
- * Obtiene la identidad del usuario para una petición, priorizando al usuario autenticado.
- * - Si el usuario está logueado, devuelve el `userId`.
- * - Si es un invitado, devuelve el `sessionId` de la cookie 'session_id'.
+ * Obtiene la identidad del usuario para una petición, incluyendo siempre el sessionId.
+ * - Si el usuario está logueado, devuelve `userId` y `sessionId`.
+ * - Si es un invitado, devuelve `userId: null` y `sessionId`.
  * @param req La petición entrante de Next.js.
- * @returns Una promesa que resuelve a un objeto con `userId` O `sessionId`.
+ * @returns Una promesa que resuelve a un objeto con `userId` (si aplica) y `sessionId`.
  */
 export async function getIdentity(req: NextRequest): Promise<Identity> {
   // 1. Intentar obtener el usuario autenticado a partir del token JWT.
   const user: UserSession | null = await getDecodedToken(req);
-
-  if (user?.dbId) {
-    // Si el usuario está autenticado, devolvemos su ID y un sessionId nulo.
-    // El backend priorizará el userId.
-    return {
-      userId: user.dbId,
-      sessionId: null,
-    };
-  }
-
-  // 2. Si no hay usuario autenticado, es un invitado. Obtenemos el sessionId de la cookie.
+  
+  // 2. Obtener siempre el sessionId de la cookie.
   const sessionId = req.cookies.get('session_id')?.value || null;
 
   return {
-    userId: null,
+    userId: user?.dbId || null,
     sessionId: sessionId,
   };
 }
