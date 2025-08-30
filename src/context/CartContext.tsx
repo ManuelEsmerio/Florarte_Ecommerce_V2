@@ -83,10 +83,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
       formData.append('quantity', String(quantity));
       formData.append('mode', 'add');
-      formData.append('deliveryDate', deliveryDate);
-      formData.append('deliveryTimeSlot', deliveryTime);
+      
+      // Para los complementos, la fecha y hora se heredan del producto principal en el backend.
+      formData.append('deliveryDate', product.isComplement ? '' : deliveryDate);
+      formData.append('deliveryTimeSlot', product.isComplement ? '' : deliveryTime);
+      
       formData.append('photoOption', photoOption || 'Sin Foto');
-      formData.append('isComplement', String(product.isComplement || false));
 
       if (customPhotoFile) {
         formData.append('customPhotoFile', customPhotoFile);

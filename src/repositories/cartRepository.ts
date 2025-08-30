@@ -14,7 +14,6 @@ type UpsertParams = {
     customPhotoUrl: string | null;
     deliveryDate?: string | null;
     deliveryTimeSlot?: string | null;
-    isComplement?: boolean;
 }
 
 type UpsertResult = {
@@ -97,8 +96,8 @@ export const cartRepository = {
    * @returns El resultado de la operación desde el SP.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot, isComplement } = params;
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
+    const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot } = params;
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
     
     await db.query(sql, [
         sessionId,
@@ -110,8 +109,7 @@ export const cartRepository = {
         customPhotoId,
         customPhotoUrl,
         deliveryDate || null,
-        deliveryTimeSlot || null,
-        isComplement || false
+        deliveryTimeSlot || null
     ]);
     
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_item_id as itemId, @out_items as totalItems, @out_subtotal as subtotal, @out_result as resultCode, @out_message as message');

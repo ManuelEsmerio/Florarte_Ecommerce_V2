@@ -16,7 +16,6 @@ interface ItemParams {
   customPhotoFile?: File | null;
   deliveryDate?: string | null;
   deliveryTimeSlot?: string | null;
-  isComplement?: boolean;
 }
 
 interface RemoveItemParams {
