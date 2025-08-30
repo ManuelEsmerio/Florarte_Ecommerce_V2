@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
 import type { Product, ProductVariant, ProductCategory } from '@/lib/definitions';
-import { Checkbox } from './ui/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import Image from 'next/image';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { Card, CardContent } from './ui/card';
@@ -121,7 +121,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 
   const currentPrice = useMemo(() => {
     if (product.has_variants) {
-        return selectedVariant ? (selectedVariant.sale_price ?? selectedVariant.price) : 0;
+        return selectedVariant ? (selectedVariant.sale_price ?? selectedVariant.price) : null;
     }
     return product.sale_price ?? product.price;
   }, [product, selectedVariant]);
@@ -210,7 +210,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     const productForCart = {
       ...product,
       name: selectedVariant ? `${product.name} - ${selectedVariant.name}` : product.name,
-      price: currentPrice,
+      price: currentPrice || 0,
       sale_price: displaySalePrice,
       code: displayCode,
       stock: displayStock,
@@ -495,4 +495,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 };
 
 export default DateTimePicker;
+
+
 
