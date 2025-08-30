@@ -58,6 +58,7 @@ import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useProductContext } from '@/context/ProductContext';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 
 const checkoutSchema = z.object({
@@ -106,7 +107,7 @@ const ShippingDetailsModal = ({
 
      useEffect(() => {
         if (isOpen) {
-            if (currentDate) {
+            if (currentDate && !currentDate.includes('No especificada')) {
                 const [year, month, day] = currentDate.split('-').map(Number);
                 setDate(new Date(year, month - 1, day));
             } else {
@@ -278,6 +279,10 @@ export default function CartPage() {
   }, []);
 
   const firstItem = cart.length > 0 ? cart[0] : null;
+  
+  const isShippingInfoComplete = useMemo(() => {
+    return firstItem && firstItem.deliveryDate && !firstItem.deliveryDate.includes('No especificada') && firstItem.deliveryTime;
+  }, [firstItem]);
 
   const handleSaveShipping = (date: Date, time: string) => {
     if (updateShippingDetails) {
@@ -542,8 +547,8 @@ export default function CartPage() {
                             <h4 className="font-semibold">Detalles de envío</h4>
                             <div className="flex items-start justify-between">
                                 <div className="text-sm text-muted-foreground">
-                                    <p className="flex items-center gap-2"><CalendarIcon className="w-4 h-4" /> {firstItem?.deliveryDate}</p>
-                                    <p className="flex items-center gap-2"><ClockIcon className="w-4 h-4" /> {firstItem?.deliveryTime}</p>
+                                    <p className="flex items-center gap-2"><CalendarIcon className="w-4 h-4" /> {firstItem?.deliveryDate || 'No especificada'}</p>
+                                    <p className="flex items-center gap-2"><ClockIcon className="w-4 h-4" /> {firstItem?.deliveryTime || 'No especificado'}</p>
                                 </div>
                                 <Button variant="outline" size="sm" onClick={() => setIsShippingModalOpen(true)}>
                                     <Edit className="w-3 h-3 mr-1.5" /> Editar
@@ -558,9 +563,22 @@ export default function CartPage() {
                     </div>
                   </div>
                   <div className="space-y-3">
-                    <Button size="lg" className="w-full text-lg" asChild>
-                      <Link href="/checkout">Continuar al pago</Link>
-                    </Button>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                           <div className="w-full">
+                            <Button size="lg" className="w-full text-lg" asChild disabled={!isShippingInfoComplete}>
+                                <Link href="/checkout">Continuar al pago</Link>
+                            </Button>
+                           </div>
+                        </TooltipTrigger>
+                        {!isShippingInfoComplete && (
+                          <TooltipContent>
+                            <p>Por favor, selecciona una fecha y hora de envío.</p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+                    </TooltipProvider>
                     <Button variant="outline" size="lg" className="w-full text-lg" asChild>
                       <Link href="/products/all">Seguir comprando</Link>
                     </Button>
@@ -596,7 +614,7 @@ export default function CartPage() {
         isOpen={isComplementModalOpen}
         onOpenChange={setIsComplementModalOpen}
         complementCategories={complementCategories}
-        selectedComplements={cart.filter(item => item.cartItemId.startsWith('complement-'))}
+        selectedComplements={cart.filter(item => item.isComplement)}
         onConfirm={handleConfirmComplements}
         startView="all"
       />
