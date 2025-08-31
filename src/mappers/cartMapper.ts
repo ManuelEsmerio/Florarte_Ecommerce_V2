@@ -1,8 +1,7 @@
-
 // src/mappers/cartMapper.ts
 import type { CartItem, Product } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 /**
@@ -12,9 +11,6 @@ import { es } from 'date-fns/locale';
  */
 function formatTimeSlot(timeSlot: string | null | undefined): string {
     if (!timeSlot) return 'No especificado';
-    
-    // Asumiendo que el formato siempre será "HH AM/PM - HH AM/PM" desde el frontend
-    // y solo necesitamos pasarlo.
     return timeSlot;
 }
 
@@ -28,9 +24,10 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
     ? getPublicUrlForPath(dbItem.product_image) 
     : 'https://placehold.co/100x100.png'; // Fallback image
 
-  const productName = dbItem.variant_name
-    ? `${dbItem.product_name} (${dbItem.variant_name})`
-    : dbItem.product_name;
+  let productName = dbItem.product_name;
+  if(dbItem.variant_name){
+      productName = `${dbItem.product_name} (${dbItem.variant_name})`;
+  }
 
   return {
     id: dbItem.product_id,
@@ -60,7 +57,7 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
       price: parseFloat(dbItem.unit_price),
       stock: -1,
     }] : [],
-    deliveryDate: dbItem.delivery_date ? format(new Date(dbItem.delivery_date), 'yyyy-MM-dd') : 'No especificada',
+    deliveryDate: dbItem.delivery_date ? format(parseISO(dbItem.delivery_date + 'T00:00:00'), 'yyyy-MM-dd') : 'No especificada',
     deliveryTime: formatTimeSlot(dbItem.delivery_time_slot),
     photoOption: dbItem.custom_photo_url ? 'Con Foto' : 'Sin Foto',
     customPhotoUrl: dbItem.custom_photo_url,

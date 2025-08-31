@@ -40,6 +40,7 @@ import { Input } from './ui/input';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { FacebookIcon } from './icons/facebook-icon';
 import { WhatsAppIcon } from './icons/whatsapp-icon';
+import { useProductContext } from '@/context/ProductContext';
 
 type DeliveryTimeSlot = {
     label: string;
@@ -69,6 +70,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const { toast } = useToast();
   const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart } = useCart();
   const { user } = useAuth();
+  const { categories } = useProductContext();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editCartItemId = searchParams.get('edit');
@@ -79,20 +81,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [photoOption, setPhotoOption] = useState<PhotoOption>('Sin Foto');
   const [customPhoto, setCustomPhoto] = useState<File | null>(null);
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
-  const [categories, setCategories] = useState<ProductCategory[]>([]);
-
-  useEffect(() => {
-    const fetchCategories = async () => {
-        try {
-            const res = await fetch('/api/products');
-            const data = await handleApiResponse(res);
-            setCategories(data.categories || []);
-        } catch (error) {
-            console.error(error)
-        }
-    }
-    fetchCategories();
-  }, []);
   
   const { name } = product;
   
@@ -199,7 +187,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
       variants: selectedVariant ? [selectedVariant] : undefined,
     };
 
-    const actionParams: AddToCartParams = {
+    const actionParams: any = {
       product: productForCart,
       quantity: 1, // Cantidad fija en 1
       deliveryDate: format(date, 'yyyy-MM-dd'),

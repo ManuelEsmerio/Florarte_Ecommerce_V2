@@ -14,6 +14,8 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./ui/skeleton";
 import { Badge } from "./ui/badge";
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 const CartItemSkeleton = () => (
     <li className="flex py-6 space-x-4">
@@ -32,7 +34,6 @@ const CartItemSkeleton = () => (
     </li>
 );
 
-
 const ShoppingCartButton = () => {
     const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId } = useCart();
     const [isClient, setIsClient] = useState(false);
@@ -41,6 +42,17 @@ const ShoppingCartButton = () => {
         setIsClient(true);
     }, []);
     
+    const formatDate = (dateString?: string): string => {
+      if (!dateString || dateString.includes('No especificada')) return 'Fecha no especificada';
+      try {
+        const date = parseISO(dateString + 'T00:00:00'); // Treat as local date
+        return format(date, "dd 'de' MMMM 'del' yyyy", { locale: es });
+      } catch (error) {
+        console.error("Invalid date format:", dateString);
+        return dateString;
+      }
+    };
+
     return (
         <Sheet open={isCartOpen} onOpenChange={setCartOpen}>
             <SheetTrigger asChild>
@@ -83,18 +95,18 @@ const ShoppingCartButton = () => {
                                             <div className="flex-1 flex flex-col justify-between">
                                                 <div>
                                                     <h3 className="font-medium">{item.name}</h3>
-                                                    {item.isComplement ? (
-                                                        <div className="mt-1 text-sm text-muted-foreground">
-                                                            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">Complemento</Badge>
-                                                            {parentProduct && <p className="text-xs mt-1">De: {parentProduct.name}</p>}
-                                                        </div>
+                                                    {item.isComplement && parentProduct ? (
+                                                      <div className="mt-1 text-sm text-muted-foreground">
+                                                        <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">Complemento</Badge>
+                                                        <p className="text-xs mt-1">De: {parentProduct.name}</p>
+                                                      </div>
                                                     ) : (
                                                       <>
                                                         {item.photoOption === 'Con Foto' && (
                                                             <p className="text-xs text-primary font-semibold">Incluye Mini Foto</p>
                                                         )}
                                                         <div className="text-sm text-muted-foreground mt-1">
-                                                            <p>Entrega: {item.deliveryDate}</p>
+                                                            <p>Entrega: {formatDate(item.deliveryDate)}</p>
                                                             <p>Horario: {item.deliveryTime}</p>
                                                         </div>
                                                       </>
