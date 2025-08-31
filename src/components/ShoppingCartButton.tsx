@@ -13,6 +13,7 @@ import { SheetFooter } from "./ui/sheet";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./ui/skeleton";
+import { Badge } from "./ui/badge";
 
 const CartItemSkeleton = () => (
     <li className="flex py-6 space-x-4">
@@ -78,22 +79,29 @@ const ShoppingCartButton = () => {
                                             <div className="flex-1 flex flex-col justify-between">
                                                 <div>
                                                     <h3 className="font-medium">{item.name}</h3>
+                                                    {item.isComplement && (
+                                                        <Badge variant="secondary" className="mt-1">Complemento</Badge>
+                                                    )}
                                                     {item.photoOption === 'Con Foto' && (
                                                         <p className="text-xs text-primary font-semibold">Incluye Mini Foto</p>
                                                     )}
                                                     <p className="text-primary font-bold mt-1">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</p>
-                                                    {item.category.slug !== 'complemento' && (
+                                                    {!item.isComplement && (
                                                         <div className="text-sm text-muted-foreground mt-1">
                                                             <p>Entrega: {item.deliveryDate}</p>
                                                             <p>Horario: {item.deliveryTime}</p>
                                                         </div>
                                                     )}
                                                 </div>
-                                                 {item.category.slug !== 'complemento' && (
+                                                 {item.category.slug !== 'complemento' ? (
                                                     <div className="flex items-center space-x-2 mt-2">
                                                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} loading={isUpdating}>–</Button>
                                                         <Input readOnly value={item.quantity || 1} className="w-12 h-8 text-center" disabled={isUpdating}/>
                                                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} loading={isUpdating}>+</Button>
+                                                    </div>
+                                                 ) : (
+                                                    <div className="text-sm text-muted-foreground mt-2">
+                                                        Cantidad: {item.quantity}
                                                     </div>
                                                  )}
                                             </div>
