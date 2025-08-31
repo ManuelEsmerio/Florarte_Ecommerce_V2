@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -19,6 +20,7 @@ interface AddToCartParams {
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoUrl?: string;
   customPhotoFile?: File | null;
+  isComplement?: boolean;
   parentCartItemId?: number | null;
 }
 
@@ -192,6 +194,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       await addToCart({
         product: { ...complement, isComplement: true },
         quantity: 1,
+        isComplement: true,
         parentCartItemId: Number(parentCartItemId),
       });
     }
@@ -226,7 +229,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             await addToCart({
                 product: { ...complement, isComplement: true },
                 quantity: 1,
-                parentCartItemId: Number(mainCartItemId)
+                parentCartItemId: Number(mainCartItemId),
+                isComplement: true,
             });
         }
     }

@@ -1,3 +1,4 @@
+
 // src/components/ComplementQuickView.tsx
 'use client';
 
@@ -27,7 +28,7 @@ export function ComplementQuickView({
   complement,
   parentCartItemId
 }: ComplementQuickViewProps) {
-  const { cart, toggleComplement, isTogglingComplement } = useCart();
+  const { cart, addToCart, removeFromCart, isAddingToCart } = useCart();
   const { toast } = useToast();
 
   const cartItem = cart.find(item => item.id === complement.id && item.parentCartItemId?.toString() === parentCartItemId);
@@ -42,7 +43,17 @@ export function ComplementQuickView({
       });
       return;
     }
-    await toggleComplement(complement, parentCartItemId);
+    
+    if (isSelected) {
+      await removeFromCart(cartItem.cartItemId);
+    } else {
+      await addToCart({
+        product: { ...complement, isComplement: true },
+        quantity: 1,
+        isComplement: true,
+        parentCartItemId: Number(parentCartItemId),
+      });
+    }
     onOpenChange(false);
   };
 
@@ -74,7 +85,7 @@ export function ComplementQuickView({
           </div>
         </div>
         <div className="pt-4">
-          <Button onClick={handleAction} className="w-full" size="lg" loading={isTogglingComplement}>
+          <Button onClick={handleAction} className="w-full" size="lg" loading={isAddingToCart}>
             {isSelected ? (
               <>
                 <Trash2 className="mr-2 h-5 w-5" />
