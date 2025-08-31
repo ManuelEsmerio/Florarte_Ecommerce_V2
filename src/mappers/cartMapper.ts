@@ -28,10 +28,14 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
     ? getPublicUrlForPath(dbItem.product_image) 
     : 'https://placehold.co/100x100.png'; // Fallback image
 
+  const productName = dbItem.variant_name
+    ? `${dbItem.product_name} (${dbItem.variant_name})`
+    : dbItem.product_name;
+
   return {
     id: dbItem.product_id,
     cartItemId: dbItem.id.toString(), // El ID único del renglón en el carrito
-    name: dbItem.variant_name || dbItem.product_name,
+    name: productName,
     slug: dbItem.product_slug,
     code: dbItem.variant_code || dbItem.product_code,
     description: null, 
