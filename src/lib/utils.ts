@@ -32,42 +32,48 @@ export function formatTimeSlotForUI(dbValue: string | null | undefined): string 
   }
 }
 
-// utils/formatDate.ts
-export function formatDateIntl(dateString: string): string {
-  if (!dateString) return "";
+// utils/dates.ts
 
-  // Acepta "YYYY-MM-DD" (y recorta espacios)
-  const trimmed = dateString.trim();
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
-  if (!m) return ""; // o lanza error si prefieres
+function parseToUTCDate(input: unknown): Date | null {
+  if (!input) return null;
 
-  const year = Number(m[1]);
-  const month = Number(m[2]); // 1..12
-  const day = Number(m[3]);   // 1..31
+  // Ya es Date válido
+  if (input instanceof Date && !isNaN(input.getTime())) return input;
 
-  // Construye la fecha en zona local sin depender del parser nativo
-  const date = new Date(year, month - 1, day);
+  if (typeof input !== "string") return null;
+  const s = input.trim();
+  if (!s || s === "0000-00-00") return null;
 
-  // Valida que sea una fecha real (p.ej., 2025-02-31 es inválida)
-  if (
-    isNaN(date.getTime()) ||
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return ""; // o lanza error con mensaje propio
+  // 1) ISO completo (ej. 2025-08-31T00:00:00.000Z)
+  // new Date(s) es válido; lo dejamos tal cual en UTC
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
   }
 
+  // 2) Solo fecha MySQL (YYYY-MM-DD) -> creamos Date en UTC
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return null;
+  const [_, y, mo, d] = m;
+  const date = new Date(Date.UTC(+y, +mo - 1, +d));
+  if (isNaN(date.getTime())) return null;
+  return date;
+}
+
+export function formatDateIntl(input: unknown): string {
+  const date = parseToUTCDate(input);
+  if (!date) return "";
+  // Formatea en UTC para evitar "off-by-one"
   return new Intl.DateTimeFormat("es-MX", {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 
-// Variante con mes capitalizado (opcional)
-export function formatDateIntlCapitalized(dateString: string): string {
-  const s = formatDateIntl(dateString);
-  return s ? s.replace(/\b([a-záéíóúñ])/g, c => c.toUpperCase()) : s;
+export function formatDateIntlCapitalized(input: unknown): string {
+  const s = formatDateIntl(input);
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
