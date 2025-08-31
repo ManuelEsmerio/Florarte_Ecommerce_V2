@@ -14,18 +14,19 @@ import { useAuth } from './AuthContext';
 interface AddToCartParams {
   product: Product & { isComplement?: boolean };
   quantity: number;
-  deliveryDate: string;
-  deliveryTime: string;
-  complements: Product[];
+  deliveryDate?: string;
+  deliveryTime?: string;
+  complements?: Product[];
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoUrl?: string;
   customPhotoFile?: File | null;
+  parentCartItemId?: number | null;
 }
 
 interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
-  addToCart: (params: AddToCartParams) => Promise<void>;
+  addToCart: (params: AddToCartParams) => Promise<string | null>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
   addComplementsToCart?: (mainCartItemId: string, complements: Product[]) => void;
@@ -73,10 +74,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [fetchCart, authLoading]);
 
-  const addToCart = useCallback(async (params: AddToCartParams) => {
+  const addToCart = useCallback(async (params: AddToCartParams): Promise<string | null> => {
     setIsAddingToCart(true);
+    let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, deliveryTime, complements, photoOption, customPhotoFile } = params;
+      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement, parentCartItemId } = params;
 
       const formData = new FormData();
       formData.append('productId', String(product.id));
@@ -84,14 +86,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       formData.append('quantity', String(quantity));
       formData.append('mode', 'add');
       
-      // Para los complementos, la fecha y hora se heredan del producto principal en el backend.
-      formData.append('deliveryDate', product.isComplement ? '' : deliveryDate);
-      formData.append('deliveryTimeSlot', product.isComplement ? '' : deliveryTime);
+      formData.append('deliveryDate', deliveryDate || '');
+      formData.append('deliveryTimeSlot', deliveryTime || '');
       
       formData.append('photoOption', photoOption || 'Sin Foto');
 
       if (customPhotoFile) {
         formData.append('customPhotoFile', customPhotoFile);
+      }
+      
+      if (isComplement) {
+        formData.append('isComplement', 'true');
+        formData.append('parentCartItemId', String(parentCartItemId));
       }
 
       const res = await apiFetch('/api/cart/add', {
@@ -100,10 +106,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         headers: {}, 
       });
 
-      await handleApiResponse(res);
+      const result = await handleApiResponse(res);
       await fetchCart();
+      newCartItemId = result.itemId.toString();
       
-      if (!product.isComplement) {
+      if (!isComplement) {
         setCartOpen(true);
         toast({
           title: '¡Agregado al carrito!',
@@ -121,6 +128,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsAddingToCart(false);
     }
+    return newCartItemId;
   }, [fetchCart, toast]);
 
 
@@ -129,8 +137,41 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchCart]);
 
   const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
-    await fetchCart();
-  }, [fetchCart]);
+    if (!mainCartItemId) {
+        toast({ title: 'Error', description: 'No se pudo asociar el complemento a un producto principal.', variant: 'destructive' });
+        return;
+    }
+
+    const itemsInCart = cart.filter(item => item.parentCartItemId?.toString() === mainCartItemId).map(item => item.id);
+    const complementsCurrentlyInCart = new Set(itemsInCart);
+
+    const complementsToProcess = complementsToAdd.map(comp => ({
+      ...comp,
+      shouldBeInCart: true
+    }));
+
+    for(const compId of complementsCurrentlyInCart) {
+        if (!complementsToAdd.find(c => c.id === compId)) {
+            const cartItemToRemove = cart.find(item => item.id === compId && item.parentCartItemId?.toString() === mainCartItemId);
+            if(cartItemToRemove) {
+                 await removeFromCart(cartItemToRemove.cartItemId);
+            }
+        }
+    }
+    
+    for (const complement of complementsToAdd) {
+        if (!complementsCurrentlyInCart.has(complement.id)) {
+            await addToCart({
+                product: complement,
+                quantity: 1,
+                isComplement: true,
+                parentCartItemId: Number(mainCartItemId)
+            });
+        }
+    }
+    toast({ title: 'Complementos Actualizados', description: 'Se han actualizado los complementos en tu carrito.' });
+    fetchCart();
+}, [cart, addToCart, removeFromCart, fetchCart, toast]);
 
   const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
     await fetchCart();

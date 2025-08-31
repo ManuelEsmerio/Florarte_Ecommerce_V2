@@ -16,6 +16,10 @@ type UpsertParams = {
     deliveryTimeSlot?: string | null;
 }
 
+type UpsertComplementParams = Omit<UpsertParams, 'mode' | 'deliveryDate' | 'deliveryTimeSlot'> & {
+    parentCartItemId: number;
+}
+
 type UpsertResult = {
     itemId: number | null;
     totalItems: number;
@@ -48,7 +52,8 @@ export const cartRepository = {
           p.name AS product_name, p.slug as product_slug, p.code as product_code,
           img.image_url AS product_image,
           v.name AS variant_name, v.code as variant_code,
-          cat.name as category_name, cat.slug as category_slug
+          cat.name as category_name, cat.slug as category_slug,
+          ci.is_complement, ci.parent_cart_item_id
       FROM cart_items_stage ci
       JOIN products p ON p.id = ci.product_id
       JOIN categories cat ON p.category_id = cat.id
@@ -91,9 +96,7 @@ export const cartRepository = {
   },
 
   /**
-   * Llama al SP para añadir, actualizar o eliminar un ítem del carrito.
-   * @param params - Los parámetros para el SP.
-   * @returns El resultado de la operación desde el SP.
+   * Llama al SP para añadir/actualizar un PRODUCTO NORMAL en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
     const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot } = params;
@@ -112,6 +115,35 @@ export const cartRepository = {
         deliveryTimeSlot || null
     ]);
     
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_item_id as itemId, @out_items as totalItems, @out_subtotal as subtotal, @out_result as resultCode, @out_message as message');
+
+    return {
+        itemId: result.itemId,
+        totalItems: Number(result.totalItems || 0),
+        subtotal: Number(result.subtotal || 0),
+        resultCode: Number(result.resultCode),
+        message: result.message
+    };
+  },
+  
+  /**
+   * Llama al SP para añadir/actualizar un COMPLEMENTO en el carrito.
+   */
+  async upsertComplement(params: UpsertComplementParams): Promise<UpsertResult> {
+    const { sessionId, userId, parentCartItemId, productId, variantId, quantity, customPhotoId, customPhotoUrl } = params;
+    const sql = 'CALL sp_Cart_Complement_Upsert(?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
+    
+    await db.query(sql, [
+      sessionId,
+      userId,
+      parentCartItemId,
+      productId,
+      variantId,
+      quantity,
+      customPhotoUrl,
+      customPhotoId,
+    ]);
+
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_item_id as itemId, @out_items as totalItems, @out_subtotal as subtotal, @out_result as resultCode, @out_message as message');
 
     return {

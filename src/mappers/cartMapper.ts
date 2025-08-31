@@ -56,9 +56,11 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
       price: parseFloat(dbItem.unit_price),
       stock: -1,
     }] : [],
-    deliveryDate: dbItem.delivery_date ? format(new Date(dbItem.delivery_date), 'PPP', { locale: es }) : 'No especificada',
+    deliveryDate: dbItem.delivery_date ? format(new Date(dbItem.delivery_date), 'yyyy-MM-dd') : 'No especificada',
     deliveryTime: formatTimeSlot(dbItem.delivery_time_slot),
     photoOption: dbItem.custom_photo_url ? 'Con Foto' : 'Sin Foto',
     customPhotoUrl: dbItem.custom_photo_url,
+    isComplement: !!dbItem.is_complement,
+    parentCartItemId: dbItem.parent_cart_item_id
   };
 }

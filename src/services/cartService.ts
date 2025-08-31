@@ -16,6 +16,8 @@ interface ItemParams {
   customPhotoFile?: File | null;
   deliveryDate?: string | null;
   deliveryTimeSlot?: string | null;
+  isComplement?: boolean;
+  parentCartItemId?: number | null;
 }
 
 interface RemoveItemParams {
@@ -52,6 +54,7 @@ export const cartService = {
 
   /**
    * Llama al repositorio para realizar una operación de upsert en el carrito.
+   * Determina si el item es un complemento y llama al SP correspondiente.
    */
   async upsertItem(params: ItemParams & { mode: 'add' | 'set' }) {
     if (!params.sessionId && !params.userId) {
@@ -64,15 +67,27 @@ export const cartService = {
         if (!sessionId) throw new Error('No se pudo determinar un identificador de sesión para guardar la foto.');
         finalPhotoUrl = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
     }
+    
+    // Ramificación de la lógica: si es un complemento, usa el nuevo SP.
+    if (params.isComplement && params.parentCartItemId) {
+        return cartRepository.upsertComplement({
+            sessionId: params.sessionId,
+            userId: params.userId,
+            parentCartItemId: params.parentCartItemId,
+            productId: params.productId,
+            variantId: params.variantId,
+            quantity: params.quantity,
+            customPhotoId: params.customPhotoId,
+            customPhotoUrl: finalPhotoUrl
+        });
+    }
 
+    // Si no, usa el SP original para productos normales.
     return cartRepository.upsertItem({ ...params, customPhotoUrl: finalPhotoUrl });
   },
 
   /**
    * Fusiona el carrito de un invitado con el de un usuario autenticado.
-   * @param sessionId El ID de la sesión del invitado.
-   * @param userId El ID del usuario autenticado.
-   * @returns El estado final del carrito del usuario.
    */
   async mergeGuestCart(sessionId: string, userId: number): Promise<{ merged: number, items: number, subtotal: number }> {
     const guestItems = await cartRepository.findItemsBySessionId(sessionId);

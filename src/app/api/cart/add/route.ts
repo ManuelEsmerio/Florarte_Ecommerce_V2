@@ -27,9 +27,14 @@ export async function POST(req: NextRequest) {
     const deliveryTimeSlot = formData.get('deliveryTimeSlot') as string | null;
     const photoFile = formData.get('customPhotoFile') as File | null;
     const isComplement = formData.get('isComplement') === 'true';
+    const parentCartItemId = toIntOrNull(formData.get('parentCartItemId'));
 
     if (quantity < 1) {
       throw new Error('La cantidad debe ser al menos 1.');
+    }
+    
+    if (isComplement && !parentCartItemId) {
+      throw new Error('Un complemento debe tener un producto padre asociado.');
     }
 
     const result = await cartService.upsertItem({
@@ -45,6 +50,7 @@ export async function POST(req: NextRequest) {
       deliveryDate: deliveryDate || null,
       deliveryTimeSlot: deliveryTimeSlot || null,
       isComplement,
+      parentCartItemId
     });
 
     if (result.resultCode <= 0) {

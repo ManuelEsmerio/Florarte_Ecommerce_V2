@@ -175,6 +175,8 @@ export interface CartItem extends Product {
   deliveryTime?: string;
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoUrl?: string;
+  isComplement?: boolean;
+  parentCartItemId?: number | null;
 }
 
 // --- Tipos de Cupón ---
