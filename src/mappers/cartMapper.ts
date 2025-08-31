@@ -5,11 +5,12 @@ import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 /**
- * Formatea un rango de tiempo como "08-12" a "08 AM - 12 PM".
+ * Pasa el valor del timeSlot tal como viene de la BD.
+ * El formato para la UI se hará en el frontend.
  * @param timeSlot El rango de tiempo de la BD.
- * @returns El rango de tiempo formateado o el original si no se puede parsear.
+ * @returns El rango de tiempo de la BD.
  */
-function formatTimeSlot(timeSlot: string | null | undefined): string {
+function passThroughTimeSlot(timeSlot: string | null | undefined): string {
     if (!timeSlot) return 'No especificado';
     return timeSlot;
 }
@@ -58,7 +59,7 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
       stock: -1,
     }] : [],
     deliveryDate: dbItem.delivery_date ? format(parseISO(dbItem.delivery_date + 'T00:00:00'), 'yyyy-MM-dd') : 'No especificada',
-    deliveryTime: formatTimeSlot(dbItem.delivery_time_slot),
+    deliveryTime: passThroughTimeSlot(dbItem.delivery_time_slot),
     photoOption: dbItem.custom_photo_url ? 'Con Foto' : 'Sin Foto',
     customPhotoUrl: dbItem.custom_photo_url,
     isComplement: !!dbItem.is_complement,

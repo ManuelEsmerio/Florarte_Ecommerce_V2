@@ -52,13 +52,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, isToday, setHours, setMinutes } from 'date-fns';
+import { format, isToday, setHours, setMinutes, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ComplementCategoryModal } from '@/components/ComplementCategoryModal';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useProductContext } from '@/context/ProductContext';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { formatTimeSlotForUI } from '@/lib/utils';
 
 
 const checkoutSchema = z.object({
@@ -108,8 +109,8 @@ const ShippingDetailsModal = ({
      useEffect(() => {
         if (isOpen) {
             if (currentDate && !currentDate.includes('No especificada')) {
-                const [year, month, day] = currentDate.split('-').map(Number);
-                setDate(new Date(year, month - 1, day));
+                const dateFromISO = parseISO(currentDate);
+                setDate(dateFromISO);
             } else {
                 setDate(undefined);
             }
@@ -428,6 +429,17 @@ export default function CartPage() {
         </div>
     );
   }
+  
+  const formatDate = (dateString?: string): string => {
+      if (!dateString || dateString.includes('No especificada')) return 'No especificada';
+      try {
+        const date = parseISO(dateString);
+        return format(date, "dd 'de' MMMM 'del' yyyy", { locale: es });
+      } catch (error) {
+        console.error("Invalid date format:", dateString);
+        return dateString;
+      }
+    };
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -547,8 +559,8 @@ export default function CartPage() {
                             <h4 className="font-semibold">Detalles de envío</h4>
                             <div className="flex items-start justify-between">
                                 <div className="text-sm text-muted-foreground">
-                                    <p className="flex items-center gap-2"><CalendarIcon className="w-4 h-4" /> {firstItem?.deliveryDate || 'No especificada'}</p>
-                                    <p className="flex items-center gap-2"><ClockIcon className="w-4 h-4" /> {firstItem?.deliveryTime || 'No especificado'}</p>
+                                    <p className="flex items-center gap-2"><CalendarIcon className="w-4 h-4" /> {formatDate(firstItem?.deliveryDate)}</p>
+                                    <p className="flex items-center gap-2"><ClockIcon className="w-4 h-4" /> {formatTimeSlotForUI(firstItem?.deliveryTime)}</p>
                                 </div>
                                 <Button variant="outline" size="sm" onClick={() => setIsShippingModalOpen(true)}>
                                     <Edit className="w-3 h-3 mr-1.5" /> Editar

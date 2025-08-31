@@ -16,6 +16,7 @@ import { Skeleton } from "./ui/skeleton";
 import { Badge } from "./ui/badge";
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { formatTimeSlotForUI } from "@/lib/utils";
 
 const CartItemSkeleton = () => (
     <li className="flex py-6 space-x-4">
@@ -45,7 +46,7 @@ const ShoppingCartButton = () => {
     const formatDate = (dateString?: string): string => {
       if (!dateString || dateString.includes('No especificada')) return 'Fecha no especificada';
       try {
-        const date = parseISO(dateString + 'T00:00:00'); // Treat as local date
+        const date = parseISO(dateString);
         return format(date, "dd 'de' MMMM 'del' yyyy", { locale: es });
       } catch (error) {
         console.error("Invalid date format:", dateString);
@@ -107,7 +108,7 @@ const ShoppingCartButton = () => {
                                                         )}
                                                         <div className="text-sm text-muted-foreground mt-1">
                                                             <p>Entrega: {formatDate(item.deliveryDate)}</p>
-                                                            <p>Horario: {item.deliveryTime}</p>
+                                                            <p>Horario: {formatTimeSlotForUI(item.deliveryTime)}</p>
                                                         </div>
                                                       </>
                                                     )}

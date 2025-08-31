@@ -48,9 +48,9 @@ type DeliveryTimeSlot = {
 };
 
 const deliveryTimes: DeliveryTimeSlot[] = [
-    { label: '9 AM - 1 PM', endHour: 13 },
-    { label: '12 PM - 5 PM', endHour: 17 },
-    { label: '3 PM - 8 PM', endHour: 20 },
+    { label: '9-13', endHour: 13 },
+    { label: '12-17', endHour: 17 },
+    { label: '15-20', endHour: 20 },
 ];
 
 interface DateTimePickerProps {
@@ -68,7 +68,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const { toast } = useToast();
-  const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart } = useCart();
+  const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart, isTogglingComplement, toggleComplement } = useCart();
   const { user } = useAuth();
   const { categories } = useProductContext();
   const router = useRouter();
@@ -111,8 +111,11 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   }, [product, selectedVariant]);
 
   const itemInCart = useMemo(() => {
-      return cart.find(item => item.id === product.id && item.variants?.[0]?.id === selectedVariant?.id);
-  }, [cart, product.id, selectedVariant]);
+      if (editCartItemId) {
+        return cart.find(item => item.cartItemId === editCartItemId) || null;
+      }
+      return cart.find(item => item.id === product.id && item.variants?.[0]?.id === selectedVariant?.id) || null;
+  }, [cart, product.id, selectedVariant, editCartItemId]);
 
   useEffect(() => {
     if (editCartItemId) {
@@ -179,7 +182,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
 
     const productForCart = {
       ...product,
-      name: selectedVariant ? `${product.name} - ${selectedVariant.name}` : product.name,
       price: currentPrice || 0,
       sale_price: displaySalePrice,
       code: displayCode,
@@ -192,7 +194,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
       quantity: 1, // Cantidad fija en 1
       deliveryDate: format(date, 'yyyy-MM-dd'),
       deliveryTime: selectedTime,
-      complements: [], // Complements are added separately now
       photoOption: product.allow_photo ? photoOption : undefined,
       customPhotoFile: customPhoto,
     };
@@ -244,7 +245,10 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     setIsQuickViewOpen(true);
   }
 
-  const isComplementSelected = (complementId: number) => !!cart.find(c => c.id === complementId);
+  const isComplementSelected = (complementId: number) => {
+    if (!itemInCart) return false;
+    return !!cart.find(c => c.id === complementId && c.parentCartItemId?.toString() === itemInCart.cartItemId);
+  };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -431,6 +435,12 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
                           <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
                             <div className="p-2 text-center bg-background"><p className="text-sm truncate font-medium">{complement.name}</p><p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p></div>
                           </CardContent>
+                          <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleComplement(complement, itemInCart.cartItemId); }}>
+                            <Checkbox
+                                checked={isComplementSelected(complement.id)}
+                                className="h-6 w-6 border-2 pointer-events-none"
+                            />
+                         </div>
                         </Card>
                       </CarouselItem>
                     ))}
