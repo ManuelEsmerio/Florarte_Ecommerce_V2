@@ -65,6 +65,10 @@ const ShoppingCartButton = () => {
                                     const isUpdating = updatingItemId === item.cartItemId;
                                     if(isUpdating) return <CartItemSkeleton key={item.cartItemId} />;
 
+                                    const parentProduct = item.isComplement
+                                      ? cart.find(p => p.cartItemId === item.parentCartItemId?.toString())
+                                      : null;
+
                                     return (
                                         <li key={item.cartItemId} className="flex py-6 space-x-4">
                                             <div className="flex-shrink-0">
@@ -79,18 +83,21 @@ const ShoppingCartButton = () => {
                                             <div className="flex-1 flex flex-col justify-between">
                                                 <div>
                                                     <h3 className="font-medium">{item.name}</h3>
-                                                    {item.isComplement && (
-                                                        <Badge variant="secondary" className="mt-1">Complemento</Badge>
-                                                    )}
-                                                    {item.photoOption === 'Con Foto' && (
-                                                        <p className="text-xs text-primary font-semibold">Incluye Mini Foto</p>
-                                                    )}
-                                                    <p className="text-primary font-bold mt-1">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</p>
-                                                    {!item.isComplement && (
+                                                    {item.isComplement ? (
+                                                        <div className="mt-1 text-sm text-muted-foreground">
+                                                            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">Complemento</Badge>
+                                                            {parentProduct && <p className="text-xs mt-1">De: {parentProduct.name}</p>}
+                                                        </div>
+                                                    ) : (
+                                                      <>
+                                                        {item.photoOption === 'Con Foto' && (
+                                                            <p className="text-xs text-primary font-semibold">Incluye Mini Foto</p>
+                                                        )}
                                                         <div className="text-sm text-muted-foreground mt-1">
                                                             <p>Entrega: {item.deliveryDate}</p>
                                                             <p>Horario: {item.deliveryTime}</p>
                                                         </div>
+                                                      </>
                                                     )}
                                                 </div>
                                                  {item.category.slug !== 'complemento' ? (
