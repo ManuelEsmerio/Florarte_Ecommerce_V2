@@ -84,7 +84,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       formData.append('productId', String(product.id));
       formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
       formData.append('quantity', String(quantity));
-      formData.append('mode', 'add');
       
       formData.append('deliveryDate', deliveryDate || '');
       formData.append('deliveryTimeSlot', deliveryTime || '');
@@ -96,14 +95,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       }
       
       if (isComplement) {
-        formData.append('isComplement', 'true');
-        formData.append('parentCartItemId', String(parentCartItemId));
+        formData.append('is_complement', 'true');
+        formData.append('parent_cart_item_id', String(parentCartItemId));
       }
 
       const res = await apiFetch('/api/cart/add', {
         method: 'POST',
         body: formData,
-        headers: {}, 
       });
 
       const result = await handleApiResponse(res);
@@ -133,47 +131,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
   const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
-    await fetchCart();
-  }, [fetchCart]);
-
-  const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
-    if (!mainCartItemId) {
-        toast({ title: 'Error', description: 'No se pudo asociar el complemento a un producto principal.', variant: 'destructive' });
-        return;
-    }
-
-    const itemsInCart = cart.filter(item => item.parentCartItemId?.toString() === mainCartItemId).map(item => item.id);
-    const complementsCurrentlyInCart = new Set(itemsInCart);
-
-    const complementsToProcess = complementsToAdd.map(comp => ({
-      ...comp,
-      shouldBeInCart: true
-    }));
-
-    for(const compId of complementsCurrentlyInCart) {
-        if (!complementsToAdd.find(c => c.id === compId)) {
-            const cartItemToRemove = cart.find(item => item.id === compId && item.parentCartItemId?.toString() === mainCartItemId);
-            if(cartItemToRemove) {
-                 await removeFromCart(cartItemToRemove.cartItemId);
-            }
-        }
-    }
-    
-    for (const complement of complementsToAdd) {
-        if (!complementsCurrentlyInCart.has(complement.id)) {
-            await addToCart({
-                product: complement,
-                quantity: 1,
-                isComplement: true,
-                parentCartItemId: Number(mainCartItemId)
-            });
-        }
-    }
-    toast({ title: 'Complementos Actualizados', description: 'Se han actualizado los complementos en tu carrito.' });
-    fetchCart();
-}, [cart, addToCart, removeFromCart, fetchCart, toast]);
-
-  const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
     await fetchCart();
   }, [fetchCart]);
 
@@ -231,6 +188,46 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setUpdatingItemId(null);
     }
   }, [cart, fetchCart, toast]);
+  
+  const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
+    if (!mainCartItemId) {
+        toast({ title: 'Error', description: 'No se pudo asociar el complemento a un producto principal.', variant: 'destructive' });
+        return;
+    }
+
+    const itemsInCart = cart.filter(item => item.parentCartItemId?.toString() === mainCartItemId).map(item => item.id);
+    const complementsCurrentlyInCart = new Set(itemsInCart);
+
+    const complementsToProcess = complementsToAdd.map(comp => ({
+      ...comp,
+      shouldBeInCart: true
+    }));
+
+    for(const compId of complementsCurrentlyInCart) {
+        if (!complementsToAdd.find(c => c.id === compId)) {
+            const cartItemToRemove = cart.find(item => item.id === compId && item.parentCartItemId?.toString() === mainCartItemId);
+            if(cartItemToRemove) {
+                 await removeFromCart(cartItemToRemove.cartItemId);
+            }
+        }
+    }
+    
+    for (const complement of complementsToAdd) {
+        if (!complementsCurrentlyInCart.has(complement.id)) {
+            await addToCart({
+                product: { ...complement, isComplement: true },
+                quantity: 1,
+                parentCartItemId: Number(mainCartItemId)
+            });
+        }
+    }
+    toast({ title: 'Complementos Actualizados', description: 'Se han actualizado los complementos en tu carrito.' });
+    fetchCart();
+  }, [cart, addToCart, removeFromCart, fetchCart, toast]);
+
+  const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
+    await fetchCart();
+  }, [fetchCart]);
 
   const subtotal = useMemo(() => {
     return cart.reduce((total, item) => {
