@@ -1,8 +1,6 @@
 // src/mappers/cartMapper.ts
-import type { CartItem, Product } from '@/lib/definitions';
+import type { CartItem } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
-import { format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
 
 /**
  * Pasa el valor del timeSlot tal como viene de la BD.
@@ -58,8 +56,8 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
       price: parseFloat(dbItem.unit_price),
       stock: -1,
     }] : [],
-    deliveryDate: dbItem.delivery_date ? format(parseISO(dbItem.delivery_date + 'T00:00:00'), 'yyyy-MM-dd') : 'No especificada',
-    deliveryTime: passThroughTimeSlot(dbItem.delivery_time_slot),
+    deliveryDate: dbItem.delivery_date ? dbItem.delivery_date : 'No especificada',
+    deliveryTime: dbItem.delivery_time_slot,
     photoOption: dbItem.custom_photo_url ? 'Con Foto' : 'Sin Foto',
     customPhotoUrl: dbItem.custom_photo_url,
     isComplement: !!dbItem.is_complement,

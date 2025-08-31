@@ -11,12 +11,10 @@ import { Separator } from "./ui/separator";
 import Link from "next/link";
 import { SheetFooter } from "./ui/sheet";
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { cn, formatDateIntlCapitalized, formatTimeSlotForUI } from "@/lib/utils";
 import { Skeleton } from "./ui/skeleton";
 import { Badge } from "./ui/badge";
-import { format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { formatTimeSlotForUI } from "@/lib/utils";
+
 
 const CartItemSkeleton = () => (
     <li className="flex py-6 space-x-4">
@@ -42,17 +40,6 @@ const ShoppingCartButton = () => {
     useEffect(() => {
         setIsClient(true);
     }, []);
-    
-    const formatDate = (dateString?: string): string => {
-      if (!dateString || dateString.includes('No especificada')) return 'Fecha no especificada';
-      try {
-        const date = parseISO(dateString);
-        return format(date, "dd 'de' MMMM 'del' yyyy", { locale: es });
-      } catch (error) {
-        console.error("Invalid date format:", dateString);
-        return dateString;
-      }
-    };
 
     return (
         <Sheet open={isCartOpen} onOpenChange={setCartOpen}>
@@ -107,7 +94,7 @@ const ShoppingCartButton = () => {
                                                             <p className="text-xs text-primary font-semibold">Incluye Mini Foto</p>
                                                         )}
                                                         <div className="text-sm text-muted-foreground mt-1">
-                                                            <p>Entrega: {formatDate(item.deliveryDate)}</p>
+                                                            <p>Entrega: {formatDateIntlCapitalized(item.deliveryDate || '')}</p>
                                                             <p>Horario: {formatTimeSlotForUI(item.deliveryTime)}</p>
                                                         </div>
                                                       </>
