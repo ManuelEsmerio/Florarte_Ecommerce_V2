@@ -1,4 +1,3 @@
-
 // src/app/api/cart/add/route.ts
 import { type NextRequest, NextResponse } from 'next/server';
 import { cartService } from '@/services/cartService';

@@ -1,4 +1,3 @@
-
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -122,6 +121,10 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     }
     return product.sale_price ?? product.price;
   }, [product, selectedVariant]);
+
+  const itemInCart = useMemo(() => {
+      return cart.find(item => item.id === product.id && item.variants?.[0]?.id === selectedVariant?.id);
+  }, [cart, product.id, selectedVariant]);
 
   useEffect(() => {
     if (editCartItemId) {
@@ -425,6 +428,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
           </div>
         )}
         
+        {itemInCart && (
         <div>
             <div className="flex justify-between items-center mb-2">
                 <Label className="text-base font-semibold">{product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)</Label>
@@ -453,12 +457,13 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
               </div>
             ) : (<div className="space-y-2"><Skeleton className="h-24 w-full" /></div>) }
         </div>
+        )}
       </div>
       <div className="mt-8">
         {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>Agregar al Carrito</Button>)}
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
-      {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} />)}
+      {selectedComplement && itemInCart && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} parentCartItemId={itemInCart.cartItemId} />)}
       <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={complementCategories} selectedComplements={cart.filter(item => item.isComplement)} onConfirm={() => {}}/>
     </>
   );

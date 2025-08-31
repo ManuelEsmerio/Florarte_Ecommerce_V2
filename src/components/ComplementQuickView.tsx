@@ -1,4 +1,4 @@
-
+// src/components/ComplementQuickView.tsx
 'use client';
 
 import {
@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { Product } from '@/lib/product-data';
+import type { Product } from '@/lib/definitions';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { PlusCircle, Trash2 } from 'lucide-react';
@@ -18,41 +18,31 @@ interface ComplementQuickViewProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   complement: Product;
+  parentCartItemId: string | null;
 }
 
 export function ComplementQuickView({
   isOpen,
   onOpenChange,
   complement,
+  parentCartItemId
 }: ComplementQuickViewProps) {
-  const { cart, addToCart, removeFromCart, isAddingToCart } = useCart();
+  const { cart, toggleComplement, isTogglingComplement } = useCart();
   const { toast } = useToast();
 
-  const cartItem = cart.find(item => item.id === complement.id);
+  const cartItem = cart.find(item => item.id === complement.id && item.parentCartItemId?.toString() === parentCartItemId);
   const isSelected = !!cartItem;
 
   const handleAction = async () => {
-    if (isSelected) {
-      // Remove from cart
-      if (cartItem) {
-        await removeFromCart(cartItem.cartItemId);
-        toast({
-          title: 'Complemento quitado',
-          description: `${complement.name} se ha quitado de tu carrito.`,
-        });
-      }
-    } else {
-      // Add to cart
-      // Complements don't have delivery details, they inherit from the main product.
-      // We can pass empty strings as they won't be used for complements.
-      await addToCart({
-        product: { ...complement, isComplement: true },
-        quantity: 1,
-        deliveryDate: '',
-        deliveryTime: '',
-        complements: [], // Complements don't have their own complements
+    if (!parentCartItemId) {
+      toast({
+        title: 'Error',
+        description: 'No se pudo encontrar el producto principal para añadir el complemento.',
+        variant: 'destructive',
       });
+      return;
     }
+    await toggleComplement(complement, parentCartItemId);
     onOpenChange(false);
   };
 
@@ -84,7 +74,7 @@ export function ComplementQuickView({
           </div>
         </div>
         <div className="pt-4">
-          <Button onClick={handleAction} className="w-full" size="lg" loading={isAddingToCart}>
+          <Button onClick={handleAction} className="w-full" size="lg" loading={isTogglingComplement}>
             {isSelected ? (
               <>
                 <Trash2 className="mr-2 h-5 w-5" />

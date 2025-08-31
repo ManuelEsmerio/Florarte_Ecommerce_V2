@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -27,6 +26,7 @@ interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
   addToCart: (params: AddToCartParams) => Promise<string | null>;
+  toggleComplement: (complement: Product, parentCartItemId: string) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
   addComplementsToCart?: (mainCartItemId: string, complements: Product[]) => void;
@@ -45,6 +45,7 @@ interface CartContextType {
   setCartOpen: (isOpen: boolean) => void;
   updatingItemId: string | null;
   isAddingToCart: boolean;
+  isTogglingComplement: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -58,6 +59,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [isCartOpen, setCartOpen] = useState(false);
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isTogglingComplement, setIsTogglingComplement] = useState(false);
 
   const fetchCart = useCallback(async () => {
     try {
@@ -95,8 +97,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       }
       
       if (isComplement) {
-        formData.append('is_complement', 'true');
-        formData.append('parent_cart_item_id', String(parentCartItemId));
+        formData.append('isComplement', 'true');
+        formData.append('parentCartItemId', String(parentCartItemId));
       }
 
       const res = await apiFetch('/api/cart/add', {
@@ -129,11 +131,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     return newCartItemId;
   }, [fetchCart, toast]);
 
-
-  const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
-    await fetchCart();
-  }, [fetchCart]);
-
   const removeFromCart = useCallback(async (cartItemId: string) => {
     const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
     if (!itemToRemove) return;
@@ -143,8 +140,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       productId: itemToRemove.id,
       variantId: itemToRemove.variants?.[0]?.id || null,
       customPhotoUrl: itemToRemove.customPhotoUrl || null,
-      deliveryDate: null,
-      deliveryTimeSlot: null
     };
 
     try {
@@ -158,7 +153,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setUpdatingItemId(null);
     }
-
   }, [cart, fetchCart, toast]);
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
@@ -172,8 +166,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       variantId: itemToUpdate.variants?.[0]?.id || null,
       customPhotoUrl: itemToUpdate.customPhotoUrl || null,
       quantity: newQuantity,
-      deliveryDate: null,
-      deliveryTimeSlot: null
     };
 
     try {
@@ -188,7 +180,24 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setUpdatingItemId(null);
     }
   }, [cart, fetchCart, toast]);
-  
+
+  const toggleComplement = useCallback(async (complement: Product, parentCartItemId: string) => {
+    setIsTogglingComplement(true);
+    const existingComplement = cart.find(item => item.id === complement.id && item.parentCartItemId?.toString() === parentCartItemId);
+    
+    if (existingComplement) {
+      await removeFromCart(existingComplement.cartItemId);
+      toast({ title: 'Complemento quitado', description: `${complement.name} se ha quitado de tu carrito.` });
+    } else {
+      await addToCart({
+        product: { ...complement, isComplement: true },
+        quantity: 1,
+        parentCartItemId: Number(parentCartItemId),
+      });
+    }
+    setIsTogglingComplement(false);
+  }, [cart, addToCart, removeFromCart, toast]);
+
   const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
     if (!mainCartItemId) {
         toast({ title: 'Error', description: 'No se pudo asociar el complemento a un producto principal.', variant: 'destructive' });
@@ -224,6 +233,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     toast({ title: 'Complementos Actualizados', description: 'Se han actualizado los complementos en tu carrito.' });
     fetchCart();
   }, [cart, addToCart, removeFromCart, fetchCart, toast]);
+
+  const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
+    await fetchCart();
+  }, [fetchCart]);
 
   const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
     await fetchCart();
@@ -294,6 +307,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     cart,
     fetchCart,
     addToCart,
+    toggleComplement,
     editCartItem,
     updateShippingDetails,
     addComplementsToCart,
@@ -312,6 +326,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCartOpen,
     updatingItemId,
     isAddingToCart,
+    isTogglingComplement,
   };
 
   return (

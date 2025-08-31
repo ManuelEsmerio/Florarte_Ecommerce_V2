@@ -1,5 +1,3 @@
-
-
 // src/components/QuickView.tsx
 'use client';
 
@@ -14,6 +12,7 @@ import ShippingPolicyDisplay from './ShippingPolicyDisplay';
 import SubstitutionPolicyDisplay from './SubstitutionPolicyDisplay';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useCart } from '@/context/CartContext';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -41,8 +40,10 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
     const [complementProducts, setComplementProducts] = useState<Product[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const { cart } = useCart();
 
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+    const itemInCart = cart.find(item => item.id === initialProduct.id);
 
     useEffect(() => {
         const fetchDetailedProduct = async () => {
