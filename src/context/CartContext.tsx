@@ -9,6 +9,8 @@ import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { apiFetch } from '@/app/api/apiFetch';
 import { useAuth } from './AuthContext';
+import type { SelectedCity } from '@/components/ShippingCityModal';
+
 
 interface AddToCartParams {
   product: Product;
@@ -18,7 +20,6 @@ interface AddToCartParams {
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoFile?: File | null;
   isComplement?: boolean;
-  parentCartItemId?: string | null;
 }
 
 interface CartContextType {
@@ -44,6 +45,10 @@ interface CartContextType {
   updatingItemId: string | null;
   isAddingToCart: boolean;
   isTogglingComplement: boolean;
+  selectedCity: SelectedCity | null;
+  setSelectedCity: React.Dispatch<React.SetStateAction<SelectedCity | null>>;
+  shippingCost: number | null;
+  setShippingCost: React.Dispatch<React.SetStateAction<number | null>>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -58,6 +63,29 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isTogglingComplement, setIsTogglingComplement] = useState(false);
+  const [selectedCity, setSelectedCity] = useState<SelectedCity | null>(null);
+  const [shippingCost, setShippingCost] = useState<number | null>(null);
+
+  useEffect(() => {
+    const savedCity = localStorage.getItem('shippingCity');
+    if (savedCity) {
+      try {
+        const cityData = JSON.parse(savedCity);
+        setSelectedCity(cityData);
+        setShippingCost(cityData.shippingCost);
+      } catch (e) {
+        console.error("Failed to parse saved shipping city", e);
+        localStorage.removeItem('shippingCity');
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedCity) {
+      localStorage.setItem('shippingCity', JSON.stringify(selectedCity));
+    }
+  }, [selectedCity]);
+  
 
   const fetchCart = useCallback(async () => {
     try {
@@ -78,7 +106,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile } = params;
+      const { product, quantity, deliveryDate, photoOption, customPhotoFile } = params;
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
@@ -86,7 +114,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       formData.append('quantity', String(quantity));
       
       formData.append('deliveryDate', deliveryDate || '');
-      formData.append('deliveryTimeSlot', deliveryTime || '');
+      formData.append('deliveryTimeSlot', '9-20'); // Default full day
       
       formData.append('photoOption', photoOption || 'Sin Foto');
       formData.append('isComplement', 'false');
@@ -183,7 +211,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             formData.append('variantId', ''); 
             formData.append('quantity', '1');
             formData.append('isComplement', 'true');
-            // El parentCartItemId ya no se pasa desde el frontend.
 
             const res = await apiFetch('/api/cart/add', {
               method: 'POST',
@@ -275,6 +302,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     updatingItemId,
     isAddingToCart,
     isTogglingComplement,
+    selectedCity,
+    setSelectedCity,
+    shippingCost,
+    setShippingCost,
   };
 
   return (

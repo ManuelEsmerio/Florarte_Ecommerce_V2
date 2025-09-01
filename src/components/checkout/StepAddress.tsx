@@ -1,5 +1,6 @@
+
 // src/components/checkout/StepAddress.tsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
+import { useCart } from '@/context/CartContext';
 
 interface StepAddressProps {
   onComplete: () => void;
@@ -21,11 +23,18 @@ interface StepAddressProps {
 export function StepAddress({ onComplete, isCompleted, disabled }: StepAddressProps) {
   const { control, watch, setValue, trigger } = useFormContext<CheckoutFormValues>();
   const { user, addAddress, updateAddress, deleteAddress } = useAuth();
+  const { selectedCity, setShippingCost } = useCart();
   const { toast } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const addressId = watch('addressId');
   const selectedAddress = user?.addresses?.find(a => a.id === addressId);
+
+  useEffect(() => {
+    if (selectedCity && setShippingCost) {
+        setShippingCost(selectedCity.shippingCost);
+    }
+  }, [selectedCity, setShippingCost]);
 
   const handleAddressSelect = (address: Address) => {
     setValue('addressId', address.id, { shouldValidate: true });
@@ -65,6 +74,12 @@ export function StepAddress({ onComplete, isCompleted, disabled }: StepAddressPr
     const isValid = await trigger('addressId');
     if (isValid) {
       onComplete();
+    } else {
+        toast({
+            title: 'Dirección Requerida',
+            description: 'Por favor, selecciona o agrega una dirección de envío para continuar.',
+            variant: 'destructive',
+        });
     }
   };
 
@@ -87,7 +102,7 @@ export function StepAddress({ onComplete, isCompleted, disabled }: StepAddressPr
                     <div className="text-sm">
                       <p className="font-bold">{selectedAddress.alias} <span className="font-normal text-muted-foreground capitalize">({selectedAddress.addressType?.replace('-', ' ')})</span></p>
                       <p className="text-muted-foreground">Destinatario: {selectedAddress.recipientName}</p>
-                      <p className="text-muted-foreground">{`${selectedAddress.streetName} ${selectedAddress.streetNumber}, ${selectedAddress.neighborhood}, ${selectedAddress.city}`}</p>
+                      <p className="text-muted-foreground">{`${selectedAddress.streetName} ${selectedAddress.streetNumber}, ${selectedAddress.neighborhood}, ${selectedCity?.locality || selectedAddress.city}`}</p>
                     </div>
                   </div>
                   <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(true)}>Cambiar</Button>

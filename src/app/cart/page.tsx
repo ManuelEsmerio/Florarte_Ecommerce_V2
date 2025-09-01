@@ -158,7 +158,7 @@ const CartPageSkeleton = () => (
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost } = useCart();
   const { shippingZones } = useAuth();
   const [isClient, setIsClient] = useState(false);
   const [isShippingDateModalOpen, setIsShippingDateModalOpen] = useState(false);
@@ -166,8 +166,6 @@ export default function CartPage() {
   const [isCouponModalOpen, setIsCouponModalOpen] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
-  const [selectedCity, setSelectedCity] = useState<SelectedCity | null>(null);
-  const [shippingCost, setShippingCost] = useState<number | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -191,15 +189,22 @@ export default function CartPage() {
   };
   
   const handleConfirmCity = (city: SelectedCity) => {
-    setSelectedCity(city);
-    setShippingCost(city.shippingCost);
+    if (setSelectedCity) setSelectedCity(city);
+    if (setShippingCost) setShippingCost(city.shippingCost);
     setIsShippingCityModalOpen(false);
   }
 
   const formatDate = (dateString?: string): string => {
     if (!dateString || dateString.includes('No especificada')) return 'Selecciona una fecha';
     try {
+      // Intentamos parsear asumiendo formato ISO 8601 YYYY-MM-DD
       const date = parseISO(dateString);
+      if (isNaN(date.getTime())) {
+          // Si falla, intentamos con formato que evite problemas de UTC
+          const parts = dateString.split('-').map(Number);
+          const safeDate = new Date(parts[0], parts[1] - 1, parts[2]);
+          return format(safeDate, "EEEE d 'de' MMMM", { locale: es });
+      }
       return format(date, "EEEE d 'de' MMMM", { locale: es });
     } catch (error) {
       return dateString;
@@ -328,7 +333,7 @@ export default function CartPage() {
 
                   <h3 className="font-semibold text-lg">Resumen del pedido</h3>
                   <div className="space-y-2 text-sm">
-                    <div className="flex justify-between"><span>Subtotal:</span><span>{getCartTotal()}</span></div>
+                    <div className="flex justify-between"><span>Subtotal:</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span></div>
                     {discountAmount > 0 && (
                       <div className="flex justify-between text-green-600"><span>Descuento:</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span></div>
                     )}

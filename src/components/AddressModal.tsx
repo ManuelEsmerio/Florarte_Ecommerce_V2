@@ -7,7 +7,7 @@ import { AddressForm } from './AddressForm';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
-import { PlusCircle, Edit, Trash2, Search, ArrowLeft } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, ArrowLeft, Copy } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { Card } from './ui/card';
@@ -45,11 +45,22 @@ export function AddressModal({
         if (!searchTerm) return addresses;
         const lowercasedTerm = searchTerm.toLowerCase();
         return addresses.filter(addr => 
-            addr.address_name.toLowerCase().includes(lowercasedTerm) ||
+            addr.alias.toLowerCase().includes(lowercasedTerm) ||
             addr.recipientName.toLowerCase().includes(lowercasedTerm) ||
             addr.streetName.toLowerCase().includes(lowercasedTerm)
         );
     }, [addresses, searchTerm]);
+    
+    const handleDuplicateAndEdit = (address: Address) => {
+        setAddressToEdit({
+            ...address,
+            id: 0, // Indicate it's a new address
+            recipientName: '',
+            phone: '',
+            alias: `${address.alias} (Copia)`
+        });
+        setView('form');
+    }
 
     const handleEdit = (address: Address) => {
         setAddressToEdit(address);
@@ -75,6 +86,7 @@ export function AddressModal({
       if (success && view === 'form') {
         setView('list');
       }
+      return success;
     }
 
     useEffect(() => {
@@ -144,7 +156,7 @@ export function AddressModal({
                                             <div className="flex items-start gap-4 flex-1">
                                                 <RadioGroupItem value={String(address.id)} id={`modal-addr-${address.id}`} className="mt-1" />
                                                 <div className="text-sm">
-                                                    <p className="font-bold">{address.address_name} <span className="font-normal text-muted-foreground capitalize">({address.addressType ? address.addressType.replace('-', ' ') : ''})</span></p>
+                                                    <p className="font-bold">{address.alias} <span className="font-normal text-muted-foreground capitalize">({address.addressType ? address.addressType.replace('-', ' ') : ''})</span></p>
                                                     <div className="text-muted-foreground mt-1 space-y-0.5">
                                                         <p>Destinatario: {address.recipientName}</p>
                                                         <p>{`${address.streetName} ${address.streetNumber}${address.interiorNumber ? `, int. ${address.interiorNumber}` : ''}`}</p>
@@ -166,7 +178,7 @@ export function AddressModal({
                                                     <AlertDialogContent>
                                                         <AlertDialogHeader>
                                                             <AlertDialogTitle>¿Eliminar esta dirección?</AlertDialogTitle>
-                                                            <AlertDialogDescription>Esta acción es permanente. La dirección "{address.address_name}" será eliminada.</AlertDialogDescription>
+                                                            <AlertDialogDescription>Esta acción es permanente. La dirección "{address.alias}" será eliminada.</AlertDialogDescription>
                                                         </AlertDialogHeader>
                                                         <AlertDialogFooter>
                                                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -174,6 +186,9 @@ export function AddressModal({
                                                         </AlertDialogFooter>
                                                     </AlertDialogContent>
                                                 </AlertDialog>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.preventDefault(); handleDuplicateAndEdit(address); }}>
+                                                    <Copy className="h-4 w-4" />
+                                                </Button>
                                             </div>
                                         </Card>
                                      </Label>
