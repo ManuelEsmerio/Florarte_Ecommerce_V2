@@ -205,7 +205,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         action: <ToastAction altText="Ver carrito" asChild><Link href="/cart">Ver carrito</Link></ToastAction>,
       });
       router.push(`/products/${product.slug}`);
-    } else {
+    } else if (addToCart) {
       await addToCart(actionParams);
     }
 
@@ -246,6 +246,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   }
 
   const isComplementSelected = (complementId: number) => {
+    if (!cart) return false;
     return cart.some(item => item.id === complementId && item.isComplement);
   };
 
@@ -300,7 +301,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         <div className="flex justify-between items-start gap-4">
             <div className="flex-1">
                 <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">{name}</h1>
-                {selectedVariant && (<p className="text-sm text-muted-foreground font-mono -mt-2">{selectedVariant.name}</p>)}
             </div>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -332,22 +332,59 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         </div>
       </div>
       <div className="space-y-6">
-        {product.has_variants && product.variants && (
-          <div>
-            <Label className="text-base font-semibold">Elige una opción</Label>
-            <RadioGroup value={selectedVariant?.id.toString()} onValueChange={(val) => setSelectedVariant(product.variants?.find(v => v.id === Number(val)) || null)} className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {product.variants.map((variant) => (
-                <div key={variant.id}>
-                  <RadioGroupItem value={String(variant.id)} id={`variant-${variant.id}`} className="sr-only" disabled={variant.stock <= 0}/>
-                  <Label htmlFor={`variant-${variant.id}`} className={cn('flex items-center justify-between rounded-md border-2 border-muted bg-popover p-4 transition-colors', variant.stock > 0 ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground' : 'opacity-50 cursor-not-allowed', selectedVariant?.id === variant.id && 'border-primary bg-primary text-primary-foreground')}>
-                    <span>{variant.name}</span>
-                    <span className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(variant.price)}</span>
-                  </Label>
+
+        { (product.has_variants || product.allow_photo) &&
+        <div className='space-y-4'>
+            <h3 className="text-base font-semibold">Elige tu opción favorita</h3>
+            {product.has_variants && product.variants && (
+                <div>
+                    <p className="text-sm font-medium">Cantidad: <span className='font-bold'>{selectedVariant?.name || 'Selecciona'}</span></p>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                        {product.variants.map((variant) => (
+                           <Button 
+                            key={variant.id}
+                            variant={selectedVariant?.id === variant.id ? "default" : "outline"}
+                            onClick={() => setSelectedVariant(variant)}
+                            disabled={variant.stock <= 0}
+                            className="rounded-full"
+                           >
+                            {variant.name}
+                           </Button>
+                        ))}
+                    </div>
                 </div>
-              ))}
-            </RadioGroup>
-          </div>
-        )}
+            )}
+             {product.allow_photo && (
+                <div>
+                    <p className="text-sm font-medium">Personaliza con Foto: <span className="font-bold">{photoOption}</span></p>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                         <Button variant={photoOption === 'Con Foto' ? 'default' : 'outline'} onClick={() => setPhotoOption('Con Foto')} className="rounded-full">Con Foto (+{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.photo_price || 0)})</Button>
+                         <Button variant={photoOption === 'Sin Foto' ? 'default' : 'outline'} onClick={() => setPhotoOption('Sin Foto')} className="rounded-full">Sin Foto</Button>
+                    </div>
+                     {photoOption === 'Con Foto' && (
+                        <div className="mt-4 space-y-2">
+                            <Label htmlFor="photo-upload" className='text-xs'>Sube tu foto en .jpg o .png (máx 2MB)</Label>
+                            {customPhotoPreview ? (
+                                <div className="relative w-32 h-32">
+                                    <Image src={customPhotoPreview} alt="Vista previa" fill className="rounded-md object-cover" />
+                                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}><X className="h-4 w-4" /></Button>
+                                </div>
+                            ) : (
+                                <Label htmlFor="photo-upload" className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
+                                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                        <ImageUp className="w-8 h-8 mb-2 text-muted-foreground" />
+                                        <p className="text-sm text-muted-foreground">Agregar fotografía</p>
+                                    </div>
+                                    <Input id="photo-upload" type="file" className="hidden" onChange={handlePhotoUpload} accept="image/png, image/jpeg" />
+                                </Label>
+                            )}
+                        </div>
+                    )}
+                </div>
+             )}
+        </div>
+        }
+
 
         <div>
           <Label className="text-base font-semibold">1. Elige la fecha de envío</Label>
@@ -381,43 +418,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
             })}
           </RadioGroup>
         </div>
-
-        {product.allow_photo && (
-          <div>
-            <Label className="text-base font-semibold">3. Personaliza tu regalo</Label>
-            <RadioGroup value={photoOption} onValueChange={(value: PhotoOption) => setPhotoOption(value)} className="mt-2 grid grid-cols-2 gap-4">
-              <div>
-                <RadioGroupItem value="Sin Foto" id="sin-foto" className="sr-only" />
-                <Label htmlFor="sin-foto" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 h-full", photoOption === 'Sin Foto' && 'border-primary', "cursor-pointer")}>Sin Foto</Label>
-              </div>
-               <div>
-                <RadioGroupItem value="Con Foto" id="con-foto" className="sr-only" />
-                <Label htmlFor="con-foto" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 h-full", photoOption === 'Con Foto' && 'border-primary', "cursor-pointer")}>
-                   <Camera className="mr-2 h-4 w-4" /> Con Foto (+{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.photo_price || 0)})
-                </Label>
-              </div>
-            </RadioGroup>
-            {photoOption === 'Con Foto' && (
-                <div className="mt-4 space-y-2">
-                    <Label htmlFor="photo-upload">Agrega una mini foto en formato .jpg o .png</Label>
-                    {customPhotoPreview ? (
-                        <div className="relative w-32 h-32">
-                            <Image src={customPhotoPreview} alt="Vista previa" fill className="rounded-md object-cover" />
-                            <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={removePhoto}><X className="h-4 w-4" /></Button>
-                        </div>
-                    ) : (
-                        <Label htmlFor="photo-upload" className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
-                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                <ImageUp className="w-8 h-8 mb-2 text-muted-foreground" />
-                                <p className="text-sm text-muted-foreground">Agregar fotografía</p>
-                            </div>
-                            <Input id="photo-upload" type="file" className="hidden" onChange={handlePhotoUpload} accept="image/png, image/jpeg" />
-                        </Label>
-                    )}
-                </div>
-            )}
-          </div>
-        )}
         
         <div>
             <div className="flex justify-between items-center mb-2">
@@ -433,7 +433,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
                           <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
                             <div className="p-2 text-center bg-background"><p className="text-sm truncate font-medium">{complement.name}</p><p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p></div>
                           </CardContent>
-                          <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleComplement(complement, null); }}>
+                          <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (toggleComplement) toggleComplement(complement, null); }}>
                             <Checkbox
                                 checked={isComplementSelected(complement.id)}
                                 className="h-6 w-6 border-2 pointer-events-none"
