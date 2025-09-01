@@ -1,3 +1,4 @@
+
 // src/components/AddedToCartModal.tsx
 'use client';
 
@@ -6,6 +7,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
 import { CheckCircle, Gift, Loader2, PlusCircle, Trash2, Check, Eye } from 'lucide-react';
