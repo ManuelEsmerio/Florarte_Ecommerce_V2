@@ -1,3 +1,4 @@
+
 // src/components/ComplementQuickView.tsx
 'use client';
 
@@ -10,7 +11,7 @@ import {
 import type { Product } from '@/lib/definitions';
 import Image from 'next/image';
 import { Button } from './ui/button';
-import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2, Check } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Card, CardContent } from './ui/card';
@@ -19,25 +20,19 @@ interface ComplementQuickViewProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   complement: Product;
-  parentCartItemId: string;
 }
 
 export function ComplementQuickView({
   isOpen,
   onOpenChange,
   complement,
-  parentCartItemId,
 }: ComplementQuickViewProps) {
   const { cart, toggleComplement, isTogglingComplement } = useCart();
 
-  const isSelected = cart.some(item => 
-    item.id === complement.id && 
-    item.isComplement && 
-    item.parentCartItemId?.toString() === parentCartItemId
-  );
+  const isSelected = cart.some(item => item.id === complement.id && item.isComplement);
 
   const handleAction = async () => {
-    await toggleComplement(complement, parentCartItemId);
+    await toggleComplement(complement);
     onOpenChange(false);
   };
   
@@ -53,10 +48,10 @@ export function ComplementQuickView({
           <DialogTitle className="font-headline text-2xl">{complement.name}</DialogTitle>
         </DialogHeader>
         <div className="py-2">
-            <Carousel className="w-full max-w-xs mx-auto">
+            <Carousel className="w-full max-w-xs mx-auto" opts={{ loop: productImages.length > 1 }}>
                 <CarouselContent>
                     {productImages.map((image, index) => (
-                    <CarouselItem key={index}>
+                    <CarouselItem key={image?.id || index}>
                          <div className="relative aspect-square w-full overflow-hidden rounded-lg">
                             <Image
                                 src={image.src || 'https://placehold.co/200x200.png'}
@@ -94,8 +89,8 @@ export function ComplementQuickView({
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             ) : isSelected ? (
               <>
-                <Trash2 className="mr-2 h-5 w-5" />
-                Quitar del pedido
+                <Check className="mr-2 h-5 w-5" />
+                Agregado al pedido
               </>
             ) : (
               <>

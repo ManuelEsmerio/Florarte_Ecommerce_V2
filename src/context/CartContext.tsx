@@ -11,7 +11,7 @@ import { apiFetch } from '@/app/api/apiFetch';
 import { useAuth } from './AuthContext';
 
 interface AddToCartParams {
-  product: Product & { isComplement?: boolean };
+  product: Product;
   quantity: number;
   deliveryDate?: string;
   deliveryTime?: string;
@@ -24,7 +24,7 @@ interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
   addToCart: (params: AddToCartParams) => Promise<string | null>;
-  toggleComplement: (complement: Product, parentCartItemId: string) => Promise<void>;
+  toggleComplement: (complement: Product) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
   removeFromCart: (cartItemId: string) => void;
@@ -77,19 +77,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement } = params;
+      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile } = params;
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
       formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
       formData.append('quantity', String(quantity));
       
-      if (isComplement) {
-        formData.append('isComplement', 'true');
-      } else {
-        formData.append('deliveryDate', deliveryDate || '');
-        formData.append('deliveryTimeSlot', deliveryTime || '');
-      }
+      formData.append('deliveryDate', deliveryDate || '');
+      formData.append('deliveryTimeSlot', deliveryTime || '');
       
       formData.append('photoOption', photoOption || 'Sin Foto');
 
@@ -106,17 +102,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       await fetchCart();
       newCartItemId = result.itemId.toString();
       
-      if (!isComplement) {
-        toast({
-          title: '¡Agregado al carrito!',
-          description: `${product.name} ha sido agregado a tu carrito.`,
-        });
-      } else {
-         toast({
-          title: '¡Complemento agregado!',
-          description: `${product.name} ha sido agregado a tu carrito.`,
-        });
-      }
+      toast({
+        title: '¡Agregado al carrito!',
+        description: `${product.name} ha sido agregado a tu carrito.`,
+      });
 
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
@@ -176,30 +165,38 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart, fetchCart, toast]);
 
-  const toggleComplement = useCallback(async (complement: Product, parentCartItemId: string) => {
+  const toggleComplement = useCallback(async (complement: Product) => {
     setIsTogglingComplement(true);
     try {
         const existingComplement = cart.find(item => 
-            item.id === complement.id && 
-            item.isComplement && 
-            item.parentCartItemId?.toString() === parentCartItemId
+            item.id === complement.id && item.isComplement
         );
         
         if (existingComplement) {
             await removeFromCart(existingComplement.cartItemId);
+            toast({ title: 'Complemento quitado', description: `${complement.name} ha sido quitado.`});
         } else {
-            await addToCart({
-                product: { ...complement, isComplement: true },
-                quantity: 1,
-                isComplement: true,
+            const formData = new FormData();
+            formData.append('productId', String(complement.id));
+            formData.append('variantId', ''); // Complements don't have variants
+            formData.append('quantity', '1');
+            formData.append('isComplement', 'true');
+
+            const res = await apiFetch('/api/cart/add', {
+              method: 'POST',
+              body: formData,
             });
+
+            await handleApiResponse(res);
+            await fetchCart();
+            toast({ title: 'Complemento agregado', description: `${complement.name} ha sido agregado a tu pedido.`});
         }
-    } catch(e) {
-        // error is handled in child functions
+    } catch(e: any) {
+        toast({ title: 'Error', description: e.message || 'No se pudo agregar el complemento.', variant: 'destructive'});
     } finally {
         setIsTogglingComplement(false);
     }
-  }, [cart, addToCart, removeFromCart]);
+  }, [cart, fetchCart, removeFromCart, toast]);
 
   const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
     await fetchCart();
