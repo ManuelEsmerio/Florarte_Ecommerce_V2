@@ -5,7 +5,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { format, isToday, setHours, setMinutes, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera, ImageUp, X, Share2, Link as LinkIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, PlusCircle, Edit, Gift, ArrowLeft, ArrowRight, Camera, ImageUp, X, Share2, Link as LinkIcon, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -59,13 +59,12 @@ interface DateTimePickerProps {
   product: Product;
   selectedVariant: ProductVariant | null;
   setSelectedVariant: (variant: ProductVariant | null) => void;
-  complementProducts: Product[];
   onProductAdded?: () => void; // Callback to close modal
 }
 
 type PhotoOption = 'Sin Foto' | 'Con Foto';
 
-const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, complementProducts, onProductAdded } : DateTimePickerProps) => {
+const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
@@ -400,17 +399,22 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
         
       </div>
       <div className="mt-8">
-        {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>Agregar al Carrito</Button>)}
+        {displayStock <= 0 ? (
+            <Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>
+        ) : editCartItemId ? (
+            <Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}><Edit className='mr-2'/>Actualizar Producto</Button>
+        ) : (
+            <Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>Agregar al Carrito</Button>
+        )}
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
       
-      {lastAddedProduct && (
+      {lastAddedProduct && parentCartItemId && (
         <AddedToCartModal
           isOpen={addedToCartModalOpen}
           onOpenChange={setAddedToCartModalOpen}
           product={lastAddedProduct}
-          parentCartItemId={lastAddedItemId}
-          complementProducts={complementProducts}
+          parentCartItemId={parentCartItemId}
         />
       )}
     </>

@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -17,7 +18,6 @@ interface AddToCartParams {
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoFile?: File | null;
   isComplement?: boolean;
-  parentCartItemId?: string;
 }
 
 interface CartContextType {
@@ -77,7 +77,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement, parentCartItemId } = params;
+      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement } = params;
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
@@ -86,9 +86,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       
       if (isComplement) {
         formData.append('isComplement', 'true');
-        if (parentCartItemId) {
-          formData.append('parentCartItemId', parentCartItemId);
-        }
       } else {
         formData.append('deliveryDate', deliveryDate || '');
         formData.append('deliveryTimeSlot', deliveryTime || '');
@@ -195,7 +192,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
                 product: { ...complement, isComplement: true },
                 quantity: 1,
                 isComplement: true,
-                parentCartItemId: parentCartItemId,
             });
         }
     } catch(e) {

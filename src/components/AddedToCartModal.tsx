@@ -10,26 +10,26 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
-import { CheckCircle, Gift, Loader2, PlusCircle, Trash2 } from 'lucide-react';
+import { CheckCircle, Gift, Loader2, PlusCircle, Trash2, Check } from 'lucide-react';
 import Image from 'next/image';
-import type { CartItem, Product } from '@/lib/definitions';
+import type { CartItem, Product, ProductCategory } from '@/lib/definitions';
 import { useCart } from '@/context/CartContext';
 import { useRouter } from 'next/navigation';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Card, CardContent } from './ui/card';
-import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useState, useMemo } from 'react';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { ComplementQuickView } from './ComplementQuickView';
 import { useProductContext } from '@/context/ProductContext';
+import { cn } from '@/lib/utils';
 
 
 interface AddedToCartModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   product: CartItem;
-  parentCartItemId: string;
+  parentCartItemId: string | null;
 }
 
 export function AddedToCartModal({
@@ -39,21 +39,26 @@ export function AddedToCartModal({
   parentCartItemId,
 }: AddedToCartModalProps) {
   const { cart, toggleComplement, isTogglingComplement } = useCart();
-  const { products: allProducts } = useProductContext();
+  const { products: allProducts, categories } = useProductContext();
   const router = useRouter();
   const [isAllComplementsModalOpen, setIsAllComplementsModalOpen] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [activeComplement, setActiveComplement] = useState<Product | null>(null);
 
   const complementProducts = useMemo(() => {
-    if (!allProducts || allProducts.length === 0) return [];
+    if (!allProducts || allProducts.length === 0 || !categories || categories.length === 0) return [];
     
-    const complementCategory = allProducts.find(p => p.category?.slug === 'complemento' || p.category?.name.toLowerCase() === 'complementos');
-    const complementParentId = complementCategory?.category?.id || 9;
-    
-    return allProducts.filter(p => p.category?.parent_id === complementParentId || p.category_id === complementParentId).slice(0, 7);
-  }, [allProducts]);
-  
+    const complementParentCategory = categories.find(c => c.slug === 'complemento');
+    if (!complementParentCategory) return [];
+
+    const complementChildCategoryIds = categories
+      .filter(c => c.parent_id === complementParentCategory.id)
+      .map(c => c.id);
+
+    return allProducts
+      .filter(p => complementChildCategoryIds.includes(p.category.id))
+      .slice(0, 7);
+  }, [allProducts, categories]);
 
   const handleGoToCart = () => {
     onOpenChange(false);
@@ -66,7 +71,10 @@ export function AddedToCartModal({
   
   const handleToggle = async (e: React.MouseEvent, complement: Product) => {
     e.stopPropagation();
+    if (!parentCartItemId) return;
+    setActiveComplement(complement);
     await toggleComplement(complement, parentCartItemId);
+    setActiveComplement(null);
   }
   
   const handleOpenQuickView = (e: React.MouseEvent, complement: Product) => {
@@ -76,7 +84,7 @@ export function AddedToCartModal({
   };
 
   const isComplementSelected = (complementId: number) => {
-    if (!cart) return false;
+    if (!cart || !parentCartItemId) return false;
     return cart.some(item => 
       item.id === complementId && 
       item.isComplement && 
@@ -116,7 +124,9 @@ export function AddedToCartModal({
             <div>
               <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-bold">Complementa tu regalo</h3>
-                  <Button variant="link" onClick={() => setIsAllComplementsModalOpen(true)}>Ver todos</Button>
+                  {parentCartItemId && (
+                    <Button variant="link" onClick={() => setIsAllComplementsModalOpen(true)}>Ver todos</Button>
+                  )}
               </div>
               
               <Carousel opts={{ align: "start", loop: false }} className="w-full">
@@ -135,25 +145,30 @@ export function AddedToCartModal({
                             <p className="text-sm truncate font-medium">{complement.name}</p>
                             <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
                           </div>
-                           <Button 
+                          <Button 
                               size="sm"
-                              variant={isSelected ? 'destructive' : 'default'}
-                              className="w-full rounded-none rounded-b-lg"
-                              onClick={(e) => {
-                                  setActiveComplement(complement);
-                                  handleToggle(e, complement);
-                              }}
+                              variant={isSelected ? "secondary" : "default"}
+                              className={cn(
+                                "w-full rounded-none rounded-b-lg transition-colors duration-200",
+                                isSelected && "bg-green-100 text-green-800 hover:bg-green-200"
+                              )}
+                              onClick={(e) => handleToggle(e, complement)}
                               disabled={isTogglingComplement}
                               aria-label={isSelected ? "Quitar complemento" : "Agregar complemento"}
                             >
                               {isActionLoading(complement.id) ? (
                                 <Loader2 className="h-4 w-4 animate-spin"/>
                               ) : isSelected ? (
-                                <Trash2 className="h-4 w-4 mr-2" />
+                                <>
+                                  <Check className="h-4 w-4 mr-2" />
+                                  Agregado
+                                </>
                               ) : (
-                                <PlusCircle className="h-4 w-4 mr-2" />
+                                <>
+                                  <PlusCircle className="h-4 w-4 mr-2" />
+                                  Agregar
+                                </>
                               )}
-                              {isSelected ? 'Quitar' : 'Agregar'}
                            </Button>
                         </CardContent>
                       </Card>

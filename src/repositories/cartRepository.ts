@@ -1,3 +1,4 @@
+
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -98,7 +99,7 @@ export const cartRepository = {
     const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot, isComplement } = params;
     
     if (isComplement) {
-        // Llamada al nuevo SP de complementos, que no necesita parent_cart_item_id
+        // Llamada al SP de complementos, que ahora identifica al padre internamente
         const sql = 'CALL sp_Cart_Complement_Upsert(?, ?, ?, ?, ?, @out_cart_item_id, @out_result, @out_message)';
         await db.query(sql, [
             userId,
