@@ -1,4 +1,3 @@
-
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
@@ -59,13 +58,19 @@ export const cartService = {
         finalPhotoUrl = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
     }
     
-    // Simplificamos los parámetros que se pasan al repositorio
     const repoParams = {
         ...params,
         customPhotoUrl: finalPhotoUrl
     };
 
-    return cartRepository.upsertItem(repoParams);
+    if (params.isComplement) {
+        // Llamada al SP de complementos
+        const { sessionId, userId, productId, variantId, quantity } = params;
+        return cartRepository.upsertComplement({ sessionId, userId, productId, variantId, quantity });
+    } else {
+        // SP para items normales
+        return cartRepository.upsertItem(repoParams);
+    }
   },
 
   /**

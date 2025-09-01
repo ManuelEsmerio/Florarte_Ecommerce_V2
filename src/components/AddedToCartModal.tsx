@@ -1,4 +1,3 @@
-
 // src/components/AddedToCartModal.tsx
 'use client';
 
@@ -48,12 +47,8 @@ export function AddedToCartModal({
     const complementParentCategory = categories.find(c => c.slug === 'complemento');
     if (!complementParentCategory) return [];
 
-    const complementChildCategoryIds = categories
-      .filter(c => c.parent_id === complementParentCategory.id)
-      .map(c => c.id);
-
     return allProducts
-      .filter(p => complementChildCategoryIds.includes(p.category.id))
+      .filter(p => p.category.parent_id === complementParentCategory.id)
       .slice(0, 7);
   }, [allProducts, categories, isContextLoading]);
 
@@ -81,7 +76,6 @@ export function AddedToCartModal({
 
   const isComplementSelected = (complementId: number) => {
     if (!cart || !product.cartItemId) return false;
-    // Un complemento está seleccionado si su `parentCartItemId` coincide con el del producto principal recién agregado
     return cart.some(item => 
       item.id === complementId && 
       item.isComplement && 
@@ -190,7 +184,6 @@ export function AddedToCartModal({
       <ComplementCategoryModal
         isOpen={isAllComplementsModalOpen}
         onOpenChange={setIsAllComplementsModalOpen}
-        parentCartItemId={product.cartItemId}
       />
 
       {activeComplement && (

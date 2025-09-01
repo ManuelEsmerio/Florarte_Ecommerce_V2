@@ -1,4 +1,3 @@
-
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -93,56 +92,58 @@ export const cartRepository = {
   },
 
   /**
-   * Llama al SP para añadir/actualizar un PRODUCTO NORMAL o UN COMPLEMENTO en el carrito.
+   * Llama al SP para añadir/actualizar un PRODUCTO NORMAL en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot, isComplement } = params;
+    const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot } = params;
     
-    if (isComplement) {
-        // Llamada al SP de complementos, que ahora identifica al padre internamente
-        const sql = 'CALL sp_Cart_Complement_Upsert(?, ?, ?, ?, ?, @out_cart_item_id, @out_result, @out_message)';
-        await db.query(sql, [
-            userId,
-            sessionId,
-            productId,
-            variantId,
-            quantity
-        ]);
-        const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_cart_item_id as itemId, @out_result as resultCode, @out_message as message');
-        // Para complementos, los totales deben recalcularse
-        const { totals } = await this.getContents({ userId, sessionId });
-        return {
-            itemId: result.itemId,
-            totalItems: totals.totalItems,
-            subtotal: totals.subtotal,
-            resultCode: Number(result.resultCode),
-            message: result.message
-        };
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
+    await db.query(sql, [
+        sessionId,
+        userId,
+        mode,
+        productId,
+        variantId,
+        quantity,
+        customPhotoId,
+        customPhotoUrl,
+        deliveryDate || null,
+        deliveryTimeSlot || null
+    ]);
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_item_id as itemId, @out_items as totalItems, @out_subtotal as subtotal, @out_result as resultCode, @out_message as message');
+    return {
+        itemId: result.itemId,
+        totalItems: Number(result.totalItems || 0),
+        subtotal: Number(result.subtotal || 0),
+        resultCode: Number(result.resultCode),
+        message: result.message
+    };
+  },
 
-    } else {
-        // SP para items normales
-        const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
-        await db.query(sql, [
-            sessionId,
-            userId,
-            mode,
-            productId,
-            variantId,
-            quantity,
-            customPhotoId,
-            customPhotoUrl,
-            deliveryDate || null,
-            deliveryTimeSlot || null
-        ]);
-        const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_item_id as itemId, @out_items as totalItems, @out_subtotal as subtotal, @out_result as resultCode, @out_message as message');
-        return {
-            itemId: result.itemId,
-            totalItems: Number(result.totalItems || 0),
-            subtotal: Number(result.subtotal || 0),
-            resultCode: Number(result.resultCode),
-            message: result.message
-        };
-    }
+  /**
+   * Llama al SP para añadir/actualizar un COMPLEMENTO en el carrito.
+   */
+  async upsertComplement(params: Pick<UpsertParams, 'sessionId' | 'userId' | 'productId' | 'variantId' | 'quantity'>): Promise<UpsertResult> {
+      const { sessionId, userId, productId, variantId, quantity } = params;
+
+      const sql = 'CALL sp_Cart_Complement_Upsert(?, ?, ?, ?, ?, @out_cart_item_id, @out_result, @out_message)';
+      await db.query(sql, [
+          userId,
+          sessionId,
+          productId,
+          variantId,
+          quantity
+      ]);
+      const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_cart_item_id as itemId, @out_result as resultCode, @out_message as message');
+      // Para complementos, los totales deben recalcularse
+      const { totals } = await this.getContents({ userId, sessionId });
+      return {
+          itemId: result.itemId,
+          totalItems: totals.totalItems,
+          subtotal: totals.subtotal,
+          resultCode: Number(result.resultCode),
+          message: result.message
+      };
   },
 
   /**

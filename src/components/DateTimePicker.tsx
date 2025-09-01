@@ -1,4 +1,3 @@
-
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -409,12 +408,11 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
       
-      {lastAddedProduct && parentCartItemId && (
+      {lastAddedProduct && (
         <AddedToCartModal
           isOpen={addedToCartModalOpen}
           onOpenChange={setAddedToCartModalOpen}
           product={lastAddedProduct}
-          parentCartItemId={parentCartItemId}
         />
       )}
     </>

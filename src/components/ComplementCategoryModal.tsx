@@ -1,6 +1,4 @@
-
 // src/components/ComplementCategoryModal.tsx
-
 'use client';
 
 import {
@@ -34,7 +32,6 @@ import { useCart } from '@/context/CartContext';
 interface ComplementCategoryModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  parentCartItemId: string;
 }
 
 const categoryIcons: { [key: string]: React.ReactNode } = {
@@ -46,10 +43,8 @@ const categoryIcons: { [key: string]: React.ReactNode } = {
 
 const AllCategoriesView = ({ 
     complementCategories,
-    parentCartItemId,
 }: { 
     complementCategories: ProductCategory[],
-    parentCartItemId: string,
 }) => {
     const { cart, toggleComplement, isTogglingComplement } = useCart();
     const { isLoading: isContextLoading } = useProductContext();
@@ -81,9 +76,7 @@ const AllCategoriesView = ({
     
     const isSelected = (complementId: number) => {
         return cart.some(item => 
-            item.id === complementId && 
-            item.isComplement && 
-            item.parentCartItemId?.toString() === parentCartItemId
+            item.id === complementId && item.isComplement
         );
     }
     
@@ -146,9 +139,9 @@ const AllCategoriesView = ({
                                                 </div>
                                                 <Button 
                                                     size="sm"
-                                                    variant={selected ? 'destructive' : 'default'}
+                                                    variant={selected ? "destructive" : "default"}
                                                     className="w-full rounded-none rounded-b-lg"
-                                                    onClick={() => toggleComplement(complement, parentCartItemId)}
+                                                    onClick={() => toggleComplement(complement)}
                                                     disabled={isTogglingComplement}
                                                 >
                                                     {isTogglingComplement ? (
@@ -178,7 +171,6 @@ const AllCategoriesView = ({
 export function ComplementCategoryModal({
   isOpen,
   onOpenChange,
-  parentCartItemId,
 }: ComplementCategoryModalProps) {
   
   const { categories, isLoading } = useProductContext();
@@ -186,7 +178,7 @@ export function ComplementCategoryModal({
   const complementCategories = useMemo(() => {
     if (isLoading || categories.length === 0) return [];
     
-    const parentCategory = categories.find(c => c.slug === 'complemento' || c.name.toLowerCase() === 'complementos');
+    const parentCategory = categories.find(c => c.slug === 'complemento');
     if (!parentCategory) return [];
     
     return categories.filter(c => c.parent_id === parentCategory.id);
@@ -207,7 +199,6 @@ export function ComplementCategoryModal({
         
         <AllCategoriesView 
             complementCategories={complementCategories}
-            parentCartItemId={parentCartItemId}
         />
        
         <DialogFooter className="p-6 border-t mt-auto">

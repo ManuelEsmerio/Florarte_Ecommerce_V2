@@ -1,4 +1,3 @@
-
 // src/components/ComplementQuickView.tsx
 'use client';
 
@@ -65,8 +64,8 @@ export function ComplementQuickView({
                 </CarouselContent>
                  {productImages.length > 1 && (
                     <>
-                        <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
-                        <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
+                        <CarouselPrevious className="absolute -left-2 top-1/2 -translate-y-1/2" />
+                        <CarouselNext className="absolute -right-2 top-1/2 -translate-y-1/2" />
                     </>
                  )}
             </Carousel>
@@ -89,8 +88,8 @@ export function ComplementQuickView({
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             ) : isSelected ? (
               <>
-                <Check className="mr-2 h-5 w-5" />
-                Agregado al pedido
+                <Trash2 className="mr-2 h-5 w-5" />
+                Quitar del pedido
               </>
             ) : (
               <>
