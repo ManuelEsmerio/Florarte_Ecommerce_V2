@@ -51,7 +51,7 @@ export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 const CheckoutPageContent = () => {
   const { cart, subtotal, cartItemCount, clearCart, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity } = useCart();
-  const { user, loading: authLoading, apiFetch, fetchUserData } = useAuth();
+  const { user, loading: authLoading, apiFetch, fetchUserData, shippingZones } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   
@@ -72,6 +72,13 @@ const CheckoutPageContent = () => {
     },
     mode: 'onTouched'
   });
+
+  const addressId = form.watch('addressId');
+  const selectedAddress = user?.addresses?.find(a => a.id === addressId);
+  const shippingCost = useMemo(() => {
+    if (!selectedAddress) return null;
+    return shippingZones.find(z => z.postalCode === selectedAddress.postalCode)?.shippingCost ?? null;
+  }, [selectedAddress, shippingZones]);
 
   const setDefaultAddress = useCallback(() => {
     if(user?.addresses && user.addresses.length > 0) {
@@ -163,7 +170,7 @@ const CheckoutPageContent = () => {
 
   const steps = [
     { id: 1, component: StepPhone, props: { setActiveStep } },
-    { id: 2, component: StepAddress, props: { setActiveStep } },
+    { id: 2, component: StepAddress, props: { setActiveStep, shippingCost } },
     { id: 3, component: StepTimeSlot, props: { setActiveStep } },
     { id: 4, component: StepDedication, props: { setActiveStep } },
     { id: 5, component: StepPayment, props: { isProcessing } },
@@ -192,7 +199,7 @@ const CheckoutPageContent = () => {
                         ))}
                     </div>
                     <div className="lg:col-span-1">
-                        <OrderSummary />
+                        <OrderSummary shippingCost={shippingCost} />
                          <Button type="submit" size="lg" className="w-full text-lg mt-6" loading={isProcessing} disabled={isProcessing || activeStep !== 5}>
                             <Lock className="mr-2 h-4 w-4" /> Pagar y Confirmar Pedido
                         </Button>

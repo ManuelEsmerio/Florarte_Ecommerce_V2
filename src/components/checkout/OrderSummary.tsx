@@ -1,3 +1,4 @@
+
 // src/components/checkout/OrderSummary.tsx
 'use client';
 
@@ -10,13 +11,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo } from "react";
 
-export function OrderSummary() {
+interface OrderSummaryProps {
+  shippingCost: number | null;
+}
+
+export function OrderSummary({ shippingCost }: OrderSummaryProps) {
   const { cart, subtotal, getDiscountAmount, appliedCoupon } = useCart();
   const { watch } = useFormContext<CheckoutFormValues>();
   const addressId = watch("addressId");
-
-  // AÚN FALTA OBTENER EL COSTO DE ENVÍO DE LA BD
-  const shippingCost = 0;
 
   const couponDiscountAmount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   
@@ -51,7 +53,7 @@ export function OrderSummary() {
           )}
           <div className="flex justify-between">
             <span>Envío</span>
-            <span>{addressId ? formatCurrency(shippingCost) : 'Al ingresar la dirección'}</span>
+            <span>{shippingCost !== null ? formatCurrency(shippingCost) : 'Al ingresar la dirección'}</span>
           </div>
         </div>
         <Separator />

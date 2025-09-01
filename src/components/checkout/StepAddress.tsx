@@ -43,9 +43,10 @@ const GoogleMapEmbed = ({ address }: { address: Address }) => {
 interface StepAddressProps {
   isActive: boolean;
   setActiveStep: (step: number) => void;
+  shippingCost: number | null;
 }
 
-export function StepAddress({ isActive, setActiveStep }: StepAddressProps) {
+export function StepAddress({ isActive, setActiveStep, shippingCost }: StepAddressProps) {
   const { control, watch, setValue, trigger } = useFormContext<CheckoutFormValues>();
   const { user, shippingZones, addAddress, updateAddress, deleteAddress, loading: authLoading } = useAuth();
   const { selectedCity, setShippingCost } = useCart();
@@ -54,7 +55,6 @@ export function StepAddress({ isActive, setActiveStep }: StepAddressProps) {
   const [isSaving, setIsSaving] = useState(false);
   const addressId = watch('addressId');
   const selectedAddress = user?.addresses?.find(a => a.id === addressId);
-  const shippingCost = selectedAddress ? shippingZones.find(z => z.postalCode === selectedAddress.postalCode)?.shippingCost ?? null : null;
 
   const isCompleted = !!selectedAddress && shippingCost !== null;
 
