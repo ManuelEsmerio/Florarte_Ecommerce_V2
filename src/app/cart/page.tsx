@@ -17,7 +17,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon, X, Truck } from 'lucide-react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon, X, Truck, ChevronRightIcon } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -37,6 +37,7 @@ import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import { ShippingCityModal, type SelectedCity } from '@/components/ShippingCityModal';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 
 const ShippingDetailsModal = ({
@@ -176,8 +177,12 @@ export default function CartPage() {
   const firstItem = cart.length > 0 ? cart[0] : null;
 
   const isShippingInfoComplete = useMemo(() => {
-    return firstItem && firstItem.deliveryDate && !firstItem.deliveryDate.includes('No especificada');
+    return firstItem?.deliveryDate && !firstItem.deliveryDate.includes('No especificada');
   }, [firstItem]);
+
+  const canProceed = useMemo(() => {
+    return isShippingInfoComplete && selectedCity !== null;
+  }, [isShippingInfoComplete, selectedCity]);
 
   const handleSaveShippingDate = (date: Date) => {
     if (updateShippingDetails) {
@@ -314,7 +319,7 @@ export default function CartPage() {
                   ) : (
                     <button className="flex items-center justify-between w-full text-left p-3 rounded-md border" onClick={() => setIsCouponModalOpen(true)}>
                         <span className="flex items-center gap-3"><TicketIcon className="w-5 h-5 text-muted-foreground" />Cupón de descuento</span>
-                        <span className="text-sm font-semibold text-primary">Aplicar {'>'}</span>
+                        <span className="text-sm font-semibold text-primary flex items-center">Aplicar <ChevronRightIcon className="w-4 h-4" /></span>
                     </button>
                   )}
 
@@ -334,10 +339,28 @@ export default function CartPage() {
                   <div className="text-center p-3 rounded-md bg-muted/50 text-muted-foreground text-sm flex items-center gap-3 justify-center">
                     <Gift className="w-5 h-5" /> Añade tu dedicatoria en el siguiente paso.
                   </div>
+                  
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="w-full">
+                          <Button size="lg" className="w-full text-lg" disabled={!canProceed} asChild={canProceed}>
+                             {canProceed ? (
+                                <Link href="/checkout">Continuar con la compra</Link>
+                              ) : (
+                                <span>Continuar con la compra</span>
+                              )}
+                          </Button>
+                        </div>
+                      </TooltipTrigger>
+                      {!canProceed && (
+                         <TooltipContent>
+                          <p>Por favor, selecciona una ciudad y fecha de envío.</p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </TooltipProvider>
 
-                  <Button size="lg" className="w-full text-lg" asChild>
-                    <Link href="/checkout">Continuar con la compra</Link>
-                  </Button>
                 </div>
               </div>
             </div>
