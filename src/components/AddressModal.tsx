@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { Card } from './ui/card';
 import { Input } from './ui/input';
 import type { Address } from '@/lib/definitions';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 interface AddressModalProps {
     isOpen: boolean;
@@ -186,9 +187,18 @@ export function AddressModal({
                                                         </AlertDialogFooter>
                                                     </AlertDialogContent>
                                                 </AlertDialog>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.preventDefault(); handleDuplicateAndEdit(address); }}>
-                                                    <Copy className="h-4 w-4" />
-                                                </Button>
+                                                <TooltipProvider>
+                                                  <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.preventDefault(); handleDuplicateAndEdit(address); }}>
+                                                          <Copy className="h-4 w-4" />
+                                                      </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                      <p>Duplicar y editar como nueva</p>
+                                                    </TooltipContent>
+                                                  </Tooltip>
+                                                </TooltipProvider>
                                             </div>
                                         </Card>
                                      </Label>

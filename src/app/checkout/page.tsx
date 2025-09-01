@@ -1,3 +1,4 @@
+
 // src/app/checkout/page.tsx
 'use client';
 
@@ -50,8 +51,8 @@ const checkoutSchema = z.object({
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 const CheckoutPageContent = () => {
-  const { cart, subtotal, cartItemCount, clearCart, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount } = useCart();
-  const { user, loading: authLoading, apiFetch } = useAuth();
+  const { cart, subtotal, cartItemCount, clearCart, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity } = useCart();
+  const { user, loading: authLoading, apiFetch, fetchUserData } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   
@@ -64,7 +65,7 @@ const CheckoutPageContent = () => {
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       phone: user?.phone || '',
-      addressId: undefined,
+      addressId: user?.addresses?.[0]?.id || 0,
       deliveryDate: cart.length > 0 ? cart[0].deliveryDate : '',
       deliveryTimeSlot: '',
       dedication: '',
@@ -73,6 +74,20 @@ const CheckoutPageContent = () => {
       couponCode: appliedCoupon?.code || '',
     },
   });
+
+  const setDefaultAddress = useCallback(() => {
+    if(user?.addresses && user.addresses.length > 0) {
+      if (selectedCity) {
+        const addressInCity = user.addresses.find(a => a.postalCode === selectedCity.postalCode);
+        if (addressInCity) {
+            form.setValue('addressId', addressInCity.id);
+            return;
+        }
+      }
+      form.setValue('addressId', user.addresses[0].id);
+    }
+  }, [user?.addresses, form, selectedCity]);
+
   
   useEffect(() => {
     if (!authLoading) {
@@ -84,10 +99,15 @@ const CheckoutPageContent = () => {
         router.push('/');
         return;
       }
+      if (!user.addresses || user.addresses.length === 0) {
+        fetchUserData(); // Refetch user data to ensure addresses are loaded
+      }
+      
+      form.setValue('phone', user.phone || '');
+      form.setValue('deliveryDate', cart.length > 0 ? cart[0].deliveryDate || '' : '');
+      setDefaultAddress();
     }
-    form.setValue('phone', user?.phone || '');
-    form.setValue('deliveryDate', cart.length > 0 ? cart[0].deliveryDate || '' : '');
-  }, [user, authLoading, cartItemCount, router, isProcessing, cart, form]);
+  }, [user, authLoading, cartItemCount, router, isProcessing, cart, form, fetchUserData, setDefaultAddress]);
 
   const handleStepCompletion = (stepName: string) => {
     setCompletedSteps(prev => [...new Set([...prev, stepName])]);
