@@ -36,6 +36,7 @@ import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import { ShippingCityModal, type SelectedCity } from '@/components/ShippingCityModal';
+import { Badge } from '@/components/ui/badge';
 
 
 const ShippingDetailsModal = ({
