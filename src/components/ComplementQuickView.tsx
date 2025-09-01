@@ -10,14 +10,14 @@ import {
 import type { Product } from '@/lib/definitions';
 import Image from 'next/image';
 import { Button } from './ui/button';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
 interface ComplementQuickViewProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   complement: Product;
-  parentCartItemId: string | null;
+  parentCartItemId: string;
 }
 
 export function ComplementQuickView({
@@ -67,8 +67,10 @@ export function ComplementQuickView({
           </div>
         </div>
         <div className="pt-4">
-          <Button onClick={handleAction} className="w-full" size="lg" loading={isTogglingComplement}>
-            {isSelected ? (
+          <Button onClick={handleAction} className="w-full" size="lg" disabled={isTogglingComplement}>
+            {isTogglingComplement ? (
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            ) : isSelected ? (
               <>
                 <Trash2 className="mr-2 h-5 w-5" />
                 Quitar del pedido

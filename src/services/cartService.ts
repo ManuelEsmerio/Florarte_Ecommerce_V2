@@ -1,8 +1,7 @@
-
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
-import type { CartItem } from '@/lib/definitions';
+import type { CartItem, Product } from '@/lib/definitions';
 import { saveCartPhoto } from './file.service';
 
 interface ItemParams {
@@ -17,15 +16,7 @@ interface ItemParams {
   deliveryDate?: string | null;
   deliveryTimeSlot?: string | null;
   isComplement?: boolean;
-  parentCartItemId?: number | null;
-}
-
-interface RemoveItemParams {
-  sessionId: string | null;
-  userId: number | null;
-  productId: number;
-  variantId: number | null;
-  customPhotoId: number | null;
+  parentCartItemId?: string;
 }
 
 interface GetContentsParams {
@@ -68,21 +59,6 @@ export const cartService = {
         finalPhotoUrl = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
     }
     
-    // Ramificación de la lógica: si es un complemento, usa el nuevo SP.
-    if (params.isComplement && params.parentCartItemId) {
-        return cartRepository.upsertComplement({
-            sessionId: params.sessionId,
-            userId: params.userId,
-            parentCartItemId: params.parentCartItemId,
-            productId: params.productId,
-            variantId: params.variantId,
-            quantity: params.quantity,
-            customPhotoId: null, // customPhotoId no se usa directamente en el SP de complementos
-            customPhotoUrl: finalPhotoUrl
-        });
-    }
-
-    // Si no, usa el SP original para productos normales.
     return cartRepository.upsertItem({ ...params, customPhotoUrl: finalPhotoUrl });
   },
 

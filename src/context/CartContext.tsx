@@ -4,7 +4,6 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback } from 'react';
 import type { CartItem, Coupon, Product, ProductVariant } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
-import { allCoupons } from '@/lib/data/coupon-data';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { apiFetch } from '@/app/api/apiFetch';
@@ -15,22 +14,19 @@ interface AddToCartParams {
   quantity: number;
   deliveryDate?: string;
   deliveryTime?: string;
-  complements?: Product[];
   photoOption?: 'Sin Foto' | 'Con Foto';
-  customPhotoUrl?: string;
   customPhotoFile?: File | null;
   isComplement?: boolean;
-  parentCartItemId?: number | null;
+  parentCartItemId?: string;
 }
 
 interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
   addToCart: (params: AddToCartParams) => Promise<string | null>;
-  toggleComplement: (complement: Product, parentCartItemId: string | null) => Promise<void>;
+  toggleComplement: (complement: Product, parentCartItemId: string) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
-  addComplementsToCart?: (mainCartItemId: string, complements: Product[]) => void;
   removeFromCart: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -81,21 +77,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement } = params;
+      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement, parentCartItemId } = params;
       
-      let parentCartItemId = params.parentCartItemId;
-      
-      // Lógica centralizada para encontrar el padre
-      if (isComplement && !parentCartItemId) {
-        const lastParent = [...cart].reverse().find(item => !item.isComplement);
-        if (lastParent) {
-          parentCartItemId = Number(lastParent.cartItemId);
-        } else {
-           // Si no hay padre en el carrito, podría ser porque se está agregando justo después del padre.
-           // En este caso, el SP buscará el último producto principal para el usuario/sesión.
-        }
-      }
-
       const formData = new FormData();
       formData.append('productId', String(product.id));
       formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
@@ -104,7 +87,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       if (isComplement) {
         formData.append('isComplement', 'true');
         if (parentCartItemId) {
-          formData.append('parentCartItemId', String(parentCartItemId));
+          formData.append('parentCartItemId', parentCartItemId);
         }
       } else {
         formData.append('deliveryDate', deliveryDate || '');
@@ -144,7 +127,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setIsAddingToCart(false);
     }
     return newCartItemId;
-  }, [fetchCart, toast, cart]);
+  }, [fetchCart, toast]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
@@ -196,60 +179,31 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart, fetchCart, toast]);
 
-  const toggleComplement = useCallback(async (complement: Product, parentCartItemId: string | null) => {
+  const toggleComplement = useCallback(async (complement: Product, parentCartItemId: string) => {
     setIsTogglingComplement(true);
-    
-    const finalParentId = parentCartItemId ? Number(parentCartItemId) : null;
-    
-    const existingComplement = cart.find(item => 
-        item.id === complement.id && 
-        (finalParentId ? item.parentCartItemId === finalParentId : true)
-    );
-    
-    if (existingComplement) {
-      await removeFromCart(existingComplement.cartItemId);
-    } else {
-      await addToCart({
-        product: { ...complement, isComplement: true },
-        quantity: 1,
-        isComplement: true,
-        parentCartItemId: finalParentId,
-      });
-    }
-    setIsTogglingComplement(false);
-  }, [cart, addToCart, removeFromCart]);
-
-  const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
-    if (!mainCartItemId) {
-        toast({ title: 'Error', description: 'No se pudo asociar el complemento a un producto principal.', variant: 'destructive' });
-        return;
-    }
-
-    const itemsInCart = cart.filter(item => item.parentCartItemId?.toString() === mainCartItemId).map(item => item.id);
-    const complementsCurrentlyInCart = new Set(itemsInCart);
-
-    for(const compId of complementsCurrentlyInCart) {
-        if (!complementsToAdd.find(c => c.id === compId)) {
-            const cartItemToRemove = cart.find(item => item.id === compId && item.parentCartItemId?.toString() === mainCartItemId);
-            if(cartItemToRemove) {
-                 await removeFromCart(cartItemToRemove.cartItemId);
-            }
-        }
-    }
-    
-    for (const complement of complementsToAdd) {
-        if (!complementsCurrentlyInCart.has(complement.id)) {
+    try {
+        const existingComplement = cart.find(item => 
+            item.id === complement.id && 
+            item.isComplement && 
+            item.parentCartItemId?.toString() === parentCartItemId
+        );
+        
+        if (existingComplement) {
+            await removeFromCart(existingComplement.cartItemId);
+        } else {
             await addToCart({
                 product: { ...complement, isComplement: true },
                 quantity: 1,
-                parentCartItemId: Number(mainCartItemId),
                 isComplement: true,
+                parentCartItemId: parentCartItemId,
             });
         }
+    } catch(e) {
+        // error is handled in child functions
+    } finally {
+        setIsTogglingComplement(false);
     }
-    toast({ title: 'Complementos Actualizados', description: 'Se han actualizado los complementos en tu carrito.' });
-    fetchCart();
-  }, [cart, addToCart, removeFromCart, fetchCart, toast]);
+  }, [cart, addToCart, removeFromCart]);
 
   const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
     await fetchCart();
@@ -278,21 +232,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const applyCoupon = (code: string) => {
-    const coupon = allCoupons.find(c => c.code.toUpperCase() === code.toUpperCase());
-
-    if (!coupon) {
-      toast({ title: "Cupón no válido", description: "El código que ingresaste no existe.", variant: "destructive" });
-      return;
-    }
-
-    const status = getCouponStatus(coupon);
-    if (status !== 'vigente') {
-      toast({ title: "Cupón no aplicable", description: `Este cupón está ${status}.`, variant: "destructive" });
-      return;
-    }
-
-    setAppliedCoupon(coupon);
-    toast({ title: "¡Cupón aplicado!", description: `Se ha aplicado el descuento: ${coupon.description}` });
+    // This function will need to be implemented fully with DB data later.
+    // const coupon = allCoupons.find(c => c.code.toUpperCase() === code.toUpperCase());
+    // if (!coupon) {
+    //   toast({ title: "Cupón no válido", description: "El código que ingresaste no existe.", variant: "destructive" });
+    //   return;
+    // }
+    // const status = getCouponStatus(coupon);
+    // if (status !== 'vigente') {
+    //   toast({ title: "Cupón no aplicable", description: `Este cupón está ${status}.`, variant: "destructive" });
+    //   return;
+    // }
+    // setAppliedCoupon(coupon);
+    // toast({ title: "¡Cupón aplicado!", description: `Se ha aplicado el descuento: ${coupon.description}` });
   };
 
   const removeCoupon = () => {
@@ -327,7 +279,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     toggleComplement,
     editCartItem,
     updateShippingDetails,
-    addComplementsToCart,
     removeFromCart,
     updateQuantity,
     cartItemCount,

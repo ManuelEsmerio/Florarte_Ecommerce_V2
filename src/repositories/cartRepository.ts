@@ -1,4 +1,3 @@
-
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -14,11 +13,8 @@ type UpsertParams = {
     customPhotoUrl: string | null;
     deliveryDate?: string | null;
     deliveryTimeSlot?: string | null;
-}
-
-type UpsertComplementParams = Omit<UpsertParams, 'mode' | 'deliveryDate' | 'deliveryTimeSlot' | 'quantity'> & {
-    parentCartItemId: number;
-    quantity: number; // For complements, quantity is part of the call
+    isComplement?: boolean;
+    parentCartItemId?: string;
 }
 
 type UpsertResult = {
@@ -97,54 +93,39 @@ export const cartRepository = {
   },
 
   /**
-   * Llama al SP para añadir/actualizar un PRODUCTO NORMAL en el carrito.
+   * Llama al SP para añadir/actualizar un PRODUCTO NORMAL o UN COMPLEMENTO en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot } = params;
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
+    const { sessionId, userId, mode, productId, variantId, quantity, customPhotoId, customPhotoUrl, deliveryDate, deliveryTimeSlot, isComplement, parentCartItemId } = params;
     
-    await db.query(sql, [
-        sessionId,
-        userId,
-        mode,
-        productId,
-        variantId,
-        quantity,
-        customPhotoId,
-        customPhotoUrl,
-        deliveryDate || null,
-        deliveryTimeSlot || null
-    ]);
+    // Si es un complemento, llamamos al SP específico de complementos
+    if (isComplement) {
+        const sql = 'CALL sp_Cart_Complement_Upsert(?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
+        await db.query(sql, [
+            sessionId,
+            userId,
+            productId,
+            variantId,
+            quantity, // Para complementos, la cantidad siempre será 1 (agregando) o 0 (quitando)
+            customPhotoUrl,
+        ]);
+    } else {
+        // Si no, llamamos al SP de items normales
+        const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @out_item_id, @out_items, @out_subtotal, @out_result, @out_message)';
+        await db.query(sql, [
+            sessionId,
+            userId,
+            mode,
+            productId,
+            variantId,
+            quantity,
+            customPhotoId,
+            customPhotoUrl,
+            deliveryDate || null,
+            deliveryTimeSlot || null
+        ]);
+    }
     
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_item_id as itemId, @out_items as totalItems, @out_subtotal as subtotal, @out_result as resultCode, @out_message as message');
-
-    return {
-        itemId: result.itemId,
-        totalItems: Number(result.totalItems || 0),
-        subtotal: Number(result.subtotal || 0),
-        resultCode: Number(result.resultCode),
-        message: result.message
-    };
-  },
-  
-  /**
-   * Llama al SP para añadir/actualizar un COMPLEMENTO en el carrito.
-   */
-  async upsertComplement(params: UpsertComplementParams): Promise<UpsertResult> {
-    const { sessionId, userId, parentCartItemId, productId, variantId, quantity, customPhotoUrl, customPhotoId } = params;
-    const sql = 'CALL sp_Cart_Complement_Upsert(?, ?, ?, ?, ?, ?, ?, ?)';
-    
-    await db.query(sql, [
-      sessionId,
-      userId,
-      parentCartItemId,
-      productId,
-      variantId,
-      quantity,
-      customPhotoUrl,
-      customPhotoId,
-    ]);
-
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @out_item_id as itemId, @out_items as totalItems, @out_subtotal as subtotal, @out_result as resultCode, @out_message as message');
 
     return {
