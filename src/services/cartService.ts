@@ -16,7 +16,6 @@ interface ItemParams {
   deliveryDate?: string | null;
   deliveryTimeSlot?: string | null;
   isComplement?: boolean;
-  parentCartItemId?: string;
 }
 
 interface GetContentsParams {
@@ -59,7 +58,13 @@ export const cartService = {
         finalPhotoUrl = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
     }
     
-    return cartRepository.upsertItem({ ...params, customPhotoUrl: finalPhotoUrl });
+    // Simplificamos los parámetros que se pasan al repositorio
+    const repoParams = {
+        ...params,
+        customPhotoUrl: finalPhotoUrl
+    };
+
+    return cartRepository.upsertItem(repoParams);
   },
 
   /**
