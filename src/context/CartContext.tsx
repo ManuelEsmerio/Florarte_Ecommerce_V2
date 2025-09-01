@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -177,7 +178,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         } else {
             const formData = new FormData();
             formData.append('productId', String(complement.id));
-            formData.append('variantId', ''); // Complements don't have variants
+            formData.append('variantId', ''); 
             formData.append('quantity', '1');
             formData.append('isComplement', 'true');
 

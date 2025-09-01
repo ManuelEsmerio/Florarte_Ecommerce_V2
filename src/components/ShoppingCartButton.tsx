@@ -40,6 +40,11 @@ const ShoppingCartButton = () => {
     useEffect(() => {
         setIsClient(true);
     }, []);
+    
+    const handleRemove = (e: React.MouseEvent, cartItemId: string) => {
+        e.stopPropagation();
+        removeFromCart(cartItemId);
+    };
 
     return (
         <Sheet open={isCartOpen} onOpenChange={setCartOpen}>
@@ -102,9 +107,9 @@ const ShoppingCartButton = () => {
                                                 </div>
                                                  {item.category.slug !== 'complemento' ? (
                                                     <div className="flex items-center space-x-2 mt-2">
-                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} loading={isUpdating}>–</Button>
+                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); updateQuantity(item.cartItemId, item.quantity - 1); }} loading={isUpdating}>–</Button>
                                                         <Input readOnly value={item.quantity || 1} className="w-12 h-8 text-center" disabled={isUpdating}/>
-                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} loading={isUpdating}>+</Button>
+                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); updateQuantity(item.cartItemId, item.quantity + 1); }} loading={isUpdating}>+</Button>
                                                     </div>
                                                  ) : (
                                                     <div className="text-sm text-muted-foreground mt-2">
@@ -114,7 +119,7 @@ const ShoppingCartButton = () => {
                                             </div>
                                             <div className="flex flex-col justify-between items-end">
                                                 <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price * item.quantity)}</p>
-                                                <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={() => removeFromCart(item.cartItemId)}>
+                                                <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" onClick={(e) => handleRemove(e, item.cartItemId)}>
                                                     <X className="h-4 w-4" />
                                                 </Button>
                                             </div>
