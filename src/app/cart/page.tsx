@@ -60,6 +60,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { useProductContext } from '@/context/ProductContext';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatTimeSlotForUI } from '@/lib/utils';
+import SuggestedComplements from '@/components/SuggestedComplements';
 
 
 const checkoutSchema = z.object({
@@ -355,12 +356,6 @@ export default function CartPage() {
                              <span className="text-sm text-muted-foreground">1x foto</span>
                         </div>
                     )}
-                    {!isComplement && (
-                        <Button variant="link" className="p-0 h-auto text-primary flex items-center gap-1" onClick={() => handleOpenComplementModal(item.cartItemId)}>
-                            <Gift className="w-4 h-4" />
-                            Ver globos y más
-                        </Button>
-                    )}
                     <div className="md:hidden mt-2 space-y-1">
                         <div>
                             <span className='font-semibold'>Precio: </span>
@@ -467,12 +462,6 @@ export default function CartPage() {
           ) : cart.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
-                 <div className="flex justify-end">
-                    <Button variant="outline" onClick={() => handleOpenComplementModal()}>
-                      <Gift className="mr-2 h-4 w-4" />
-                      Complementa tu pedido
-                    </Button>
-                </div>
                 <div className="bg-background rounded-lg shadow-sm">
                   <div className="hidden md:flex justify-between items-center p-4 font-semibold text-muted-foreground border-b">
                      <div className="w-5/12">Producto</div>
@@ -483,6 +472,8 @@ export default function CartPage() {
                   </div>
                   {cart.map(item => renderCartItem(item))}
                 </div>
+
+                <SuggestedComplements />
 
                 <div className="bg-background rounded-lg shadow-sm p-4">
                   <Accordion type="single" collapsible>
@@ -625,10 +616,6 @@ export default function CartPage() {
       <ComplementCategoryModal
         isOpen={isComplementModalOpen}
         onOpenChange={setIsComplementModalOpen}
-        complementCategories={complementCategories}
-        selectedComplements={cart.filter(item => item.isComplement)}
-        onConfirm={handleConfirmComplements}
-        startView="all"
       />
     </div>
   );

@@ -6,7 +6,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 import {
@@ -17,12 +16,11 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from './ui/button';
 import type { ProductCategory, Product } from '@/lib/definitions';
-import { Gift, Heart, Loader2, Wind, CakeSlice, ArrowLeft, Check, PlusCircle, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { Gift, Heart, Loader2, Wind, CakeSlice, PlusCircle, Trash2 } from 'lucide-react';
+import { useCallback, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Card, CardContent } from './ui/card';
-import { Checkbox } from './ui/checkbox';
 import { cn } from '@/lib/utils';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useProductContext } from '@/context/ProductContext';
@@ -47,10 +45,9 @@ const AllCategoriesView = ({
     complementCategories: ProductCategory[],
 }) => {
     const { cart, toggleComplement, isTogglingComplement } = useCart();
-    const { isLoading: isContextLoading } = useProductContext();
-    const [productsByCategory, setProductsByCategory] = useState<Record<string, Product[]>>({});
-    const [loadingCategories, setLoadingCategories] = useState<Set<number>>(new Set());
     const { toast } = useToast();
+    const [productsByCategory, setProductsByCategory] = useState<Record<number, Product[]>>({});
+    const [loadingCategories, setLoadingCategories] = useState<Set<number>>(new Set());
 
     const fetchProductsForCategory = useCallback(async (categoryId: number) => {
         setLoadingCategories(prev => new Set(prev).add(categoryId));
@@ -77,14 +74,6 @@ const AllCategoriesView = ({
     const isSelected = (complementId: number) => {
         return cart.some(item => 
             item.id === complementId && item.isComplement
-        );
-    }
-    
-    if (isContextLoading && complementCategories.length === 0) {
-        return (
-            <div className="flex justify-center items-center h-full p-10">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
         );
     }
     
@@ -197,9 +186,15 @@ export function ComplementCategoryModal({
           </DialogTitle>
         </DialogHeader>
         
-        <AllCategoriesView 
-            complementCategories={complementCategories}
-        />
+        {isLoading ? (
+             <div className="flex justify-center items-center h-full p-10">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        ) : (
+             <AllCategoriesView 
+                complementCategories={complementCategories}
+            />
+        )}
        
         <DialogFooter className="p-6 border-t mt-auto">
           <Button onClick={() => onOpenChange(false)} className="w-full sm:w-auto" size="lg">Listo</Button>
