@@ -59,37 +59,30 @@ const AllCategoriesView = ({
     internalSelection: Product[], 
     handleToggleComplement: (complement: Product) => void 
 }) => {
-    const [allComplements, setAllComplements] = useState<Product[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [productsByCategory, setProductsByCategory] = useState<Record<string, Product[]>>({});
+    const [loadingCategories, setLoadingCategories] = useState<Set<number>>(new Set());
     const { toast } = useToast();
 
-    useEffect(() => {
-        const fetchAllComplements = async () => {
-            setIsLoading(true);
-            try {
-                const response = await fetch(`/api/products?category=complemento`);
-                const data = await handleApiResponse(response);
-                setAllComplements(data.products || []);
-            } catch (error) {
-                toast({ title: 'Error', description: 'No se pudieron cargar los complementos', variant: 'destructive'});
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchAllComplements();
-    }, [toast]);
+    const fetchProductsForCategory = useCallback(async (categoryId: number) => {
+        setLoadingCategories(prev => new Set(prev).add(categoryId));
+        try {
+            const response = await fetch(`/api/products?category=${complementCategories.find(c => c.id === categoryId)?.slug}`);
+            const data = await handleApiResponse(response);
+            setProductsByCategory(prev => ({
+                ...prev,
+                [categoryId]: data.products || []
+            }));
+        } catch (error) {
+            toast({ title: 'Error', description: `No se pudieron cargar los productos de esta categoría.`, variant: 'destructive'});
+        } finally {
+            setLoadingCategories(prev => {
+                const newSet = new Set(prev);
+                newSet.delete(categoryId);
+                return newSet;
+            });
+        }
+    }, [complementCategories, toast]);
     
-    const productsByCategory = useMemo(() => {
-        return allComplements.reduce((acc, product) => {
-            const categoryId = product.category.id.toString();
-            if (!acc[categoryId]) {
-                acc[categoryId] = [];
-            }
-            acc[categoryId].push(product);
-            return acc;
-        }, {} as Record<string, Product[]>);
-    }, [allComplements]);
-
     return (
         <div className="flex flex-col h-full overflow-hidden">
              {view === 'recommended' && (
@@ -100,12 +93,23 @@ const AllCategoriesView = ({
                 </div>
             )}
             <div className="flex-grow overflow-y-auto px-6">
-                 {isLoading ? (
-                    <div className="flex justify-center items-center h-full">
+                 {complementCategories.length === 0 ? (
+                     <div className="flex justify-center items-center h-full">
                       <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
                  ) : (
-                    <Accordion type="multiple" className="w-full">
+                    <Accordion 
+                        type="multiple" 
+                        className="w-full"
+                        onValueChange={(values) => {
+                            values.forEach(slug => {
+                                const category = complementCategories.find(c => c.slug === slug);
+                                if (category && !productsByCategory[category.id] && !loadingCategories.has(category.id)) {
+                                    fetchProductsForCategory(category.id);
+                                }
+                            })
+                        }}
+                    >
                         {complementCategories.map(category => (
                             <AccordionItem value={category.slug} key={category.slug}>
                                 <AccordionTrigger className="text-lg hover:no-underline">
@@ -115,6 +119,9 @@ const AllCategoriesView = ({
                                     </div>
                                 </AccordionTrigger>
                                 <AccordionContent>
+                                {loadingCategories.has(category.id) ? (
+                                    <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+                                ) : (
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                                     {(productsByCategory[category.id] || []).map(complement => {
                                         const isSelected = !!internalSelection.find(c => c.id === complement.id);
@@ -150,6 +157,7 @@ const AllCategoriesView = ({
                                         )
                                     })}
                                 </div>
+                                )}
                                 </AccordionContent>
                             </AccordionItem>
                         ))}
@@ -189,7 +197,7 @@ export function ComplementCategoryModal({
             const res = await fetch('/api/products?category=complemento');
             if(!res.ok) return;
             const data = await res.json();
-            setRecommendedComplements(data.products || []);
+            setRecommendedComplements(data.data.products || []);
         } catch (error) {
             //
         }
