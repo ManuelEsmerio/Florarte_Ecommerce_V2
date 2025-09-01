@@ -12,6 +12,7 @@ import { useForm, FormProvider, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form } from '../ui/form';
+import { es } from 'date-fns/locale';
 
 const modalSchema = z.object({
   deliveryDate: z.date({ required_error: 'La fecha es requerida.' }),
@@ -84,6 +85,7 @@ export function DeliveryDateTimeModal({
                                 disabled={{ before: new Date() }}
                                 initialFocus
                                 className="p-0"
+                                locale={es}
                             />
                         )}
                     />

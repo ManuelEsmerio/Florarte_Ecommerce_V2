@@ -39,7 +39,8 @@ function TimeSlotPicker({ control, name, deliveryDate }: TimeSlotPickerProps) {
     });
   }, [isDeliveryToday, currentHour]);
   
-  const { fieldState } = useFormContext().getFieldState(name, useFormContext().formState);
+  const { formState: { errors } } = useFormContext();
+  const error = errors[name];
 
   return (
     <Controller
@@ -73,7 +74,7 @@ function TimeSlotPicker({ control, name, deliveryDate }: TimeSlotPickerProps) {
               Ya no hay horarios de entrega disponibles para hoy. Por favor, selecciona otro día.
             </p>
           )}
-           {fieldState.error && <p className="text-sm font-medium text-destructive">{fieldState.error.message}</p>}
+           {error && <p className="text-sm font-medium text-destructive">{String(error.message)}</p>}
         </div>
       )}
     />
