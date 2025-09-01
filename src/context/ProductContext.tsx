@@ -64,16 +64,13 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
       } else {
         // Public data fetching
-        const [productsRes, homeRes] = await Promise.all([
-            fetch('/api/products'), // Public endpoint
-            fetch('/api/home'),     // Public endpoint
-        ]);
+        const res = await fetch('/api/products'); // Fetches all products and categories
+        const data = await handleApiResponse(res);
+        setProducts(data.products || []);
+        setCategories(data.categories || []);
 
-        const productsData = await handleApiResponse(productsRes);
+        const homeRes = await fetch('/api/home');
         const homeData = await handleApiResponse(homeRes);
-
-        setProducts(productsData.products || []);
-        setCategories(productsData.categories || []);
         setRecommendedProducts(homeData.recommendedProducts || []);
         setTestimonials(homeData.testimonials || []);
       }

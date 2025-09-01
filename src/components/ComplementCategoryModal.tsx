@@ -1,3 +1,4 @@
+
 // src/components/ComplementCategoryModal.tsx
 
 'use client';
@@ -180,13 +181,16 @@ export function ComplementCategoryModal({
   parentCartItemId,
 }: ComplementCategoryModalProps) {
   
-  const { categories } = useProductContext();
+  const { categories, isLoading } = useProductContext();
 
   const complementCategories = useMemo(() => {
-    const parentCategory = categories.find(c => c.slug === 'complemento');
+    if (isLoading || categories.length === 0) return [];
+    
+    const parentCategory = categories.find(c => c.slug === 'complemento' || c.name.toLowerCase() === 'complementos');
     if (!parentCategory) return [];
+    
     return categories.filter(c => c.parent_id === parentCategory.id);
-  }, [categories]);
+  }, [categories, isLoading]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
