@@ -1,3 +1,4 @@
+
 // src/components/AddedToCartModal.tsx
 'use client';
 
@@ -9,7 +10,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
-import { CheckCircle, Gift, Loader2 } from 'lucide-react';
+import { Check, CheckCircle, Gift, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import type { CartItem, Product } from '@/lib/definitions';
 import { useCart } from '@/context/CartContext';
@@ -63,7 +64,8 @@ export function AddedToCartModal({
     );
   };
   
-  const handleToggle = (complement: Product) => {
+  const handleToggle = (e: React.MouseEvent, complement: Product) => {
+    e.stopPropagation();
     if (!parentCartItemId) return;
     toggleComplement(complement, parentCartItemId);
   }
@@ -74,7 +76,8 @@ export function AddedToCartModal({
     }
   };
   
-  const handleOpenQuickView = (complement: Product) => {
+  const handleOpenQuickView = (e: React.MouseEvent, complement: Product) => {
+    e.stopPropagation();
     setActiveComplement(complement);
     setIsQuickViewOpen(true);
   };
@@ -116,27 +119,29 @@ export function AddedToCartModal({
                 <CarouselContent className="-ml-2">
                   {randomComplements.map(complement => {
                     const isSelected = isComplementSelected(complement.id);
+                    const isLoading = isTogglingComplement && cart.find(c => c.id === complement.id && c.parentCartItemId?.toString() === parentCartItemId) !== undefined;
+
                     return (
                     <CarouselItem key={complement.id} className="basis-1/2 sm:basis-1/4 pl-2">
                       <Card 
                           className="relative group overflow-hidden cursor-pointer transition-all h-full flex flex-col"
-                          onClick={() => handleOpenQuickView(complement)}
+                          onClick={(e) => handleOpenQuickView(e, complement)}
                       >
                         <CardContent className="p-0 flex-grow flex flex-col">
                           <Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
                           <div className="p-2 text-center bg-background flex-grow flex flex-col justify-center">
                             <p className="text-sm truncate font-medium">{complement.name}</p>
-                            <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.sale_price || complement.price)}</p>
+                            <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
                           </div>
-                           <Button 
-                              variant="default" 
-                              size="icon" 
-                              className="absolute top-2 right-2 h-7 w-7 rounded-full"
-                              onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggle(complement); }}
+                           <button 
+                              type="button"
+                              className="absolute top-2 right-2 h-7 w-7 rounded-full bg-primary/80 text-primary-foreground flex items-center justify-center transition-colors hover:bg-primary"
+                              onClick={(e) => handleToggle(e, complement)}
                               disabled={isTogglingComplement}
+                              aria-label={isSelected ? "Quitar complemento" : "Agregar complemento"}
                             >
-                              {isTogglingComplement && isSelected ? <Loader2 className="h-4 w-4 animate-spin"/> : <Checkbox checked={isSelected} className="h-4 w-4 pointer-events-none" />}
-                           </Button>
+                              {isLoading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Check className={cn("h-4 w-4 transition-opacity", isSelected ? "opacity-100" : "opacity-0")} />}
+                           </button>
                         </CardContent>
                       </Card>
                     </CarouselItem>
