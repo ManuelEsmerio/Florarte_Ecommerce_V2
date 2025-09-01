@@ -16,6 +16,7 @@ interface ItemParams {
   deliveryDate?: string | null;
   deliveryTimeSlot?: string | null;
   isComplement?: boolean;
+  parentCartItemId?: string | null;
 }
 
 interface GetContentsParams {
@@ -65,8 +66,8 @@ export const cartService = {
 
     if (params.isComplement) {
         // Llamada al SP de complementos
-        const { sessionId, userId, productId, variantId, quantity } = params;
-        return cartRepository.upsertComplement({ sessionId, userId, productId, variantId, quantity });
+        const { sessionId, userId, productId, variantId, quantity, parentCartItemId } = params;
+        return cartRepository.upsertComplement({ sessionId, userId, productId, variantId, quantity, parentCartItemId });
     } else {
         // SP para items normales
         return cartRepository.upsertItem(repoParams);

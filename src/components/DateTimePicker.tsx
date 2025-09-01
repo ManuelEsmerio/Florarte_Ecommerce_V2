@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
+import { cn, formatTimeSlotForUI, parseTimeSlotFromUI } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
 import type { Product, ProductVariant, ProductCategory } from '@/lib/definitions';
@@ -49,9 +49,9 @@ type DeliveryTimeSlot = {
 };
 
 const deliveryTimes: DeliveryTimeSlot[] = [
-    { label: '9-13', endHour: 13 },
-    { label: '12-17', endHour: 17 },
-    { label: '15-20', endHour: 20 },
+    { label: formatTimeSlotForUI('9-13'), endHour: 13 },
+    { label: formatTimeSlotForUI('12-17'), endHour: 17 },
+    { label: formatTimeSlotForUI('15-20'), endHour: 20 },
 ];
 
 interface DateTimePickerProps {
@@ -186,7 +186,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
       product: productForCart,
       quantity: 1, // Cantidad fija en 1
       deliveryDate: format(date, 'yyyy-MM-dd'),
-      deliveryTime: selectedTime,
+      deliveryTime: parseTimeSlotFromUI(selectedTime),
       photoOption: product.allow_photo ? photoOption : undefined,
       customPhotoFile: customPhoto,
     };

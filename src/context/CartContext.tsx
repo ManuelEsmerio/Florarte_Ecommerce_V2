@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -18,13 +17,14 @@ interface AddToCartParams {
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoFile?: File | null;
   isComplement?: boolean;
+  parentCartItemId?: string | null;
 }
 
 interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
-  addToCart: (params: AddToCartParams) => Promise<string | null>;
-  toggleComplement: (complement: Product) => Promise<void>;
+  addToCart: (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>) => Promise<string | null>;
+  toggleComplement: (complement: Product, parentId?: string | null) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
   removeFromCart: (cartItemId: string) => void;
@@ -73,7 +73,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [fetchCart, authLoading]);
 
-  const addToCart = useCallback(async (params: AddToCartParams): Promise<string | null> => {
+  const addToCart = useCallback(async (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>): Promise<string | null> => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
@@ -88,6 +88,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       formData.append('deliveryTimeSlot', deliveryTime || '');
       
       formData.append('photoOption', photoOption || 'Sin Foto');
+      formData.append('isComplement', 'false');
 
       if (customPhotoFile) {
         formData.append('customPhotoFile', customPhotoFile);
@@ -165,7 +166,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart, fetchCart, toast]);
 
-  const toggleComplement = useCallback(async (complement: Product) => {
+  const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string | null) => {
     setIsTogglingComplement(true);
     try {
         const existingComplement = cart.find(item => 
@@ -181,6 +182,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             formData.append('variantId', ''); 
             formData.append('quantity', '1');
             formData.append('isComplement', 'true');
+            if(parentCartItemId) {
+              formData.append('parentCartItemId', parentCartItemId);
+            }
 
             const res = await apiFetch('/api/cart/add', {
               method: 'POST',

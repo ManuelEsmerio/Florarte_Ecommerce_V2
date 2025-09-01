@@ -123,7 +123,7 @@ export const cartRepository = {
   /**
    * Llama al SP para añadir/actualizar un COMPLEMENTO en el carrito.
    */
-  async upsertComplement(params: Pick<UpsertParams, 'sessionId' | 'userId' | 'productId' | 'variantId' | 'quantity'>): Promise<UpsertResult> {
+  async upsertComplement(params: Pick<UpsertParams, 'sessionId' | 'userId' | 'productId' | 'variantId' | 'quantity' | 'parentCartItemId'>): Promise<UpsertResult> {
       const { sessionId, userId, productId, variantId, quantity } = params;
 
       const sql = 'CALL sp_Cart_Complement_Upsert(?, ?, ?, ?, ?, @out_cart_item_id, @out_result, @out_message)';

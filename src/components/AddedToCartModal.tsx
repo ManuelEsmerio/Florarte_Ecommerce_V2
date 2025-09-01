@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
 import { CheckCircle, Gift, Loader2, PlusCircle, Check, Eye, Trash2 } from 'lucide-react';
@@ -21,7 +22,6 @@ import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { ComplementQuickView } from './ComplementQuickView';
 import { useProductContext } from '@/context/ProductContext';
 import { cn } from '@/lib/utils';
-import { DialogFooter } from './ui/dialog';
 
 
 interface AddedToCartModalProps {
@@ -45,7 +45,7 @@ export function AddedToCartModal({
   const complementProducts = useMemo(() => {
     if (isContextLoading || !allProducts.length || !categories.length) return [];
     
-    const complementParentCategory = categories.find(c => c.slug === 'complementos');
+    const complementParentCategory = categories.find(c => c.slug === 'complemento');
     if (!complementParentCategory) return [];
 
     return allProducts
@@ -64,11 +64,10 @@ export function AddedToCartModal({
   
   const handleToggle = async (e: React.MouseEvent, complement: Product) => {
     e.stopPropagation();
-    await toggleComplement(complement);
+    await toggleComplement(complement, product.cartItemId);
   }
   
-  const handleOpenQuickView = (e: React.MouseEvent, complement: Product) => {
-    e.stopPropagation();
+  const handleOpenQuickView = (complement: Product) => {
     setActiveComplement(complement);
     setIsQuickViewOpen(true);
   };
@@ -120,11 +119,15 @@ export function AddedToCartModal({
                     return (
                     <CarouselItem key={complement.id} className="pl-2 basis-1/2 sm:basis-1/3 lg:basis-1/4">
                       <Card 
-                          className="relative group overflow-hidden cursor-pointer transition-all h-full flex flex-col"
-                          onClick={(e) => handleOpenQuickView(e, complement)}
+                          className="relative group overflow-hidden transition-all h-full flex flex-col"
                       >
                         <CardContent className="p-0 flex-grow flex flex-col">
-                          <Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
+                           <div className="relative" onClick={() => handleOpenQuickView(complement)}>
+                                <Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square cursor-pointer"/>
+                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Eye className="h-6 w-6 text-white"/>
+                                </div>
+                            </div>
                           <div className="p-2 text-center bg-background flex-grow flex flex-col justify-center">
                             <p className="text-sm truncate font-medium">{complement.name}</p>
                             <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
@@ -154,12 +157,6 @@ export function AddedToCartModal({
                               )}
                            </button>
                         </CardContent>
-                         <div
-                            className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={(e) => handleOpenQuickView(e, complement)}
-                          >
-                           <Eye className="h-6 w-6 text-white"/>
-                          </div>
                       </Card>
                     </CarouselItem>
                   )})}

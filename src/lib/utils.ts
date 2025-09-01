@@ -32,6 +32,38 @@ export function formatTimeSlotForUI(dbValue: string | null | undefined): string 
   }
 }
 
+export function parseTimeSlotFromUI(uiValue: string | null | undefined): string {
+  if (!uiValue || !uiValue.includes("-")) return "No especificado";
+
+  try {
+    const [startStr, endStr] = uiValue.split(" - ").map(s => s.trim());
+
+    const to24Hour = (timeStr: string): number => {
+      const [hourPart, suffix] = timeStr.split(" ");
+      const [hour] = hourPart.split(":").map(Number);
+
+      if (isNaN(hour)) throw new Error("Hora inválida");
+
+      if (suffix === "AM") {
+        return hour === 12 ? 0 : hour;
+      } else if (suffix === "PM") {
+        return hour === 12 ? 12 : hour + 12;
+      } else {
+        throw new Error("Formato AM/PM inválido");
+      }
+    };
+
+    const start = to24Hour(startStr);
+    const end = to24Hour(endStr);
+
+    return `${start}-${end}`;
+  } catch (error) {
+    console.error("Error parsing time slot:", error);
+    return "No especificado";
+  }
+}
+
+
 // utils/dates.ts
 
 function parseToUTCDate(input: unknown): Date | null {
