@@ -45,7 +45,7 @@ export function AddedToCartModal({
   const complementProducts = useMemo(() => {
     if (isContextLoading || !allProducts.length || !categories.length) return [];
     
-    const complementParentCategory = categories.find(c => c.slug === 'complemento');
+    const complementParentCategory = categories.find(c => c.slug === 'complementos');
     if (!complementParentCategory) return [];
 
     return allProducts
