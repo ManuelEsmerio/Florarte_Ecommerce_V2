@@ -12,6 +12,8 @@ import Image from 'next/image';
 import { Button } from './ui/button';
 import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
+import { Card, CardContent } from './ui/card';
 
 interface ComplementQuickViewProps {
   isOpen: boolean;
@@ -38,6 +40,11 @@ export function ComplementQuickView({
     await toggleComplement(complement, parentCartItemId);
     onOpenChange(false);
   };
+  
+  const productImages = complement.images && complement.images.length > 0 
+    ? complement.images 
+    : [{ src: complement.image, alt: complement.name, is_primary: true }];
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -46,15 +53,30 @@ export function ComplementQuickView({
           <DialogTitle className="font-headline text-2xl">{complement.name}</DialogTitle>
         </DialogHeader>
         <div className="py-2">
-          <div className="relative aspect-square w-2/3 mx-auto overflow-hidden rounded-lg mb-4">
-            <Image
-              src={complement.image || 'https://placehold.co/200x200.png'}
-              alt={complement.name}
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className='text-center space-y-2'>
+            <Carousel className="w-full max-w-xs mx-auto">
+                <CarouselContent>
+                    {productImages.map((image, index) => (
+                    <CarouselItem key={index}>
+                         <div className="relative aspect-square w-full overflow-hidden rounded-lg">
+                            <Image
+                                src={image.src || 'https://placehold.co/200x200.png'}
+                                alt={image.alt}
+                                fill
+                                className="object-cover"
+                            />
+                        </div>
+                    </CarouselItem>
+                    ))}
+                </CarouselContent>
+                 {productImages.length > 1 && (
+                    <>
+                        <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
+                        <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
+                    </>
+                 )}
+            </Carousel>
+          
+          <div className='text-center space-y-2 mt-4'>
             <p className="text-2xl font-bold text-primary">
               {new Intl.NumberFormat('es-MX', {
                 style: 'currency',
