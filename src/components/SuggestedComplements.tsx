@@ -26,7 +26,7 @@ export default function SuggestedComplements() {
       return [];
     }
 
-    const complementParentCategory = categories.find(c => c.slug === 'complemento');
+    const complementParentCategory = categories.find(c => c.slug === 'complementos');
     if (!complementParentCategory) {
       return [];
     }
