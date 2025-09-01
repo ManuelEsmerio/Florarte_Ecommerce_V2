@@ -17,8 +17,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon, X } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon, X, Truck } from 'lucide-react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import type { Address } from '@/lib/definitions';
@@ -35,6 +35,8 @@ import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
+import { ShippingCityModal, type SelectedCity } from '@/components/ShippingCityModal';
+
 
 const ShippingDetailsModal = ({
   isOpen,
@@ -154,12 +156,16 @@ const CartPageSkeleton = () => (
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount } = useCart();
+  const { shippingZones } = useAuth();
   const [isClient, setIsClient] = useState(false);
-  const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
+  const [isShippingDateModalOpen, setIsShippingDateModalOpen] = useState(false);
+  const [isShippingCityModalOpen, setIsShippingCityModalOpen] = useState(false);
   const [isCouponModalOpen, setIsCouponModalOpen] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [selectedCity, setSelectedCity] = useState<SelectedCity | null>(null);
+  const [shippingCost, setShippingCost] = useState<number | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -172,12 +178,18 @@ export default function CartPage() {
     return firstItem && firstItem.deliveryDate && !firstItem.deliveryDate.includes('No especificada');
   }, [firstItem]);
 
-  const handleSaveShipping = (date: Date) => {
+  const handleSaveShippingDate = (date: Date) => {
     if (updateShippingDetails) {
       updateShippingDetails(format(date, 'yyyy-MM-dd'));
     }
   };
   
+  const handleConfirmCity = (city: SelectedCity) => {
+    setSelectedCity(city);
+    setShippingCost(city.shippingCost);
+    setIsShippingCityModalOpen(false);
+  }
+
   const formatDate = (dateString?: string): string => {
     if (!dateString || dateString.includes('No especificada')) return 'Selecciona una fecha';
     try {
@@ -207,6 +219,12 @@ export default function CartPage() {
       removeCoupon();
     }
   };
+  
+  const subtotal = parseFloat(getCartTotal().replace(/[^0-9.-]+/g,""));
+  const discountAmount = getDiscountAmount ? getDiscountAmount(subtotal) : 0;
+  const total = useMemo(() => {
+    return (subtotal - discountAmount) + (shippingCost || 0);
+  }, [subtotal, discountAmount, shippingCost]);
 
 
   const renderCartItem = (item: any) => (
@@ -260,11 +278,11 @@ export default function CartPage() {
                 <div className="bg-background rounded-lg shadow-sm p-6 space-y-4 sticky top-24">
                   <h3 className="font-semibold text-lg">Enviar a:</h3>
                   <div className="space-y-3">
-                    <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => { /* Abre modal de dirección */ }}>
-                      <MapPin className="w-5 h-5 mr-3 text-muted-foreground" />
-                      <span className="flex-1">{firstItem?.deliveryAddress?.city || 'Ingresa tu dirección'}</span>
+                    <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingCityModalOpen(true)}>
+                      <Truck className="w-5 h-5 mr-3 text-muted-foreground" />
+                      <span className="flex-1">{selectedCity?.locality || '¿A dónde quieres enviar?'}</span>
                     </button>
-                     <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingModalOpen(true)}>
+                     <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingDateModalOpen(true)}>
                       <CalendarIcon className="w-5 h-5 mr-3 text-muted-foreground" />
                       <span className="flex-1">{formatDate(firstItem?.deliveryDate)}</span>
                       <Edit className="w-4 h-4 text-muted-foreground" />
@@ -299,8 +317,11 @@ export default function CartPage() {
                   <h3 className="font-semibold text-lg">Resumen del pedido</h3>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between"><span>Subtotal:</span><span>{getCartTotal()}</span></div>
-                    <div className="flex justify-between"><span>Envío:</span><span>Al ingresar la dirección</span></div>
-                    <div className="flex justify-between font-bold text-base"><span>Total</span><span>{getCartTotal()}</span></div>
+                    {discountAmount > 0 && (
+                      <div className="flex justify-between text-green-600"><span>Descuento:</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span></div>
+                    )}
+                    <div className="flex justify-between"><span>Envío:</span><span>{shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Al ingresar la dirección"}</span></div>
+                    <div className="flex justify-between font-bold text-base"><span>Total</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}</span></div>
                   </div>
 
                   <div className="text-center p-3 rounded-md bg-muted/50 text-muted-foreground text-sm flex items-center gap-3 justify-center">
@@ -324,7 +345,13 @@ export default function CartPage() {
         </div>
       </main>
       <Footer />
-      <ShippingDetailsModal isOpen={isShippingModalOpen} onOpenChange={setIsShippingModalOpen} currentDate={firstItem?.deliveryDate} onSave={handleSaveShipping} />
+      <ShippingDetailsModal isOpen={isShippingDateModalOpen} onOpenChange={setIsShippingDateModalOpen} currentDate={firstItem?.deliveryDate} onSave={handleSaveShippingDate} />
+       <ShippingCityModal
+        isOpen={isShippingCityModalOpen}
+        onOpenChange={setIsShippingCityModalOpen}
+        shippingZones={shippingZones}
+        onConfirm={handleConfirmCity}
+      />
       <Dialog open={isCouponModalOpen} onOpenChange={setIsCouponModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
