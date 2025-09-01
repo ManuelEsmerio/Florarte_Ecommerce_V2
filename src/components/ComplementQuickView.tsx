@@ -1,4 +1,3 @@
-
 // src/components/ComplementQuickView.tsx
 'use client';
 
@@ -13,26 +12,30 @@ import Image from 'next/image';
 import { Button } from './ui/button';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { useToast } from '@/hooks/use-toast';
 
 interface ComplementQuickViewProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   complement: Product;
+  parentCartItemId: string | null;
 }
 
 export function ComplementQuickView({
   isOpen,
   onOpenChange,
   complement,
+  parentCartItemId,
 }: ComplementQuickViewProps) {
   const { cart, toggleComplement, isTogglingComplement } = useCart();
-  const isSelected = cart.some(item => item.id === complement.id && item.isComplement);
+
+  const isSelected = cart.some(item => 
+    item.id === complement.id && 
+    item.isComplement && 
+    item.parentCartItemId?.toString() === parentCartItemId
+  );
 
   const handleAction = async () => {
-    // En la vista rápida, siempre asumimos que el complemento se asocia al último producto principal.
-    // El contexto se encargará de encontrar el padre.
-    await toggleComplement(complement, null);
+    await toggleComplement(complement, parentCartItemId);
     onOpenChange(false);
   };
 
@@ -68,12 +71,12 @@ export function ComplementQuickView({
             {isSelected ? (
               <>
                 <Trash2 className="mr-2 h-5 w-5" />
-                Quitar
+                Quitar del pedido
               </>
             ) : (
               <>
                 <PlusCircle className="mr-2 h-5 w-5" />
-                Agregar
+                Agregar al pedido
               </>
             )}
           </Button>

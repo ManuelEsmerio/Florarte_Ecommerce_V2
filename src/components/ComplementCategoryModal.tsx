@@ -1,4 +1,3 @@
-
 // src/components/ComplementCategoryModal.tsx
 
 'use client';
@@ -30,14 +29,14 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { ComplementQuickView } from './ComplementQuickView';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useProductContext } from '@/context/ProductContext';
+import { useCart } from '@/context/CartContext';
 
 
 interface ComplementCategoryModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  complementCategories: ProductCategory[];
-  selectedComplements: Product[];
   onConfirm: (newSelection: Product[]) => void;
+  parentCartItemId: string;
   startView?: 'recommended' | 'all';
 }
 
@@ -88,7 +87,7 @@ const AllCategoriesView = ({
         }
     }, [complementCategories, toast]);
     
-    if (isContextLoading) {
+    if (isContextLoading && complementCategories.length === 0) {
         return (
             <div className="flex justify-center items-center h-full p-10">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -182,41 +181,27 @@ const AllCategoriesView = ({
 export function ComplementCategoryModal({
   isOpen,
   onOpenChange,
-  complementCategories,
-  selectedComplements: initialSelectedComplements,
+  parentCartItemId,
   onConfirm,
-  startView = 'recommended',
+  startView = 'all',
 }: ComplementCategoryModalProps) {
   
-  const [internalSelection, setInternalSelection] = useState<Product[]>(initialSelectedComplements);
-  const [view, setView] = useState<'recommended' | 'all'>(startView);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const [activeComplement, setActiveComplement] = useState<Product | null>(null);
-  const [recommendedComplements, setRecommendedComplements] = useState<Product[]>([]);
-  const { toast } = useToast();
+  const { cart } = useCart();
+  const { categories } = useProductContext();
+  const [internalSelection, setInternalSelection] = useState<Product[]>([]);
+
+  const complementCategories = useMemo(() => {
+    const parentCategory = categories.find(c => c.slug === 'complemento');
+    if (!parentCategory) return [];
+    return categories.filter(c => c.parent_id === parentCategory.id);
+  }, [categories]);
 
   useEffect(() => {
     if(isOpen) {
-        setInternalSelection(initialSelectedComplements);
-        setView(startView);
+      const currentlySelected = cart.filter(item => item.isComplement && item.parentCartItemId?.toString() === parentCartItemId);
+      setInternalSelection(currentlySelected);
     }
-  }, [isOpen, initialSelectedComplements, startView]);
-  
-  useEffect(() => {
-    const fetchRecommended = async () => {
-        try {
-            const res = await fetch('/api/products?category=complemento');
-            if(!res.ok) return;
-            const data = await res.json();
-            setRecommendedComplements(data.data.products || []);
-        } catch (error) {
-            //
-        }
-    }
-    if (isOpen && view === 'recommended' && recommendedComplements.length === 0) {
-        fetchRecommended();
-    }
-  }, [isOpen, view, recommendedComplements.length]);
+  }, [isOpen, cart, parentCartItemId]);
 
   const handleToggleComplement = (complement: Product) => {
     setInternalSelection(prev => {
@@ -229,113 +214,30 @@ export function ComplementCategoryModal({
     });
   }
 
-  const handleOpenQuickView = (complement: Product) => {
-    setActiveComplement(complement);
-    setIsQuickViewOpen(true);
-  }
-
   const handleConfirm = () => {
-    const initialIds = new Set(initialSelectedComplements.map(c => c.id));
-    const currentIds = new Set(internalSelection.map(c => c.id));
-    
-    const hasChanged = initialIds.size !== currentIds.size || [...initialIds].some(id => !currentIds.has(id));
-
-    if (!hasChanged) {
-        toast({
-            title: 'No hay cambios',
-            description: 'No has seleccionado ningún complemento nuevo.',
-        });
-        return;
-    }
-
     onConfirm(internalSelection);
     onOpenChange(false);
   }
 
   return (
-    <>
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent 
         className={cn(
             "max-w-4xl flex flex-col h-auto max-h-[90vh] p-0"
         )}
-        onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogHeader className="p-6 pb-2">
           <DialogTitle className="font-headline text-2xl text-center">
-            {view === 'recommended' ? 'Complementar pedido (opcional)' : 'Todos los Complementos'}
+            Todos los Complementos
           </DialogTitle>
         </DialogHeader>
         
-        {view === 'recommended' ? (
-             <div className="px-6 flex-grow flex flex-col min-h-0">
-                <Carousel
-                    opts={{ align: "start", loop: false }}
-                    className="w-full -mx-4"
-                >
-                    <CarouselContent className="px-4">
-                        {recommendedComplements.slice(0, 7).map(complement => (
-                             <CarouselItem key={complement.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
-                                 <Card 
-                                    className="relative group overflow-hidden cursor-pointer transition-all h-full flex flex-col"
-                                    onClick={() => handleOpenQuickView(complement)}
-                                 >
-                                    <CardContent className="p-0 flex-grow flex flex-col">
-                                        <Image
-                                            src={complement.image || 'https://placehold.co/150x150.png'}
-                                            alt={complement.name}
-                                            width={150}
-                                            height={150}
-                                            className="w-full h-auto object-cover aspect-square"
-                                        />
-                                        <div className="p-2 text-center bg-background flex-grow flex flex-col justify-center">
-                                            <p className="text-sm truncate font-medium">{complement.name}</p>
-                                            <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
-                                        </div>
-                                         <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleComplement(complement); }}>
-                                            <Checkbox
-                                                checked={!!internalSelection.find(c => c.id === complement.id)}
-                                                className="h-6 w-6 border-2 pointer-events-none"
-                                            />
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </CarouselItem>
-                        ))}
-                        <CarouselItem className="basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5">
-                             <Card
-                                className="h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer text-center"
-                                onClick={() => setView('all')}
-                                >
-                                <CardContent className="p-4 flex flex-col items-center justify-center">
-                                    <Gift className="mx-auto h-8 w-8 text-primary" />
-                                    <p className="mt-2 text-sm font-semibold">Ver globos y más</p>
-                                </CardContent>
-                            </Card>
-                        </CarouselItem>
-                    </CarouselContent>
-                    <CarouselPrevious className="absolute -left-3 top-1/2 -translate-y-1/2"/>
-                    <CarouselNext className="absolute -right-3 top-1/2 -translate-y-1/2"/>
-                </Carousel>
-            </div>
-        ) : (
-            <AllCategoriesView view={view} onBack={() => setView('recommended')} complementCategories={complementCategories} internalSelection={internalSelection} handleToggleComplement={handleToggleComplement} />
-        )}
+        <AllCategoriesView view={'all'} onBack={() => {}} complementCategories={complementCategories} internalSelection={internalSelection} handleToggleComplement={handleToggleComplement} />
        
         <DialogFooter className="p-6 border-t mt-auto">
-          <Button onClick={handleConfirm} className="w-full sm:w-auto" size="lg">Agregar al carrito</Button>
+          <Button onClick={handleConfirm} className="w-full sm:w-auto" size="lg">Guardar Selección</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-     {activeComplement && (
-        <ComplementQuickView
-            isOpen={isQuickViewOpen}
-            onOpenChange={setIsQuickViewOpen}
-            complement={activeComplement}
-            isSelected={!!internalSelection.find(c => c.id === activeComplement.id)}
-            onToggleComplement={() => handleToggleComplement(activeComplement)}
-        />
-     )}
-    </>
   );
 }

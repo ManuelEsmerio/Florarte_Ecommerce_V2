@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -82,7 +81,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement, parentCartItemId } = params;
+      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement } = params;
+      
+      let parentCartItemId = params.parentCartItemId;
+      
+      // Lógica centralizada para encontrar el padre
+      if (isComplement && !parentCartItemId) {
+        const lastParent = [...cart].reverse().find(item => !item.isComplement);
+        if (lastParent) {
+          parentCartItemId = Number(lastParent.cartItemId);
+        } else {
+           // Si no hay padre en el carrito, podría ser porque se está agregando justo después del padre.
+           // En este caso, el SP buscará el último producto principal para el usuario/sesión.
+        }
+      }
 
       const formData = new FormData();
       formData.append('productId', String(product.id));
@@ -91,7 +103,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       
       if (isComplement) {
         formData.append('isComplement', 'true');
-        // Si no se proporciona un ID de padre, el SP lo buscará.
         if (parentCartItemId) {
           formData.append('parentCartItemId', String(parentCartItemId));
         }
@@ -116,7 +127,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       newCartItemId = result.itemId.toString();
       
       if (!isComplement) {
-        // No abrir el sidecart, el modal se encargará
         toast({
           title: '¡Agregado al carrito!',
           description: `${product.name} ha sido agregado a tu carrito.`,
@@ -134,7 +144,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setIsAddingToCart(false);
     }
     return newCartItemId;
-  }, [fetchCart, toast]);
+  }, [fetchCart, toast, cart]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
@@ -189,7 +199,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId: string | null) => {
     setIsTogglingComplement(true);
     
-    // Si no se pasa un ID de padre explícito, el backend lo buscará.
     const finalParentId = parentCartItemId ? Number(parentCartItemId) : null;
     
     const existingComplement = cart.find(item => 
@@ -199,7 +208,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     
     if (existingComplement) {
       await removeFromCart(existingComplement.cartItemId);
-      toast({ title: 'Complemento quitado', description: `${complement.name} se ha quitado de tu carrito.` });
     } else {
       await addToCart({
         product: { ...complement, isComplement: true },
@@ -209,7 +217,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       });
     }
     setIsTogglingComplement(false);
-  }, [cart, addToCart, removeFromCart, toast]);
+  }, [cart, addToCart, removeFromCart]);
 
   const addComplementsToCart = useCallback(async (mainCartItemId: string, complementsToAdd: Product[]) => {
     if (!mainCartItemId) {
