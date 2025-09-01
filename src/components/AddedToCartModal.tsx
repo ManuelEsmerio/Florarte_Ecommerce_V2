@@ -1,4 +1,3 @@
-
 // src/components/AddedToCartModal.tsx
 'use client';
 
@@ -7,10 +6,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
-import { CheckCircle, Gift, Loader2, PlusCircle, Trash2, Check, Eye } from 'lucide-react';
+import { CheckCircle, Gift, Loader2, PlusCircle, Check, Eye, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import type { CartItem, Product, ProductCategory } from '@/lib/definitions';
 import { useCart } from '@/context/CartContext';
@@ -23,6 +21,7 @@ import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { ComplementQuickView } from './ComplementQuickView';
 import { useProductContext } from '@/context/ProductContext';
 import { cn } from '@/lib/utils';
+import { DialogFooter } from './ui/dialog';
 
 
 interface AddedToCartModalProps {
@@ -46,7 +45,7 @@ export function AddedToCartModal({
   const complementProducts = useMemo(() => {
     if (isContextLoading || !allProducts.length || !categories.length) return [];
     
-    const complementParentCategory = categories.find(c => c.slug === 'complemento');
+    const complementParentCategory = categories.find(c => c.slug === 'complementos');
     if (!complementParentCategory) return [];
 
     return allProducts
@@ -65,9 +64,7 @@ export function AddedToCartModal({
   
   const handleToggle = async (e: React.MouseEvent, complement: Product) => {
     e.stopPropagation();
-    setActiveComplement(complement);
     await toggleComplement(complement);
-    setActiveComplement(null);
   }
   
   const handleOpenQuickView = (e: React.MouseEvent, complement: Product) => {
@@ -84,10 +81,6 @@ export function AddedToCartModal({
       item.parentCartItemId?.toString() === product.cartItemId
     );
   };
-  
-  const isActionLoading = (complementId: number) => {
-    return isTogglingComplement && activeComplement?.id === complementId;
-  }
 
   return (
     <>
@@ -146,7 +139,7 @@ export function AddedToCartModal({
                               disabled={isTogglingComplement}
                               aria-label={isSelected ? "Quitar complemento" : "Agregar complemento"}
                             >
-                              {isActionLoading(complement.id) ? (
+                              {isTogglingComplement ? (
                                 <Loader2 className="h-4 w-4 animate-spin"/>
                               ) : isSelected ? (
                                 <>
@@ -186,6 +179,7 @@ export function AddedToCartModal({
       <ComplementCategoryModal
         isOpen={isAllComplementsModalOpen}
         onOpenChange={setIsAllComplementsModalOpen}
+        parentCartItemId={product.cartItemId}
       />
 
       {activeComplement && (
@@ -193,6 +187,7 @@ export function AddedToCartModal({
             isOpen={isQuickViewOpen}
             onOpenChange={setIsQuickViewOpen}
             complement={activeComplement}
+            parentCartItemId={product.cartItemId}
         />
      )}
     </>
