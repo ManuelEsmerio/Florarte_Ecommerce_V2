@@ -16,8 +16,9 @@ type UpsertParams = {
     deliveryTimeSlot?: string | null;
 }
 
-type UpsertComplementParams = Omit<UpsertParams, 'mode' | 'deliveryDate' | 'deliveryTimeSlot'> & {
+type UpsertComplementParams = Omit<UpsertParams, 'mode' | 'deliveryDate' | 'deliveryTimeSlot' | 'quantity'> & {
     parentCartItemId: number;
+    quantity: number; // For complements, quantity is part of the call
 }
 
 type UpsertResult = {

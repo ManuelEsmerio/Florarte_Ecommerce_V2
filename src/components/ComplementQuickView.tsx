@@ -48,7 +48,7 @@ export function ComplementQuickView({
         <div className="py-2">
           <div className="relative aspect-square w-2/3 mx-auto overflow-hidden rounded-lg mb-4">
             <Image
-              src={complement.image}
+              src={complement.image || 'https://placehold.co/200x200.png'}
               alt={complement.name}
               fill
               className="object-cover"

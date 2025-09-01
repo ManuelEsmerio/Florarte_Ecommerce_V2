@@ -77,7 +77,7 @@ export const cartService = {
             productId: params.productId,
             variantId: params.variantId,
             quantity: params.quantity,
-            customPhotoId: params.customPhotoId,
+            customPhotoId: null, // customPhotoId no se usa directamente en el SP de complementos
             customPhotoUrl: finalPhotoUrl
         });
     }

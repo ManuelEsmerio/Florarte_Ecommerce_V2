@@ -114,17 +114,19 @@ export function AddedToCartModal({
               
               <Carousel opts={{ align: "start", loop: false }} className="w-full">
                 <CarouselContent className="-ml-2">
-                  {randomComplements.map(complement => (
-                    <CarouselItem key={complement.id} className="basis-1/2 sm:basis-1/3 md:basis-1/4 pl-2">
+                  {randomComplements.map(complement => {
+                    const isSelected = isComplementSelected(complement.id);
+                    return (
+                    <CarouselItem key={complement.id} className="basis-1/2 sm:basis-1/4 pl-2">
                       <Card 
                           className="relative group overflow-hidden cursor-pointer transition-all h-full flex flex-col"
                           onClick={() => handleOpenQuickView(complement)}
                       >
                         <CardContent className="p-0 flex-grow flex flex-col">
-                          <Image src={complement.image} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
+                          <Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
                           <div className="p-2 text-center bg-background flex-grow flex flex-col justify-center">
                             <p className="text-sm truncate font-medium">{complement.name}</p>
-                            <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
+                            <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.sale_price || complement.price)}</p>
                           </div>
                            <Button 
                               variant="default" 
@@ -133,12 +135,12 @@ export function AddedToCartModal({
                               onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggle(complement); }}
                               disabled={isTogglingComplement}
                             >
-                              {isTogglingComplement && isComplementSelected(complement.id) ? <Loader2 className="h-4 w-4 animate-spin"/> : <Checkbox checked={isComplementSelected(complement.id)} className="h-4 w-4 pointer-events-none" />}
+                              {isTogglingComplement && isSelected ? <Loader2 className="h-4 w-4 animate-spin"/> : <Checkbox checked={isSelected} className="h-4 w-4 pointer-events-none" />}
                            </Button>
                         </CardContent>
                       </Card>
                     </CarouselItem>
-                  ))}
+                  )})}
                 </CarouselContent>
                 <CarouselPrevious className="absolute -left-3 top-1/2 -translate-y-1/2 hidden sm:flex" />
                 <CarouselNext className="absolute -right-3 top-1/2 -translate-y-1/2 hidden sm:flex" />
@@ -156,8 +158,8 @@ export function AddedToCartModal({
         <ComplementCategoryModal
           isOpen={isAllComplementsModalOpen}
           onOpenChange={setIsAllComplementsModalOpen}
-          parentCartItemId={parentCartItemId}
           onConfirm={handleConfirmComplements}
+          parentCartItemId={parentCartItemId}
           startView="all"
         />
       )}
