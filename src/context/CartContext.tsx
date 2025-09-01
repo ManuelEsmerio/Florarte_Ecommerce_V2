@@ -84,16 +84,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     try {
       const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement, parentCartItemId } = params;
 
-      let finalParentId = parentCartItemId;
-      if (isComplement && !finalParentId) {
-          const lastParent = [...cart].reverse().find(item => !item.isComplement);
-          if (lastParent) {
-              finalParentId = Number(lastParent.cartItemId);
-          } else {
-              throw new Error("No se encontró un producto principal en el carrito para añadir el complemento.");
-          }
-      }
-
       const formData = new FormData();
       formData.append('productId', String(product.id));
       formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
@@ -101,7 +91,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       
       if (isComplement) {
         formData.append('isComplement', 'true');
-        formData.append('parentCartItemId', String(finalParentId));
+        // Si no se proporciona un ID de padre, el SP lo buscará.
+        if (parentCartItemId) {
+          formData.append('parentCartItemId', String(parentCartItemId));
+        }
       } else {
         formData.append('deliveryDate', deliveryDate || '');
         formData.append('deliveryTimeSlot', deliveryTime || '');
@@ -141,7 +134,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setIsAddingToCart(false);
     }
     return newCartItemId;
-  }, [cart, fetchCart, toast]);
+  }, [fetchCart, toast]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
@@ -196,10 +189,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId: string | null) => {
     setIsTogglingComplement(true);
     
-    // Si parentCartItemId es null, lo buscamos en el carrito.
-    const finalParentId = parentCartItemId || [...cart].reverse().find(item => !item.isComplement)?.cartItemId || null;
+    // Si no se pasa un ID de padre explícito, el backend lo buscará.
+    const finalParentId = parentCartItemId ? Number(parentCartItemId) : null;
     
-    const existingComplement = cart.find(item => item.id === complement.id && item.parentCartItemId?.toString() === finalParentId);
+    const existingComplement = cart.find(item => 
+        item.id === complement.id && 
+        (finalParentId ? item.parentCartItemId === finalParentId : true)
+    );
     
     if (existingComplement) {
       await removeFromCart(existingComplement.cartItemId);
@@ -209,7 +205,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         product: { ...complement, isComplement: true },
         quantity: 1,
         isComplement: true,
-        parentCartItemId: Number(finalParentId),
+        parentCartItemId: finalParentId,
       });
     }
     setIsTogglingComplement(false);

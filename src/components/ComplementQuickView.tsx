@@ -1,3 +1,4 @@
+
 // src/components/ComplementQuickView.tsx
 'use client';
 
@@ -29,6 +30,8 @@ export function ComplementQuickView({
   const isSelected = cart.some(item => item.id === complement.id && item.isComplement);
 
   const handleAction = async () => {
+    // En la vista rápida, siempre asumimos que el complemento se asocia al último producto principal.
+    // El contexto se encargará de encontrar el padre.
     await toggleComplement(complement, null);
     onOpenChange(false);
   };

@@ -59,6 +59,7 @@ export function AddedToCartModal({
   };
   
   const handleToggle = (complement: Product) => {
+    if (!parentCartItemId) return; // Guard clause
     toggleComplement(complement, parentCartItemId);
   }
 
@@ -136,4 +137,3 @@ export function AddedToCartModal({
     </Dialog>
   );
 }
-
