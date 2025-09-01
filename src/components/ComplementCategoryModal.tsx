@@ -1,3 +1,4 @@
+
 // src/components/ComplementCategoryModal.tsx
 
 'use client';
@@ -28,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { ComplementQuickView } from './ComplementQuickView';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useProductContext } from '@/context/ProductContext';
 
 
 interface ComplementCategoryModalProps {
@@ -59,6 +61,7 @@ const AllCategoriesView = ({
     internalSelection: Product[], 
     handleToggleComplement: (complement: Product) => void 
 }) => {
+    const { isLoading: isContextLoading } = useProductContext();
     const [productsByCategory, setProductsByCategory] = useState<Record<string, Product[]>>({});
     const [loadingCategories, setLoadingCategories] = useState<Set<number>>(new Set());
     const { toast } = useToast();
@@ -66,7 +69,9 @@ const AllCategoriesView = ({
     const fetchProductsForCategory = useCallback(async (categoryId: number) => {
         setLoadingCategories(prev => new Set(prev).add(categoryId));
         try {
-            const response = await fetch(`/api/products?category=${complementCategories.find(c => c.id === categoryId)?.slug}`);
+            const category = complementCategories.find(c => c.id === categoryId);
+            if (!category) return;
+            const response = await fetch(`/api/products?category=${category.slug}`);
             const data = await handleApiResponse(response);
             setProductsByCategory(prev => ({
                 ...prev,
@@ -83,6 +88,14 @@ const AllCategoriesView = ({
         }
     }, [complementCategories, toast]);
     
+    if (isContextLoading) {
+        return (
+            <div className="flex justify-center items-center h-full p-10">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        );
+    }
+    
     return (
         <div className="flex flex-col h-full overflow-hidden">
              {view === 'recommended' && (
@@ -94,9 +107,7 @@ const AllCategoriesView = ({
             )}
             <div className="flex-grow overflow-y-auto px-6">
                  {complementCategories.length === 0 ? (
-                     <div className="flex justify-center items-center h-full">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    </div>
+                     <div className="text-center p-10 text-muted-foreground">No hay categorías de complementos disponibles.</div>
                  ) : (
                     <Accordion 
                         type="multiple" 
