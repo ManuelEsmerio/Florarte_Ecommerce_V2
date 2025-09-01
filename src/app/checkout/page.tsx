@@ -57,6 +57,7 @@ const CheckoutPageContent = () => {
   
   const [activeStep, setActiveStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [shippingCost, setShippingCost] = useState<number | null>(null);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -75,10 +76,6 @@ const CheckoutPageContent = () => {
 
   const addressId = form.watch('addressId');
   const selectedAddress = user?.addresses?.find(a => a.id === addressId);
-  const shippingCost = useMemo(() => {
-    if (!selectedAddress) return null;
-    return shippingZones.find(z => z.postalCode === selectedAddress.postalCode)?.shippingCost ?? null;
-  }, [selectedAddress, shippingZones]);
 
   const setDefaultAddress = useCallback(() => {
     if(user?.addresses && user.addresses.length > 0) {
@@ -170,7 +167,7 @@ const CheckoutPageContent = () => {
 
   const steps = [
     { id: 1, component: StepPhone, props: { setActiveStep } },
-    { id: 2, component: StepAddress, props: { setActiveStep, shippingCost } },
+    { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost } },
     { id: 3, component: StepTimeSlot, props: { setActiveStep } },
     { id: 4, component: StepDedication, props: { setActiveStep } },
     { id: 5, component: StepPayment, props: { isProcessing } },
@@ -198,9 +195,9 @@ const CheckoutPageContent = () => {
                             <Component key={id} isActive={activeStep === id} {...props} />
                         ))}
                     </div>
-                    <div className="lg:col-span-1">
+                    <div className="lg:col-span-1 space-y-6">
                         <OrderSummary shippingCost={shippingCost} />
-                         <Button type="submit" size="lg" className="w-full text-lg mt-6" loading={isProcessing} disabled={isProcessing || activeStep !== 5}>
+                         <Button type="submit" size="lg" className="w-full text-lg" loading={isProcessing} disabled={isProcessing || activeStep !== 5}>
                             <Lock className="mr-2 h-4 w-4" /> Pagar y Confirmar Pedido
                         </Button>
                     </div>
