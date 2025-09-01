@@ -232,7 +232,13 @@ export default function CartPage() {
         <Image src={item.image} alt={item.name} width={80} height={80} className="rounded-md object-cover" />
         <div className="flex-1">
             <p className="font-semibold">{item.name}</p>
-            <p className="text-sm text-muted-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</p>
+             <div className="text-sm text-muted-foreground mt-1 space-y-1">
+                <p>Cantidad: {item.quantity}</p>
+                <p className="font-mono">SKU: {item.code}</p>
+                {item.isComplement && (
+                    <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">Complemento</Badge>
+                )}
+            </div>
             <div className="flex items-center space-x-2 mt-2">
                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}>-</Button>
                 <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
