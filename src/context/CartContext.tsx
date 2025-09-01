@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -24,9 +25,9 @@ interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
   addToCart: (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>) => Promise<string | null>;
-  toggleComplement: (complement: Product, parentId?: string | null) => Promise<void>;
+  toggleComplement: (complement: Product) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
-  updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
+  updateShippingDetails?: (deliveryDate: string) => void;
   removeFromCart: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -166,7 +167,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart, fetchCart, toast]);
 
-  const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string | null) => {
+  const toggleComplement = useCallback(async (complement: Product) => {
     setIsTogglingComplement(true);
     try {
         const existingComplement = cart.find(item => 
@@ -182,9 +183,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             formData.append('variantId', ''); 
             formData.append('quantity', '1');
             formData.append('isComplement', 'true');
-            if(parentCartItemId) {
-              formData.append('parentCartItemId', parentCartItemId);
-            }
+            // El parentCartItemId ya no se pasa desde el frontend.
 
             const res = await apiFetch('/api/cart/add', {
               method: 'POST',
@@ -206,7 +205,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     await fetchCart();
   }, [fetchCart]);
 
-  const updateShippingDetails = useCallback(async (deliveryDate: string, deliveryTime: string) => {
+  const updateShippingDetails = useCallback(async (deliveryDate: string) => {
+    // Aquí iría la lógica para actualizar los detalles de envío de todos los items en el backend.
     await fetchCart();
   }, [fetchCart]);
 
@@ -230,18 +230,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const applyCoupon = (code: string) => {
     // This function will need to be implemented fully with DB data later.
-    // const coupon = allCoupons.find(c => c.code.toUpperCase() === code.toUpperCase());
-    // if (!coupon) {
-    //   toast({ title: "Cupón no válido", description: "El código que ingresaste no existe.", variant: "destructive" });
-    //   return;
-    // }
-    // const status = getCouponStatus(coupon);
-    // if (status !== 'vigente') {
-    //   toast({ title: "Cupón no aplicable", description: `Este cupón está ${status}.`, variant: "destructive" });
-    //   return;
-    // }
-    // setAppliedCoupon(coupon);
-    // toast({ title: "¡Cupón aplicado!", description: `Se ha aplicado el descuento: ${coupon.description}` });
   };
 
   const removeCoupon = () => {
@@ -250,13 +238,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const getDiscountAmount = (currentSubtotal: number): number => {
     if (!appliedCoupon) return 0;
-
-    if (appliedCoupon.discount_type === 'percentage') {
-      return currentSubtotal * (appliedCoupon.discount_value / 100);
-    }
-    if (appliedCoupon.discount_type === 'fixed') {
-      return Math.min(currentSubtotal, appliedCoupon.discount_value);
-    }
+    if (appliedCoupon.discount_type === 'percentage') return currentSubtotal * (appliedCoupon.discount_value / 100);
+    if (appliedCoupon.discount_type === 'fixed') return Math.min(currentSubtotal, appliedCoupon.discount_value);
     return 0;
   };
 
