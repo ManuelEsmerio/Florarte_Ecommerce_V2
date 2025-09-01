@@ -4,6 +4,7 @@ import { Hero } from '@/components/Hero';
 import { Categories } from '@/components/Categories';
 import { RecommendedProducts } from '@/components/RecommendedProducts';
 import { Footer } from '@/components/Footer';
+import { Commitments } from '@/components/Commitments';
 import dynamic from 'next/dynamic';
 
 // Lazy load components that are not immediately visible on screen to improve initial page load performance.
@@ -17,6 +18,7 @@ export default function HomePage() {
       <main className="flex-grow">
         <Hero />
         <Categories />
+        <Commitments />
         <RecommendedProducts />
         <Testimonials />
         <ContactSection />
