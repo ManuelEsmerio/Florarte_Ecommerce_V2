@@ -17,7 +17,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon } from 'lucide-react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon, X } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -27,7 +27,7 @@ import Link from 'next/link';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import SuggestedComplements from '@/components/SuggestedComplements';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -154,10 +154,13 @@ const CartPageSkeleton = () => (
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, isCartOpen } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon } = useCart();
   const [isClient, setIsClient] = useState(false);
   const [isShippingModalOpen, setIsShippingModalOpen] = useState(false);
-  const [isCouponOpen, setIsCouponOpen] = useState(false);
+  const [isCouponModalOpen, setIsCouponModalOpen] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
@@ -184,6 +187,27 @@ export default function CartPage() {
       return dateString;
     }
   };
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) {
+      toast({ title: 'Ingresa un código de cupón.', variant: 'destructive' });
+      return;
+    }
+    if (applyCoupon) {
+      setIsApplyingCoupon(true);
+      await applyCoupon(couponCode);
+      setIsApplyingCoupon(false);
+      setIsCouponModalOpen(false);
+      setCouponCode('');
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    if (removeCoupon) {
+      removeCoupon();
+    }
+  };
+
 
   const renderCartItem = (item: any) => (
     <div key={item.cartItemId} className="flex items-start p-4 space-x-4 border-b last:border-b-0">
@@ -251,20 +275,24 @@ export default function CartPage() {
                     <ClockIcon className="w-5 h-5" /> Podrás elegir el <strong>horario de entrega</strong> al pagar.
                   </div>
 
-                  <Accordion type="single" collapsible className="w-full" value={isCouponOpen ? 'coupon' : ''} onValueChange={(value) => setIsCouponOpen(value === 'coupon')}>
-                    <AccordionItem value="coupon" className="border-b-0">
-                      <AccordionTrigger className="p-3 rounded-md border flex items-center justify-between w-full hover:no-underline [&>svg]:hidden">
-                        <span className="flex items-center gap-3"><TicketIcon className="w-5 h-5 text-muted-foreground"/>Cupón de descuento</span>
-                        <span className="text-sm font-semibold text-primary">Aplicar</span>
-                      </AccordionTrigger>
-                      <AccordionContent className="pt-4">
-                        <div className="flex space-x-2">
-                          <Input placeholder="Ingresa tu código" />
-                          <Button>Aplicar</Button>
-                        </div>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </Accordion>
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between p-3 rounded-md border border-green-200 bg-green-50 text-green-800">
+                      <div className="flex items-center gap-2">
+                        <TicketIcon className="w-5 h-5" />
+                        <span className="font-semibold">Cupón aplicado:</span>
+                        <Badge variant="secondary" className="bg-green-200 text-green-900">{appliedCoupon.code}</Badge>
+                      </div>
+                       <Button variant="ghost" size="icon" className="h-6 w-6 text-green-800" onClick={handleRemoveCoupon}>
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <button className="flex items-center justify-between w-full text-left p-3 rounded-md border" onClick={() => setIsCouponModalOpen(true)}>
+                        <span className="flex items-center gap-3"><TicketIcon className="w-5 h-5 text-muted-foreground" />Cupón de descuento</span>
+                        <span className="text-sm font-semibold text-primary">Aplicar {'>'}</span>
+                    </button>
+                  )}
+
 
                   <Separator />
 
@@ -297,6 +325,36 @@ export default function CartPage() {
       </main>
       <Footer />
       <ShippingDetailsModal isOpen={isShippingModalOpen} onOpenChange={setIsShippingModalOpen} currentDate={firstItem?.deliveryDate} onSave={handleSaveShipping} />
+      <Dialog open={isCouponModalOpen} onOpenChange={setIsCouponModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-headline text-2xl">Cupón de descuento</DialogTitle>
+            <DialogDescription>
+              Recuerda que solo puedes usar un cupón por pedido.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-2">
+            <Label htmlFor="coupon-modal-input" className="sr-only">Ingresa un código</Label>
+            <Input
+              id="coupon-modal-input"
+              placeholder="Ingresa un código"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value)}
+              disabled={isApplyingCoupon}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              className="w-full"
+              onClick={handleApplyCoupon}
+              loading={isApplyingCoupon}
+            >
+              Aplicar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
