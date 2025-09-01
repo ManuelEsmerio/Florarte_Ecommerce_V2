@@ -28,7 +28,7 @@ interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
   addToCart: (params: AddToCartParams) => Promise<string | null>;
-  toggleComplement: (complement: Product, parentCartItemId: string) => Promise<void>;
+  toggleComplement: (complement: Product, parentCartItemId: string | null) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string, deliveryTime: string) => void;
   addComplementsToCart?: (mainCartItemId: string, complements: Product[]) => void;
@@ -82,25 +82,35 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement, parentCartItemId } = params;
+      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement } = params;
+
+      let parentId = params.parentCartItemId;
+      if (isComplement && !parentId) {
+          const lastParent = [...cart].reverse().find(item => !item.isComplement);
+          if (lastParent) {
+              parentId = Number(lastParent.cartItemId);
+          } else {
+              throw new Error("No se encontró un producto principal en el carrito para añadir el complemento.");
+          }
+      }
 
       const formData = new FormData();
       formData.append('productId', String(product.id));
       formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
       formData.append('quantity', String(quantity));
       
-      formData.append('deliveryDate', deliveryDate || '');
-      formData.append('deliveryTimeSlot', deliveryTime || '');
+      if (isComplement) {
+        formData.append('isComplement', 'true');
+        formData.append('parentCartItemId', String(parentId));
+      } else {
+        formData.append('deliveryDate', deliveryDate || '');
+        formData.append('deliveryTimeSlot', deliveryTime || '');
+      }
       
       formData.append('photoOption', photoOption || 'Sin Foto');
 
       if (customPhotoFile) {
         formData.append('customPhotoFile', customPhotoFile);
-      }
-      
-      if (isComplement) {
-        formData.append('isComplement', 'true');
-        formData.append('parentCartItemId', String(parentCartItemId));
       }
 
       const res = await apiFetch('/api/cart/add', {
@@ -131,7 +141,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setIsAddingToCart(false);
     }
     return newCartItemId;
-  }, [fetchCart, toast]);
+  }, [cart, fetchCart, toast]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
@@ -183,9 +193,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart, fetchCart, toast]);
 
-  const toggleComplement = useCallback(async (complement: Product, parentCartItemId: string) => {
+  const toggleComplement = useCallback(async (complement: Product, parentCartItemId: string | null) => {
     setIsTogglingComplement(true);
-    const existingComplement = cart.find(item => item.id === complement.id && item.parentCartItemId?.toString() === parentCartItemId);
+    
+    // Si parentCartItemId es null, lo buscamos en el carrito.
+    const finalParentId = parentCartItemId || [...cart].reverse().find(item => !item.isComplement)?.cartItemId || null;
+    
+    const existingComplement = cart.find(item => item.id === complement.id && item.parentCartItemId?.toString() === finalParentId);
     
     if (existingComplement) {
       await removeFromCart(existingComplement.cartItemId);
@@ -195,7 +209,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         product: { ...complement, isComplement: true },
         quantity: 1,
         isComplement: true,
-        parentCartItemId: Number(parentCartItemId),
+        parentCartItemId: Number(finalParentId),
       });
     }
     setIsTogglingComplement(false);
@@ -209,11 +223,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
     const itemsInCart = cart.filter(item => item.parentCartItemId?.toString() === mainCartItemId).map(item => item.id);
     const complementsCurrentlyInCart = new Set(itemsInCart);
-
-    const complementsToProcess = complementsToAdd.map(comp => ({
-      ...comp,
-      shouldBeInCart: true
-    }));
 
     for(const compId of complementsCurrentlyInCart) {
         if (!complementsToAdd.find(c => c.id === compId)) {

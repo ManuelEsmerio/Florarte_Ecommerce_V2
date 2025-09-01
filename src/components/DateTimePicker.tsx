@@ -246,8 +246,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   }
 
   const isComplementSelected = (complementId: number) => {
-    if (!itemInCart) return false;
-    return !!cart.find(c => c.id === complementId && c.parentCartItemId?.toString() === itemInCart.cartItemId);
+    return cart.some(item => item.id === complementId && item.isComplement);
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -420,7 +419,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
           </div>
         )}
         
-        {itemInCart && (
         <div>
             <div className="flex justify-between items-center mb-2">
                 <Label className="text-base font-semibold">{product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)</Label>
@@ -435,7 +433,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
                           <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
                             <div className="p-2 text-center bg-background"><p className="text-sm truncate font-medium">{complement.name}</p><p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p></div>
                           </CardContent>
-                          <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleComplement(complement, itemInCart.cartItemId); }}>
+                          <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleComplement(complement, null); }}>
                             <Checkbox
                                 checked={isComplementSelected(complement.id)}
                                 className="h-6 w-6 border-2 pointer-events-none"
@@ -455,13 +453,12 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
               </div>
             ) : (<div className="space-y-2"><Skeleton className="h-24 w-full" /></div>) }
         </div>
-        )}
       </div>
       <div className="mt-8">
         {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>Agregar al Carrito</Button>)}
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
-      {selectedComplement && itemInCart && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} parentCartItemId={itemInCart.cartItemId} />)}
+      {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} />)}
       <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={complementCategories} selectedComplements={cart.filter(item => item.isComplement)} onConfirm={() => {}}/>
     </>
   );
