@@ -1,6 +1,6 @@
+
 // src/components/checkout/StepDedication.tsx
-import { AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -11,17 +11,21 @@ import { CheckoutFormValues } from '@/app/checkout/page';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useEffect } from 'react';
+import { MessageSquare, CheckCircle } from 'lucide-react';
 
 interface StepDedicationProps {
-  onComplete: () => void;
-  isCompleted: boolean;
-  disabled: boolean;
+  isActive: boolean;
+  setActiveStep: (step: number) => void;
 }
 
-export function StepDedication({ onComplete, isCompleted, disabled }: StepDedicationProps) {
-  const { control, watch, setValue } = useFormContext<CheckoutFormValues>();
+export function StepDedication({ isActive, setActiveStep }: StepDedicationProps) {
+  const { control, watch, setValue, formState } = useFormContext<CheckoutFormValues>();
   const { user } = useAuth();
   const isAnonymous = watch('isAnonymous');
+  const dedication = watch('dedication');
+  const signature = watch('signature');
+
+  const isCompleted = !!(dedication || isAnonymous || signature);
 
   useEffect(() => {
     if (!isAnonymous && user?.name) {
@@ -32,27 +36,43 @@ export function StepDedication({ onComplete, isCompleted, disabled }: StepDedica
   }, [isAnonymous, user, setValue]);
 
   return (
-    <AccordionItem value="step-4" className="border-none">
-      <Card>
-        <AccordionTrigger disabled={disabled} className={cn("text-lg font-semibold p-6", isCompleted && "text-green-600")}>
-          <div className="flex items-center gap-4">
-            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg">4</div>
-            Agrega una dedicatoria
+    <Card>
+       <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && isCompleted && setActiveStep(4)}>
+        <div className="flex items-center gap-4">
+          <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>
+            {isCompleted ? <CheckCircle className="w-5 h-5"/> : 4}
           </div>
-        </AccordionTrigger>
-        <AccordionContent className="p-6 pt-0">
-          <div className="space-y-6">
-            <FormField control={control} name="dedication" render={({ field }) => (<FormItem><FormLabel>Dedicatoria</FormLabel><FormControl><Textarea {...field} placeholder="Escribe un mensaje para la tarjeta..." /></FormControl><FormMessage /></FormItem>)} />
-            <div className="space-y-4">
-              <FormField control={control} name="isAnonymous" render={({ field }) => (<FormItem className="flex items-center space-x-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl><FormLabel className='font-normal'>Quiero que mi envío sea anónimo</FormLabel></FormItem>)} />
-              <FormField control={control} name="signature" render={({ field }) => (<FormItem><FormLabel>Firma</FormLabel><FormControl><Input {...field} placeholder="¿Quién envía estas flores?" disabled={isAnonymous} /></FormControl><FormMessage /></FormItem>)} />
-            </div>
+          <h3 className="text-lg font-semibold">Agrega una dedicatoria</h3>
+        </div>
+        {!isActive && isCompleted && <Button type="button" variant="link" onClick={(e) => { e.stopPropagation(); setActiveStep(4); }}>Editar</Button>}
+      </CardHeader>
+      
+      {isActive ? (
+        <CardContent className="space-y-6">
+          <FormField control={control} name="dedication" render={({ field }) => (<FormItem><FormLabel>Dedicatoria</FormLabel><FormControl><Textarea {...field} placeholder="Escribe un mensaje para la tarjeta..." /></FormControl><FormMessage /></FormItem>)} />
+          <div className="space-y-4">
+            <FormField control={control} name="isAnonymous" render={({ field }) => (<FormItem className="flex items-center space-x-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl><FormLabel className='font-normal !mt-0'>Quiero que mi envío sea anónimo</FormLabel></FormItem>)} />
+            <FormField control={control} name="signature" render={({ field }) => (<FormItem><FormLabel>Firma</FormLabel><FormControl><Input {...field} placeholder="¿Quién envía estas flores?" disabled={isAnonymous} /></FormControl><FormMessage /></FormItem>)} />
           </div>
           <div className="flex justify-end mt-6">
-            <Button type="button" onClick={onComplete}>Siguiente</Button>
+            <Button type="button" onClick={() => setActiveStep(5)}>Siguiente</Button>
           </div>
-        </AccordionContent>
-      </Card>
-    </AccordionItem>
+        </CardContent>
+      ) : isCompleted ? (
+        <CardContent>
+           <div className="flex items-start gap-4 text-sm">
+                <MessageSquare className="w-5 h-5 text-primary mt-1 flex-shrink-0" />
+                <div>
+                  {dedication ? (
+                    <p className="italic text-muted-foreground">"{dedication}"</p>
+                  ) : (
+                    <p className="italic text-muted-foreground">Sin dedicatoria.</p>
+                  )}
+                  <p className="font-semibold mt-2">Firma: {isAnonymous ? 'Anónimo' : signature}</p>
+                </div>
+            </div>
+        </CardContent>
+      ) : null}
+    </Card>
   );
 }

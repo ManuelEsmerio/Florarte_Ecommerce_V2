@@ -27,7 +27,6 @@ import { Form } from '@/components/ui/form';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import type { Address } from '@/lib/definitions';
 import Link from 'next/link';
-import { Accordion } from '@/components/ui/accordion';
 import { StepPhone } from '@/components/checkout/StepPhone';
 import { StepAddress } from '@/components/checkout/StepAddress';
 import { StepTimeSlot } from '@/components/checkout/StepTimeSlot';
@@ -56,9 +55,7 @@ const CheckoutPageContent = () => {
   const router = useRouter();
   const { toast } = useToast();
   
-  const [activeStep, setActiveStep] = useState<string>("step-1");
-  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
-
+  const [activeStep, setActiveStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const form = useForm<CheckoutFormValues>({
@@ -73,6 +70,7 @@ const CheckoutPageContent = () => {
       signature: '',
       couponCode: appliedCoupon?.code || '',
     },
+    mode: 'onTouched'
   });
 
   const setDefaultAddress = useCallback(() => {
@@ -108,14 +106,6 @@ const CheckoutPageContent = () => {
       setDefaultAddress();
     }
   }, [user, authLoading, cartItemCount, router, isProcessing, cart, form, fetchUserData, setDefaultAddress]);
-
-  const handleStepCompletion = (stepName: string) => {
-    setCompletedSteps(prev => [...new Set([...prev, stepName])]);
-    const nextStepNumber = parseInt(stepName.split('-')[1]) + 1;
-    if (nextStepNumber <= 5) {
-      setActiveStep(`step-${nextStepNumber}`);
-    }
-  };
 
   const handleFinalSubmit = async (data: CheckoutFormValues) => {
     if(!form.formState.isValid) {
@@ -171,6 +161,14 @@ const CheckoutPageContent = () => {
     );
   }
 
+  const steps = [
+    { id: 1, component: StepPhone, props: { setActiveStep } },
+    { id: 2, component: StepAddress, props: { setActiveStep } },
+    { id: 3, component: StepTimeSlot, props: { setActiveStep } },
+    { id: 4, component: StepDedication, props: { setActiveStep } },
+    { id: 5, component: StepPayment, props: { isProcessing } },
+  ];
+
   return (
     <main className="flex-grow bg-secondary py-8">
         <div className="container mx-auto px-4 md:px-6">
@@ -189,16 +187,15 @@ const CheckoutPageContent = () => {
             <FormProvider {...form}>
                 <form onSubmit={form.handleSubmit(handleFinalSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
                     <div className="lg:col-span-2 space-y-4">
-                        <Accordion type="single" collapsible value={activeStep} onValueChange={setActiveStep} className="w-full space-y-4">
-                          <StepPhone onComplete={() => handleStepCompletion('step-1')} isCompleted={completedSteps.includes('step-1')} />
-                          <StepAddress onComplete={() => handleStepCompletion('step-2')} isCompleted={completedSteps.includes('step-2')} disabled={!completedSteps.includes('step-1')} />
-                          <StepTimeSlot onComplete={() => handleStepCompletion('step-3')} isCompleted={completedSteps.includes('step-3')} disabled={!completedSteps.includes('step-2')} />
-                          <StepDedication onComplete={() => handleStepCompletion('step-4')} isCompleted={completedSteps.includes('step-4')} disabled={!completedSteps.includes('step-3')} />
-                          <StepPayment onComplete={() => handleFinalSubmit(form.getValues())} isProcessing={isProcessing} disabled={!completedSteps.includes('step-4')} />
-                        </Accordion>
+                       {steps.map(({ id, component: Component, props }) => (
+                            <Component key={id} isActive={activeStep === id} {...props} />
+                        ))}
                     </div>
                     <div className="lg:col-span-1">
                         <OrderSummary />
+                         <Button type="submit" size="lg" className="w-full text-lg mt-6" loading={isProcessing} disabled={isProcessing || activeStep !== 5}>
+                            <Lock className="mr-2 h-4 w-4" /> Pagar y Confirmar Pedido
+                        </Button>
                     </div>
                 </form>
             </FormProvider>

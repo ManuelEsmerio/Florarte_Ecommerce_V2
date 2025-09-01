@@ -1,38 +1,45 @@
+
 // src/components/checkout/StepPhone.tsx
-import { AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { useFormContext } from 'react-hook-form';
 import { CheckoutFormValues } from '@/app/checkout/page';
 import { cn } from '@/lib/utils';
+import { CheckCircle, Phone } from 'lucide-react';
 
 interface StepPhoneProps {
-  onComplete: () => void;
-  isCompleted: boolean;
+  isActive: boolean;
+  setActiveStep: (step: number) => void;
 }
 
-export function StepPhone({ onComplete, isCompleted }: StepPhoneProps) {
-  const { control, trigger } = useFormContext<CheckoutFormValues>();
+export function StepPhone({ isActive, setActiveStep }: StepPhoneProps) {
+  const { control, trigger, getValues } = useFormContext<CheckoutFormValues>();
+  const phone = getValues('phone');
+  const isCompleted = !!phone && phone.length >= 10;
 
   const handleNext = async () => {
     const isValid = await trigger('phone');
     if (isValid) {
-      onComplete();
+      setActiveStep(2);
     }
   };
 
   return (
-    <AccordionItem value="step-1" className="border-none">
-      <Card>
-        <AccordionTrigger className={cn("text-lg font-semibold p-6", isCompleted && "text-green-600")}>
-            <div className="flex items-center gap-4">
-                <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg">1</div>
-                Confirma tu teléfono
-            </div>
-        </AccordionTrigger>
-        <AccordionContent className="p-6 pt-0">
+    <Card>
+      <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && setActiveStep(1)}>
+        <div className="flex items-center gap-4">
+          <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>
+            {isCompleted ? <CheckCircle className="w-5 h-5"/> : 1}
+          </div>
+          <h3 className="text-lg font-semibold">Confirma tu teléfono</h3>
+        </div>
+        {!isActive && isCompleted && <Button type="button" variant="link" onClick={(e) => { e.stopPropagation(); setActiveStep(1); }}>Editar</Button>}
+      </CardHeader>
+      
+      {isActive ? (
+        <CardContent>
           <p className="text-muted-foreground mb-4">
             Este es el teléfono que aparece en tu perfil. Lo usaremos para comunicarnos contigo si hay algún inconveniente con el pedido.
           </p>
@@ -54,8 +61,15 @@ export function StepPhone({ onComplete, isCompleted }: StepPhoneProps) {
           <div className="flex justify-end mt-6">
             <Button type="button" onClick={handleNext}>Siguiente</Button>
           </div>
-        </AccordionContent>
-      </Card>
-    </AccordionItem>
+        </CardContent>
+      ) : isCompleted ? (
+        <CardContent>
+           <div className="flex items-center gap-4 text-sm">
+                <Phone className="w-5 h-5 text-primary" />
+                <p>+52 {phone}</p>
+            </div>
+        </CardContent>
+      ) : null}
+    </Card>
   );
 }

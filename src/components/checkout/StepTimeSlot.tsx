@@ -1,33 +1,34 @@
+
 // src/components/checkout/StepTimeSlot.tsx
-import { useState } from 'react';
-import { AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import { Card } from '@/components/ui/card';
+import { useState, useEffect } from 'react';
+import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useFormContext } from 'react-hook-form';
 import { CheckoutFormValues } from '@/app/checkout/page';
 import { cn, formatTimeSlotForUI } from '@/lib/utils';
-import { CalendarIcon, ClockIcon } from 'lucide-react';
+import { CalendarIcon, ClockIcon, CheckCircle } from 'lucide-react';
 import { DeliveryDateTimeModal } from './DeliveryDateTimeModal';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 interface StepTimeSlotProps {
-  onComplete: () => void;
-  isCompleted: boolean;
-  disabled: boolean;
+  isActive: boolean;
+  setActiveStep: (step: number) => void;
 }
 
-export function StepTimeSlot({ onComplete, isCompleted, disabled }: StepTimeSlotProps) {
-  const { control, trigger, watch, setValue } = useFormContext<CheckoutFormValues>();
+export function StepTimeSlot({ isActive, setActiveStep }: StepTimeSlotProps) {
+  const { control, trigger, watch, setValue, formState } = useFormContext<CheckoutFormValues>();
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   const deliveryDate = watch('deliveryDate');
   const deliveryTimeSlot = watch('deliveryTimeSlot');
 
+  const isCompleted = !!deliveryDate && !!deliveryTimeSlot;
+
   const handleNext = async () => {
     const isValid = await trigger(['deliveryDate', 'deliveryTimeSlot']);
     if (isValid) {
-      onComplete();
+      setActiveStep(4);
     }
   };
 
@@ -48,18 +49,21 @@ export function StepTimeSlot({ onComplete, isCompleted, disabled }: StepTimeSlot
     }
   };
 
-
   return (
-    <AccordionItem value="step-3" className="border-none">
-      <Card>
-        <AccordionTrigger disabled={disabled} className={cn("text-lg font-semibold p-6", isCompleted && "text-green-600")}>
-          <div className="flex items-center gap-4">
-            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg">3</div>
-            Escoge un horario
+    <Card>
+      <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && isCompleted && setActiveStep(3)}>
+        <div className="flex items-center gap-4">
+           <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>
+            {isCompleted ? <CheckCircle className="w-5 h-5"/> : 3}
           </div>
-        </AccordionTrigger>
-        <AccordionContent className="p-6 pt-0">
-          <div className="flex justify-between items-start">
+          <h3 className="text-lg font-semibold">Escoge un horario</h3>
+        </div>
+        {!isActive && isCompleted && <Button type="button" variant="link" onClick={(e) => { e.stopPropagation(); setActiveStep(3); }}>Cambiar</Button>}
+      </CardHeader>
+      
+      {isActive ? (
+        <CardContent>
+          <div className="flex justify-between items-start p-4 border rounded-lg">
               <div className="space-y-4">
                  <div className="flex items-center gap-3">
                      <CalendarIcon className="w-5 h-5 text-muted-foreground"/>
@@ -76,15 +80,35 @@ export function StepTimeSlot({ onComplete, isCompleted, disabled }: StepTimeSlot
                      </div>
                  </div>
               </div>
-              <Button type="button" variant="link" className="text-primary" onClick={() => setIsModalOpen(true)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(true)}>
                 Cambiar
               </Button>
           </div>
           <div className="flex justify-end mt-6">
-            <Button type="button" onClick={handleNext}>Siguiente</Button>
+            <Button type="button" onClick={handleNext} disabled={!isCompleted}>Siguiente</Button>
           </div>
-        </AccordionContent>
-      </Card>
+        </CardContent>
+      ) : isCompleted ? (
+         <CardContent>
+            <div className="space-y-4">
+                 <div className="flex items-center gap-3 text-sm">
+                     <CalendarIcon className="w-5 h-5 text-primary"/>
+                     <div>
+                         <p className="font-semibold">Fecha</p>
+                         <p className="text-muted-foreground">{formatDate(deliveryDate)}</p>
+                     </div>
+                 </div>
+                 <div className="flex items-center gap-3 text-sm">
+                     <ClockIcon className="w-5 h-5 text-primary"/>
+                     <div>
+                         <p className="font-semibold">Horario</p>
+                         <p className="text-muted-foreground">{formatTimeSlotForUI(deliveryTimeSlot)}</p>
+                     </div>
+                 </div>
+              </div>
+        </CardContent>
+      ) : null}
+
       <DeliveryDateTimeModal
         isOpen={isModalOpen}
         onOpenChange={setIsModalOpen}
@@ -92,6 +116,6 @@ export function StepTimeSlot({ onComplete, isCompleted, disabled }: StepTimeSlot
         currentTimeSlot={deliveryTimeSlot}
         onSave={handleSaveFromModal}
       />
-    </AccordionItem>
+    </Card>
   );
 }

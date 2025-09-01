@@ -21,19 +21,27 @@ interface StepperProps {
     isLastStep: boolean;
     nextStep: () => void;
     prevStep: () => void;
+    setStep: (step: number) => void;
   }) => React.ReactNode;
 }
 
 // --- Componente Principal Stepper ---
 function Stepper({ initialStep = 0, steps, children }: StepperProps) {
   const [activeStep, setActiveStep] = React.useState(initialStep);
+  
   const nextStep = () => setActiveStep(prev => (prev < steps.length - 1 ? prev + 1 : prev));
   const prevStep = () => setActiveStep(prev => (prev > 0 ? prev - 1 : prev));
+  const setStep = (step: number) => {
+    if (step >= 0 && step < steps.length) {
+      setActiveStep(step);
+    }
+  };
+
   const isFirstStep = activeStep === 0;
   const isLastStep = activeStep === steps.length - 1;
   return (
     <StepperContext.Provider value={{ activeStep, steps }}>
-      {children({ activeStep, isFirstStep, isLastStep, nextStep, prevStep })}
+      {children({ activeStep, isFirstStep, isLastStep, nextStep, prevStep, setStep })}
     </StepperContext.Provider>
   )
 }
