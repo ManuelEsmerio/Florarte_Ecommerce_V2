@@ -1,3 +1,4 @@
+
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -35,6 +36,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from './ui/skeleton';
 import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
+import { AddedToCartModal } from './AddedToCartModal';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Input } from './ui/input';
 import { handleApiResponse } from '@/utils/handleApiResponse';
@@ -68,19 +70,19 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const { toast } = useToast();
-  const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart, isTogglingComplement, toggleComplement } = useCart();
+  const { cart, addToCart, editCartItem, setCartOpen, isAddingToCart } = useCart();
   const { user } = useAuth();
-  const { categories } = useProductContext();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editCartItemId = searchParams.get('edit');
   const [isNotifying, setIsNotifying] = useState(false);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const [selectedComplement, setSelectedComplement] = useState<Product | null>(null);
-  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  
   const [photoOption, setPhotoOption] = useState<PhotoOption>('Sin Foto');
   const [customPhoto, setCustomPhoto] = useState<File | null>(null);
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
+
+  const [addedToCartModalOpen, setAddedToCartModalOpen] = useState(false);
+  const [lastAddedItemId, setLastAddedItemId] = useState<string | null>(null);
   
   const { name } = product;
   
@@ -109,13 +111,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     }
     return product.sale_price ?? product.price;
   }, [product, selectedVariant]);
-
-  const itemInCart = useMemo(() => {
-      if (editCartItemId) {
-        return cart.find(item => item.cartItemId === editCartItemId) || null;
-      }
-      return cart.find(item => item.id === product.id && item.variants?.[0]?.id === selectedVariant?.id) || null;
-  }, [cart, product.id, selectedVariant, editCartItemId]);
 
   useEffect(() => {
     if (editCartItemId) {
@@ -206,10 +201,14 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
       });
       router.push(`/products/${product.slug}`);
     } else if (addToCart) {
-      await addToCart(actionParams);
+      const newCartItemId = await addToCart(actionParams);
+      if (newCartItemId) {
+        setLastAddedItemId(newCartItemId);
+        setAddedToCartModalOpen(true);
+      }
     }
 
-    if (onProductAdded) onProductAdded();
+    if (onProductAdded && !editCartItemId) onProductAdded();
   };
   
   const handleNotifyStock = async () => {
@@ -240,16 +239,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     return now > cutoffTime;
   }
   
-  const handleComplementClick = (complement: Product) => {
-    setSelectedComplement(complement);
-    setIsQuickViewOpen(true);
-  }
-
-  const isComplementSelected = (complementId: number) => {
-    if (!cart) return false;
-    return cart.some(item => item.id === complementId && item.isComplement);
-  };
-
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -267,12 +256,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     setCustomPhotoPreview(null);
   }
   
-  const complementCategories = useMemo(() => {
-    const parentCategory = categories.find(c => c.slug === 'complemento');
-    if (!parentCategory) return [];
-    return categories.filter(c => c.parent_id === parentCategory.id);
-  }, [categories]);
-
   const productUrl = typeof window !== 'undefined' ? window.location.href : '';
   const shareText = `¡Mira este increíble arreglo de Florería Florarte: ${product.name}!`;
 
@@ -289,11 +272,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
     toast({ title: '¡Enlace copiado!', description: 'El enlace del producto se ha copiado al portapapeles.' });
   };
 
-  const randomComplements = useMemo(() => {
-    if (!complementProducts || complementProducts.length === 0) return [];
-    const shuffled = [...complementProducts].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, 4);
-  }, [complementProducts]);
+  const lastAddedProduct = lastAddedItemId ? cart.find(item => item.cartItemId === lastAddedItemId) : null;
 
   return (
     <>
@@ -419,47 +398,21 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, compleme
           </RadioGroup>
         </div>
         
-        <div>
-            <div className="flex justify-between items-center mb-2">
-                <Label className="text-base font-semibold">{product.allow_photo ? '4. ' : '3. '}Complementar pedido (opcional)</Label>
-            </div>
-            {randomComplements && randomComplements.length > 0 ? (
-              <div className="flex items-center gap-4">
-                <Carousel opts={{ align: "start", loop: false }} className="w-full">
-                  <CarouselContent className="-ml-2">
-                    {randomComplements.filter(c => c.stock > 0).map(complement => (
-                      <CarouselItem key={complement.id} className="basis-1/2 md:basis-1/3 pl-2">
-                        <Card className={cn("relative group overflow-hidden h-full flex flex-col", displayStock > 0 ? "cursor-pointer" : "cursor-not-allowed opacity-60")} onClick={() => displayStock > 0 && handleComplementClick(complement)}>
-                          <CardContent className="p-0 flex-grow"><Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square"/>
-                            <div className="p-2 text-center bg-background"><p className="text-sm truncate font-medium">{complement.name}</p><p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p></div>
-                          </CardContent>
-                          <div className="absolute top-2 right-2 bg-white rounded-sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (toggleComplement) toggleComplement(complement, null); }}>
-                            <Checkbox
-                                checked={isComplementSelected(complement.id)}
-                                className="h-6 w-6 border-2 pointer-events-none"
-                            />
-                         </div>
-                        </Card>
-                      </CarouselItem>
-                    ))}
-                     <CarouselItem className="basis-1/2 md:basis-1/3 pl-2">
-                        <Card className="h-full flex flex-col items-center justify-center bg-muted/50 hover:bg-muted cursor-pointer text-center" onClick={() => setIsCategoryModalOpen(true)}>
-                          <CardContent className="p-4 flex flex-col items-center justify-center"><Gift className="mx-auto h-8 w-8 text-primary" /><p className="mt-2 text-sm font-semibold">Ver globos y más</p></CardContent>
-                        </Card>
-                     </CarouselItem>
-                  </CarouselContent>
-                  <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2" /><CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2" />
-                </Carousel>
-              </div>
-            ) : (<div className="space-y-2"><Skeleton className="h-24 w-full" /></div>) }
-        </div>
       </div>
       <div className="mt-8">
         {displayStock <= 0 ? (<Button onClick={handleNotifyStock} size="lg" className="w-full text-lg" loading={isNotifying}>Avísame cuando esté disponible</Button>) : editCartItemId ? (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}><Edit className='mr-2'/>Actualizar Producto</Button>) : (<Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>Agregar al Carrito</Button>)}
         <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante en la sección de "Datos de Envío y Formas de Pago".</p>
       </div>
-      {selectedComplement && (<ComplementQuickView isOpen={isQuickViewOpen} onOpenChange={setIsQuickViewOpen} complement={selectedComplement} />)}
-      <ComplementCategoryModal isOpen={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen} complementCategories={complementCategories} selectedComplements={cart.filter(item => item.isComplement)} onConfirm={() => {}}/>
+      
+      {lastAddedProduct && (
+        <AddedToCartModal
+          isOpen={addedToCartModalOpen}
+          onOpenChange={setAddedToCartModalOpen}
+          product={lastAddedProduct}
+          parentCartItemId={lastAddedItemId}
+          complementProducts={complementProducts}
+        />
+      )}
     </>
   );
 };

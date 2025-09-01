@@ -82,13 +82,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement } = params;
+      const { product, quantity, deliveryDate, deliveryTime, photoOption, customPhotoFile, isComplement, parentCartItemId } = params;
 
-      let parentId = params.parentCartItemId;
-      if (isComplement && !parentId) {
+      let finalParentId = parentCartItemId;
+      if (isComplement && !finalParentId) {
           const lastParent = [...cart].reverse().find(item => !item.isComplement);
           if (lastParent) {
-              parentId = Number(lastParent.cartItemId);
+              finalParentId = Number(lastParent.cartItemId);
           } else {
               throw new Error("No se encontró un producto principal en el carrito para añadir el complemento.");
           }
@@ -101,7 +101,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       
       if (isComplement) {
         formData.append('isComplement', 'true');
-        formData.append('parentCartItemId', String(parentId));
+        formData.append('parentCartItemId', String(finalParentId));
       } else {
         formData.append('deliveryDate', deliveryDate || '');
         formData.append('deliveryTimeSlot', deliveryTime || '');
@@ -123,7 +123,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       newCartItemId = result.itemId.toString();
       
       if (!isComplement) {
-        setCartOpen(true);
+        // No abrir el sidecart, el modal se encargará
         toast({
           title: '¡Agregado al carrito!',
           description: `${product.name} ha sido agregado a tu carrito.`,
