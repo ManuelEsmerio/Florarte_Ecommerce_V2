@@ -41,8 +41,12 @@ export function ShippingDateSelector() {
     useEffect(() => {
         setCity(selectedCity?.locality || '');
         if (deliveryDate) {
-            const dateParts = deliveryDate.split('-').map(Number);
-            setDate(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
+            try {
+                const dateParts = deliveryDate.split('-').map(Number);
+                setDate(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
+            } catch (e) {
+                setDate(undefined);
+            }
         } else {
             setDate(undefined);
         }
@@ -79,8 +83,8 @@ export function ShippingDateSelector() {
         if (!city || !date) {
             toast({
                 variant: 'info',
-                title: '¡Espera! ¿a dónde quieres enviar?',
-                description: 'Por favor, elige una ciudad y te mostraremos los regalos disponibles ahí.',
+                title: '¡Un momento!',
+                description: 'Por favor, elige una ciudad y fecha de envío para continuar.',
             });
             return;
         }
@@ -89,7 +93,7 @@ export function ShippingDateSelector() {
     
     return (
         <div className="container mx-auto px-4">
-            <div className="bg-card p-4 rounded-lg shadow-lg">
+            <div className="bg-card p-4 rounded-lg shadow-lg -mt-20 relative z-20">
                 <p className="font-semibold mb-3 text-card-foreground">¿A dónde quieres enviar?</p>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div className="space-y-1">
@@ -100,7 +104,7 @@ export function ShippingDateSelector() {
                         <Label htmlFor="city-select" className="text-xs font-medium text-muted-foreground">Ciudad <span className="text-destructive">*</span></Label>
                          <Select value={city} onValueChange={handleCityChange} name="city-select">
                             <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Selecciona una ciudad" className="text-foreground" />
+                                <SelectValue placeholder="Selecciona una ciudad" />
                             </SelectTrigger>
                             <SelectContent>
                                 {authLoading ? (
@@ -123,7 +127,7 @@ export function ShippingDateSelector() {
                                 id="date-select"
                                 variant={'outline'}
                                 className={cn(
-                                'w-full justify-start text-left font-normal',
+                                'w-full justify-start text-left font-normal text-foreground',
                                 !date && 'text-muted-foreground'
                                 )}
                             >
