@@ -41,7 +41,6 @@ export function ShippingDateSelector() {
     useEffect(() => {
         setCity(selectedCity?.locality || '');
         if (deliveryDate) {
-            // Handle potential timezone offset by parsing as local time
             const dateParts = deliveryDate.split('-').map(Number);
             setDate(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
         } else {
@@ -81,7 +80,7 @@ export function ShippingDateSelector() {
             toast({
                 variant: 'info',
                 title: '¡Espera! ¿a dónde quieres enviar?',
-                description: 'Elige una ciudad y te mostraremos los regalos disponibles ahí.',
+                description: 'Por favor, elige una ciudad y te mostraremos los regalos disponibles ahí.',
             });
             return;
         }
@@ -101,7 +100,7 @@ export function ShippingDateSelector() {
                         <Label htmlFor="city-select" className="text-xs font-medium text-muted-foreground">Ciudad <span className="text-destructive">*</span></Label>
                          <Select value={city} onValueChange={handleCityChange} name="city-select">
                             <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Selecciona una ciudad" />
+                                <SelectValue placeholder="Selecciona una ciudad" className="text-foreground" />
                             </SelectTrigger>
                             <SelectContent>
                                 {authLoading ? (
