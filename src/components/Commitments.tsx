@@ -34,9 +34,9 @@ export function Commitments() {
           {commitmentItems.map((item, index) => (
             <Card
               key={index}
-              className="border-none shadow-none bg-transparent"
+              className="bg-card"
             >
-              <CardContent className="flex flex-col md:flex-row items-center text-center md:text-left gap-6 p-4">
+              <CardContent className="flex flex-col md:flex-row items-center text-center md:text-left gap-6 p-6">
                 <div className="flex-shrink-0">{item.icon}</div>
                 <div className="space-y-1">
                   <h3 className="text-lg font-bold text-foreground">
