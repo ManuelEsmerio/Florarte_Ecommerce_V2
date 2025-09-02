@@ -1,4 +1,3 @@
-
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -50,7 +49,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const { toast } = useToast();
-  const { cart, addToCart, editCartItem, isAddingToCart } = useCart();
+  const { cart, addToCart, editCartItem, isAddingToCart, deliveryDate: globalDeliveryDate, setDeliveryDate } = useCart();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editCartItemId = searchParams.get('edit');
@@ -75,31 +74,40 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   }, [product, selectedVariant]);
 
   useEffect(() => {
-    if (editCartItemId) {
-      const itemToEdit = cart.find(item => item.cartItemId === editCartItemId);
-      if (itemToEdit?.deliveryDate) {
-        const dateParts = itemToEdit.deliveryDate.split('-').map(Number);
-        setDate(new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2])));
-        setSelectedVariant(product.variants?.find(v => v.id === itemToEdit.variants?.[0]?.id) || null);
-        if (itemToEdit.photoOption) setPhotoOption(itemToEdit.photoOption);
-        if (itemToEdit.customPhotoUrl) setCustomPhotoPreview(itemToEdit.customPhotoUrl);
-      }
+    const effectiveDate = globalDeliveryDate || (editCartItemId ? cart.find(item => item.cartItemId === editCartItemId)?.deliveryDate : undefined);
+    if(effectiveDate) {
+        try {
+            setDate(parseISO(effectiveDate));
+        } catch (e) {
+            console.error("Invalid date format in context/cart:", effectiveDate);
+        }
     } else {
         setDate(undefined);
+    }
+    
+    if (editCartItemId) {
+      const itemToEdit = cart.find(item => item.cartItemId === editCartItemId);
+      if(itemToEdit){
+          setSelectedVariant(product.variants?.find(v => v.id === itemToEdit.variants?.[0]?.id) || null);
+          if (itemToEdit.photoOption) setPhotoOption(itemToEdit.photoOption);
+          if (itemToEdit.customPhotoUrl) setCustomPhotoPreview(itemToEdit.customPhotoUrl);
+      }
+    } else {
         const defaultVariant = product.has_variants ? product.variants?.find(v => v.stock > 0) || null : null;
         setSelectedVariant(defaultVariant);
         setPhotoOption('Sin Foto');
         setCustomPhoto(null);
         setCustomPhotoPreview(null);
     }
-  }, [editCartItemId, cart, product, setSelectedVariant]);
+  }, [editCartItemId, cart, product, setSelectedVariant, globalDeliveryDate]);
 
   const photoPrice = useMemo(() => photoOption === 'Con Foto' && product.photo_price ? product.photo_price : 0, [photoOption, product.photo_price]);
   const finalPrice = useMemo(() => (Number(currentPrice) || 0) + (Number(photoPrice) || 0), [currentPrice, photoPrice]);
   const originalPrice = useMemo(() => (Number(displayPrice) || 0) + (Number(photoPrice) || 0), [displayPrice, photoPrice]);
   
   const handleAction = async () => {
-    if (!date) {
+    const finalDeliveryDate = globalDeliveryDate || (date ? format(date, 'yyyy-MM-dd') : undefined);
+    if (!finalDeliveryDate) {
       toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha de entrega para poder continuar.', variant: 'destructive'});
       return;
     }
@@ -126,7 +134,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     const actionParams: any = {
       product: productForCart,
       quantity: 1,
-      deliveryDate: format(date, 'yyyy-MM-dd'),
+      deliveryDate: finalDeliveryDate,
       deliveryTime: '9-20', // Default full day time slot
       photoOption: product.allow_photo ? photoOption : undefined,
       customPhotoFile: customPhoto,
@@ -152,6 +160,9 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   
   const handleDateSelect = (selectedDate: Date | undefined) => {
     setDate(selectedDate);
+    if(selectedDate && setDeliveryDate) {
+        setDeliveryDate(format(selectedDate, 'yyyy-MM-dd'));
+    }
     if (selectedDate) setIsCalendarOpen(false);
   }
   
@@ -243,6 +254,18 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             )}
           </div>
         )}
+        {globalDeliveryDate ? (
+            <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg border border-primary/20">
+                <div>
+                    <Label className="text-base font-semibold text-primary">Fecha de envío seleccionada:</Label>
+                    <p className="font-bold text-lg text-primary">{format(parseISO(globalDeliveryDate), 'PPP', { locale: es })}</p>
+                </div>
+                <Button variant="ghost" onClick={() => setDeliveryDate(null)} size="sm">
+                    <Edit className="mr-2 h-4 w-4"/>
+                    Cambiar
+                </Button>
+            </div>
+        ) : (
         <div>
           <Label className="text-base font-semibold">Elige la fecha de envío</Label>
           <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
@@ -258,6 +281,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
           </Popover>
           <p className="text-center text-xs text-muted-foreground mt-2 px-4">Podrás elegir el <strong>horario de entrega</strong> en el siguiente paso.</p>
         </div>
+        )}
       </div>
       <div className="mt-8">
         <Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>

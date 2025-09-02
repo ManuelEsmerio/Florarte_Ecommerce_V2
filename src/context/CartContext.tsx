@@ -19,6 +19,7 @@ interface AddToCartParams {
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoFile?: File | null;
   isComplement?: boolean;
+  parentCartItemId?: string;
 }
 
 interface CartContextType {
@@ -70,10 +71,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
   useEffect(() => {
-    // Clear localStorage on initial load
-    localStorage.removeItem('shippingCity');
-    localStorage.removeItem('deliveryDate');
-
     const savedCity = localStorage.getItem('shippingCity');
     if (savedCity) {
       try {
@@ -97,6 +94,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
      if (deliveryDate) {
       localStorage.setItem('deliveryDate', deliveryDate);
+    } else {
+        localStorage.removeItem('deliveryDate');
     }
   }, [selectedCity, deliveryDate]);
   
@@ -120,14 +119,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, photoOption, customPhotoFile } = params;
+      const { product, quantity, photoOption, customPhotoFile, deliveryDate: itemDeliveryDate } = params;
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
       formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
       formData.append('quantity', String(quantity));
       
-      formData.append('deliveryDate', deliveryDate || '');
+      formData.append('deliveryDate', deliveryDate || itemDeliveryDate || '');
       formData.append('deliveryTimeSlot', '9-20'); // Default full day
       
       formData.append('photoOption', photoOption || 'Sin Foto');

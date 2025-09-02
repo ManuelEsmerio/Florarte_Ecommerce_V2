@@ -104,7 +104,6 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                     product={detailedProduct}
                                     selectedVariant={selectedVariant}
                                     setSelectedVariant={setSelectedVariant}
-                                    complementProducts={complementProducts}
                                     onProductAdded={() => onOpenChange(false)}
                                 />
                                  <div className="hidden md:block">
