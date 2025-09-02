@@ -14,33 +14,8 @@ import {
 import { Card, CardContent } from './ui/card';
 import { ArrowRight } from 'lucide-react';
 import { Button } from './ui/button';
-
-const occasions = [
-  {
-    name: 'Cumpleaños',
-    href: '/products/all?occasion=cumpleanos',
-    imageSrc: 'https://placehold.co/381/381',
-    imageHint: 'birthday celebration',
-  },
-  {
-    name: 'Amor/Aniversario',
-    href: '/products/all?occasion=amor-aniversario',
-    imageSrc: 'https://placehold.co/381/381',
-    imageHint: 'romantic anniversary',
-  },
-  {
-    name: 'Condolencias',
-    href: '/products/all?occasion=condolencias',
-    imageSrc: 'https://placehold.co/381/381',
-    imageHint: 'sympathy flowers',
-  },
-  {
-    name: 'Gracias',
-    href: '/products/all?occasion=gracias',
-    imageSrc: 'https://placehold.co/381/381',
-    imageHint: 'thank you gift',
-  },
-];
+import { useProductContext } from '@/context/ProductContext';
+import { Skeleton } from './ui/skeleton';
 
 const SpecialCard = () => (
     <Card className="overflow-hidden bg-secondary h-full flex flex-col rounded-xl aspect-[4/5]">
@@ -67,7 +42,15 @@ const SpecialCard = () => (
     </Card>
 );
 
+const OccasionSkeleton = () => (
+    <CarouselItem className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
+        <Skeleton className="h-full w-full aspect-[4/5] rounded-xl" />
+    </CarouselItem>
+)
+
 export function Occasions() {
+  const { occasions, isLoading } = useProductContext();
+
   return (
     <section className="bg-background py-16">
       <div className="mx-auto px-4">
@@ -82,27 +65,33 @@ export function Occasions() {
           className="w-full"
         >
           <CarouselContent className="-ml-4">
-            {occasions.map((occasion) => (
-              <CarouselItem key={occasion.name} className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
-                <Link href={occasion.href} passHref className="group relative block h-full">
-                  <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
-                    <Image
-                      src={occasion.imageSrc}
-                      alt={`Flores para ${occasion.name}`}
-                      fill
-                      className="object-cover w-full h-full rounded-xl"
-                      data-ai-hint={occasion.imageHint}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent p-4 flex items-end justify-center rounded-xl">
-                      <h3 className="text-xl font-bold text-white text-center">{occasion.name}</h3>
-                    </div>
-                  </Card>
-                </Link>
-              </CarouselItem>
-            ))}
-             <CarouselItem className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
-                <SpecialCard />
-            </CarouselItem>
+            {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => <OccasionSkeleton key={i} />)
+            ) : (
+                <>
+                {occasions.map((occasion) => (
+                <CarouselItem key={occasion.id} className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
+                    <Link href={`/products/all?occasion=${occasion.slug}`} passHref className="group relative block h-full">
+                    <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
+                        <Image
+                        src={occasion.image_url || 'https://placehold.co/381/476.png'}
+                        alt={`Flores para ${occasion.name}`}
+                        fill
+                        className="object-cover w-full h-full rounded-xl"
+                        data-ai-hint={occasion.name}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent p-4 flex items-end justify-center rounded-xl">
+                        <h3 className="text-xl font-bold text-white text-center">{occasion.name}</h3>
+                        </div>
+                    </Card>
+                    </Link>
+                </CarouselItem>
+                ))}
+                <CarouselItem className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
+                    <SpecialCard />
+                </CarouselItem>
+                </>
+            )}
           </CarouselContent>
           <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden sm:flex" />
           <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2 hidden sm:flex" />

@@ -73,6 +73,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         const homeData = await handleApiResponse(homeRes);
         setRecommendedProducts(homeData.recommendedProducts || []);
         setTestimonials(homeData.testimonials || []);
+        setOccasions(homeData.occasions || []);
       }
     } catch (error: any) {
       toast({
