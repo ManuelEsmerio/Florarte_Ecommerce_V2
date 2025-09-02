@@ -51,7 +51,7 @@ export function Categories() {
                             className="object-cover w-full h-full rounded-xl"
                             data-ai-hint={category.name.toLowerCase()}
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent p-4 flex items-start justify-start">
+                        <div className="absolute inset-0 p-4 flex items-start justify-start">
                             <h3 className="text-2xl font-bold text-white" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.5)' }}>{category.name}</h3>
                         </div>
                     </Card>
