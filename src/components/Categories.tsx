@@ -21,10 +21,10 @@ export function Categories({
   const mainCategories = categories.filter(c => !c.parent_id);
 
   const categoriesToShow = mainCategories.filter(c => ['arreglos', 'paquetes', 'globos', 'plantas'].includes(c.slug));
-  const postresCategory = { id: 99, name: 'Postres', slug: '#', image_url: 'https://placehold.co/400x300.png', description: 'Postres', prefix: 'POST' };
+  const postresCategory = { id: 99, name: 'Postres', slug: '#', image_url: 'https://placehold.co/400x400.png', description: 'Postres', prefix: 'POST' };
   
   // Custom order
-  const displayOrder = ['arreglos', 'paquetes', 'globos', 'postres', 'plantas'];
+  const displayOrder = ['arreglos', 'postres', 'globos', 'paquetes', 'plantas'];
 
   const sortedCategories = [...categoriesToShow, postresCategory]
     .sort((a, b) => {
@@ -39,23 +39,23 @@ export function Categories({
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
             {isLoading ? (
               Array.from({ length: 5 }).map((_, index) => (
-                <Card key={index} className="overflow-hidden aspect-[4/5]">
+                <Card key={index} className="overflow-hidden aspect-square rounded-xl">
                   <Skeleton className="h-full w-full" />
                 </Card>
               ))
             ) : (
               sortedCategories.map((category, index) => (
                 <Link href={`/categories/${category.slug}`} passHref key={category.id} className="group relative">
-                  <Card className="overflow-hidden text-center transition-transform duration-300 ease-in-out hover:-translate-y-2 hover:shadow-xl h-full aspect-[4/5]">
+                  <Card className="overflow-hidden text-center transition-shadow duration-300 h-full aspect-square rounded-xl">
                       <Image
-                        src={category.image_url || 'https://placehold.co/400x500.png'}
+                        src={category.image_url || 'https://placehold.co/400x400.png'}
                         alt={`Colección de ${category.name}`}
                         fill
-                        className="object-cover transition-filter duration-300 group-hover:brightness-90"
+                        className="object-cover"
                         data-ai-hint={category.name.toLowerCase()}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent p-4 flex items-start">
-                         <h3 className="text-xl font-bold text-white group-hover:text-primary-foreground">{category.name}</h3>
+                         <h3 className="text-xl font-bold text-white">{category.name}</h3>
                       </div>
                   </Card>
                 </Link>

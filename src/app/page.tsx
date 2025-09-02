@@ -10,7 +10,6 @@ import dynamic from 'next/dynamic';
 
 // Lazy load components that are not immediately visible on screen to improve initial page load performance.
 const Testimonials = dynamic(() => import('@/components/Testimonials').then(mod => mod.Testimonials));
-const ContactSection = dynamic(() => import('@/components/ContactSection'));
 
 export default function HomePage() {
   return (
@@ -23,7 +22,6 @@ export default function HomePage() {
         <Occasions />
         <RecommendedProducts />
         <Testimonials />
-        <ContactSection />
       </main>
       <Footer />
     </div>

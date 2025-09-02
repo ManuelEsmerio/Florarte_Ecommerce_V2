@@ -18,37 +18,37 @@ const occasions = [
   {
     name: 'Cumpleaños',
     href: '/products/all?occasion=cumpleanos',
-    imageSrc: 'https://placehold.co/400x500.png',
+    imageSrc: 'https://placehold.co/400x400.png',
     imageHint: 'birthday celebration',
   },
   {
     name: 'Amor/Aniversario',
     href: '/products/all?occasion=amor-aniversario',
-    imageSrc: 'https://placehold.co/400x500.png',
+    imageSrc: 'https://placehold.co/400x400.png',
     imageHint: 'romantic anniversary',
   },
   {
     name: 'Condolencias',
     href: '/products/all?occasion=condolencias',
-    imageSrc: 'https://placehold.co/400x500.png',
+    imageSrc: 'https://placehold.co/400x400.png',
     imageHint: 'sympathy flowers',
   },
   {
     name: 'Gracias',
     href: '/products/all?occasion=gracias',
-    imageSrc: 'https://placehold.co/400x500.png',
+    imageSrc: 'https://placehold.co/400x400.png',
     imageHint: 'thank you gift',
   },
 ];
 
 const SpecialCard = () => (
-    <Card className="overflow-hidden bg-secondary transition-shadow duration-300 h-full flex flex-col">
+    <Card className="overflow-hidden bg-secondary h-full flex flex-col rounded-xl">
         <CardContent className="p-6 flex-grow flex flex-col items-center justify-center text-center">
             <h3 className="text-2xl font-bold text-foreground">Desde $249</h3>
             <p className="text-muted-foreground mt-2">Detalles que enamoran a un precio increíble.</p>
             <div className="relative w-full aspect-square mt-4">
                  <Image 
-                    src="https://placehold.co/300x300.png"
+                    src="https://placehold.co/400x400.png"
                     alt="Regalos económicos" 
                     fill 
                     className="object-cover rounded-md"
@@ -83,12 +83,12 @@ export function Occasions() {
             {occasions.map((occasion) => (
               <CarouselItem key={occasion.name} className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
                 <Link href={occasion.href} passHref className="group relative block h-full">
-                  <Card className="overflow-hidden text-center h-full aspect-[4/5]">
+                  <Card className="overflow-hidden text-center h-full aspect-square rounded-xl">
                     <Image
                       src={occasion.imageSrc}
                       alt={`Flores para ${occasion.name}`}
                       fill
-                      className="object-cover transition-all duration-300"
+                      className="object-cover"
                       data-ai-hint={occasion.imageHint}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent p-4 flex items-end">
