@@ -19,7 +19,7 @@ interface ComplementQuickViewProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   complement: Product;
-  parentCartItemId: string;
+  parentCartItemId?: string;
 }
 
 export function ComplementQuickView({
@@ -30,7 +30,11 @@ export function ComplementQuickView({
 }: ComplementQuickViewProps) {
   const { cart, toggleComplement, isTogglingComplement } = useCart();
 
-  const isSelected = cart.some(item => item.id === complement.id && item.isComplement && item.parentCartItemId?.toString() === parentCartItemId);
+  const isSelected = cart.some(item => 
+    item.id === complement.id && 
+    item.isComplement &&
+    (parentCartItemId ? item.parentCartItemId?.toString() === parentCartItemId : true)
+  );
 
   const handleAction = async () => {
     await toggleComplement(complement, parentCartItemId);

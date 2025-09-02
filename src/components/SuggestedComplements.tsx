@@ -91,26 +91,34 @@ export default function SuggestedComplements() {
                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                             <Eye className="h-6 w-6 text-white"/>
                         </div>
-                         <Button 
-                            className="absolute bottom-2 right-2 h-8 w-8 rounded-full" 
-                            size="icon"
-                            onClick={(e) => handleToggle(e, complement)}
-                            disabled={isTogglingComplement}
-                            aria-label={`Agregar ${complement.name}`}
-                          >
-                           {isTogglingComplement ? (
-                              <Loader2 className="h-4 w-4 animate-spin"/>
-                            ) : selected ? (
-                              <Check className="h-5 w-5" />
-                            ) : (
-                              <PlusCircle className="h-5 w-5" />
-                            )}
-                          </Button>
                       </div>
                       <div className="p-2 text-center bg-background flex-grow flex flex-col justify-center">
                         <p className="text-sm truncate font-medium">{complement.name}</p>
                         <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
                       </div>
+                       <Button 
+                            className={cn(
+                                "w-full rounded-none rounded-b-lg transition-colors duration-200 h-9 text-sm font-medium inline-flex items-center justify-center gap-2",
+                                selected ? "bg-green-100 text-green-800 hover:bg-green-200" : "bg-primary text-primary-foreground hover:bg-primary/90"
+                            )}
+                            onClick={(e) => handleToggle(e, complement)}
+                            disabled={isTogglingComplement}
+                            aria-label={selected ? "Quitar complemento" : "Agregar complemento"}
+                        >
+                           {isTogglingComplement ? (
+                              <Loader2 className="h-4 w-4 animate-spin"/>
+                            ) : selected ? (
+                              <>
+                                <Check className="h-4 w-4" />
+                                Agregado
+                              </>
+                            ) : (
+                              <>
+                                <PlusCircle className="h-4 w-4" />
+                                Agregar
+                              </>
+                            )}
+                          </Button>
                     </CardContent>
                   </Card>
                 </CarouselItem>

@@ -123,7 +123,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchCart, authLoading]);
 
   const addToCart = useCallback(async (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>): Promise<string | null> => {
-    setIsLoading(true);
+    setIsAddingToCart(true);
     let newCartItemId = null;
     try {
       const { product, quantity, photoOption, customPhotoFile } = params;
@@ -143,7 +143,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       });
 
       const result = await handleApiResponse(res);
-      await fetchCart();
+      setCart(result.items);
+      setSubtotal(result.subtotal);
+      
       newCartItemId = result.cart_item_id?.toString() || null;
       
       toast({
@@ -154,43 +156,48 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
-      setIsLoading(false);
+      setIsAddingToCart(false);
     }
     return newCartItemId;
-  }, [fetchCart, toast]);
+  }, [toast]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
-    setIsLoading(true);
+    setUpdatingItemId(cartItemId);
     try {
-      await handleApiResponse(await apiFetch(`/api/cart/remove/${cartItemId}`, {
+      const result = await handleApiResponse(await apiFetch(`/api/cart/remove/${cartItemId}`, {
         method: 'DELETE',
       }));
-      await fetchCart();
+      setCart(result.items);
+      setSubtotal(result.subtotal);
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
-        setIsLoading(false);
+        setUpdatingItemId(null);
     }
-  }, [fetchCart, toast]);
+  }, [toast]);
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
-    if (newQuantity < 0) return;
-    setIsLoading(true);
+    if (newQuantity < 1) {
+      removeFromCart(cartItemId);
+      return;
+    }
+    setUpdatingItemId(cartItemId);
     try {
-      await handleApiResponse(await apiFetch(`/api/cart/update/${cartItemId}`, {
+      const result = await handleApiResponse(await apiFetch(`/api/cart/update/${cartItemId}`, {
         method: 'POST',
         body: JSON.stringify({ quantity: newQuantity })
       }));
-      await fetchCart();
+      setCart(result.items);
+      setSubtotal(result.subtotal);
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
-      setIsLoading(false);
+      setUpdatingItemId(null);
     }
-  }, [fetchCart, toast]);
+  }, [removeFromCart, toast]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
-    setIsLoading(true);
+    setIsTogglingComplement(true);
     try {
         const existingComplement = cart.find(item => 
             item.id === complement.id && 
@@ -216,16 +223,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
               body: formData,
             });
 
-            await handleApiResponse(res);
-            await fetchCart();
+            const result = await handleApiResponse(res);
+            setCart(result.items);
+            setSubtotal(result.subtotal);
             toast({ title: 'Complemento agregado', description: `${complement.name} ha sido agregado a tu pedido.`});
         }
     } catch(e: any) {
         toast({ title: 'Error', description: e.message || 'No se pudo agregar el complemento.', variant: 'destructive'});
     } finally {
-        setIsLoading(false);
+        setIsTogglingComplement(false);
     }
-  }, [cart, fetchCart, removeFromCart, toast]);
+  }, [cart, removeFromCart, toast]);
 
   const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
     await fetchCart();
