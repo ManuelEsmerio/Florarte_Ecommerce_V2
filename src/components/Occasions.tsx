@@ -68,7 +68,7 @@ const SpecialCard = () => (
 
 export function Occasions() {
   return (
-    <section className="py-16 bg-background">
+    <section className="bg-background py-16">
       <div className="container mx-auto px-4">
         <h2 className="text-3xl font-bold font-headline text-center mb-12">
           Ocasiones
