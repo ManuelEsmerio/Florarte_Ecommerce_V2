@@ -128,7 +128,7 @@ const ShoppingCartButton = () => {
                 <SheetFooter>
                   <div className="space-y-4 w-full">
                       <Separator />
-                      {isLoading ? (
+                      {isLoading || updatingItemId ? (
                         <div className="space-y-4 w-full">
                           <div className="flex justify-between">
                             <Skeleton className="h-6 w-20" />
