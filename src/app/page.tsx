@@ -5,6 +5,7 @@ import { Categories } from '@/components/Categories';
 import { RecommendedProducts } from '@/components/RecommendedProducts';
 import { Footer } from '@/components/Footer';
 import { Commitments } from '@/components/Commitments';
+import { Occasions } from '@/components/Occasions';
 import dynamic from 'next/dynamic';
 
 // Lazy load components that are not immediately visible on screen to improve initial page load performance.
@@ -19,6 +20,7 @@ export default function HomePage() {
         <Hero />
         <Categories />
         <Commitments />
+        <Occasions />
         <RecommendedProducts />
         <Testimonials />
         <ContactSection />
