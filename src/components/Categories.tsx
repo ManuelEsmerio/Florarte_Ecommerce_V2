@@ -19,15 +19,6 @@ export function Categories() {
 
   const mainCategories = categories.filter(c => !c.parent_id);
 
-  const categoriesToShow = mainCategories.filter(c => ['arreglos', 'plantas'].includes(c.slug));
-  const paquetesCategory = mainCategories.find(c => c.slug === 'paquetes');
-  const postresCategory = { id: 99, name: 'Postres y más', slug: '#', image_url: 'https://placehold.co/381x381.png', description: 'Postres', prefix: 'POST' };
-  
-  if (paquetesCategory) {
-    categoriesToShow.push(paquetesCategory);
-  }
-  categoriesToShow.push(postresCategory);
-
   return (
     <section className="bg-secondary py-12">
       <div className="mx-auto px-4">
@@ -49,10 +40,10 @@ export function Categories() {
                 </CarouselItem>
               ))
             ) : (
-              categoriesToShow.map((category, index) => (
+              mainCategories.map((category, index) => (
                  <CarouselItem key={category.id} className="md:basis-1/3 lg:basis-1/4 pl-4">
-                    <Link href={`/categories/${category.slug === '#' ? 'all' : category.slug}`} passHref className="group relative block h-full">
-                    <Card className="overflow-hidden text-center h-full aspect-square rounded-xl">
+                    <Link href={`/categories/${category.slug}`} passHref className="group relative block h-full">
+                    <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
                         <Image
                             src={category.image_url || 'https://placehold.co/381x381.png'}
                             alt={`Colección de ${category.name}`}
@@ -60,7 +51,7 @@ export function Categories() {
                             className="object-cover w-full h-full rounded-xl"
                             data-ai-hint={category.name.toLowerCase()}
                         />
-                        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-transparent p-4 flex items-start justify-start">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent p-4 flex items-start justify-start">
                             <h3 className="text-2xl font-bold text-white" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.5)' }}>{category.name}</h3>
                         </div>
                     </Card>
