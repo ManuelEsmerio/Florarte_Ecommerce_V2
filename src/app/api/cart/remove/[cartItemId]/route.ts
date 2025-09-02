@@ -31,8 +31,10 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (result.result <= 0) {
       throw new Error(result.message || 'No se pudo eliminar el artículo del carrito.');
     }
+    
+    const finalCart = await cartService.getCartContents({userId, sessionId});
 
-    return successResponse(result);
+    return successResponse(finalCart);
   } catch (error: any) {
     return errorHandler(error, 400);
   }

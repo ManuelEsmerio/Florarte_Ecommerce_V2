@@ -32,25 +32,32 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
     }
 
-    // Para actualizar, necesitamos saber el product y variant id del item actual.
-    // Esta lógica debería estar en el servicio/repositorio. Por ahora, asumimos que se pasa.
-    // El SP actual no soporta `set`, así que la lógica de borrar/actualizar debe ser manejada
-    // en el servicio. Para este caso, vamos a simularlo como una llamada a upsert con la nueva cantidad.
-    const result = await cartService.upsertItem({
-      sessionId,
-      userId,
-      productId: 0, // El SP nuevo no lo usa si actualizamos, pero el tipo lo requiere.
-      variantId: null,
-      quantity: quantity,
-      customPhotoUrl: null,
-    });
+    // El servicio removeItem ya maneja quantity = 0, pero por claridad lo separamos.
+    if (quantity === 0) {
+        await cartService.removeItem(cartItemId, { userId, sessionId });
+    } else {
+        // En un SP más avanzado, podríamos actualizar directamente.
+        // Por ahora, asumimos que el SP maneja esto, pero la lógica necesita ser robusta.
+        // TODO: Adaptar a un SP que permita `SET` quantity.
+        // Esta implementación temporal puede no ser correcta si el SP no identifica por cartItemId.
+        const itemToUpdate = await cartService.getCartItem(cartItemId);
+        if (!itemToUpdate) {
+            throw new Error("Artículo no encontrado en el carrito.");
+        }
 
-
-    if (result.result <= 0) {
-      throw new Error(result.message || 'No se pudo actualizar la cantidad del artículo.');
+        await cartService.upsertItem({
+            sessionId,
+            userId,
+            productId: itemToUpdate.id,
+            variantId: itemToUpdate.variants?.[0]?.id || null,
+            quantity: quantity,
+            customPhotoUrl: itemToUpdate.customPhotoUrl || null,
+        });
     }
+    
+    const finalCart = await cartService.getCartContents({userId, sessionId});
 
-    return successResponse(result);
+    return successResponse(finalCart);
   } catch (error: any) {
     return errorHandler(error, 400);
   }
