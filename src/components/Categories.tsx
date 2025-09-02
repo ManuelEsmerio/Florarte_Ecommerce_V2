@@ -20,43 +20,38 @@ export function Categories({
 
   const mainCategories = categories.filter(c => !c.parent_id);
 
-  const categoriesToShow = mainCategories.filter(c => ['arreglos', 'paquetes', 'globos', 'plantas'].includes(c.slug));
-  const postresCategory = { id: 99, name: 'Postres', slug: '#', image_url: 'https://placehold.co/381x381.png', description: 'Postres', prefix: 'POST' };
+  const categoriesToShow = mainCategories.filter(c => ['arreglos', 'plantas'].includes(c.slug));
+  const paquetesCategory = mainCategories.find(c => c.slug === 'paquetes');
+  const postresCategory = { id: 99, name: 'Postres y más', slug: '#', image_url: 'https://placehold.co/381x381.png', description: 'Postres', prefix: 'POST' };
   
-  // Custom order
-  const displayOrder = ['arreglos', 'postres', 'globos', 'paquetes', 'plantas'];
-
-  const sortedCategories = [...categoriesToShow, postresCategory]
-    .sort((a, b) => {
-        const slugA = a.slug === '#' ? 'postres' : a.slug;
-        const slugB = b.slug === '#' ? 'postres' : b.slug;
-        return displayOrder.indexOf(slugA) - displayOrder.indexOf(slugB);
-    });
+  if (paquetesCategory) {
+    categoriesToShow.push(paquetesCategory);
+  }
+  categoriesToShow.push(postresCategory);
 
   return (
     <section className="py-16 bg-secondary">
       <div className="container mx-auto px-4 text-center">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
             {isLoading ? (
-              Array.from({ length: 5 }).map((_, index) => (
-                <Card key={index} className="overflow-hidden aspect-square rounded-xl">
+              Array.from({ length: 4 }).map((_, index) => (
+                <Card key={index} className="overflow-hidden aspect-[4/5] rounded-xl">
                   <Skeleton className="h-full w-full" />
                 </Card>
               ))
             ) : (
-              sortedCategories.map((category, index) => (
-                <Link href={`/categories/${category.slug}`} passHref key={category.id} className="group relative">
-                  <Card className="overflow-hidden text-center h-full aspect-square rounded-xl">
+              categoriesToShow.map((category, index) => (
+                <Link href={`/categories/${category.slug === '#' ? 'all' : category.slug}`} passHref key={category.id} className="group relative">
+                  <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl transition-all duration-300 ease-in-out hover:-translate-y-2 hover:shadow-xl">
                       <Image
                         src={category.image_url || 'https://placehold.co/381x381.png'}
                         alt={`Colección de ${category.name}`}
-                        width={381}
-                        height={381}
-                        className="object-cover w-full h-full"
+                        fill
+                        className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-110"
                         data-ai-hint={category.name.toLowerCase()}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent p-4 flex items-start">
-                         <h3 className="text-xl font-bold text-white">{category.name}</h3>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent p-4 flex items-end justify-center">
+                         <h3 className="text-xl font-bold text-white text-center">{category.name}</h3>
                       </div>
                   </Card>
                 </Link>
