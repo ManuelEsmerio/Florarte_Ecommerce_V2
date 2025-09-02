@@ -1,3 +1,4 @@
+
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
@@ -14,7 +15,7 @@ interface ItemParams {
   customPhotoFile?: File | null;
   isComplement?: boolean;
   parentCartItemId?: string | null;
-  cartItemId?: number; // Para operaciones específicas de borrado
+  cartItemId?: number; // Opcional, para operaciones de borrado
 }
 
 interface GetContentsParams {
@@ -65,23 +66,31 @@ export const cartService = {
   },
   
   /**
-   * Elimina un artículo específico del carrito.
+   * Actualiza la cantidad de un artículo en el carrito. Si la cantidad es 0, lo elimina.
    */
-  async removeItem(cartItemId: number, identity: { userId: number | null, sessionId: string | null }) {
-    const itemToRemove = await cartRepository.findItemById(cartItemId);
-    if (!itemToRemove) {
+  async updateQuantity(cartItemId: number, quantity: number, identity: { userId: number | null, sessionId: string | null }) {
+    const itemToUpdate = await cartRepository.findItemById(cartItemId);
+    if (!itemToUpdate) {
       throw new Error('El artículo no se encontró en el carrito.');
     }
-    
+
     return this.upsertItem({
       ...identity,
-      productId: itemToRemove.product_id,
-      variantId: itemToRemove.variant_id,
-      quantity: 0,
-      customPhotoUrl: null,
+      productId: itemToUpdate.product_id,
+      variantId: itemToUpdate.variant_id,
+      quantity,
+      customPhotoUrl: itemToUpdate.custom_photo_url,
       cartItemId: cartItemId
     });
   },
+
+  /**
+   * Elimina un artículo específico del carrito.
+   */
+  async removeItem(cartItemId: number, identity: { userId: number | null, sessionId: string | null }) {
+    return this.updateQuantity(cartItemId, 0, identity);
+  },
+
 
   /**
    * Fusiona el carrito de un invitado con el de un usuario autenticado.

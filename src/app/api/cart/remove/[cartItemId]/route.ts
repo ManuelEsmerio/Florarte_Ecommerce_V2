@@ -1,3 +1,4 @@
+
 // src/app/api/cart/remove/[cartItemId]/route.ts
 import { type NextRequest } from 'next/server';
 import { cartService } from '@/services/cartService';
@@ -26,12 +27,8 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     }
 
     // La lógica de eliminación ahora está centralizada en el servicio
-    const result = await cartService.removeItem(cartItemId, { userId, sessionId });
+    const result = await cartService.updateQuantity(cartItemId, 0, { userId, sessionId });
 
-    if (result.result <= 0) {
-      throw new Error(result.message || 'No se pudo eliminar el artículo del carrito.');
-    }
-    
     const finalCart = await cartService.getCartContents({userId, sessionId});
 
     return successResponse(finalCart);
