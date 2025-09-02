@@ -1,3 +1,4 @@
+
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -74,7 +75,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   }, [product, selectedVariant]);
 
   useEffect(() => {
-    const effectiveDate = globalDeliveryDate || (editCartItemId ? cart.find(item => item.cartItemId === editCartItemId)?.deliveryDate : undefined);
+    const effectiveDate = globalDeliveryDate || (editCartItemId ? cart?.find(item => item.cartItemId === editCartItemId)?.deliveryDate : undefined);
     if(effectiveDate) {
         try {
             setDate(parseISO(effectiveDate));
@@ -86,7 +87,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     }
     
     if (editCartItemId) {
-      const itemToEdit = cart.find(item => item.cartItemId === editCartItemId);
+      const itemToEdit = cart?.find(item => item.cartItemId === editCartItemId);
       if(itemToEdit){
           setSelectedVariant(product.variants?.find(v => v.id === itemToEdit.variants?.[0]?.id) || null);
           if (itemToEdit.photoOption) setPhotoOption(itemToEdit.photoOption);
@@ -193,7 +194,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     toast({ title: '¡Enlace copiado!' });
   };
 
-  const lastAddedProduct = lastAddedItemId ? cart.find(item => item.cartItemId === lastAddedItemId) : null;
+  const lastAddedProduct = lastAddedItemId && cart ? cart.find(item => item.cartItemId === lastAddedItemId) : null;
 
   return (
     <>
