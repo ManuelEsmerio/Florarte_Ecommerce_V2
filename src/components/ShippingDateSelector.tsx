@@ -40,7 +40,8 @@ export function ShippingDateSelector() {
     
     useEffect(() => {
         setCity(selectedCity?.locality || '');
-        setDate(deliveryDate ? new Date(deliveryDate) : undefined);
+        // Adding a day to the date from localStorage to fix a timezone issue
+        setDate(deliveryDate ? new Date(new Date(deliveryDate).valueOf() + 1000 * 3600 * 24) : undefined);
     }, [selectedCity, deliveryDate]);
 
     const localities = useMemo(() => {

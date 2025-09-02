@@ -38,7 +38,7 @@ export const Hero = () => {
             </div>
 
             {/* Shipping Selector Bar */}
-            <div className="bg-background w-full py-4 -mt-12 relative z-20">
+            <div className="bg-transparent w-full -mt-20 relative z-20">
                 <ShippingDateSelector />
             </div>
         </section>

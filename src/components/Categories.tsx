@@ -3,15 +3,8 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from './ui/skeleton';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from '@/components/ui/carousel';
 import { useProductContext } from '@/context/ProductContext';
 
 interface CategoriesProps {
@@ -25,61 +18,50 @@ export function Categories({
 }: CategoriesProps) {
   const { categories, isLoading } = useProductContext();
 
+  const mainCategories = categories.filter(c => !c.parent_id);
+
+  const categoriesToShow = mainCategories.filter(c => ['arreglos', 'paquetes', 'globos', 'plantas'].includes(c.slug));
+  const postresCategory = { id: 99, name: 'Postres', slug: '#', image_url: 'https://placehold.co/400x300.png', description: 'Postres', prefix: 'POST' };
+  
+  // Custom order
+  const displayOrder = ['arreglos', 'paquetes', 'globos', 'postres', 'plantas'];
+
+  const sortedCategories = [...categoriesToShow, postresCategory]
+    .sort((a, b) => {
+        const slugA = a.slug === '#' ? 'postres' : a.slug;
+        const slugB = b.slug === '#' ? 'postres' : b.slug;
+        return displayOrder.indexOf(slugA) - displayOrder.indexOf(slugB);
+    });
+
   return (
     <section className="py-16 bg-secondary">
       <div className="container mx-auto px-4 text-center">
-        {title && <h2 className="text-3xl font-bold font-headline text-foreground mb-2">{title}</h2>}
-        {subtitle && <p className="text-lg text-muted-foreground mb-12">{subtitle}</p>}
-        <Carousel
-          opts={{
-            align: "start",
-          }}
-          className="w-full"
-        >
-          <CarouselContent className="-ml-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
             {isLoading ? (
-              Array.from({ length: 4 }).map((_, index) => (
-                <CarouselItem key={index} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/4">
-                  <div className="p-1">
-                    <Card className="overflow-hidden">
-                      <Skeleton className="h-48 w-full" />
-                      <CardContent className="p-6 space-y-2">
-                          <Skeleton className="h-6 w-3/4 mx-auto" />
-                          <Skeleton className="h-4 w-full mx-auto" />
-                      </CardContent>
-                    </Card>
-                  </div>
-                </CarouselItem>
+              Array.from({ length: 5 }).map((_, index) => (
+                <Card key={index} className="overflow-hidden aspect-[4/5]">
+                  <Skeleton className="h-full w-full" />
+                </Card>
               ))
             ) : (
-              categories.map((category) => (
-                <CarouselItem key={category.slug} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/4">
-                  <div className="p-1 h-full">
-                     <Link href={`/categories/${category.slug}`} passHref className="h-full">
-                      <Card className="overflow-hidden text-center transition-transform duration-300 ease-in-out hover:-translate-y-2 hover:shadow-xl group flex flex-col h-full">
-                        <div className="relative h-48 w-full">
-                          <Image
-                            src={category.image_url || 'https://placehold.co/400x300.png'}
-                            alt={`Colección de ${category.name}`}
-                            fill
-                            className="object-cover transition-filter duration-300 group-hover:brightness-90"
-                            data-ai-hint={category.name}
-                          />
-                        </div>
-                        <CardContent className="p-6 flex flex-col flex-grow">
-                          <h3 className="text-xl font-bold text-foreground group-hover:text-primary">{category.name}</h3>
-                          <p className="text-sm text-muted-foreground mt-2 flex-grow">{category.description}</p>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  </div>
-                </CarouselItem>
+              sortedCategories.map((category, index) => (
+                <Link href={`/categories/${category.slug}`} passHref key={category.id} className="group relative">
+                  <Card className="overflow-hidden text-center transition-transform duration-300 ease-in-out hover:-translate-y-2 hover:shadow-xl h-full aspect-[4/5]">
+                      <Image
+                        src={category.image_url || 'https://placehold.co/400x500.png'}
+                        alt={`Colección de ${category.name}`}
+                        fill
+                        className="object-cover transition-filter duration-300 group-hover:brightness-90"
+                        data-ai-hint={category.name.toLowerCase()}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent p-4 flex items-start">
+                         <h3 className="text-xl font-bold text-white group-hover:text-primary-foreground">{category.name}</h3>
+                      </div>
+                  </Card>
+                </Link>
               ))
             )}
-          </CarouselContent>
-          <CarouselPrevious className="hidden sm:flex" />
-          <CarouselNext className="hidden sm:flex" />
-        </Carousel>
+        </div>
       </div>
     </section>
   );
