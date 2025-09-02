@@ -144,7 +144,7 @@ export function ShippingDateSelector() {
                             </PopoverContent>
                         </Popover>
                     </div>
-                    <Button onClick={handleViewGifts} disabled={!city || !date}>
+                    <Button onClick={handleViewGifts}>
                         Ver regalos
                     </Button>
                 </div>
