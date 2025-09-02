@@ -302,9 +302,9 @@ export function CategoryPageClient({
                       </SelectContent>
                   </Select>
               </div>
-              <p className="text-sm font-medium text-muted-foreground">
+              <div className="text-sm font-medium text-muted-foreground">
                 {isLoading ? <Skeleton className="h-5 w-24" /> : `${filteredClientProducts.length} productos`}
-              </p>
+              </div>
           </div>
 
         
