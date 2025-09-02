@@ -68,7 +68,7 @@ const ShoppingCartButton = () => {
                             {Array.from({ length: 3 }).map((_, i) => <CartItemSkeleton key={i} />)}
                         </ul>
                     </div>
-                ) : cart.length > 0 ? (
+                ) : cart && cart.length > 0 ? (
                     <>
                         <div className="flex-grow overflow-y-auto pr-4 -mr-4 my-4">
                             <ul className="divide-y divide-border">
