@@ -11,6 +11,7 @@ type UpsertParams = {
     customPhotoUrl: string | null;
     isComplement?: boolean;
     parentCartItemId?: string | null;
+    cartItemId?: number;
 }
 
 type UpsertResult = {
@@ -132,10 +133,10 @@ export const cartRepository = {
   },
 
   /**
-   * Realiza un borrado lógico de un artículo del carrito.
+   * Realiza un borrado PERMANENTE de un artículo del carrito.
    */
   async deleteItem(cartItemId: number): Promise<boolean> {
-      const sql = 'UPDATE cart_items_stage SET is_deleted = 1, deleted_at = NOW() WHERE id = ?';
+      const sql = 'DELETE FROM cart_items_stage WHERE id = ?';
       const [result] = await db.query<ResultSetHeader>(sql, [cartItemId]);
       return result.affectedRows > 0;
   },
