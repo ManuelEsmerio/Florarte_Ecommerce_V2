@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -11,11 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Occasion } from '@/lib/definitions';
+import Image from 'next/image';
 
 const occasionSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
   slug: z.string().optional(),
   description: z.string().min(10, 'La descripción es muy corta.'),
+  image_url: z.string().optional(),
 });
 
 type OccasionFormValues = z.infer<typeof occasionSchema>;
@@ -23,7 +25,7 @@ type OccasionFormValues = z.infer<typeof occasionSchema>;
 interface OccasionFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (data: OccasionFormValues, id?: number) => void;
+  onSave: (data: OccasionFormValues, imageFile: File | null, id?: number) => void;
   occasion: Occasion | null;
   isSaving: boolean;
 }
@@ -40,6 +42,10 @@ export function OccasionForm({ isOpen, onOpenChange, onSave, occasion, isSaving 
   const { watch, setValue } = form;
   const nameValue = watch('name');
 
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     if (nameValue) {
       setValue('slug', generateSlug(nameValue));
@@ -51,15 +57,38 @@ export function OccasionForm({ isOpen, onOpenChange, onSave, occasion, isSaving 
   useEffect(() => {
     if (isOpen) {
         if (occasion) {
-            form.reset(occasion);
+            form.reset({
+                name: occasion.name,
+                slug: occasion.slug,
+                description: occasion.description,
+                image_url: occasion.image_url,
+            });
+            setImagePreview(occasion.image_url);
         } else {
-            form.reset({ name: '', slug: '', description: '' });
+            form.reset({ name: '', slug: '', description: '', image_url: '' });
+            setImagePreview(null);
+        }
+        setImageFile(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
         }
     }
   }, [occasion, isOpen, form]);
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const onSubmit = (data: OccasionFormValues) => {
-    onSave(data, occasion?.id);
+    onSave(data, imageFile, occasion?.id);
   };
 
   return (
@@ -112,6 +141,24 @@ export function OccasionForm({ isOpen, onOpenChange, onSave, occasion, isSaving 
                 </FormItem>
               )}
             />
+            <div className="space-y-2">
+              <FormLabel htmlFor="image">Imagen de la Ocasión</FormLabel>
+              {imagePreview && (
+                <div className="relative w-full h-32">
+                   <Image src={imagePreview} alt="Previsualización" layout="fill" objectFit="contain" className="rounded-md" />
+                </div>
+              )}
+              <FormControl>
+                 <Input 
+                    id="image" 
+                    type="file" 
+                    onChange={handleImageChange}
+                    accept="image/png, image/jpeg, image/webp"
+                    ref={fileInputRef}
+                />
+              </FormControl>
+              <FormMessage />
+            </div>
             <DialogFooter className="pt-4 sticky bottom-0 bg-background py-3 -mx-2 px-2">
               <DialogClose asChild>
                 <Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button>

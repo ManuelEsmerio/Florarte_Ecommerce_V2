@@ -83,6 +83,7 @@ export interface Occasion {
   name: string;
   slug: string;
   description: string;
+  image_url: string;
 }
 
 export interface Tag {
@@ -344,7 +345,7 @@ export type Order = {
     created_at: string;
     updated_at: string;
     items?: OrderItem[];
-    shippingAddress?: string;
+    shippingAddress?: string; // Constructed from addresses table
     delivery_driver_id?: number;
     deliveryDriverName?: string;
     delivery_notes?: string;

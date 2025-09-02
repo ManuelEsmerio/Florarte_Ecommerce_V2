@@ -70,8 +70,15 @@ export default function OccasionsPage() {
     }
   };
   
-  const handleSave = async (data: Omit<Occasion, 'id' | 'slug'> & {slug?:string}, id?: number) => {
+  const handleSave = async (data: Omit<Occasion, 'id' | 'slug' | 'image_url'> & {slug?:string, image_url?: string}, imageFile: File | null, id?: number) => {
     setIsSaving(true);
+    
+    const formData = new FormData();
+    formData.append('occasionData', JSON.stringify(data));
+    if (imageFile) {
+        formData.append('image', imageFile);
+    }
+    
     const isEditing = !!id;
     const url = isEditing ? `/api/admin/occasions/${id}` : '/api/admin/occasions';
     const method = isEditing ? 'PUT' : 'POST';
@@ -79,8 +86,7 @@ export default function OccasionsPage() {
     try {
         const res = await apiFetch(url, { 
             method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data) 
+            body: formData 
         });
         await handleApiResponse(res);
         toast({ title: isEditing ? '¡Ocasión Actualizada!' : '¡Ocasión Creada!', description: 'La ocasión ha sido guardada.'});

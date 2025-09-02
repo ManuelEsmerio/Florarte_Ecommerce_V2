@@ -1,9 +1,12 @@
+
 // src/services/occasionService.ts
 import { occasionRepository } from '@/repositories/occasionRepository';
 import type { Occasion } from '@/lib/definitions';
 import slugify from 'slugify';
 import { z } from 'zod';
 import { dbWithAudit } from '@/lib/db';
+import { saveOccasionImage } from './file.service';
+import { getPublicUrlForPath } from '@/utils/file-utils';
 
 const occasionSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
@@ -15,38 +18,59 @@ export const occasionService = {
    * Obtiene todas las ocasiones.
    */
   async getAllOccasions(): Promise<Occasion[]> {
-    return occasionRepository.findAll();
+    const dbOccasions = await occasionRepository.findAll();
+    return dbOccasions.map(o => ({
+        ...o,
+        image_url: getPublicUrlForPath(o.image_url)
+    }));
   },
   
   /**
    * Crea una nueva ocasión.
    */
-  async createOccasion(data: any, creatorId: number): Promise<Occasion> {
+  async createOccasion(data: any, imageFile: File | null, creatorId: number): Promise<Occasion> {
     const validatedData = occasionSchema.parse(data);
     const slug = slugify(validatedData.name, { lower: true, strict: true });
     
     const existing = await occasionRepository.findBySlug(slug);
     if(existing) throw new Error('Ya existe una ocasión con este nombre/slug.');
     
+    let imageUrl: string | null = null;
+    if (imageFile) {
+        // We need an ID to save the image, so we'll create the record first, then update it.
+    }
+
     const dataToCreate = {
         name: validatedData.name,
         slug,
         description: validatedData.description,
+        image_url: null,
     };
 
     const newId = await dbWithAudit(creatorId, conn =>
       occasionRepository.create(conn, dataToCreate)
     );
+
+    if (imageFile) {
+        imageUrl = await saveOccasionImage(imageFile, newId);
+        await dbWithAudit(creatorId, conn =>
+            occasionRepository.update(conn, newId, { image_url: imageUrl })
+        );
+    }
+    
     const newOccasion = await occasionRepository.findById(newId);
     if(!newOccasion) throw new Error('No se pudo crear la ocasión.');
 
-    return newOccasion;
+    return {...newOccasion, image_url: getPublicUrlForPath(newOccasion.image_url)};
   },
   
   /**
    * Actualiza una ocasión existente.
    */
-  async updateOccasion(id: number, data: any, editorId: number): Promise<Occasion> {
+  async updateOccasion(id: number, data: any, imageFile: File | null, editorId: number): Promise<Occasion> {
+    const existing = await occasionRepository.findById(id);
+    if (!existing) throw new Error('Ocasión no encontrada.');
+
     const validatedData = occasionSchema.parse(data);
     const slug = slugify(validatedData.name, { lower: true, strict: true });
 
@@ -55,10 +79,16 @@ export const occasionService = {
         throw new Error('Ya existe otra ocasión con este nombre/slug.');
     }
     
+    let imageUrl = existing.image_url;
+    if (imageFile) {
+        imageUrl = await saveOccasionImage(imageFile, id);
+    }
+    
     const dataToUpdate = {
         name: validatedData.name,
         slug,
         description: validatedData.description,
+        image_url: imageUrl,
     };
     
     await dbWithAudit(editorId, conn =>
@@ -67,7 +97,7 @@ export const occasionService = {
     const updatedOccasion = await occasionRepository.findById(id);
     if(!updatedOccasion) throw new Error('No se pudo actualizar la ocasión.');
 
-    return updatedOccasion;
+    return {...updatedOccasion, image_url: getPublicUrlForPath(updatedOccasion.image_url)};
   },
   
   /**

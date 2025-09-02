@@ -1,3 +1,4 @@
+
 // src/services/file.service.ts
 'use server';
 
@@ -82,6 +83,36 @@ export async function saveCategoryImage(file: File, categoryId: number): Promise
     const bucket = adminStorage.bucket();
     // Use a timestamp to ensure the URL changes and avoids caching issues
     const filePath = `categories/${categoryId}/image_${Date.now()}.webp`;
+    const fileRef = bucket.file(filePath);
+
+    await fileRef.save(webpBuffer, {
+        metadata: {
+            contentType: 'image/webp',
+            cacheControl: 'public, max-age=3600',
+        },
+        public: true,
+    });
+
+    return filePath;
+}
+
+
+/**
+ * Saves an uploaded occasion image file to Firebase Storage.
+ * @param file The file object from FormData.
+ * @param occasionId The ID of the occasion.
+ * @returns The storage path of the saved WebP image.
+ */
+export async function saveOccasionImage(file: File, occasionId: number): Promise<string> {
+    const imageBuffer = Buffer.from(await file.arrayBuffer());
+
+    const webpBuffer = await sharp(imageBuffer)
+        .webp({ quality: 80 })
+        .toBuffer();
+
+    const bucket = adminStorage.bucket();
+    // Use a timestamp to ensure the URL changes and avoids caching issues
+    const filePath = `occasions/${occasionId}/image_${Date.now()}.webp`;
     const fileRef = bucket.file(filePath);
 
     await fileRef.save(webpBuffer, {

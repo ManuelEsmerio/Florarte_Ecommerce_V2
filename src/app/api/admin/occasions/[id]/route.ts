@@ -1,3 +1,4 @@
+
 // src/app/api/admin/occasions/[id]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -22,9 +23,17 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
     const occasionId = parseInt(params.id, 10);
-    const body = await req.json();
+    
+    const formData = await req.formData();
+    const occasionDataString = formData.get('occasionData') as string;
+    const imageFile = formData.get('image') as File | null;
 
-    const updatedOccasion = await occasionService.updateOccasion(occasionId, body);
+    if (!occasionDataString) {
+      return errorHandler(new Error('No se proporcionaron datos de la ocasión.'), 400);
+    }
+
+    const occasionData = JSON.parse(occasionDataString);
+    const updatedOccasion = await occasionService.updateOccasion(occasionId, occasionData, imageFile, session.dbId);
 
     return successResponse(updatedOccasion);
   } catch (error) {
@@ -46,11 +55,11 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
     const occasionId = parseInt(params.id, 10);
-    await occasionService.deleteOccasion(occasionId);
+    await occasionService.deleteOccasion(occasionId, session.dbId);
 
     return successResponse({ message: 'Ocasión eliminada correctamente.' });
   } catch (error) {
-    console.error(`[API_ADMIN_OCCASIONS_DELETE_ERROR] ID: ${params.id}`, error);
+    console.error(`[API_ADMIN_OCCASions_DELETE_ERROR] ID: ${params.id}`, error);
     return errorHandler(error);
   }
 }

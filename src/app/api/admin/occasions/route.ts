@@ -1,3 +1,4 @@
+
 // src/app/api/admin/occasions/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -37,8 +38,17 @@ export async function POST(req: NextRequest) {
     const user = await userService.getUserById(session.dbId);
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
-    const body = await req.json();
-    const newOccasion = await occasionService.createOccasion(body);
+    const formData = await req.formData();
+    const occasionDataString = formData.get('occasionData') as string;
+    const imageFile = formData.get('image') as File | null;
+
+    if (!occasionDataString) {
+      return errorHandler(new Error('No se proporcionaron datos de la ocasión.'), 400);
+    }
+    
+    const occasionData = JSON.parse(occasionDataString);
+
+    const newOccasion = await occasionService.createOccasion(occasionData, imageFile, session.dbId);
 
     return successResponse(newOccasion, 201);
   } catch (error) {

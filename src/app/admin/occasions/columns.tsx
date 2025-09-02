@@ -1,3 +1,4 @@
+
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -7,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Occasion } from '@/lib/definitions';
 import React from 'react';
+import Image from 'next/image';
 
 type ColumnsProps = {
   onEdit: (occasion: Occasion) => void;
@@ -15,6 +17,24 @@ type ColumnsProps = {
 };
 
 export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): ColumnDef<Occasion>[] => [
+    {
+    accessorKey: 'image_url',
+    header: 'Imagen',
+    cell: ({ row }) => {
+      const imageUrl = row.original.image_url;
+      const name = row.original.name;
+      return (
+        <Image
+          src={imageUrl || 'https://placehold.co/40x40.png'}
+          alt={name}
+          width={40}
+          height={40}
+          className="rounded-md object-cover"
+        />
+      );
+    },
+    enableSorting: false,
+  },
   {
     accessorKey: 'name',
     header: ({ column }) => (
