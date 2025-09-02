@@ -4,7 +4,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { ProductCard } from '@/components/ProductCard';
-import type { Product, ProductCategory } from '@/lib/definitions';
+import type { Product, ProductCategory, Occasion } from '@/lib/definitions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useProductContext } from '@/context/ProductContext';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 
@@ -51,9 +52,12 @@ export function CategoryPageClient({
   const searchParams = useSearchParams();
   const occasionSlug = searchParams.get('occasion');
 
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { 
+    products: allProducts, 
+    categories: allCategories,
+    occasions: allOccasions,
+    isLoading 
+  } = useProductContext();
 
   const [filteredClientProducts, setFilteredClientProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -62,23 +66,6 @@ export function CategoryPageClient({
   const [sortOption, setSortOption] = useState<SortOption>('recommended');
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  
-  useEffect(() => {
-    const fetchPageData = async () => {
-        try {
-            setIsLoading(true);
-            const res = await fetch('/api/products');
-            const data = await handleApiResponse(res);
-            setAllProducts(data.products || []);
-            setAllCategories(data.categories || []);
-        } catch (error) {
-            console.error("Failed to fetch page data", error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
-    fetchPageData();
-  }, []);
 
   const { currentCategory, initialProducts, subcategories } = useMemo(() => {
     let currentCategory: ProductCategory | null = null;
@@ -255,13 +242,27 @@ export function CategoryPageClient({
   const mainCategories = useMemo(() => allCategories.filter(c => !c.parent_id), [allCategories]);
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
 
-  const getTitle = () => {
-    if (occasionSlug) return allProducts.find(p => p.occasions?.some(o => o.slug === occasionSlug))?.occasions?.find(o => o.slug === occasionSlug)?.name || 'Ocasión';
-    if (pageType === 'all') return 'Todos los Productos';
-    if (pageType === 'secondary') return 'Complementos';
-    return currentCategory?.name || 'Categoría';
-  }
-  
+  const { pageTitle, pageDescription } = useMemo(() => {
+    if (occasionSlug) {
+      const occasion = allOccasions.find(o => o.slug === occasionSlug);
+      return {
+        pageTitle: occasion?.name || 'Ocasión Especial',
+        pageDescription: occasion?.description || 'Encuentra el regalo perfecto para esta ocasión.'
+      }
+    }
+    if (pageType === 'category' && currentCategory) {
+      return {
+        pageTitle: currentCategory.name,
+        pageDescription: currentCategory.description
+      }
+    }
+    // Default for /products/all
+    return {
+      pageTitle: 'Todos los Productos',
+      pageDescription: 'Descubre toda la magia floral en un solo lugar. Explora nuestra colección completa de flores, arreglos y detalles que transforman cada momento en especial.'
+    }
+  }, [occasionSlug, pageType, currentCategory, allOccasions]);
+
   return (
     <>
       <div className="container mx-auto px-4 py-8 md:px-6 md:py-12">
@@ -273,7 +274,7 @@ export function CategoryPageClient({
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbPage>
-                    {isLoading ? <Skeleton className="h-5 w-32" /> : getTitle()}
+                    {isLoading ? <Skeleton className="h-5 w-32" /> : pageTitle}
                 </BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
@@ -281,11 +282,10 @@ export function CategoryPageClient({
           
           <div className="text-center md:text-left mb-8">
             <h1 className="text-3xl font-bold tracking-tight font-headline mb-2 animate-fade-in-up">
-                Envía Arreglos Florales para Ocasiones Especiales con Florería Florarte
+                {isLoading ? <Skeleton className="h-9 w-3/4" /> : pageTitle}
             </h1>
             <p className="text-muted-foreground text-sm max-w-3xl mx-auto md:mx-0">
-                Cada momento merece ser recordado con flores. Celebra la vida, el amor y la amistad con un detalle único.
-                Desde cumpleaños hasta aniversarios, deja que las flores hablen por ti y hagan inolvidable cada ocasión.
+                 {isLoading ? <Skeleton className="h-4 w-full mt-2" /> : pageDescription}
             </p>
           </div>
 
