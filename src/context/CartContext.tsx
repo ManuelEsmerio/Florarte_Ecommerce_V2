@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -26,7 +25,7 @@ interface CartContextType {
   cart: CartItem[];
   fetchCart: () => Promise<void>;
   addToCart: (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>) => Promise<string | null>;
-  toggleComplement: (complement: Product) => Promise<void>;
+  toggleComplement: (complement: Product, parentCartItemId?: string) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string) => void;
   removeFromCart: (cartItemId: string) => void;
@@ -49,6 +48,8 @@ interface CartContextType {
   setSelectedCity: React.Dispatch<React.SetStateAction<SelectedCity | null>>;
   shippingCost: number | null;
   setShippingCost: React.Dispatch<React.SetStateAction<number | null>>;
+  deliveryDate: string | null;
+  setDeliveryDate: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -65,6 +66,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [isTogglingComplement, setIsTogglingComplement] = useState(false);
   const [selectedCity, setSelectedCity] = useState<SelectedCity | null>(null);
   const [shippingCost, setShippingCost] = useState<number | null>(null);
+  const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
+
 
   useEffect(() => {
     const savedCity = localStorage.getItem('shippingCity');
@@ -78,13 +81,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         localStorage.removeItem('shippingCity');
       }
     }
+    const savedDate = localStorage.getItem('deliveryDate');
+    if(savedDate) {
+        setDeliveryDate(savedDate);
+    }
   }, []);
 
   useEffect(() => {
     if (selectedCity) {
       localStorage.setItem('shippingCity', JSON.stringify(selectedCity));
     }
-  }, [selectedCity]);
+     if (deliveryDate) {
+      localStorage.setItem('deliveryDate', deliveryDate);
+    }
+  }, [selectedCity, deliveryDate]);
   
 
   const fetchCart = useCallback(async () => {
@@ -106,7 +116,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, deliveryDate, photoOption, customPhotoFile } = params;
+      const { product, quantity, photoOption, customPhotoFile } = params;
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
@@ -143,7 +153,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setIsAddingToCart(false);
     }
     return newCartItemId;
-  }, [fetchCart, toast]);
+  }, [fetchCart, toast, deliveryDate]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
@@ -195,11 +205,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart, fetchCart, toast]);
 
-  const toggleComplement = useCallback(async (complement: Product) => {
+  const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
     setIsTogglingComplement(true);
     try {
         const existingComplement = cart.find(item => 
-            item.id === complement.id && item.isComplement
+            item.id === complement.id && 
+            item.isComplement && 
+            (parentCartItemId ? item.parentCartItemId?.toString() === parentCartItemId : true)
         );
         
         if (existingComplement) {
@@ -211,6 +223,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             formData.append('variantId', ''); 
             formData.append('quantity', '1');
             formData.append('isComplement', 'true');
+            if (parentCartItemId) {
+              formData.append('parentCartItemId', parentCartItemId);
+            }
 
             const res = await apiFetch('/api/cart/add', {
               method: 'POST',
@@ -232,7 +247,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     await fetchCart();
   }, [fetchCart]);
 
-  const updateShippingDetails = useCallback(async (deliveryDate: string) => {
+  const updateShippingDetails = useCallback(async (newDeliveryDate: string) => {
+    setDeliveryDate(newDeliveryDate);
     // Aquí iría la lógica para actualizar los detalles de envío de todos los items en el backend.
     await fetchCart();
   }, [fetchCart]);
@@ -306,6 +322,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setSelectedCity,
     shippingCost,
     setShippingCost,
+    deliveryDate,
+    setDeliveryDate,
   };
 
   return (
