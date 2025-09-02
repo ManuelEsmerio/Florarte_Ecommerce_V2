@@ -79,9 +79,9 @@ export function ShippingDateSelector() {
     const handleViewGifts = () => {
         if (!city || !date) {
             toast({
-                title: 'Información requerida',
-                description: 'Por favor, selecciona una ciudad y una fecha para continuar.',
-                variant: 'destructive',
+                variant: 'info',
+                title: '¡Espera! ¿a dónde quieres enviar?',
+                description: 'Elige una ciudad y te mostraremos los regalos disponibles ahí.',
             });
             return;
         }
