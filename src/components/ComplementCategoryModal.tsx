@@ -1,3 +1,4 @@
+
 // src/components/ComplementCategoryModal.tsx
 'use client';
 
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from './ui/button';
 import type { ProductCategory, Product } from '@/lib/definitions';
-import { Gift, Heart, Loader2, Wind, CakeSlice, PlusCircle, Trash2 } from 'lucide-react';
+import { Gift, Heart, Loader2, Wind, CakeSlice, PlusCircle, Trash2, Check } from 'lucide-react';
 import { useCallback, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
@@ -30,6 +31,7 @@ import { useCart } from '@/context/CartContext';
 interface ComplementCategoryModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  parentCartItemId?: string;
 }
 
 const categoryIcons: { [key: string]: React.ReactNode } = {
@@ -41,8 +43,10 @@ const categoryIcons: { [key: string]: React.ReactNode } = {
 
 const AllCategoriesView = ({ 
     complementCategories,
+    parentCartItemId,
 }: { 
     complementCategories: ProductCategory[],
+    parentCartItemId?: string,
 }) => {
     const { cart, toggleComplement, isTogglingComplement } = useCart();
     const { toast } = useToast();
@@ -73,7 +77,9 @@ const AllCategoriesView = ({
     
     const isSelected = (complementId: number) => {
         return cart.some(item => 
-            item.id === complementId && item.isComplement
+            item.id === complementId && 
+            item.isComplement && 
+            (parentCartItemId ? item.parentCartItemId?.toString() === parentCartItemId : true)
         );
     }
     
@@ -126,21 +132,29 @@ const AllCategoriesView = ({
                                                     <p className="text-sm truncate font-medium">{complement.name}</p>
                                                     <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
                                                 </div>
-                                                <Button 
+                                                <Button
+                                                    className={cn(
+                                                        "w-full rounded-none rounded-b-lg",
+                                                        selected && "bg-green-100 text-green-800 hover:bg-green-200"
+                                                    )}
                                                     size="sm"
-                                                    variant={selected ? "destructive" : "default"}
-                                                    className="w-full rounded-none rounded-b-lg"
-                                                    onClick={() => toggleComplement(complement)}
+                                                    variant={selected ? "secondary" : "default"}
+                                                    onClick={() => toggleComplement(complement, parentCartItemId)}
                                                     disabled={isTogglingComplement}
                                                 >
                                                     {isTogglingComplement ? (
                                                         <Loader2 className="h-4 w-4 animate-spin"/>
                                                     ) : selected ? (
-                                                        <Trash2 className="h-4 w-4 mr-2" />
+                                                        <>
+                                                            <Check className="h-4 w-4 mr-2" />
+                                                            Agregado
+                                                        </>
                                                     ) : (
-                                                        <PlusCircle className="h-4 w-4 mr-2" />
+                                                        <>
+                                                            <PlusCircle className="h-4 w-4 mr-2" />
+                                                            Agregar
+                                                        </>
                                                     )}
-                                                    {selected ? 'Quitar' : 'Agregar'}
                                                 </Button>
                                             </CardContent>
                                         </Card>
@@ -160,6 +174,7 @@ const AllCategoriesView = ({
 export function ComplementCategoryModal({
   isOpen,
   onOpenChange,
+  parentCartItemId
 }: ComplementCategoryModalProps) {
   
   const { categories, isLoading } = useProductContext();
@@ -167,7 +182,7 @@ export function ComplementCategoryModal({
   const complementCategories = useMemo(() => {
     if (isLoading || categories.length === 0) return [];
     
-    const parentCategory = categories.find(c => c.slug === 'complemento');
+    const parentCategory = categories.find(c => c.slug === 'complementos');
     if (!parentCategory) return [];
     
     return categories.filter(c => c.parent_id === parentCategory.id);
@@ -193,6 +208,7 @@ export function ComplementCategoryModal({
         ) : (
              <AllCategoriesView 
                 complementCategories={complementCategories}
+                parentCartItemId={parentCartItemId}
             />
         )}
        

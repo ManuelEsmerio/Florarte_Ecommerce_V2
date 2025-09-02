@@ -1,3 +1,4 @@
+
 // src/components/AddedToCartModal.tsx
 'use client';
 

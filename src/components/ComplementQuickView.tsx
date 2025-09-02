@@ -1,3 +1,4 @@
+
 // src/components/ComplementQuickView.tsx
 'use client';
 
@@ -14,6 +15,7 @@ import { PlusCircle, Trash2, Loader2, Check } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Card, CardContent } from './ui/card';
+import { cn } from '@/lib/utils';
 
 interface ComplementQuickViewProps {
   isOpen: boolean;
@@ -89,13 +91,18 @@ export function ComplementQuickView({
           </div>
         </div>
         <div className="pt-4">
-          <Button onClick={handleAction} className="w-full" size="lg" disabled={isTogglingComplement}>
+          <Button
+            onClick={handleAction}
+            className={cn("w-full", isSelected && "bg-green-600 hover:bg-green-700")}
+            size="lg"
+            disabled={isTogglingComplement}
+          >
             {isTogglingComplement ? (
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             ) : isSelected ? (
               <>
-                <Trash2 className="mr-2 h-5 w-5" />
-                Quitar del pedido
+                <Check className="mr-2 h-5 w-5" />
+                Agregado
               </>
             ) : (
               <>
