@@ -18,25 +18,25 @@ const occasions = [
   {
     name: 'Cumpleaños',
     href: '/products/all?occasion=cumpleanos',
-    imageSrc: 'https://placehold.co/400x400.png',
+    imageSrc: 'https://placehold.co/381x381.png',
     imageHint: 'birthday celebration',
   },
   {
     name: 'Amor/Aniversario',
     href: '/products/all?occasion=amor-aniversario',
-    imageSrc: 'https://placehold.co/400x400.png',
+    imageSrc: 'https://placehold.co/381x381.png',
     imageHint: 'romantic anniversary',
   },
   {
     name: 'Condolencias',
     href: '/products/all?occasion=condolencias',
-    imageSrc: 'https://placehold.co/400x400.png',
+    imageSrc: 'https://placehold.co/381x381.png',
     imageHint: 'sympathy flowers',
   },
   {
     name: 'Gracias',
     href: '/products/all?occasion=gracias',
-    imageSrc: 'https://placehold.co/400x400.png',
+    imageSrc: 'https://placehold.co/381x381.png',
     imageHint: 'thank you gift',
   },
 ];
@@ -48,9 +48,10 @@ const SpecialCard = () => (
             <p className="text-muted-foreground mt-2">Detalles que enamoran a un precio increíble.</p>
             <div className="relative w-full aspect-square mt-4">
                  <Image 
-                    src="https://placehold.co/400x400.png"
+                    src="https://placehold.co/381x381.png"
                     alt="Regalos económicos" 
-                    fill 
+                    width={381}
+                    height={381}
                     className="object-cover rounded-md"
                     data-ai-hint="small gift"
                 />
@@ -87,8 +88,9 @@ export function Occasions() {
                     <Image
                       src={occasion.imageSrc}
                       alt={`Flores para ${occasion.name}`}
-                      fill
-                      className="object-cover"
+                      width={381}
+                      height={381}
+                      className="object-cover w-full h-full"
                       data-ai-hint={occasion.imageHint}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent p-4 flex items-end">

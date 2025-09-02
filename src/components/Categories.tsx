@@ -21,7 +21,7 @@ export function Categories({
   const mainCategories = categories.filter(c => !c.parent_id);
 
   const categoriesToShow = mainCategories.filter(c => ['arreglos', 'paquetes', 'globos', 'plantas'].includes(c.slug));
-  const postresCategory = { id: 99, name: 'Postres', slug: '#', image_url: 'https://placehold.co/400x400.png', description: 'Postres', prefix: 'POST' };
+  const postresCategory = { id: 99, name: 'Postres', slug: '#', image_url: 'https://placehold.co/381x381.png', description: 'Postres', prefix: 'POST' };
   
   // Custom order
   const displayOrder = ['arreglos', 'postres', 'globos', 'paquetes', 'plantas'];
@@ -46,12 +46,13 @@ export function Categories({
             ) : (
               sortedCategories.map((category, index) => (
                 <Link href={`/categories/${category.slug}`} passHref key={category.id} className="group relative">
-                  <Card className="overflow-hidden text-center transition-shadow duration-300 h-full aspect-square rounded-xl">
+                  <Card className="overflow-hidden text-center h-full aspect-square rounded-xl">
                       <Image
-                        src={category.image_url || 'https://placehold.co/400x400.png'}
+                        src={category.image_url || 'https://placehold.co/381x381.png'}
                         alt={`Colección de ${category.name}`}
-                        fill
-                        className="object-cover"
+                        width={381}
+                        height={381}
+                        className="object-cover w-full h-full"
                         data-ai-hint={category.name.toLowerCase()}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent p-4 flex items-start">
