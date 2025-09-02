@@ -68,11 +68,12 @@ export const cartService = {
   /**
    * Actualiza la cantidad de un artículo específico en el carrito.
    */
-  async updateQuantity(cartItemId: number, newQuantity: number, identity: { userId: number | null, sessionId: string | null }) {
-    if (newQuantity <= 0) {
-        return this.removeItem(cartItemId);
+  async updateQuantity(cartItemId: number, newQuantity: number) {
+    if (newQuantity < 1) {
+      await this.removeItem(cartItemId);
+    } else {
+      await cartRepository.updateItemQuantity(cartItemId, newQuantity);
     }
-    await cartRepository.updateItemQuantity(cartItemId, newQuantity);
   },
 
   /**

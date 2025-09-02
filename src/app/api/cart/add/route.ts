@@ -43,7 +43,13 @@ export async function POST(req: NextRequest) {
       throw new Error(result.message || 'No se pudo agregar el artículo al carrito.');
     }
     
-    return successResponse(result, 200);
+    // Después de un upsert exitoso, obtenemos y devolvemos el estado completo del carrito.
+    const finalCart = await cartService.getCartContents({ userId, sessionId });
+    
+    return successResponse({
+        ...finalCart,
+        cart_item_id: result.cart_item_id, // Añadimos el ID del item insertado/actualizado
+    }, 200);
 
   } catch (error: any) {
     // El errorHandler estandariza la respuesta de error.

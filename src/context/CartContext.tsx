@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -144,8 +143,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       });
 
       const result = await handleApiResponse(res);
-      setCart(result.items);
-      setSubtotal(result.subtotal);
+      setCart(result.items || []);
+      setSubtotal(result.subtotal || 0);
       
       newCartItemId = result.cart_item_id?.toString() || null;
       
@@ -179,10 +178,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
     setUpdatingItemId(cartItemId);
-    if (newQuantity < 1) {
-      removeFromCart(cartItemId);
-      return;
-    }
     try {
       const result = await handleApiResponse(await apiFetch(`/api/cart/update/${cartItemId}`, {
         method: 'POST',
@@ -195,7 +190,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setUpdatingItemId(null);
     }
-  }, [removeFromCart, toast]);
+  }, [toast]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
     setIsTogglingComplement(true);
