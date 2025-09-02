@@ -1,4 +1,3 @@
-
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -12,7 +11,6 @@ type UpsertParams = {
     customPhotoUrl: string | null;
     isComplement?: boolean;
     parentCartItemId?: string | null;
-    cartItemId?: number | null; // Opcional, para operaciones de borrado
 }
 
 type UpsertResult = {
@@ -96,10 +94,10 @@ export const cartRepository = {
   },
 
   /**
-   * Llama al SP para añadir/actualizar/eliminar un PRODUCTO en el carrito.
+   * Llama al SP para añadir/actualizar un PRODUCTO en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { sessionId, userId, productId, variantId, quantity, customPhotoUrl, cartItemId } = params;
+    const { sessionId, userId, productId, variantId, quantity, customPhotoUrl } = params;
     
     const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
     await db.query(sql, [
@@ -122,6 +120,24 @@ export const cartRepository = {
         subtotal: Number(result.subtotal || 0),
         total: Number(result.total || 0)
     };
+  },
+
+  /**
+   * Actualiza la cantidad de un artículo específico en el carrito.
+   */
+  async updateItemQuantity(cartItemId: number, newQuantity: number): Promise<boolean> {
+    const sql = 'UPDATE cart_items_stage SET quantity = ?, updated_at = NOW() WHERE id = ?';
+    const [result] = await db.query<ResultSetHeader>(sql, [newQuantity, cartItemId]);
+    return result.affectedRows > 0;
+  },
+
+  /**
+   * Realiza un borrado lógico de un artículo del carrito.
+   */
+  async deleteItem(cartItemId: number): Promise<boolean> {
+      const sql = 'UPDATE cart_items_stage SET is_deleted = 1, deleted_at = NOW() WHERE id = ?';
+      const [result] = await db.query<ResultSetHeader>(sql, [cartItemId]);
+      return result.affectedRows > 0;
   },
 
   /**

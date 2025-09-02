@@ -1,4 +1,3 @@
-
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
@@ -15,7 +14,7 @@ interface ItemParams {
   customPhotoFile?: File | null;
   isComplement?: boolean;
   parentCartItemId?: string | null;
-  cartItemId?: number; // Opcional, para operaciones de borrado
+  cartItemId?: number;
 }
 
 interface GetContentsParams {
@@ -44,6 +43,7 @@ export const cartService = {
 
   /**
    * Llama al repositorio para realizar una operación de upsert en el carrito.
+   * Usado principalmente para AÑADIR nuevos productos.
    */
   async upsertItem(params: ItemParams) {
     if (!params.sessionId && !params.userId) {
@@ -66,31 +66,21 @@ export const cartService = {
   },
   
   /**
-   * Actualiza la cantidad de un artículo en el carrito. Si la cantidad es 0, lo elimina.
+   * Actualiza la cantidad de un artículo específico en el carrito.
    */
-  async updateQuantity(cartItemId: number, quantity: number, identity: { userId: number | null, sessionId: string | null }) {
-    const itemToUpdate = await cartRepository.findItemById(cartItemId);
-    if (!itemToUpdate) {
-      throw new Error('El artículo no se encontró en el carrito.');
+  async updateQuantity(cartItemId: number, newQuantity: number, identity: { userId: number | null, sessionId: string | null }) {
+    if (newQuantity <= 0) {
+        return this.removeItem(cartItemId);
     }
-
-    return this.upsertItem({
-      ...identity,
-      productId: itemToUpdate.product_id,
-      variantId: itemToUpdate.variant_id,
-      quantity,
-      customPhotoUrl: itemToUpdate.custom_photo_url,
-      cartItemId: cartItemId
-    });
+    await cartRepository.updateItemQuantity(cartItemId, newQuantity);
   },
 
   /**
    * Elimina un artículo específico del carrito.
    */
-  async removeItem(cartItemId: number, identity: { userId: number | null, sessionId: string | null }) {
-    return this.updateQuantity(cartItemId, 0, identity);
+  async removeItem(cartItemId: number) {
+    await cartRepository.deleteItem(cartItemId);
   },
-
 
   /**
    * Fusiona el carrito de un invitado con el de un usuario autenticado.
@@ -103,9 +93,8 @@ export const cartService = {
       return { merged: 0, items: userCart.totalItems, subtotal: userCart.subtotal };
     }
 
-    let lastResult;
     for (const item of guestItems) {
-      lastResult = await this.upsertItem({
+      await this.upsertItem({
         sessionId: null, // Pasamos null para que el SP se base en el userId
         userId,
         productId: item.product_id,

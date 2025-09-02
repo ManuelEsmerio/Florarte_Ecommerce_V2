@@ -1,4 +1,3 @@
-
 // src/app/api/cart/remove/[cartItemId]/route.ts
 import { type NextRequest } from 'next/server';
 import { cartService } from '@/services/cartService';
@@ -26,8 +25,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
         throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
     }
 
-    // La lógica de eliminación ahora está centralizada en el servicio
-    const result = await cartService.updateQuantity(cartItemId, 0, { userId, sessionId });
+    await cartService.removeItem(cartItemId);
 
     const finalCart = await cartService.getCartContents({userId, sessionId});
 
