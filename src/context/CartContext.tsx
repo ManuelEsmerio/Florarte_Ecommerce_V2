@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -107,8 +108,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     try {
       const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [], subtotal: 0 });
-      setCart(data.items);
-      setSubtotal(data.subtotal);
+      setCart(data.items || []); // Ensure cart is always an array
+      setSubtotal(data.subtotal || 0);
     } catch (error) {
       //
     } finally {
@@ -177,11 +178,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [toast]);
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
+    setUpdatingItemId(cartItemId);
     if (newQuantity < 1) {
       removeFromCart(cartItemId);
       return;
     }
-    setUpdatingItemId(cartItemId);
     try {
       const result = await handleApiResponse(await apiFetch(`/api/cart/update/${cartItemId}`, {
         method: 'POST',
@@ -213,11 +214,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             formData.append('productId', String(complement.id));
             formData.append('variantId', ''); 
             formData.append('quantity', '1');
-            formData.append('isComplement', 'true');
-            if (parentCartItemId) {
-              formData.append('parentCartItemId', parentCartItemId);
-            }
-
+            
             const res = await apiFetch('/api/cart/add', {
               method: 'POST',
               body: formData,
@@ -276,6 +273,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const cartItemCount = useMemo(() => {
+    if (!cart) return 0;
     return cart.reduce((count, item) => count + item.quantity, 0);
   }, [cart]);
 
