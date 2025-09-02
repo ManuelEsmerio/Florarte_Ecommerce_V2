@@ -30,8 +30,8 @@ export function Categories() {
 
   return (
     <section className="bg-secondary py-12">
-      <div className="container mx-auto px-4">
-         <h2 className="text-xl font-semibold text-center mb-8">Entregas el mismo día, de lunes a domingo, a todo México</h2>
+      <div className="mx-auto px-4">
+         <h2 className="text-xl font-semibold text-center mb-8">Entregas el mismo día, de lunes a domingo, a todo la Región Valles</h2>
         <Carousel
           opts={{
             align: 'start',
@@ -57,7 +57,7 @@ export function Categories() {
                             src={category.image_url || 'https://placehold.co/381x381.png'}
                             alt={`Colección de ${category.name}`}
                             fill
-                            className="object-cover w-full h-full"
+                            className="object-cover w-full h-full rounded-xl"
                             data-ai-hint={category.name.toLowerCase()}
                         />
                         <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-transparent p-4 flex items-start justify-start">

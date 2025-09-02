@@ -24,7 +24,7 @@ const commitmentItems = [
 export function Commitments() {
   return (
     <section className="bg-background py-16">
-      <div className="container mx-auto px-4 md:px-6">
+      <div className="mx-auto px-4 md:px-6">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold font-headline text-foreground">
             Compromisos
