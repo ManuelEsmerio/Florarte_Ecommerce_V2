@@ -1,4 +1,3 @@
-
 // src/components/ComplementCategoryModal.tsx
 'use client';
 
@@ -48,7 +47,7 @@ const AllCategoriesView = ({
     complementCategories: ProductCategory[],
     parentCartItemId?: string,
 }) => {
-    const { cart, toggleComplement, isTogglingComplement } = useCart();
+    const { cart, toggleComplement, isTogglingComplement, updatingItemId } = useCart();
     const { toast } = useToast();
     const [productsByCategory, setProductsByCategory] = useState<Record<number, Product[]>>({});
     const [loadingCategories, setLoadingCategories] = useState<Set<number>>(new Set());
@@ -115,6 +114,7 @@ const AllCategoriesView = ({
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                                 {(productsByCategory[category.id] || []).map(complement => {
                                     const selected = isSelected(complement.id);
+                                    const isUpdatingThis = isTogglingComplement && updatingItemId === `comp-${complement.id}`;
                                     return (
                                         <Card 
                                             key={complement.id}
@@ -142,7 +142,7 @@ const AllCategoriesView = ({
                                                     onClick={() => toggleComplement(complement, parentCartItemId)}
                                                     disabled={isTogglingComplement}
                                                 >
-                                                    {isTogglingComplement ? (
+                                                    {isUpdatingThis ? (
                                                         <Loader2 className="h-4 w-4 animate-spin"/>
                                                     ) : selected ? (
                                                         <>

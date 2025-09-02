@@ -16,7 +16,7 @@ import type { Product } from '@/lib/definitions';
 
 export default function SuggestedComplements() {
   const { products, categories, isLoading: isContextLoading } = useProductContext();
-  const { cart, toggleComplement, isTogglingComplement } = useCart();
+  const { cart, toggleComplement, isTogglingComplement, updatingItemId } = useCart();
   const [isComplementModalOpen, setIsComplementModalOpen] = useState(false);
   const [activeComplement, setActiveComplement] = useState<Product | null>(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
@@ -76,6 +76,7 @@ export default function SuggestedComplements() {
           <CarouselContent className="-ml-2">
             {suggestedComplements.map(complement => {
               const selected = isSelected(complement.id);
+              const isUpdatingThis = isTogglingComplement && updatingItemId === `comp-${complement.id}`;
               return (
                 <CarouselItem key={complement.id} className="pl-2 basis-1/2 sm:basis-1/3 md:basis-1/4">
                   <Card className="relative group overflow-hidden transition-all h-full flex flex-col">
@@ -105,7 +106,7 @@ export default function SuggestedComplements() {
                             disabled={isTogglingComplement}
                             aria-label={selected ? "Quitar complemento" : "Agregar complemento"}
                         >
-                           {isTogglingComplement ? (
+                           {isUpdatingThis ? (
                               <Loader2 className="h-4 w-4 animate-spin"/>
                             ) : selected ? (
                               <>

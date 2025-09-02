@@ -193,7 +193,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [toast]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
+    const tempId = `comp-${complement.id}`;
+    setUpdatingItemId(tempId);
     setIsTogglingComplement(true);
+
     try {
         const existingComplement = cart.find(item => 
             item.id === complement.id && 
@@ -223,6 +226,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } catch(e: any) {
         toast({ title: 'Error', description: e.message || 'No se pudo agregar el complemento.', variant: 'destructive'});
     } finally {
+        setUpdatingItemId(null);
         setIsTogglingComplement(false);
     }
   }, [cart, removeFromCart, toast]);

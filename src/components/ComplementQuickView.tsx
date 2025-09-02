@@ -1,4 +1,3 @@
-
 // src/components/ComplementQuickView.tsx
 'use client';
 
@@ -30,7 +29,7 @@ export function ComplementQuickView({
   complement,
   parentCartItemId
 }: ComplementQuickViewProps) {
-  const { cart, toggleComplement, isTogglingComplement } = useCart();
+  const { cart, toggleComplement, isTogglingComplement, updatingItemId } = useCart();
 
   const isSelected = cart.some(item => 
     item.id === complement.id && 
@@ -46,6 +45,8 @@ export function ComplementQuickView({
   const productImages = complement.images && complement.images.length > 0 
     ? complement.images 
     : [{ src: complement.image, alt: complement.name, is_primary: true }];
+
+  const isUpdatingThis = isTogglingComplement && updatingItemId === `comp-${complement.id}`;
 
 
   return (
@@ -97,7 +98,7 @@ export function ComplementQuickView({
             size="lg"
             disabled={isTogglingComplement}
           >
-            {isTogglingComplement ? (
+            {isUpdatingThis ? (
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             ) : isSelected ? (
               <>
