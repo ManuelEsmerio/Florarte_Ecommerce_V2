@@ -27,6 +27,15 @@ import { adData } from '@/lib/ad-data';
 import { Search } from 'lucide-react';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useSearchParams } from 'next/navigation';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 
 
 interface CategoryPageClientProps {
@@ -50,6 +59,7 @@ export function CategoryPageClient({
   const [searchTerm, setSearchTerm] = useState('');
   const [priceRange, setPriceRange] = useState<[number]>([5000]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [sortOption, setSortOption] = useState<SortOption>('recommended');
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   
@@ -112,7 +122,7 @@ export function CategoryPageClient({
   }, [maxPrice, currentCategory, subcategories, pageType]);
   
   useEffect(() => {
-    const filterProducts = () => {
+    const filterAndSortProducts = () => {
         let categoriesToFilter: string[] = [];
 
         // Determine which categories to use for filtering based on the page type and selections
@@ -129,7 +139,7 @@ export function CategoryPageClient({
         
         const isFilteringSubcategories = pageType !== 'all' && categoriesToFilter.length > 0 && categoriesToFilter.length < subcategories.length;
 
-        const filtered = initialProducts.filter(product => {
+        let filtered = initialProducts.filter(product => {
             const searchMatch =
                 product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 product.code.toLowerCase().includes(searchTerm.toLowerCase());
@@ -155,11 +165,31 @@ export function CategoryPageClient({
             return searchMatch && priceMatch && categoryMatch && occasionMatch;
         });
 
-        setFilteredClientProducts(filtered);
+        // Sorting logic
+        const sorted = [...filtered].sort((a, b) => {
+            const priceA = a.sale_price ?? (a.variants?.[0]?.sale_price ?? a.variants?.[0]?.price ?? a.price);
+            const priceB = b.sale_price ?? (b.variants?.[0]?.sale_price ?? b.variants?.[0]?.price ?? b.price);
+
+            switch (sortOption) {
+                case 'price-asc':
+                    return priceA - priceB;
+                case 'price-desc':
+                    return priceB - priceA;
+                case 'recommended':
+                default:
+                    const isARecommended = a.tags?.some(t => t.name === 'más vendido');
+                    const isBRecommended = b.tags?.some(t => t.name === 'más vendido');
+                    if (isARecommended && !isBRecommended) return -1;
+                    if (!isARecommended && isBRecommended) return 1;
+                    return 0; // O mantener un orden secundario, como por defecto
+            }
+        });
+
+        setFilteredClientProducts(sorted);
     };
 
-    filterProducts();
-  }, [searchTerm, priceRange, selectedCategories, initialProducts, allCategories, pageType, subcategories.length, occasionSlug]);
+    filterAndSortProducts();
+  }, [searchTerm, priceRange, selectedCategories, sortOption, initialProducts, allCategories, pageType, subcategories.length, occasionSlug]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -249,12 +279,34 @@ export function CategoryPageClient({
             </BreadcrumbList>
           </Breadcrumb>
           
-          <h1 className="text-4xl font-bold tracking-tight font-headline mb-4 animate-fade-in-up">
-            {isLoading ? <Skeleton className="h-10 w-3/4" /> : getTitle()}
-          </h1>
-          <div className="text-lg text-muted-foreground mb-12 max-w-2xl">
-            {isLoading ? <Skeleton className="h-6 w-full" /> : (pageType === 'all' || pageType === 'secondary' ? 'Explora nuestra colección completa.' : currentCategory?.description)}
+          <div className="text-center md:text-left mb-8">
+            <h1 className="text-3xl font-bold tracking-tight font-headline mb-2 animate-fade-in-up">
+                Envía Arreglos Florales para Ocasiones Especiales con Florería Florarte
+            </h1>
+            <p className="text-muted-foreground text-sm max-w-3xl mx-auto md:mx-0">
+                Cada momento merece ser recordado con flores. Celebra la vida, el amor y la amistad con un detalle único.
+                Desde cumpleaños hasta aniversarios, deja que las flores hablen por ti y hagan inolvidable cada ocasión.
+            </p>
           </div>
+
+          <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+              <div className="flex items-center gap-4">
+                  <Select value={sortOption} onValueChange={(value) => setSortOption(value as SortOption)}>
+                      <SelectTrigger className="w-[280px]">
+                          <SelectValue placeholder="Ordenar por..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                          <SelectItem value="recommended">Productos recomendados</SelectItem>
+                          <SelectItem value="price-asc">Precio: Menor a mayor</SelectItem>
+                          <SelectItem value="price-desc">Precio: Mayor a menor</SelectItem>
+                      </SelectContent>
+                  </Select>
+              </div>
+              <p className="text-sm font-medium text-muted-foreground">
+                {isLoading ? <Skeleton className="h-5 w-24" /> : `${filteredClientProducts.length} productos`}
+              </p>
+          </div>
+
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <aside className="md:col-span-1 animate-fade-in-up">
