@@ -98,12 +98,12 @@ export function ShippingDateSelector() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div className="space-y-1">
                         <Label htmlFor="state" className="text-xs font-medium text-muted-foreground">Estado <span className="text-destructive">*</span></Label>
-                        <Input id="state" value="Jalisco" disabled />
+                        <Input id="state" value="Jalisco" disabled className="text-foreground" />
                     </div>
                     <div className="space-y-1">
                         <Label htmlFor="city-select" className="text-xs font-medium text-muted-foreground">Ciudad <span className="text-destructive">*</span></Label>
                          <Select value={city} onValueChange={handleCityChange} name="city-select">
-                            <SelectTrigger className="w-full">
+                            <SelectTrigger className="w-full text-foreground">
                                 <SelectValue placeholder="Selecciona una ciudad" />
                             </SelectTrigger>
                             <SelectContent>
