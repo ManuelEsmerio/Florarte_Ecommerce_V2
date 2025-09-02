@@ -70,6 +70,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
   useEffect(() => {
+    // Clear localStorage on initial load
+    localStorage.removeItem('shippingCity');
+    localStorage.removeItem('deliveryDate');
+
     const savedCity = localStorage.getItem('shippingCity');
     if (savedCity) {
       try {

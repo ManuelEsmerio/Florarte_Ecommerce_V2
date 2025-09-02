@@ -22,7 +22,7 @@ import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -35,13 +35,18 @@ export function ShippingDateSelector() {
     const { shippingZones, loading: authLoading } = useAuth();
     const { selectedCity, setSelectedCity, deliveryDate, setDeliveryDate } = useCart();
     
-    const [city, setCity] = useState<string>(selectedCity?.locality || '');
-    const [date, setDate] = useState<Date | undefined>(deliveryDate ? new Date(deliveryDate) : undefined);
+    const [city, setCity] = useState<string>('');
+    const [date, setDate] = useState<Date | undefined>();
     
     useEffect(() => {
         setCity(selectedCity?.locality || '');
-        // Adding a day to the date from localStorage to fix a timezone issue
-        setDate(deliveryDate ? new Date(new Date(deliveryDate).valueOf() + 1000 * 3600 * 24) : undefined);
+        if (deliveryDate) {
+            // Handle potential timezone offset by parsing as local time
+            const dateParts = deliveryDate.split('-').map(Number);
+            setDate(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
+        } else {
+            setDate(undefined);
+        }
     }, [selectedCity, deliveryDate]);
 
     const localities = useMemo(() => {
@@ -62,14 +67,12 @@ export function ShippingDateSelector() {
         const selected = localities.find(l => l.locality === locality);
         if (selected && setSelectedCity) {
             setSelectedCity(selected);
-            setCity(locality);
         }
     }
     
     const handleDateChange = (selectedDate: Date | undefined) => {
         if(selectedDate && setDeliveryDate) {
             setDeliveryDate(format(selectedDate, 'yyyy-MM-dd'));
-            setDate(selectedDate);
         }
     }
 
