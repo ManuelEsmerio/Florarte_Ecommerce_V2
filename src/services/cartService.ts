@@ -10,13 +10,8 @@ interface ItemParams {
   productId: number;
   variantId: number | null;
   quantity: number;
-  customPhotoId: number | null;
   customPhotoUrl: string | null;
   customPhotoFile?: File | null;
-  deliveryDate?: string | null;
-  deliveryTimeSlot?: string | null;
-  isComplement?: boolean;
-  parentCartItemId?: string | null;
 }
 
 interface GetContentsParams {
@@ -45,9 +40,8 @@ export const cartService = {
 
   /**
    * Llama al repositorio para realizar una operación de upsert en el carrito.
-   * Determina si el item es un complemento y llama al SP correspondiente.
    */
-  async upsertItem(params: ItemParams & { mode: 'add' | 'set' }) {
+  async upsertItem(params: ItemParams) {
     if (!params.sessionId && !params.userId) {
       throw new Error('Se requiere una sesión o un usuario para modificar el carrito.');
     }
@@ -64,14 +58,7 @@ export const cartService = {
         customPhotoUrl: finalPhotoUrl
     };
 
-    if (params.isComplement) {
-        // Llamada al SP de complementos
-        const { sessionId, userId, productId, variantId, quantity, parentCartItemId } = params;
-        return cartRepository.upsertComplement({ sessionId, userId, productId, variantId, quantity, parentCartItemId });
-    } else {
-        // SP para items normales
-        return cartRepository.upsertItem(repoParams);
-    }
+    return cartRepository.upsertItem(repoParams);
   },
 
   /**
@@ -90,24 +77,22 @@ export const cartService = {
       lastResult = await this.upsertItem({
         sessionId: null, // Pasamos null para que el SP se base en el userId
         userId,
-        mode: 'add',
         productId: item.product_id,
         variantId: item.variant_id,
         quantity: item.quantity,
-        customPhotoId: item.custom_photo_id,
         customPhotoUrl: item.custom_photo_url,
-        deliveryDate: item.delivery_date,
-        deliveryTimeSlot: item.delivery_time_slot,
       });
     }
 
     // Después de transferir todos los artículos, eliminamos el carrito del invitado.
     await cartRepository.deleteBySessionId(sessionId);
+    
+    const finalCart = await this.getCartContents({userId, sessionId: null});
 
     return {
       merged: guestItems.length,
-      items: lastResult?.totalItems ?? 0,
-      subtotal: lastResult?.subtotal ?? 0,
+      items: finalCart.totalItems,
+      subtotal: finalCart.subtotal,
     };
   }
 };

@@ -24,6 +24,7 @@ interface AddToCartParams {
 
 interface CartContextType {
   cart: CartItem[];
+  isLoading: boolean;
   fetchCart: () => Promise<void>;
   addToCart: (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>) => Promise<string | null>;
   toggleComplement: (complement: Product, parentCartItemId?: string) => Promise<void>;
@@ -59,6 +60,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [isCartOpen, setCartOpen] = useState(false);
@@ -68,6 +70,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [selectedCity, setSelectedCity] = useState<SelectedCity | null>(null);
   const [shippingCost, setShippingCost] = useState<number | null>(null);
   const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
+  const [subtotal, setSubtotal] = useState(0);
 
 
   useEffect(() => {
@@ -101,11 +104,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   
 
   const fetchCart = useCallback(async () => {
+    setIsLoading(true);
     try {
-      const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [] });
+      const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [], subtotal: 0 });
       setCart(data.items);
+      setSubtotal(data.subtotal);
     } catch (error) {
       //
+    } finally {
+        setIsLoading(false);
     }
   }, []);
 
@@ -116,22 +123,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchCart, authLoading]);
 
   const addToCart = useCallback(async (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>): Promise<string | null> => {
-    setIsAddingToCart(true);
+    setIsLoading(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, photoOption, customPhotoFile, deliveryDate: itemDeliveryDate } = params;
+      const { product, quantity, photoOption, customPhotoFile } = params;
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
       formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
       formData.append('quantity', String(quantity));
       
-      formData.append('deliveryDate', deliveryDate || itemDeliveryDate || '');
-      formData.append('deliveryTimeSlot', '9-20'); // Default full day
-      
-      formData.append('photoOption', photoOption || 'Sin Foto');
-      formData.append('isComplement', 'false');
-
       if (customPhotoFile) {
         formData.append('customPhotoFile', customPhotoFile);
       }
@@ -143,7 +144,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
       const result = await handleApiResponse(res);
       await fetchCart();
-      newCartItemId = result.itemId.toString();
+      newCartItemId = result.cart_item_id?.toString() || null;
       
       toast({
         title: '¡Agregado al carrito!',
@@ -153,63 +154,43 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
-      setIsAddingToCart(false);
+      setIsLoading(false);
     }
     return newCartItemId;
-  }, [fetchCart, toast, deliveryDate]);
+  }, [fetchCart, toast]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
-    const itemToRemove = cart.find(item => item.cartItemId === cartItemId);
-    if (!itemToRemove) return;
-
-    setUpdatingItemId(cartItemId);
-    const payload = {
-      productId: itemToRemove.id,
-      variantId: itemToRemove.variants?.[0]?.id || null,
-      customPhotoUrl: itemToRemove.customPhotoUrl || null,
-    };
-
+    setIsLoading(true);
     try {
-      await handleApiResponse(await apiFetch('/api/cart/remove', {
-        method: 'POST',
-        body: JSON.stringify(payload)
+      await handleApiResponse(await apiFetch(`/api/cart/remove/${cartItemId}`, {
+        method: 'DELETE',
       }));
       await fetchCart();
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
-      setUpdatingItemId(null);
+        setIsLoading(false);
     }
-  }, [cart, fetchCart, toast]);
+  }, [fetchCart, toast]);
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
-    const itemToUpdate = cart.find(item => item.cartItemId === cartItemId);
-    if (!itemToUpdate || newQuantity < 0) return;
-
-    setUpdatingItemId(cartItemId);
-
-    const payload = {
-      productId: itemToUpdate.id,
-      variantId: itemToUpdate.variants?.[0]?.id || null,
-      customPhotoUrl: itemToUpdate.customPhotoUrl || null,
-      quantity: newQuantity,
-    };
-
+    if (newQuantity < 0) return;
+    setIsLoading(true);
     try {
-      await handleApiResponse(await apiFetch('/api/cart/set-quantity', {
+      await handleApiResponse(await apiFetch(`/api/cart/update/${cartItemId}`, {
         method: 'POST',
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ quantity: newQuantity })
       }));
       await fetchCart();
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
-      setUpdatingItemId(null);
+      setIsLoading(false);
     }
-  }, [cart, fetchCart, toast]);
+  }, [fetchCart, toast]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
-    setIsTogglingComplement(true);
+    setIsLoading(true);
     try {
         const existingComplement = cart.find(item => 
             item.id === complement.id && 
@@ -242,7 +223,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } catch(e: any) {
         toast({ title: 'Error', description: e.message || 'No se pudo agregar el complemento.', variant: 'destructive'});
     } finally {
-        setIsTogglingComplement(false);
+        setIsLoading(false);
     }
   }, [cart, fetchCart, removeFromCart, toast]);
 
@@ -256,21 +237,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     await fetchCart();
   }, [fetchCart]);
 
-  const subtotal = useMemo(() => {
-    return cart.reduce((total, item) => {
-      const price = typeof item.price === 'string'
-        ? parseFloat(item.price.replace(/[$,]/g, ''))
-        : item.price;
-      return total + (price * item.quantity);
-    }, 0);
-  }, [cart]);
-
   const getCartTotal = () => {
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal);
   };
 
   const clearCart = useCallback(() => {
     setCart([]);
+    setSubtotal(0);
     setAppliedCoupon(null);
   }, []);
 
@@ -300,6 +273,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const value = {
     cart,
+    isLoading,
     fetchCart,
     addToCart,
     toggleComplement,

@@ -34,7 +34,7 @@ const CartItemSkeleton = () => (
 );
 
 const ShoppingCartButton = () => {
-    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId } = useCart();
+    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId, isLoading } = useCart();
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -62,7 +62,13 @@ const ShoppingCartButton = () => {
                 <SheetHeader>
                     <SheetTitle className="text-2xl font-bold font-headline">Carrito de Compras</SheetTitle>
                 </SheetHeader>
-                {cart.length > 0 ? (
+                {isLoading ? (
+                    <div className="flex-grow overflow-y-auto pr-4 -mr-4 my-4">
+                        <ul className="divide-y divide-border">
+                            {Array.from({ length: 3 }).map((_, i) => <CartItemSkeleton key={i} />)}
+                        </ul>
+                    </div>
+                ) : cart.length > 0 ? (
                     <>
                         <div className="flex-grow overflow-y-auto pr-4 -mr-4 my-4">
                             <ul className="divide-y divide-border">
@@ -98,9 +104,9 @@ const ShoppingCartButton = () => {
                                                 </div>
                                                  {item.category.slug !== 'complemento' ? (
                                                     <div className="flex items-center space-x-2 mt-2">
-                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); updateQuantity(item.cartItemId, item.quantity - 1); }} loading={isUpdating}>–</Button>
+                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); updateQuantity(item.cartItemId, item.quantity - 1); }} disabled={isUpdating}>–</Button>
                                                         <Input readOnly value={item.quantity || 1} className="w-12 h-8 text-center" disabled={isUpdating}/>
-                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); updateQuantity(item.cartItemId, item.quantity + 1); }} loading={isUpdating}>+</Button>
+                                                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); updateQuantity(item.cartItemId, item.quantity + 1); }} disabled={isUpdating}>+</Button>
                                                     </div>
                                                  ) : null}
                                             </div>
