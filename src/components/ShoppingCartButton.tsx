@@ -137,7 +137,7 @@ const ShoppingCartButton = () => {
                           <Skeleton className="h-11 w-full" />
                           <Skeleton className="h-9 w-full" />
                         </div>
-                      ) : cart.length > 0 ? (
+                      ) : cart && cart.length > 0 ? (
                         <>
                           <div className="flex justify-between font-bold text-lg">
                               <span>Total</span>
