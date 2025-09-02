@@ -12,6 +12,9 @@ interface ItemParams {
   quantity: number;
   customPhotoUrl: string | null;
   customPhotoFile?: File | null;
+  isComplement?: boolean;
+  parentCartItemId?: string | null;
+  cartItemId?: number; // Para operaciones específicas de borrado
 }
 
 interface GetContentsParams {
@@ -59,6 +62,25 @@ export const cartService = {
     };
 
     return cartRepository.upsertItem(repoParams);
+  },
+  
+  /**
+   * Elimina un artículo específico del carrito.
+   */
+  async removeItem(cartItemId: number, identity: { userId: number | null, sessionId: string | null }) {
+    const itemToRemove = await cartRepository.findItemById(cartItemId);
+    if (!itemToRemove) {
+      throw new Error('El artículo no se encontró en el carrito.');
+    }
+    
+    return this.upsertItem({
+      ...identity,
+      productId: itemToRemove.product_id,
+      variantId: itemToRemove.variant_id,
+      quantity: 0,
+      customPhotoUrl: null,
+      cartItemId: cartItemId
+    });
   },
 
   /**

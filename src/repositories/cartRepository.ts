@@ -9,6 +9,9 @@ type UpsertParams = {
     variantId: number | null;
     quantity: number;
     customPhotoUrl: string | null;
+    isComplement?: boolean;
+    parentCartItemId?: string | null;
+    cartItemId?: number | null; // Opcional, para operaciones de borrado
 }
 
 type UpsertResult = {
@@ -72,6 +75,11 @@ export const cartRepository = {
         }
     };
   },
+  
+  async findItemById(cartItemId: number): Promise<any | null> {
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM cart_items_stage WHERE id = ? AND is_deleted = 0', [cartItemId]);
+    return rows[0] || null;
+  },
 
   /**
    * Obtiene los artículos de un carrito de invitado por su session_id.
@@ -87,12 +95,12 @@ export const cartRepository = {
   },
 
   /**
-   * Llama al SP para añadir/actualizar un PRODUCTO en el carrito.
+   * Llama al SP para añadir/actualizar/eliminar un PRODUCTO en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { sessionId, userId, productId, variantId, quantity, customPhotoUrl } = params;
+    const { sessionId, userId, productId, variantId, quantity, customPhotoUrl, cartItemId } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
     await db.query(sql, [
         sessionId,
         userId,
@@ -102,7 +110,8 @@ export const cartRepository = {
         null, // p_unit_price_opt
         customPhotoUrl,
         null, // p_delivery_date (ignorado)
-        null  // p_delivery_time_slot (ignorado)
+        null, // p_delivery_time_slot (ignorado)
+        cartItemId || null, // p_cart_item_id_opt
     ]);
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_cart_item_id as cart_item_id, @p_out_result as result, @p_out_message as message, @p_out_subtotal as subtotal, @p_out_total as total');
     

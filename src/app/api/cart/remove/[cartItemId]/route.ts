@@ -25,16 +25,8 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
         throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
     }
 
-    const result = await cartService.upsertItem({
-      sessionId,
-      userId,
-      // Los siguientes valores no son usados por el SP en modo 'set' quantity 0 pero son requeridos por el tipo
-      productId: cartItemId, // Se podría buscar el productId, pero el SP nuevo no lo necesita para borrar
-      variantId: null,
-      quantity: 0,
-      customPhotoUrl: null,
-    });
-
+    // La lógica de eliminación ahora está centralizada en el servicio
+    const result = await cartService.removeItem(cartItemId, { userId, sessionId });
 
     if (result.result <= 0) {
       throw new Error(result.message || 'No se pudo eliminar el artículo del carrito.');
