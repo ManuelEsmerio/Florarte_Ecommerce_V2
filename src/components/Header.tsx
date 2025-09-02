@@ -59,7 +59,7 @@ const Header = () => {
     { href: '/categories/ramos-florales', label: 'Ramos' },
     { href: '/categories/plantas', label: 'Plantas' },
     { href: '/categories/paquetes', label: 'Paquetes' },
-    { href: '/categories/complementos', label: 'Complementos' }
+    { href: '/products/all?view=secondary', label: 'Complementos' }
     // { href: '/products/all?view=secondary', label: 'Complementos' }
   ];
 
@@ -106,9 +106,10 @@ const Header = () => {
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex gap-2">
+             <Button variant="default" className="flex gap-2 relative overflow-hidden group">
               <User className="h-5 w-5" />
-              <span className="font-medium">{user.name.split(' ')[0]}</span>
+              <span className="font-semibold text-base">¡Hola, {user.name.split(' ')[0]}!</span>
+              <div className="absolute bottom-0 left-0 w-full h-0.5 bg-destructive scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
