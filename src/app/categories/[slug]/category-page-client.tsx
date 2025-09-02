@@ -26,6 +26,7 @@ import { AdCard } from '@/components/AdCard';
 import { adData } from '@/lib/ad-data';
 import { Search } from 'lucide-react';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useSearchParams } from 'next/navigation';
 
 
 interface CategoryPageClientProps {
@@ -38,6 +39,9 @@ export function CategoryPageClient({
     pageType 
 }: CategoryPageClientProps) {
   
+  const searchParams = useSearchParams();
+  const occasionSlug = searchParams.get('occasion');
+
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -144,15 +148,18 @@ export function CategoryPageClient({
             } else if (isFilteringSubcategories) {
                 categoryMatch = categoriesToFilter.includes(product.category.slug);
             }
+            
+            const occasionMatch = occasionSlug ? product.occasions?.some(o => o.slug === occasionSlug) : true;
 
-            return searchMatch && priceMatch && categoryMatch;
+
+            return searchMatch && priceMatch && categoryMatch && occasionMatch;
         });
 
         setFilteredClientProducts(filtered);
     };
 
     filterProducts();
-  }, [searchTerm, priceRange, selectedCategories, initialProducts, allCategories, pageType, subcategories.length]);
+  }, [searchTerm, priceRange, selectedCategories, initialProducts, allCategories, pageType, subcategories.length, occasionSlug]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -219,6 +226,7 @@ export function CategoryPageClient({
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
 
   const getTitle = () => {
+    if (occasionSlug) return allProducts.find(p => p.occasions?.some(o => o.slug === occasionSlug))?.occasions?.find(o => o.slug === occasionSlug)?.name || 'Ocasión';
     if (pageType === 'all') return 'Todos los Productos';
     if (pageType === 'secondary') return 'Complementos';
     return currentCategory?.name || 'Categoría';
@@ -265,7 +273,7 @@ export function CategoryPageClient({
                         />
                     </div>
                   
-                   {pageType === 'all' ? (
+                   {pageType === 'all' && !occasionSlug ? (
                      <div className="space-y-4">
                         <h3 className="font-semibold -mb-2">Categoría</h3>
                         <div className="space-y-2">

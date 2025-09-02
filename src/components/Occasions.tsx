@@ -1,4 +1,3 @@
-
 // src/components/Occasions.tsx
 'use client';
 
@@ -18,7 +17,7 @@ import { useProductContext } from '@/context/ProductContext';
 import { Skeleton } from './ui/skeleton';
 
 const SpecialCard = () => (
-    <Card className="overflow-hidden bg-secondary h-full flex flex-col rounded-xl aspect-[4/5]">
+    <Card className="overflow-hidden bg-secondary h-full flex flex-col rounded-xl aspect-[4/5] transition-all duration-300 hover:-translate-y-2 hover:shadow-xl">
         <CardContent className="p-6 flex-grow flex flex-col items-center justify-center text-center">
             <h3 className="text-2xl font-bold text-foreground">Desde $249</h3>
             <p className="text-muted-foreground mt-2">Detalles que enamoran a un precio increíble.</p>
@@ -72,7 +71,7 @@ export function Occasions() {
                 {occasions.map((occasion) => (
                 <CarouselItem key={occasion.id} className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
                     <Link href={`/products/all?occasion=${occasion.slug}`} passHref className="group relative block h-full">
-                    <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
+                    <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl transition-all duration-300 hover:-translate-y-2 hover:shadow-xl">
                         <Image
                         src={occasion.image_url || 'https://placehold.co/381/476.png'}
                         alt={`Flores para ${occasion.name}`}
