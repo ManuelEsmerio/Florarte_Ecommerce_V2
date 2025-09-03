@@ -92,8 +92,6 @@ export const orderService = {
         p_delivery_notes: deliveryNotes || '',
     };
     
-    console.log('[DEBUG] Parámetros enviados a sp_Order_Finalize_Test:', spParams);
-
     const result = await dbWithAudit(userId, (conn) =>
         orderRepository.finalizeOrderTest(spParams)
     );
