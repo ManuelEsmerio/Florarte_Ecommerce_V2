@@ -25,7 +25,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
         throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
     }
 
-    await cartService.removeItem(cartItemId);
+    await cartService.removeItem(cartItemId, { userId, sessionId });
 
     const finalCart = await cartService.getCartContents({userId, sessionId});
 

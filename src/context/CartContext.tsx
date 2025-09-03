@@ -146,6 +146,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       }));
       setCart(result.items);
       setSubtotal(result.subtotal);
+      // Actualizar cupón
+      setAppliedCoupon(result.coupon || null);
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
@@ -166,6 +168,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       }));
       setCart(result.items);
       setSubtotal(result.subtotal);
+      // Actualizar cupón
+      setAppliedCoupon(result.coupon || null);
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
@@ -202,6 +206,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             const result = await handleApiResponse(res);
             setCart(result.items);
             setSubtotal(result.subtotal);
+            setAppliedCoupon(result.coupon || null);
             toast({ title: 'Complemento agregado', description: `${complement.name} ha sido agregado a tu pedido.`});
         }
     } catch(e: any) {
@@ -286,10 +291,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     updateShippingDetails,
     removeFromCart,
     updateQuantity,
+    clearCart,
     cartItemCount,
     subtotal,
     getCartTotal,
-    clearCart,
     appliedCoupon,
     applyCoupon,
     removeCoupon,

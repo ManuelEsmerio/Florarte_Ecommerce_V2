@@ -140,6 +140,16 @@ export const cartRepository = {
       const [result] = await db.query<ResultSetHeader>(sql, [cartItemId]);
       return result.affectedRows > 0;
   },
+  
+  /**
+   * Llama al SP para revalidar los cupones aplicados a un carrito.
+   */
+  async revalidateCoupons({ userId, sessionId }: GetContentsParams): Promise<void> {
+    if (!sessionId && !userId) return;
+    const sql = 'CALL sp_Cart_RevalidateCoupons(?, ?, @p_out_removed, @p_out_updated, @p_out_message)';
+    await db.query(sql, [sessionId, userId]);
+    // Podemos ignorar los resultados de OUT por ahora, la revalidación es suficiente.
+  },
 
   /**
    * Elimina (soft delete) todos los artículos de un carrito de invitado.

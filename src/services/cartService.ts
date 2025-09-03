@@ -30,6 +30,10 @@ export const cartService = {
     if (!params.sessionId && !params.userId) {
       return { items: [], totalItems: 0, subtotal: 0 };
     }
+    
+    // Revalidar cupones antes de obtener el contenido
+    await cartRepository.revalidateCoupons(params);
+    
     const { items: dbItems, totals } = await cartRepository.getContents(params);
 
     const items = dbItems.map(mapDbCartItemToCartItem);
@@ -61,26 +65,30 @@ export const cartService = {
         ...params,
         customPhotoUrl: finalPhotoUrl
     };
-
-    return cartRepository.upsertItem(repoParams);
+    
+    const result = await cartRepository.upsertItem(repoParams);
+    await cartRepository.revalidateCoupons({ userId: params.userId, sessionId: params.sessionId });
+    return result;
   },
   
   /**
    * Actualiza la cantidad de un artículo específico en el carrito.
    */
-  async updateQuantity(cartItemId: number, newQuantity: number) {
+  async updateQuantity(cartItemId: number, newQuantity: number, identity: GetContentsParams) {
     if (newQuantity < 1) {
       await this.removeItem(cartItemId);
     } else {
       await cartRepository.updateItemQuantity(cartItemId, newQuantity);
     }
+    await cartRepository.revalidateCoupons(identity);
   },
 
   /**
    * Elimina un artículo específico del carrito.
    */
-  async removeItem(cartItemId: number) {
+  async removeItem(cartItemId: number, identity: GetContentsParams) {
     await cartRepository.deleteItem(cartItemId);
+    await cartRepository.revalidateCoupons(identity);
   },
 
   /**
@@ -107,6 +115,7 @@ export const cartService = {
 
     // Después de transferir todos los artículos, eliminamos el carrito del invitado.
     await cartRepository.deleteBySessionId(sessionId);
+    await cartRepository.revalidateCoupons({ userId, sessionId: null });
     
     const finalCart = await this.getCartContents({userId, sessionId: null});
 
