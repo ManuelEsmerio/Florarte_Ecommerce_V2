@@ -111,8 +111,7 @@ export const orderRepository = {
   async finalizeOrderTest(params: FinalizeOrderTestParams): Promise<FinalizeResult> {
     const { p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes } = params;
     const sql = 'CALL sp_Order_Finalize_Test_Pending(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
-    
-    await db.query(sql, [
+    const queryParams = [
         p_user_id, 
         p_address_id, 
         p_cart_session_id, 
@@ -124,7 +123,13 @@ export const orderRepository = {
         p_is_anonymous, 
         p_signature, 
         p_delivery_notes
-    ]);
+    ];
+
+    console.log('--- EJECUTANDO SP DE PRUEBA ---');
+    console.log('SQL:', sql);
+    console.log('PARAMS:', JSON.stringify(queryParams, null, 2));
+
+    await db.query(sql, queryParams);
     
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_order_id as orderId, @p_out_result as result, @p_out_message as message');
     
