@@ -26,6 +26,25 @@ type CreateCouponParams = {
 
 type UpdateCouponParams = CreateCouponParams & { p_coupon_id: number; };
 
+type ValidateForCartParams = {
+  couponCode: string;
+  sessionId: string | null;
+  userId: number | null;
+  includeComplements: 0 | 1;
+};
+
+type ValidateForCartResult = {
+  coupon_id: number;
+  result: number;
+  message: string;
+  scope: string;
+  discountType: string;
+  discountValue: number;
+  eligibleSubtotal: number;
+  appliedAmount: number;
+}
+
+
 export const couponRepository = {
   async findAll({ search, status, page, limit }: FindAllParams): Promise<DbCoupon[]> {
     let sql = 'SELECT * FROM coupons WHERE is_deleted = 0';
@@ -184,4 +203,21 @@ export const couponRepository = {
     `, [couponId]);
     return rows as Pick<ProductCategory, 'id' | 'name'>[];
   },
+
+  async validateForCart(params: ValidateForCartParams): Promise<ValidateForCartResult> {
+    const sql = 'CALL sp_Coupon_ValidateForCart(?, ?, ?, ?, @p_out_coupon_id, @p_out_result, @p_out_message, @p_out_scope, @p_out_discount_type, @p_out_discount_value, @p_out_eligible_subtotal, @p_out_applied_amount)';
+    await db.query(sql, [params.couponCode, params.sessionId, params.userId, params.includeComplements]);
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_coupon_id as coupon_id, @p_out_result as result, @p_out_message as message, @p_out_scope as scope, @p_out_discount_type as discountType, @p_out_discount_value as discountValue, @p_out_eligible_subtotal as eligibleSubtotal, @p_out_applied_amount as appliedAmount');
+    
+    return {
+      coupon_id: result.coupon_id,
+      result: Number(result.result),
+      message: result.message,
+      scope: result.scope,
+      discountType: result.discountType,
+      discountValue: Number(result.discountValue),
+      eligibleSubtotal: Number(result.eligibleSubtotal),
+      appliedAmount: Number(result.appliedAmount)
+    };
+  }
 };

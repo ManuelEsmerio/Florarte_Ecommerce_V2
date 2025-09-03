@@ -12,6 +12,12 @@ type GetAllParams = {
   withDetails?: boolean;
 };
 
+type ValidateCouponParams = {
+  couponCode: string;
+  userId: number | null;
+  sessionId: string | null;
+}
+
 export const couponService = {
   async getAllCoupons({ search, status, page, limit, withDetails = false }: GetAllParams) {
     const [dbCoupons, total] = await Promise.all([
@@ -107,5 +113,30 @@ export const couponService = {
     return dbWithAudit(deleterId, conn =>
       couponRepository.bulkDelete(conn, ids)
     );
+  },
+
+  async validateCouponForCart({ couponCode, userId, sessionId }: ValidateCouponParams) {
+    const result = await couponRepository.validateForCart({
+      couponCode,
+      userId,
+      sessionId,
+      includeComplements: 0, // Por defecto, no aplicar descuento a complementos
+    });
+
+    if (result.result <= 0) {
+      throw new Error(result.message);
+    }
+    
+    // El SP ya hizo toda la validación, solo necesitamos el cupón para la UI.
+    const coupon = await this.getCouponById(result.coupon_id);
+    if (!coupon) {
+      throw new Error("El cupón validado no pudo ser encontrado.");
+    }
+    
+    return {
+      coupon,
+      eligibleSubtotal: result.eligibleSubtotal,
+      appliedAmount: result.appliedAmount,
+    };
   }
 };

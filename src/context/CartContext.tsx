@@ -37,8 +37,8 @@ interface CartContextType {
   subtotal: number;
   getCartTotal: () => string;
   appliedCoupon: Coupon | null;
-  applyCoupon?: (code: string) => void;
-  removeCoupon?: () => void;
+  applyCoupon: (code: string) => Promise<void>;
+  removeCoupon: () => void;
   getDiscountAmount: (subtotal: number) => number;
   getTotalWithDiscount: (subtotal: number, shippingCost: number) => number;
   isCartOpen: boolean;
@@ -74,35 +74,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const fetchInitiated = useRef(false);
 
   useEffect(() => {
-    // Cargar datos del localStorage al iniciar en el cliente.
-    try {
-      const storedCity = localStorage.getItem('shippingCity');
-      if (storedCity) {
-        setSelectedCity(JSON.parse(storedCity));
-      }
-      const storedDate = localStorage.getItem('deliveryDate');
-      if (storedDate) {
-        setDeliveryDate(storedDate);
-      }
-    } catch (error) {
-      console.error("Error al cargar datos del carrito desde localStorage", error);
-      localStorage.removeItem('shippingCity');
-      localStorage.removeItem('deliveryDate');
-    }
+    localStorage.removeItem('shippingCity');
+    localStorage.removeItem('deliveryDate');
   }, []);
-
-  useEffect(() => {
-    if (selectedCity) {
-      localStorage.setItem('shippingCity', JSON.stringify(selectedCity));
-    } else {
-      localStorage.removeItem('shippingCity');
-    }
-    if (deliveryDate) {
-      localStorage.setItem('deliveryDate', deliveryDate);
-    } else {
-        localStorage.removeItem('deliveryDate');
-    }
-  }, [selectedCity, deliveryDate]);
   
 
   const fetchCart = useCallback(async () => {
@@ -256,9 +230,25 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setAppliedCoupon(null);
   }, []);
 
-  const applyCoupon = (code: string) => {
-    // This function will need to be implemented fully with DB data later.
+  const applyCoupon = async (code: string) => {
+    try {
+        const response = await apiFetch('/api/coupons/validate', {
+            method: 'POST',
+            body: JSON.stringify({ couponCode: code })
+        });
+        const data = await handleApiResponse(response);
+        setAppliedCoupon(data.coupon);
+        toast({
+            title: '¡Cupón aplicado!',
+            description: `Se aplicó un descuento de ${data.coupon.discount_type === 'percentage' ? `${data.coupon.discount_value}%` : `${new Intl.NumberFormat('es-MX', {style: 'currency', currency: 'MXN'}).format(data.coupon.discount_value)}`}.`,
+            variant: 'success'
+        });
+    } catch (error: any) {
+        toast({ title: 'Cupón no válido', description: error.message, variant: 'destructive' });
+        setAppliedCoupon(null);
+    }
   };
+
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
