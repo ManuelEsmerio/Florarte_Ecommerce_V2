@@ -58,15 +58,21 @@ const ShippingDetailsModal = ({
   const { toast } = useToast();
 
   useEffect(() => {
-    if (isOpen && currentDate && !currentDate.includes('No especificada')) {
-      const dateParts = currentDate.split('-').map(Number);
-      // Usar new Date(year, monthIndex, day) para evitar problemas de UTC/zona horaria
-      const safeDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
-      if (!isNaN(safeDate.getTime())) {
-          setDate(safeDate);
+    if (isOpen) {
+      if (currentDate && !currentDate.includes('No especificada')) {
+        try {
+            const dateParts = currentDate.split('-').map(Number);
+            const safeDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+             if (!isNaN(safeDate.getTime())) {
+                setDate(safeDate);
+            }
+        } catch (e) {
+            console.error("Error parsing date in modal:", e);
+            setDate(undefined);
+        }
+      } else {
+        setDate(undefined);
       }
-    } else if (isOpen) {
-      setDate(undefined);
     }
   }, [isOpen, currentDate]);
 
