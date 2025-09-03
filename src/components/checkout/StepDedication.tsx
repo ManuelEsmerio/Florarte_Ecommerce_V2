@@ -1,4 +1,3 @@
-
 // src/components/checkout/StepDedication.tsx
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -66,7 +65,7 @@ export function StepDedication({ isActive, setActiveStep }: StepDedicationProps)
                   ) : (
                     <p className="italic text-muted-foreground">Sin dedicatoria.</p>
                   )}
-                  <p className="font-semibold mt-2">Firma: {isAnonymous ? 'Anónimo' : signature}</p>
+                  <p className="font-semibold mt-2">Firma: {isAnonymous ? 'Anónimo' : (signature || 'Sin firma')}</p>
                 </div>
             </div>
         </CardContent>

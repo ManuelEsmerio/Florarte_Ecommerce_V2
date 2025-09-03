@@ -2,7 +2,6 @@
 import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
 import type { Order, OrderStatus } from '@/lib/definitions';
-import { getPublicUrlForPath } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
 
@@ -12,9 +11,9 @@ type CreateOrderParams = {
     addressId: number;
     couponCode: string | null;
     pointsToRedeem: number;
-    paymentMethod: string;
-    paymentAmount: number;
-    paymentTxnId: string;
+    paymentMethod?: string; // Opcional para el de prueba
+    paymentAmount?: number;  // Opcional para el de prueba
+    paymentTxnId?: string;   // Opcional para el de prueba
     deliveryDate: string;
     deliveryTimeSlot: string;
     dedication: string;
@@ -73,7 +72,7 @@ export const orderService = {
   /**
    * Crea una orden completa usando el SP de prueba (pago simulado).
    */
-  async createFullOrderTest(params: Omit<CreateOrderParams, 'paymentMethod' | 'paymentAmount' | 'paymentTxnId'>) {
+  async createFullOrderTest(params: CreateOrderParams) {
     const { 
         userId, addressId, sessionId, deliveryDate, deliveryTimeSlot, dedication, isAnonymous,
         signature, deliveryNotes, couponCode, pointsToRedeem
@@ -110,6 +109,10 @@ export const orderService = {
         userId, addressId, sessionId, deliveryDate, deliveryTimeSlot, dedication, isAnonymous,
         signature, deliveryNotes, couponCode, pointsToRedeem, paymentMethod, paymentAmount, paymentTxnId
     } = params;
+
+    if (!paymentMethod || !paymentAmount || !paymentTxnId) {
+      throw new Error("Faltan detalles del pago para crear una orden real.");
+    }
 
     const result = await dbWithAudit(userId, (conn) =>
         orderRepository.finalizeOrderReal({

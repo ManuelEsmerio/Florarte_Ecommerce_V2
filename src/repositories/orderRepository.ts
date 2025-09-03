@@ -1,7 +1,6 @@
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
-import type { Order as DbOrder, OrderStatus } from '@/lib/definitions'; 
 
 type FinalizeOrderTestParams = {
     p_user_id: number;

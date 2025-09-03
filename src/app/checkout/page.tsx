@@ -1,4 +1,3 @@
-
 // src/app/checkout/page.tsx
 'use client';
 
@@ -17,16 +16,14 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, Gift, ShoppingCart, Lock, Phone, Calendar, User, MessageSquare } from 'lucide-react';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { Lock } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form } from '@/components/ui/form';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
-import type { Address } from '@/lib/definitions';
-import Link from 'next/link';
 import { StepPhone } from '@/components/checkout/StepPhone';
 import { StepAddress } from '@/components/checkout/StepAddress';
 import { StepTimeSlot } from '@/components/checkout/StepTimeSlot';
@@ -34,6 +31,7 @@ import { StepDedication } from '@/components/checkout/StepDedication';
 import { StepPayment } from '@/components/checkout/StepPayment';
 import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
 
 
 const checkoutSchema = z.object({
@@ -50,14 +48,16 @@ const checkoutSchema = z.object({
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 const CheckoutPageContent = () => {
-  const { cart, subtotal, cartItemCount, clearCart, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, deliveryDate } = useCart();
-  const { user, loading: authLoading, apiFetch, fetchUserData, shippingZones } = useAuth();
+  const { cart, subtotal, cartItemCount, clearCart, appliedCoupon, deliveryDate } = useCart();
+  const { user, loading: authLoading, apiFetch } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   
   const [activeStep, setActiveStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [shippingCost, setShippingCost] = useState<number | null>(null);
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
+  const [lastOrderId, setLastOrderId] = useState<number | null>(null);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -74,23 +74,6 @@ const CheckoutPageContent = () => {
     mode: 'onTouched'
   });
 
-  const addressId = form.watch('addressId');
-  const selectedAddress = user?.addresses?.find(a => a.id === addressId);
-
-  const setDefaultAddress = useCallback(() => {
-    if(user?.addresses && user.addresses.length > 0) {
-      if (selectedCity) {
-        const addressInCity = user.addresses.find(a => a.postalCode === selectedCity.postalCode);
-        if (addressInCity) {
-            form.setValue('addressId', addressInCity.id);
-            return;
-        }
-      }
-      form.setValue('addressId', user.addresses[0].id);
-    }
-  }, [user?.addresses, form, selectedCity]);
-
-  
   useEffect(() => {
     if (!authLoading) {
       if (!user) {
@@ -101,15 +84,11 @@ const CheckoutPageContent = () => {
         router.push('/');
         return;
       }
-      if (!user.addresses || user.addresses.length === 0) {
-        fetchUserData(); // Refetch user data to ensure addresses are loaded
-      }
       
       form.setValue('phone', user.phone || '');
       form.setValue('deliveryDate', deliveryDate || '');
-      setDefaultAddress();
     }
-  }, [user, authLoading, cartItemCount, router, isProcessing, deliveryDate, form, fetchUserData, setDefaultAddress]);
+  }, [user, authLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
 
   const handleFinalSubmit = async (data: CheckoutFormValues) => {
     if(!form.formState.isValid) {
@@ -123,12 +102,13 @@ const CheckoutPageContent = () => {
         const payload = {
             addressId: data.addressId,
             couponCode: appliedCoupon?.code || null,
-            paymentMethod: 'card_simulation',
             deliveryDate: data.deliveryDate,
             deliveryTimeSlot: data.deliveryTimeSlot,
             dedication: data.dedication || '',
             isAnonymous: data.isAnonymous || false,
-            signature: data.isAnonymous ? '' : (data.signature || user?.name || ''),
+            signature: data.isAnonymous ? '' : (data.signature || ''),
+            deliveryNotes: '', // Placeholder for now
+            pointsToRedeem: 0, // Placeholder
         };
 
         const res = await apiFetch('/api/checkout', {
@@ -137,14 +117,10 @@ const CheckoutPageContent = () => {
         });
 
         const result = await handleApiResponse(res);
-
-        toast({
-            title: "¡Pedido Realizado!",
-            description: "Tu pedido ha sido procesado exitosamente. Gracias por tu compra.",
-        });
-
+        setLastOrderId(result.orderId);
+        setIsSuccessModalOpen(true);
         if (clearCart) clearCart();
-        router.push(`/orders?orderId=${result.orderId}`);
+        // No redirigir aquí, dejar que el modal lo haga.
 
     } catch (error: any) {
         toast({
@@ -174,6 +150,7 @@ const CheckoutPageContent = () => {
   ];
 
   return (
+    <>
     <main className="flex-grow bg-secondary py-8">
         <div className="container mx-auto px-4 md:px-6">
             <Breadcrumb className="mb-6">
@@ -205,6 +182,13 @@ const CheckoutPageContent = () => {
             </FormProvider>
       </div>
     </main>
+    {lastOrderId && (
+        <OrderSuccessModal 
+            isOpen={isSuccessModalOpen}
+            orderId={lastOrderId}
+        />
+    )}
+    </>
   );
 };
 
