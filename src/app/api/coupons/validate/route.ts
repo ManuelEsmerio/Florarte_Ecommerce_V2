@@ -13,7 +13,7 @@ import { ZodError } from 'zod';
 export async function POST(req: NextRequest) {
   try {
     const { userId, sessionId } = await getIdentity(req);
-    const { couponCode } = await req.json();
+    const { couponCode, deliveryDate } = await req.json();
 
     if (!couponCode) {
       return errorHandler(new Error('El código de cupón es requerido.'), 400);
@@ -23,14 +23,13 @@ export async function POST(req: NextRequest) {
       return errorHandler(new Error('No se pudo identificar el carrito.'), 400);
     }
     
-    // El SP ahora aplica el cupón directamente.
     await couponService.applyCouponToCart({
       couponCode,
       userId,
-      sessionId
+      sessionId,
+      deliveryDate
     });
 
-    // Después de una aplicación exitosa, obtenemos el carrito actualizado para devolverlo.
     const updatedCart = await cartService.getCartContents({ userId, sessionId });
     
     const dbCoupon = await couponService.getAllCoupons({search: couponCode, status: ['vigente'], page: 1, limit: 1});

@@ -16,6 +16,7 @@ type ApplyCouponParams = {
   couponCode: string;
   userId: number | null;
   sessionId: string | null;
+  deliveryDate: string | null;
 }
 
 export const couponService = {
@@ -115,20 +116,18 @@ export const couponService = {
     );
   },
 
-  async applyCouponToCart({ couponCode, userId, sessionId }: ApplyCouponParams) {
+  async applyCouponToCart({ couponCode, userId, sessionId, deliveryDate }: ApplyCouponParams) {
     const result = await couponRepository.applyToCart({
       couponCode,
       userId,
       sessionId,
+      deliveryDate
     });
 
     if (result.result <= 0) {
       throw new Error(result.message);
     }
     
-    // Si el cupón fue aplicado, el SP ya modificó la BD.
-    // El servicio ahora solo necesita confirmar el éxito.
-    // La API se encargará de recargar el carrito y devolverlo.
     return { success: true, message: result.message };
   }
 };

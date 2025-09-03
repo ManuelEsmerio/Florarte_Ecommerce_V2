@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -252,7 +251,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const updateShippingDetails = useCallback(async (newDeliveryDate: string) => {
     setDeliveryDate(newDeliveryDate);
-  }, []);
+  }, [setDeliveryDate]);
 
   const getCartTotal = () => {
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal);
@@ -268,7 +267,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     try {
         const response = await apiFetch('/api/coupons/validate', {
             method: 'POST',
-            body: JSON.stringify({ couponCode: code })
+            body: JSON.stringify({ 
+                couponCode: code,
+                deliveryDate: deliveryDate // Enviar la fecha de entrega para validación
+            })
         });
         const data = await handleApiResponse(response);
         

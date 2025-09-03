@@ -30,6 +30,7 @@ type ApplyToCartParams = {
   couponCode: string;
   sessionId: string | null;
   userId: number | null;
+  deliveryDate: string | null;
 };
 
 type ApplyToCartResult = {
@@ -198,8 +199,8 @@ export const couponRepository = {
   },
 
   async applyToCart(params: ApplyToCartParams): Promise<ApplyToCartResult> {
-    const sql = 'CALL sp_Cart_Coupon_Apply(?, ?, ?, ?, @p_out_result, @p_out_message)';
-    await db.query(sql, [params.couponCode, params.sessionId, params.userId, null]);
+    const sql = 'CALL sp_Cart_ApplyCoupon(?, ?, ?, ?, @p_out_result, @p_out_message)';
+    await db.query(sql, [params.sessionId, params.userId, params.couponCode, params.deliveryDate]);
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_result as result, @p_out_message as message');
     
     return {
