@@ -1,3 +1,4 @@
+
 // src/components/checkout/DeliveryDateTimeModal.tsx
 'use client';
 
@@ -6,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -41,7 +42,7 @@ export function DeliveryDateTimeModal({
   const form = useForm<ModalFormValues>({
     resolver: zodResolver(modalSchema),
     defaultValues: {
-      deliveryDate: currentDate ? parseISO(currentDate) : undefined,
+      deliveryDate: currentDate ? parseISO(currentDate) : new Date(),
       deliveryTimeSlot: currentTimeSlot || '',
     },
   });
@@ -51,7 +52,8 @@ export function DeliveryDateTimeModal({
 
   useEffect(() => {
     if (isOpen) {
-      setValue('deliveryDate', currentDate ? parseISO(currentDate) : new Date());
+      const initialDate = currentDate ? parseISO(currentDate) : new Date();
+      setValue('deliveryDate', isValid(initialDate) ? initialDate : new Date());
       setValue('deliveryTimeSlot', currentTimeSlot || '');
     }
   }, [isOpen, currentDate, currentTimeSlot, setValue]);
@@ -99,7 +101,7 @@ export function DeliveryDateTimeModal({
                          <TimeSlotPicker
                            control={control}
                            name="deliveryTimeSlot"
-                           deliveryDate={watchedDate ? format(watchedDate, 'yyyy-MM-dd') : ''}
+                           deliveryDate={watchedDate && isValid(watchedDate) ? format(watchedDate, 'yyyy-MM-dd') : ''}
                          />
                       )}
                     />
