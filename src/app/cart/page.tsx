@@ -59,9 +59,13 @@ const ShippingDetailsModal = ({
 
   useEffect(() => {
     if (isOpen && currentDate && !currentDate.includes('No especificada')) {
-      const dateFromISO = parseISO(currentDate);
-      setDate(dateFromISO);
-    } else {
+      const dateParts = currentDate.split('-').map(Number);
+      // Usar new Date(year, monthIndex, day) para evitar problemas de UTC/zona horaria
+      const safeDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+      if (!isNaN(safeDate.getTime())) {
+          setDate(safeDate);
+      }
+    } else if (isOpen) {
       setDate(undefined);
     }
   }, [isOpen, currentDate]);
@@ -208,15 +212,10 @@ export default function CartPage() {
   const formatDate = (dateString?: string): string => {
     if (!dateString || dateString.includes('No especificada')) return 'Selecciona una fecha';
     try {
-      // Intentamos parsear asumiendo formato ISO 8601 YYYY-MM-DD
-      const date = parseISO(dateString);
-      if (isNaN(date.getTime())) {
-          // Si falla, intentamos con formato que evite problemas de UTC
-          const parts = dateString.split('-').map(Number);
-          const safeDate = new Date(parts[0], parts[1] - 1, parts[2]);
-          return format(safeDate, "EEEE d 'de' MMMM", { locale: es });
-      }
-      return format(date, "EEEE d 'de' MMMM", { locale: es });
+      const dateParts = dateString.split('-').map(Number);
+      const safeDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+      if (isNaN(safeDate.getTime())) return dateString;
+      return format(safeDate, "EEEE d 'de' MMMM", { locale: es });
     } catch (error) {
       return dateString;
     }

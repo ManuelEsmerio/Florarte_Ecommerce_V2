@@ -167,6 +167,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
     setUpdatingItemId(cartItemId);
     try {
+      if (newQuantity < 1) {
+          await removeFromCart(cartItemId);
+          return;
+      }
       const result = await handleApiResponse(await apiFetch(`/api/cart/update/${cartItemId}`, {
         method: 'POST',
         body: JSON.stringify({ quantity: newQuantity })
@@ -178,7 +182,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setUpdatingItemId(null);
     }
-  }, [toast]);
+  }, [toast, removeFromCart]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
     const tempId = `comp-${complement.id}`;
@@ -225,9 +229,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const updateShippingDetails = useCallback(async (newDeliveryDate: string) => {
     setDeliveryDate(newDeliveryDate);
-    // Aquí iría la lógica para actualizar los detalles de envío de todos los items en el backend.
-    await fetchCart();
-  }, [fetchCart]);
+    // TODO: A futuro, esto podría llamar a una API para actualizar todos los items
+  }, []);
 
   const getCartTotal = () => {
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal);
