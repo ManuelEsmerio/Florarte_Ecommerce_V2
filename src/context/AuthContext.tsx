@@ -1,4 +1,3 @@
-
 // src/context/AuthContext.tsx
 'use client';
 
@@ -10,7 +9,7 @@ import { Coupon } from '@/lib/coupon-data';
 import { userCoupons } from '@/lib/data/user-coupon-data';
 import { Product, Address, allProducts } from '@/lib/data/product-data';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
-import { ShippingZone, allShippingZones } from '@/lib/data/shipping-zones';
+import { ShippingZone } from '@/lib/definitions';
 import { User } from '@/lib/definitions';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { ToastAction } from '@/components/ui/toast';
@@ -22,12 +21,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
-  GoogleAuthProvider,
-  signInWithPopup,
   updateProfile,
-  reauthenticateWithCredential,
-  EmailAuthProvider,
-  updatePassword as firebaseUpdatePassword,
   deleteUser,
   sendEmailVerification,
   applyActionCode
@@ -36,6 +30,7 @@ import { auth as firebaseAuth } from '@/lib/firebase';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAppData } from '@/hooks/use-wishlist-shipping';
 import { apiFetch } from '@/app/api/apiFetch';
+import { saveToken, clearToken } from '@/utils/tokenManager';
 
 interface AuthResult {
   success: boolean;
@@ -75,20 +70,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function getCookie(name: string): string | null {
-  if (typeof window === 'undefined') return null;
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
-  return null;
-}
-
-function deleteCookie(name: string) {
-  if (typeof window === 'undefined') return;
-  document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-}
-
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearSession = useCallback(() => {
     setUser(null);
     setWishlist([]);
+    clearToken();
     appDataFetched.current = false;
   }, []);
 
@@ -115,13 +97,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     toast({ title: 'Has cerrado sesión' });
   }, [clearSession, router, toast]);
 
-  const fetchUserData = useCallback(async (forceRefresh = false): Promise<User | null> => {
-    if (!firebaseAuth.currentUser) return null;
-
+  const fetchUserData = useCallback(async (firebaseUser: FirebaseUser | null): Promise<User | null> => {
+    if (!firebaseUser) {
+      clearSession();
+      return null;
+    }
     try {
-      if (forceRefresh) {
-        await firebaseAuth.currentUser.getIdToken(true);
-      }
+      const idToken = await firebaseUser.getIdToken(true);
+      saveToken(idToken); // Save token to our manager
 
       const response = await apiFetch(`/api/users/profile`);
       if (!response.ok) {
@@ -136,11 +119,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return result.data;
     } catch (error: any) {
       console.error("Error fetching user data from DB:", error.message);
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      clearSession();
       return null;
     }
-  }, [logout, toast]);
-
+  }, [logout, clearSession]);
 
   const { fetchWishlistShipping } = useAppData({
     setWishlist,
@@ -164,26 +146,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
       if (isActionRunning.current) return;
 
-      if (firebaseUser) {
-        setLoading(true);
-        const appUser = await fetchUserData();
-        if (appUser) {
-          if (!wishlistLoaded.current) {
-            wishlistLoaded.current = true;
-            await fetchWishlistShipping();
-          }
-        } else {
-          clearSession();
-        }
-        setLoading(false);
-      } else {
-        clearSession();
-        setLoading(false);
+      setLoading(true);
+      const appUser = await fetchUserData(firebaseUser);
+      
+      if (appUser && !wishlistLoaded.current) {
+        wishlistLoaded.current = true;
+        await fetchWishlistShipping();
+      } else if (!appUser) {
         wishlistLoaded.current = false;
       }
+      setLoading(false);
     });
     return () => unsubscribe();
-  }, [clearSession, fetchWishlistShipping, fetchUserData]);
+  }, [fetchUserData, fetchWishlistShipping]);
+
 
   const login = async (email: string, pass: string): Promise<AuthResult> => {
     if (!firebaseAuth) return { success: false, message: 'Firebase no inicializado.' };
@@ -191,18 +167,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isActionRunning.current = true;
     try {
       const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, pass);
+      const idToken = await userCredential.user.getIdToken(true);
+      saveToken(idToken); // Save token on successful login
 
-      const sessionId = getCookie('cart_session_id');
-
-      if (sessionId) {
-        await apiFetch('/api/cart/merge', {
-          method: 'POST',
-          body: JSON.stringify({ sessionId })
-        });
-        deleteCookie('cart_session_id');
-      }
-
-      await fetchUserData(true);
+      await fetchUserData(userCredential.user);
 
       return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
@@ -231,25 +199,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userCredential = await createUserWithEmailAndPassword(firebaseAuth, email, pass);
       await updateProfile(userCredential.user, { displayName: name });
       const idToken = await userCredential.user.getIdToken();
-      const response = await fetch('/api/users/register', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken, name })
+      saveToken(idToken);
+
+      const response = await apiFetch('/api/users/register', {
+        method: 'POST', body: JSON.stringify({ idToken, name })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
 
       setUser(result.data);
-
-      const sessionId = getCookie('session_id');
-
-      console.log('sessionId: ', sessionId);
-      if (sessionId) {
-        await apiFetch('/api/cart/merge', {
-          method: 'POST',
-          body: JSON.stringify({ sessionId }),
-        });
-        deleteCookie('session_id');
-      }
-
       await sendVerificationEmail();
 
       router.push(`/verify-email?email=${encodeURIComponent(email)}`);
@@ -294,7 +252,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await apiFetch(`/api/users/profile`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedUserData),
       });
 
@@ -337,7 +294,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const response = await apiFetch('/api/users/change-password', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newPassword: newPass })
+        method: 'POST', body: JSON.stringify({ newPassword: newPass })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
@@ -387,7 +344,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const response = await apiFetch('/api/users/addresses', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
 
@@ -416,7 +372,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const response = await apiFetch(`/api/users/addresses/${addressToUpdate.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
 
@@ -469,7 +424,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await apiFetch('/api/wishlist', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ productId: productId }),
       });
 
@@ -492,7 +446,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     wishlist,
     shippingZones,
-    fetchUserData,
+    fetchUserData: (firebaseUser?: FirebaseUser | null) => fetchUserData(firebaseUser ?? firebaseAuth.currentUser),
     fetchWishlistShipping,
     apiFetch,
     login,
@@ -513,7 +467,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={contextValue}>
-      {loading && !user && !appDataFetched.current ? (
+      {loading ? (
         <div className="flex h-screen w-full items-center justify-center">
           <LoadingSpinner />
         </div>

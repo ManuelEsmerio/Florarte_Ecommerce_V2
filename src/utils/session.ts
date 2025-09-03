@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 
-const CART_SESSION_COOKIE = 'cart_session_id';
+const CART_SESSION_COOKIE = 'session_id';
 
 /**
  * Obtiene el ID de sesión de las cookies de la petición. Si no existe,
@@ -34,4 +34,14 @@ export function getOrCreateSessionId(request: NextRequest) {
   }
 
   return { sessionId, response };
+}
+
+
+/**
+ * Lee el ID de sesión de la petición, sin crearlo si no existe.
+ * @param req La petición de Next.js.
+ * @returns El `sessionId` o `null` si no se encuentra.
+ */
+export function getSessionId(req: NextRequest): string | null {
+  return req.cookies.get(CART_SESSION_COOKIE)?.value || null;
 }
