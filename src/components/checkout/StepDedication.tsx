@@ -28,12 +28,10 @@ export function StepDedication({ isActive, setActiveStep }: StepDedicationProps)
   const isCompleted = !!(dedication || isAnonymous || signature);
 
   useEffect(() => {
-    if (!isAnonymous && user?.name) {
-      setValue('signature', user.name);
-    } else {
+    if (isAnonymous) {
       setValue('signature', '');
     }
-  }, [isAnonymous, user, setValue]);
+  }, [isAnonymous, setValue]);
 
   return (
     <Card>
