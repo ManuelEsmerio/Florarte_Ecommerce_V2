@@ -99,11 +99,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isActionRunning = useRef(false);
   const listenerInitialized = useRef(false);
   const wishlistLoaded = useRef(false);
+  const appDataFetched = useRef(false);
 
   const clearSession = useCallback(() => {
     setUser(null);
     setWishlist([]);
-    setShippingZones([]);
+    appDataFetched.current = false;
   }, []);
 
   const logout = useCallback(async () => {
@@ -145,6 +146,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setWishlist,
     setShippingZones,
   });
+
+  const fetchInitialData = useCallback(async () => {
+    if (appDataFetched.current) return;
+    appDataFetched.current = true;
+    await fetchWishlistShipping();
+  }, [fetchWishlistShipping]);
+
+  useEffect(() => {
+    fetchInitialData();
+  }, [fetchInitialData]);
 
   useEffect(() => {
     if (!firebaseAuth || listenerInitialized.current) return;
@@ -502,7 +513,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={contextValue}>
-      {loading && !user ? (
+      {loading && !user && !appDataFetched.current ? (
         <div className="flex h-screen w-full items-center justify-center">
           <LoadingSpinner />
         </div>

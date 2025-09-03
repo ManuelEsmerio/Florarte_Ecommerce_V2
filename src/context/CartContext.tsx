@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -72,18 +73,31 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
   const [subtotal, setSubtotal] = useState(0);
 
-
   useEffect(() => {
-    // Limpiar la ciudad de envío y la fecha de entrega del localStorage al cargar la página.
-    localStorage.removeItem('shippingCity');
-    localStorage.removeItem('deliveryDate');
+    // Cargar datos del localStorage al iniciar en el cliente.
+    try {
+      const storedCity = localStorage.getItem('shippingCity');
+      if (storedCity) {
+        setSelectedCity(JSON.parse(storedCity));
+      }
+      const storedDate = localStorage.getItem('deliveryDate');
+      if (storedDate) {
+        setDeliveryDate(storedDate);
+      }
+    } catch (error) {
+      console.error("Error al cargar datos del carrito desde localStorage", error);
+      localStorage.removeItem('shippingCity');
+      localStorage.removeItem('deliveryDate');
+    }
   }, []);
 
   useEffect(() => {
     if (selectedCity) {
       localStorage.setItem('shippingCity', JSON.stringify(selectedCity));
+    } else {
+      localStorage.removeItem('shippingCity');
     }
-     if (deliveryDate) {
+    if (deliveryDate) {
       localStorage.setItem('deliveryDate', deliveryDate);
     } else {
         localStorage.removeItem('deliveryDate');
@@ -229,7 +243,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const updateShippingDetails = useCallback(async (newDeliveryDate: string) => {
     setDeliveryDate(newDeliveryDate);
-    // TODO: A futuro, esto podría llamar a una API para actualizar todos los items
   }, []);
 
   const getCartTotal = () => {
