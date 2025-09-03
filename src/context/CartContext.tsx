@@ -1,8 +1,7 @@
-
 // src/context/CartContext.tsx
 "use client";
 
-import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { CartItem, Coupon, Product, ProductVariant } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
@@ -72,6 +71,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [shippingCost, setShippingCost] = useState<number | null>(null);
   const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
   const [subtotal, setSubtotal] = useState(0);
+  const fetchInitiated = useRef(false);
 
   useEffect(() => {
     // Cargar datos del localStorage al iniciar en el cliente.
@@ -119,7 +119,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!authLoading) {
+    if (!authLoading && !fetchInitiated.current) {
+      fetchInitiated.current = true;
       fetchCart();
     }
   }, [fetchCart, authLoading]);

@@ -79,8 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isActionRunning = useRef(false);
   const listenerInitialized = useRef(false);
-  const wishlistLoaded = useRef(false);
   const appDataFetched = useRef(false);
+  const fetchInitiated = useRef(false);
+
 
   const clearSession = useCallback(() => {
     setUser(null);
@@ -92,7 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await signOut(firebaseAuth);
     clearSession();
-    wishlistLoaded.current = false;
     router.push('/login');
     toast({ title: 'Has cerrado sesión' });
   }, [clearSession, router, toast]);
@@ -130,35 +130,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const fetchInitialData = useCallback(async () => {
-    if (appDataFetched.current) return;
-    appDataFetched.current = true;
     await fetchWishlistShipping();
   }, [fetchWishlistShipping]);
 
   useEffect(() => {
-    fetchInitialData();
-  }, [fetchInitialData]);
-
-  useEffect(() => {
-    if (!firebaseAuth || listenerInitialized.current) return;
-    listenerInitialized.current = true;
-
-    const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
-      if (isActionRunning.current) return;
-
-      setLoading(true);
-      const appUser = await fetchUserData(firebaseUser);
-      
-      if (appUser && !wishlistLoaded.current) {
-        wishlistLoaded.current = true;
-        await fetchWishlistShipping();
-      } else if (!appUser) {
-        wishlistLoaded.current = false;
-      }
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, [fetchUserData, fetchWishlistShipping]);
+     if (fetchInitiated.current) return;
+     fetchInitiated.current = true;
+     
+     const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
+        setLoading(true);
+        if (firebaseUser) {
+            await fetchUserData(firebaseUser);
+            await fetchInitialData();
+        } else {
+            clearSession();
+        }
+        setLoading(false);
+     });
+     return () => unsubscribe();
+  }, [fetchUserData, fetchInitialData, clearSession]);
 
 
   const login = async (email: string, pass: string): Promise<AuthResult> => {
