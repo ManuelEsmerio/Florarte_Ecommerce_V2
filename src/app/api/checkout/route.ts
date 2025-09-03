@@ -26,7 +26,21 @@ export async function POST(req: NextRequest) {
         ...body
     };
     
-    const { newOrderId } = await orderService.createFullOrder(orderData);
+    // Por ahora, usamos el flujo de prueba.
+    // Para producción, cambiar a orderService.createFullOrderReal y pasar los detalles del pago.
+    const { newOrderId } = await orderService.createFullOrderTest({
+        userId: orderData.userId,
+        sessionId: orderData.sessionId,
+        addressId: orderData.addressId,
+        couponCode: orderData.couponCode,
+        pointsToRedeem: orderData.pointsToRedeem || 0,
+        deliveryDate: orderData.deliveryDate,
+        deliveryTimeSlot: orderData.deliveryTimeSlot,
+        dedication: orderData.dedication,
+        isAnonymous: orderData.isAnonymous,
+        signature: orderData.signature,
+        deliveryNotes: orderData.deliveryNotes,
+    });
 
     return successResponse({ orderId: newOrderId }, 201);
   } catch (error) {

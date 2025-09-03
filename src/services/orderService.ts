@@ -3,11 +3,12 @@ import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
 import type { Order, OrderStatus } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
-import db from '@/lib/db';
+import { dbWithAudit } from '@/lib/db';
+import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
 
 type CreateOrderParams = {
     userId: number;
-    sessionId: string;
+    sessionId: string | null;
     addressId: number;
     couponCode: string | null;
     pointsToRedeem: number;
@@ -61,7 +62,7 @@ export const orderService = {
    * Actualiza el estado de un pedido y/o asigna un repartidor.
    */
   async updateOrderStatus(orderId: number, status: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }, editorId: number): Promise<boolean> {
-    return db.executeWithAudit(editorId, (conn) => {
+    return dbWithAudit(editorId, (conn: PoolConnection) => {
         return conn.query<ResultSetHeader>(
             'UPDATE orders SET status = ?, delivery_driver_id = ?, delivery_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
             [status, payload.deliveryDriverId, payload.deliveryNotes, orderId]
@@ -70,19 +71,51 @@ export const orderService = {
   },
 
   /**
-   * Crea una orden completa usando el Stored Procedure
+   * Crea una orden completa usando el SP de prueba (pago simulado).
    */
-  async createFullOrder(params: CreateOrderParams) {
+  async createFullOrderTest(params: Omit<CreateOrderParams, 'paymentMethod' | 'paymentAmount' | 'paymentTxnId'>) {
+    const { 
+        userId, addressId, sessionId, deliveryDate, deliveryTimeSlot, dedication, isAnonymous,
+        signature, deliveryNotes, couponCode, pointsToRedeem
+    } = params;
+
+    const result = await dbWithAudit(userId, (conn) =>
+        orderRepository.finalizeOrderTest({
+            p_user_id: userId,
+            p_address_id: addressId,
+            p_cart_session_id: sessionId,
+            p_delivery_date: deliveryDate,
+            p_delivery_time_slot: deliveryTimeSlot,
+            p_dedication: dedication,
+            p_is_anonymous: isAnonymous,
+            p_signature: signature,
+            p_delivery_notes: deliveryNotes || '',
+            p_coupon_code: couponCode,
+            p_points_to_redeem: pointsToRedeem,
+        })
+    );
+    
+    if (result.result <= 0) {
+        throw new Error(result.message);
+    }
+
+    return { newOrderId: result.orderId };
+  },
+
+  /**
+   * Crea una orden completa usando el SP real (con detalles de pago).
+   */
+  async createFullOrderReal(params: CreateOrderParams) {
     const { 
         userId, addressId, sessionId, deliveryDate, deliveryTimeSlot, dedication, isAnonymous,
         signature, deliveryNotes, couponCode, pointsToRedeem, paymentMethod, paymentAmount, paymentTxnId
     } = params;
 
-    const result = await db.executeWithAudit(userId, (conn) =>
-        orderRepository.createFullOrder({
+    const result = await dbWithAudit(userId, (conn) =>
+        orderRepository.finalizeOrderReal({
             p_user_id: userId,
             p_address_id: addressId,
-            p_session_id: sessionId,
+            p_cart_session_id: sessionId,
             p_delivery_date: deliveryDate,
             p_delivery_time_slot: deliveryTimeSlot,
             p_dedication: dedication,
@@ -92,14 +125,13 @@ export const orderService = {
             p_coupon_code: couponCode,
             p_points_to_redeem: pointsToRedeem,
             p_payment_method: paymentMethod,
-            p_payment_txn_id: paymentTxnId,
             p_payment_amount: paymentAmount,
-            p_payment_status: 'exitoso' // Asumimos éxito para la simulación
+            p_payment_txn_id: paymentTxnId
         })
     );
 
-    if (result.errorCode !== 0) {
-        throw new Error(result.errorMessage);
+    if (result.result <= 0) {
+        throw new Error(result.message);
     }
 
     return { newOrderId: result.orderId };

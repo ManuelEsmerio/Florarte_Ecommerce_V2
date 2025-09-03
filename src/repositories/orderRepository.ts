@@ -3,22 +3,30 @@ import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import type { Order as DbOrder, OrderStatus } from '@/lib/definitions'; 
 
-type CreateOrderProcParams = {
+type FinalizeOrderTestParams = {
     p_user_id: number;
     p_address_id: number;
-    p_session_id: string;
+    p_cart_session_id: string | null;
+    p_coupon_code: string | null;
+    p_points_to_redeem: number;
     p_delivery_date: string;
     p_delivery_time_slot: string;
     p_dedication: string;
     p_is_anonymous: boolean;
     p_signature: string;
     p_delivery_notes: string;
-    p_coupon_code: string | null;
-    p_points_to_redeem: number;
+}
+
+type FinalizeOrderRealParams = FinalizeOrderTestParams & {
     p_payment_method: string;
     p_payment_txn_id: string;
     p_payment_amount: number;
-    p_payment_status: 'pendiente' | 'exitoso' | 'fallido';
+}
+
+type FinalizeResult = {
+    orderId: number | null;
+    result: number;
+    message: string;
 }
 
 export const orderRepository = {
@@ -97,4 +105,40 @@ export const orderRepository = {
     const [rows] = await db.query<RowDataPacket[]>(sql, [orderId]);
     return rows;
   },
+
+  /**
+   * Llama al SP de prueba para finalizar la orden con un pago simulado.
+   */
+  async finalizeOrderTest(params: FinalizeOrderTestParams): Promise<FinalizeResult> {
+    const { p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes } = params;
+    const sql = 'CALL sp_Order_Finalize_Test(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
+    
+    await db.query(sql, [p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes]);
+    
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_order_id as orderId, @p_out_result as result, @p_out_message as message');
+    
+    return {
+      orderId: result.orderId,
+      result: Number(result.result),
+      message: result.message,
+    };
+  },
+
+  /**
+   * Llama al SP real para finalizar la orden con detalles de pago.
+   */
+  async finalizeOrderReal(params: FinalizeOrderRealParams): Promise<FinalizeResult> {
+    const { p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes, p_payment_method, p_payment_txn_id, p_payment_amount } = params;
+    const sql = 'CALL sp_Order_Finalize_Real(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
+
+    await db.query(sql, [p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes, p_payment_method, p_payment_txn_id, p_payment_amount]);
+
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_order_id as orderId, @p_out_result as result, @p_out_message as message');
+
+    return {
+      orderId: result.orderId,
+      result: Number(result.result),
+      message: result.message,
+    };
+  }
 };
