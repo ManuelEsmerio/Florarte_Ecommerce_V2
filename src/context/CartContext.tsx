@@ -237,10 +237,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             body: JSON.stringify({ couponCode: code })
         });
         const data = await handleApiResponse(response);
+        
+        // La API ahora devuelve el carrito actualizado y el cupón
+        setCart(data.cart.items || []);
+        setSubtotal(data.cart.subtotal || 0);
         setAppliedCoupon(data.coupon);
+
         toast({
             title: '¡Cupón aplicado!',
-            description: `Se aplicó un descuento de ${data.coupon.discount_type === 'percentage' ? `${data.coupon.discount_value}%` : `${new Intl.NumberFormat('es-MX', {style: 'currency', currency: 'MXN'}).format(data.coupon.discount_value)}`}.`,
+            description: `Se aplicó el cupón ${data.coupon.code}.`,
             variant: 'success'
         });
     } catch (error: any) {

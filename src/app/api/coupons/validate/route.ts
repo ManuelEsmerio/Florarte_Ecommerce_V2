@@ -3,11 +3,12 @@ import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getIdentity } from '@/utils/request-utils';
 import { couponService } from '@/services/couponService';
+import { cartService } from '@/services/cartService';
 import { ZodError } from 'zod';
 
 /**
  * POST /api/coupons/validate
- * Valida un cupón para el carrito actual del usuario/sesión.
+ * Aplica un cupón al carrito del usuario/sesión.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -22,13 +23,22 @@ export async function POST(req: NextRequest) {
       return errorHandler(new Error('No se pudo identificar el carrito.'), 400);
     }
     
-    const validationResult = await couponService.validateCouponForCart({
+    // El SP ahora aplica el cupón directamente.
+    await couponService.applyCouponToCart({
       couponCode,
       userId,
       sessionId
     });
 
-    return successResponse(validationResult);
+    // Después de una aplicación exitosa, obtenemos el carrito actualizado para devolverlo.
+    const updatedCart = await cartService.getCartContents({ userId, sessionId });
+    
+    const dbCoupon = await couponService.getAllCoupons({search: couponCode, status: ['vigente'], page: 1, limit: 1});
+
+    return successResponse({
+        cart: updatedCart,
+        coupon: dbCoupon.coupons.length > 0 ? dbCoupon.coupons[0] : null
+    });
 
   } catch (error) {
     if (error instanceof ZodError) {

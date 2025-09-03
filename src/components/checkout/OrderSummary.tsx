@@ -35,7 +35,7 @@ export function OrderSummary({ shippingCost }: OrderSummaryProps) {
   }
 
   return (
-    <Card className="sticky top-24">
+    <Card className="top-24">
       <CardHeader>
         <CardTitle>Resumen del pedido</CardTitle>
       </CardHeader>

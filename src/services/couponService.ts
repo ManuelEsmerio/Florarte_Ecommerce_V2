@@ -12,7 +12,7 @@ type GetAllParams = {
   withDetails?: boolean;
 };
 
-type ValidateCouponParams = {
+type ApplyCouponParams = {
   couponCode: string;
   userId: number | null;
   sessionId: string | null;
@@ -115,28 +115,20 @@ export const couponService = {
     );
   },
 
-  async validateCouponForCart({ couponCode, userId, sessionId }: ValidateCouponParams) {
-    const result = await couponRepository.validateForCart({
+  async applyCouponToCart({ couponCode, userId, sessionId }: ApplyCouponParams) {
+    const result = await couponRepository.applyToCart({
       couponCode,
       userId,
       sessionId,
-      includeComplements: 0, // Por defecto, no aplicar descuento a complementos
     });
 
     if (result.result <= 0) {
       throw new Error(result.message);
     }
     
-    // El SP ya hizo toda la validación, solo necesitamos el cupón para la UI.
-    const coupon = await this.getCouponById(result.coupon_id);
-    if (!coupon) {
-      throw new Error("El cupón validado no pudo ser encontrado.");
-    }
-    
-    return {
-      coupon,
-      eligibleSubtotal: result.eligibleSubtotal,
-      appliedAmount: result.appliedAmount,
-    };
+    // Si el cupón fue aplicado, el SP ya modificó la BD.
+    // El servicio ahora solo necesita confirmar el éxito.
+    // La API se encargará de recargar el carrito y devolverlo.
+    return { success: true, message: result.message };
   }
 };
