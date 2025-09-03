@@ -140,7 +140,7 @@ export const orderRepository = {
    */
   async finalizeOrderReal(params: FinalizeOrderRealParams): Promise<FinalizeResult> {
     const { p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes, p_payment_method, p_payment_txn_id, p_payment_amount } = params;
-    const sql = 'CALL sp_Order_Finalize_Test_Paid(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
+    const sql = 'CALL sp_Order_Finalize_Real_Pending(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
 
     await db.query(sql, [
         p_user_id, 
