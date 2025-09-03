@@ -301,10 +301,17 @@ export default function CartPage() {
               <div className="lg:col-span-2 space-y-6">
                 <div className="bg-background rounded-lg shadow-sm">{cart.map(item => renderCartItem(item))}</div>
                 <SuggestedComplements />
-                <Accordion type="single" collapsible>
+                <Accordion type="single" collapsible className="w-full">
                   <AccordionItem value="item-1">
                     <AccordionTrigger className="text-base font-semibold"><div className='flex items-center gap-3'><ShieldCheck className="w-6 h-6 text-primary" /><h3>Garantía Florarte</h3></div></AccordionTrigger>
                     <AccordionContent className="pt-4 text-muted-foreground text-sm space-y-3"><p>Nos comprometemos a realizar tu envío en la fecha y horario seleccionados. Si no se encuentra el destinatario, buscaremos la mejor solución. Todas las actualizaciones serán notificadas a tu correo. Gracias por confiar en Florarte. 💐</p></AccordionContent>
+                  </AccordionItem>
+                  <AccordionItem value="item-2">
+                    <AccordionTrigger className="text-base font-semibold"><div className='flex items-center gap-3'><Gem className="w-6 h-6 text-blue-500" /><h3>Puntos Florarte</h3></div></AccordionTrigger>
+                    <AccordionContent className="pt-4 text-muted-foreground text-sm space-y-3">
+                        <p>¡Tus compras te recompensan! Por cada peso que gastas, ganas un punto. Acumula 3,000 puntos y obtén un cupón de $200 MXN de descuento para tu siguiente compra. ¡Así de fácil es consentirte con Florarte!</p>
+                        <Button variant="link" asChild className="p-0 h-auto"><Link href="/coupons">Ver mis recompensas</Link></Button>
+                    </AccordionContent>
                   </AccordionItem>
                 </Accordion>
               </div>
