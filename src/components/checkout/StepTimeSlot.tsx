@@ -10,6 +10,7 @@ import { CalendarIcon, ClockIcon, CheckCircle } from 'lucide-react';
 import { DeliveryDateTimeModal } from './DeliveryDateTimeModal';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useCart } from '@/context/CartContext';
 
 interface StepTimeSlotProps {
   isActive: boolean;
@@ -18,6 +19,7 @@ interface StepTimeSlotProps {
 
 export function StepTimeSlot({ isActive, setActiveStep }: StepTimeSlotProps) {
   const { control, trigger, watch, setValue, formState } = useFormContext<CheckoutFormValues>();
+  const { setDeliveryDate: setGlobalDeliveryDate } = useCart();
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   const deliveryDate = watch('deliveryDate');
@@ -33,8 +35,10 @@ export function StepTimeSlot({ isActive, setActiveStep }: StepTimeSlotProps) {
   };
 
   const handleSaveFromModal = (date: Date, timeSlot: string) => {
-    setValue('deliveryDate', format(date, 'yyyy-MM-dd'), { shouldValidate: true, shouldDirty: true });
+    const formattedDate = format(date, 'yyyy-MM-dd');
+    setValue('deliveryDate', formattedDate, { shouldValidate: true, shouldDirty: true });
     setValue('deliveryTimeSlot', timeSlot, { shouldValidate: true, shouldDirty: true });
+    if(setGlobalDeliveryDate) setGlobalDeliveryDate(formattedDate);
     setIsModalOpen(false);
   };
   

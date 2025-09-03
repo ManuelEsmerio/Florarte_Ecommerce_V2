@@ -50,7 +50,7 @@ const checkoutSchema = z.object({
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 const CheckoutPageContent = () => {
-  const { cart, subtotal, cartItemCount, clearCart, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity } = useCart();
+  const { cart, subtotal, cartItemCount, clearCart, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, deliveryDate } = useCart();
   const { user, loading: authLoading, apiFetch, fetchUserData, shippingZones } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -64,7 +64,7 @@ const CheckoutPageContent = () => {
     defaultValues: {
       phone: user?.phone || '',
       addressId: user?.addresses?.[0]?.id || 0,
-      deliveryDate: cart.length > 0 ? cart[0].deliveryDate : '',
+      deliveryDate: deliveryDate || '',
       deliveryTimeSlot: '',
       dedication: '',
       isAnonymous: false,
@@ -106,10 +106,10 @@ const CheckoutPageContent = () => {
       }
       
       form.setValue('phone', user.phone || '');
-      form.setValue('deliveryDate', cart.length > 0 ? cart[0].deliveryDate || '' : '');
+      form.setValue('deliveryDate', deliveryDate || '');
       setDefaultAddress();
     }
-  }, [user, authLoading, cartItemCount, router, isProcessing, cart, form, fetchUserData, setDefaultAddress]);
+  }, [user, authLoading, cartItemCount, router, isProcessing, deliveryDate, form, fetchUserData, setDefaultAddress]);
 
   const handleFinalSubmit = async (data: CheckoutFormValues) => {
     if(!form.formState.isValid) {
