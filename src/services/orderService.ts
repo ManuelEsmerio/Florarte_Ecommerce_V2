@@ -78,20 +78,29 @@ export const orderService = {
         signature, deliveryNotes, couponCode, pointsToRedeem
     } = params;
 
+    const spParams = {
+        p_user_id: userId,
+        p_address_id: addressId,
+        p_cart_session_id: sessionId,
+        p_delivery_date: deliveryDate,
+        p_delivery_time_slot: deliveryTimeSlot,
+        p_dedication: dedication,
+        p_is_anonymous: isAnonymous,
+        p_signature: signature,
+        p_delivery_notes: deliveryNotes || '',
+        p_coupon_code: couponCode,
+        p_points_to_redeem: pointsToRedeem,
+    };
+    
+    // --- INICIO DEL LOG DE DIAGNÓSTICO ---
+    console.log('[DEBUG] Parámetros enviados a sp_Order_Finalize_Test:');
+    Object.entries(spParams).forEach(([key, value]) => {
+        console.log(`  - ${key}:`, value === null ? 'NULL' : value);
+    });
+    // --- FIN DEL LOG DE DIAGNÓSTICO ---
+
     const result = await dbWithAudit(userId, (conn) =>
-        orderRepository.finalizeOrderTest({
-            p_user_id: userId,
-            p_address_id: addressId,
-            p_cart_session_id: sessionId,
-            p_delivery_date: deliveryDate,
-            p_delivery_time_slot: deliveryTimeSlot,
-            p_dedication: dedication,
-            p_is_anonymous: isAnonymous,
-            p_signature: signature,
-            p_delivery_notes: deliveryNotes || '',
-            p_coupon_code: couponCode,
-            p_points_to_redeem: pointsToRedeem,
-        })
+        orderRepository.finalizeOrderTest(spParams)
     );
     
     if (result.result <= 0) {
