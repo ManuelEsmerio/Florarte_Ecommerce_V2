@@ -74,21 +74,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
   useEffect(() => {
-    const savedCity = localStorage.getItem('shippingCity');
-    if (savedCity) {
-      try {
-        const cityData = JSON.parse(savedCity);
-        setSelectedCity(cityData);
-        setShippingCost(cityData.shippingCost);
-      } catch (e) {
-        console.error("Failed to parse saved shipping city", e);
-        localStorage.removeItem('shippingCity');
-      }
-    }
-    const savedDate = localStorage.getItem('deliveryDate');
-    if(savedDate) {
-        setDeliveryDate(savedDate);
-    }
+    // Limpiar la ciudad de envío y la fecha de entrega del localStorage al cargar la página.
+    localStorage.removeItem('shippingCity');
+    localStorage.removeItem('deliveryDate');
   }, []);
 
   useEffect(() => {
