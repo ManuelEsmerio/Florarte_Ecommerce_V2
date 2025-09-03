@@ -37,6 +37,7 @@ export function ShippingDateSelector() {
     
     const [city, setCity] = useState<string>('');
     const [date, setDate] = useState<Date | undefined>();
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     
     useEffect(() => {
         setCity(selectedCity?.locality || '');
@@ -76,6 +77,7 @@ export function ShippingDateSelector() {
     const handleDateChange = (selectedDate: Date | undefined) => {
         if(selectedDate && setDeliveryDate) {
             setDeliveryDate(format(selectedDate, 'yyyy-MM-dd'));
+            setIsCalendarOpen(false); // Cierra el calendario al seleccionar
         }
     }
 
@@ -121,7 +123,7 @@ export function ShippingDateSelector() {
                     </div>
                     <div className="space-y-1">
                         <Label htmlFor="date-select" className="text-xs font-medium text-muted-foreground">Fecha de envío</Label>
-                        <Popover>
+                        <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                             <PopoverTrigger asChild>
                             <Button
                                 id="date-select"

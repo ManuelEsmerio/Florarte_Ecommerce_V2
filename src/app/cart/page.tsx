@@ -179,7 +179,7 @@ const CartPageSkeleton = () => (
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, deliveryDate, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading } = useCart();
   const { shippingZones } = useAuth();
   const [isClient, setIsClient] = useState(false);
   const [isShippingDateModalOpen, setIsShippingDateModalOpen] = useState(false);
@@ -196,8 +196,8 @@ export default function CartPage() {
   const firstItem = cart?.length > 0 ? cart[0] : null;
 
   const isShippingInfoComplete = useMemo(() => {
-    return firstItem?.deliveryDate && !firstItem.deliveryDate.includes('No especificada');
-  }, [firstItem]);
+    return deliveryDate && !deliveryDate.includes('No especificada');
+  }, [deliveryDate]);
 
   const canProceed = useMemo(() => {
     return isShippingInfoComplete && selectedCity !== null;
@@ -215,11 +215,12 @@ export default function CartPage() {
     setIsShippingCityModalOpen(false);
   }
 
-  const formatDate = (dateString?: string): string => {
+  const formatDate = (dateString?: string | null): string => {
     if (!dateString || dateString.includes('No especificada')) return 'Selecciona una fecha';
     try {
-      const dateParts = dateString.split('-').map(Number);
-      const safeDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+      // Reemplazar guiones con diagonales para una correcta interpretación como fecha local
+      const safeDate = new Date(dateString.replace(/-/g, '/'));
+      // Añadir una comprobación para asegurarse de que la fecha es válida
       if (isNaN(safeDate.getTime())) return dateString;
       return format(safeDate, "EEEE d 'de' MMMM", { locale: es });
     } catch (error) {
@@ -330,7 +331,7 @@ export default function CartPage() {
                     </button>
                      <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingDateModalOpen(true)}>
                       <CalendarIcon className="w-5 h-5 mr-3 text-muted-foreground" />
-                      <span className="flex-1">{formatDate(firstItem?.deliveryDate)}</span>
+                      <span className="flex-1">{formatDate(deliveryDate)}</span>
                       <Edit className="w-4 h-4 text-muted-foreground" />
                     </button>
                   </div>
