@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React from 'react';
@@ -38,6 +39,7 @@ import { Separator } from '@/components/ui/separator';
 import { ShippingCityModal, type SelectedCity } from '@/components/ShippingCityModal';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 const ShippingDetailsModal = ({
@@ -133,32 +135,41 @@ const ShippingDetailsModal = ({
 };
 
 const CartItemSkeleton = () => (
-  <div className="flex p-4 space-x-4 border-b last:border-b-0 animate-pulse">
-    <div className="w-1/4">
-      <div className="w-20 h-20 bg-muted rounded-md" />
+    <div className="flex p-4 space-x-4 border-b last:border-b-0 animate-pulse">
+        <Skeleton className="w-20 h-20 rounded-md flex-shrink-0" />
+        <div className="flex-1 space-y-2">
+            <Skeleton className="h-5 rounded w-3/4" />
+            <Skeleton className="h-4 rounded w-1/2" />
+            <div className="flex items-center space-x-2 mt-2">
+                <Skeleton className="h-8 w-8 rounded-md" />
+                <Skeleton className="h-8 w-12 rounded-md" />
+                <Skeleton className="h-8 w-8 rounded-md" />
+            </div>
+        </div>
+        <div className="text-right flex flex-col items-end gap-2">
+             <Skeleton className="h-6 w-20 rounded" />
+             <Skeleton className="h-8 w-8 rounded-full" />
+        </div>
     </div>
-    <div className="w-3/4 space-y-2">
-      <div className="h-5 bg-muted rounded w-3/4" />
-      <div className="h-4 bg-muted rounded w-1/2" />
-      <div className="h-4 bg-muted rounded w-1/4" />
-    </div>
-  </div>
 );
 
 const CartPageSkeleton = () => (
   <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
     <div className="lg:col-span-2 space-y-4">
-      <div className="h-48 bg-muted rounded-lg" />
-      <div className="h-24 bg-muted rounded-lg" />
+      <div className="bg-background rounded-lg shadow-sm">
+        <CartItemSkeleton />
+        <CartItemSkeleton />
+      </div>
+      <Skeleton className="h-48 bg-muted rounded-lg" />
     </div>
     <div className="lg:col-span-1">
-      <div className="h-72 bg-muted rounded-lg" />
+      <Skeleton className="h-96 bg-muted rounded-lg" />
     </div>
   </div>
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading } = useCart();
   const { shippingZones } = useAuth();
   const [isClient, setIsClient] = useState(false);
   const [isShippingDateModalOpen, setIsShippingDateModalOpen] = useState(false);
@@ -172,7 +183,7 @@ export default function CartPage() {
     setIsClient(true);
   }, []);
 
-  const firstItem = cart.length > 0 ? cart[0] : null;
+  const firstItem = cart?.length > 0 ? cart[0] : null;
 
   const isShippingInfoComplete = useMemo(() => {
     return firstItem?.deliveryDate && !firstItem.deliveryDate.includes('No especificada');
@@ -238,32 +249,38 @@ export default function CartPage() {
   }, [subtotal, discountAmount, shippingCost]);
 
 
-  const renderCartItem = (item: any) => (
-    <div key={item.cartItemId} className="flex items-start p-4 space-x-4 border-b last:border-b-0">
-        <Image src={item.image} alt={item.name} width={80} height={80} className="rounded-md object-cover" />
-        <div className="flex-1">
-            <p className="font-semibold">{item.name}</p>
-             <div className="text-sm text-muted-foreground mt-1 space-y-1">
-                <p>Cantidad: {item.quantity}</p>
-                <p className="font-mono">SKU: {item.code}</p>
-                {item.isComplement && (
-                    <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">Complemento</Badge>
-                )}
+  const renderCartItem = (item: any) => {
+    if (updatingItemId === item.cartItemId) {
+        return <CartItemSkeleton key={item.cartItemId} />;
+    }
+
+    return (
+        <div key={item.cartItemId} className="flex items-start p-4 space-x-4 border-b last:border-b-0">
+            <Image src={item.image} alt={item.name} width={80} height={80} className="rounded-md object-cover" />
+            <div className="flex-1">
+                <p className="font-semibold">{item.name}</p>
+                 <div className="text-sm text-muted-foreground mt-1 space-y-1">
+                    <p>Cantidad: {item.quantity}</p>
+                    <p className="font-mono">SKU: {item.code}</p>
+                    {item.isComplement && (
+                        <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">Complemento</Badge>
+                    )}
+                </div>
+                <div className="flex items-center space-x-2 mt-2">
+                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} disabled={!!updatingItemId}>-</Button>
+                    <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
+                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} disabled={!!updatingItemId}>+</Button>
+                </div>
             </div>
-            <div className="flex items-center space-x-2 mt-2">
-                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}>-</Button>
-                <Input readOnly value={item.quantity} className="w-12 h-8 text-center" />
-                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}>+</Button>
+            <div className="text-right">
+                <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price * item.quantity)}</p>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => removeFromCart(item.cartItemId)} disabled={!!updatingItemId}>
+                    <Trash2 className="h-4 w-4" />
+                </Button>
             </div>
         </div>
-        <div className="text-right">
-            <p className="font-bold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price * item.quantity)}</p>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => removeFromCart(item.cartItemId)}>
-                <Trash2 className="h-4 w-4" />
-            </Button>
-        </div>
-    </div>
-  );
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -277,9 +294,9 @@ export default function CartPage() {
             </BreadcrumbList>
           </Breadcrumb>
           <h1 className="text-3xl font-bold font-headline mb-8">Carrito de Compras</h1>
-          {!isClient ? (
+          {!isClient || (isLoading && !cart?.length) ? (
             <CartPageSkeleton />
-          ) : cart.length > 0 ? (
+          ) : cart?.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
                 <div className="bg-background rounded-lg shadow-sm">{cart.map(item => renderCartItem(item))}</div>
