@@ -314,36 +314,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
 
     try {
-      const payload = {
-        address_name: address.address_name,
-        recipientName: address.recipientName,
-        phone: address.phone,
-        streetName: address.streetName,
-        streetNumber: address.streetNumber,
-        interiorNumber: address.interiorNumber,
-        neighborhood: address.neighborhood,
-        city: address.city,
-        state: address.state,
-        country: null,
-        postalCode: address.postalCode,
-        latitude: null,
-        longitude: null,
-        addressType: address.addressType,
-        reference_notes: address.reference_notes
-      };
-
       const response = await apiFetch('/api/users/addresses', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify(address),
       });
-
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message);
-      }
-
-      setUser(result.data);
-      return { success: true, message: 'Dirección guardada', data: result.data };
+      const result = await handleApiResponse(response);
+      setUser(result); // Actualiza el usuario con las nuevas direcciones
+      return { success: true, message: 'Dirección guardada', data: result };
     } catch (error: any) {
       return { success: false, message: error.message };
     }
@@ -353,25 +330,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
 
     try {
-      const payload = {
-        ...addressToUpdate,
-        country: null,
-        latitude: null,
-        longitude: null,
-      };
-
       const response = await apiFetch(`/api/users/addresses/${addressToUpdate.id}`, {
         method: 'PUT',
-        body: JSON.stringify(payload),
+        body: JSON.stringify(addressToUpdate),
       });
 
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message);
-      }
-
-      setUser(result.data);
-      return { success: true, message: 'Dirección actualizada', data: result.data };
+      const result = await handleApiResponse(response);
+      setUser(result); // Actualiza el usuario con la dirección modificada
+      return { success: true, message: 'Dirección actualizada', data: result };
     } catch (error: any) {
       return { success: false, message: error.message };
     }
@@ -384,14 +350,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await apiFetch(`/api/users/addresses/${addressId}`, {
         method: 'DELETE',
       });
-
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message);
-      }
-
-      setUser(result.data);
-      return { success: true, message: 'Dirección eliminada', data: result.data };
+      const result = await handleApiResponse(response);
+      setUser(result); // Actualiza el usuario para remover la dirección de la lista
+      return { success: true, message: 'Dirección eliminada', data: result };
     } catch (error: any) {
       return { success: false, message: error.message };
     }

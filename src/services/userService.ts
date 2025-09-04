@@ -5,7 +5,7 @@ import { addressRepository } from '@/repositories/addressRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { DecodedIdToken } from 'firebase-admin/auth';
-import { getPublicUrlForPath, saveProfilePicture } from '@/utils/file-utils';
+import { getPublicUrlForPath, saveProfilePicture } from '@/services/file.service';
 import { dbWithAudit } from '@/lib/db';
 
 export const userService = {
@@ -13,7 +13,7 @@ export const userService = {
   /**
    * Obtiene todos los usuarios para el panel de administración, aplicando filtros.
    */
-  async getAllUsersForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string }): Promise<User[]> {
+  async getAllUsersForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string, roles: string[] }): Promise<User[]> {
     const dbUsers = await userRepository.findAllForAdmin(filters);
     const users = dbUsers.map(mapDbUserToUser);
     return users;
@@ -102,10 +102,11 @@ export const userService = {
     const user = await userRepository.findById(userId);
     if (!user) throw new Error("Usuario no encontrado.");
 
-    const updatePayload: Partial<UpdateUserDTO & { password?: string }> = {
+    const updatePayload: Partial<User> = {
       name: data.name,
       email: data.email,
       phone: data.phone,
+      role: data.role
     };
 
     await dbWithAudit(editorId, conn =>
@@ -164,7 +165,7 @@ export const userService = {
       dataToUpdate.profile_pic_url = publicProfileUrl;
     }
 
-    Object.keys(dataToUpdate).forEach(key => (dataToUpdate as UpdateUserDTO)[key] === undefined && delete (dataToUpdate as UpdateUserDTO)[key]);
+    Object.keys(dataToUpdate).forEach(key => (dataToUpdate as UpdateUserDTO)[key as keyof UpdateUserDTO] === undefined && delete (dataToUpdate as UpdateUserDTO)[key as keyof UpdateUserDTO]);
 
     if (Object.keys(dataToUpdate).length > 0) {
       await dbWithAudit(userId, conn =>
@@ -201,13 +202,15 @@ export const userService = {
   /**
    * Realiza un borrado lógico de la cuenta de usuario.
    */
-  async deleteUser(userId: number, deleterId: number): Promise<void> {
+  async deleteUser(userId: number, deleterId?: number): Promise<void> {
+    const effectiveDeleterId = deleterId !== undefined ? deleterId : userId;
+    
     const user = await userRepository.findById(userId);
     if (!user) {
       throw new Error("Usuario no encontrado para eliminar.");
     }
 
-    await dbWithAudit(deleterId, conn =>
+    await dbWithAudit(effectiveDeleterId, conn =>
       userRepository.softDelete(conn, userId)
     );
   },
