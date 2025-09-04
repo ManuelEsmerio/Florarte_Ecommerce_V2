@@ -1,4 +1,3 @@
-
 // src/app/admin/orders/columns.tsx
 'use client';
 
@@ -61,6 +60,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User as DeliveryUser } from '@/lib/definitions';
 import { getCancellationInfo } from '@/lib/business-logic/order-logic';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { formatTimeSlotForUI } from '@/lib/utils';
 
 declare module 'jspdf' {
   interface jsPDF {
@@ -142,8 +142,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                 if (!item.image) return { id: item.product_id, data: '', format: 'UNKNOWN' };
                 try {
                     const response = await fetch(item.image, {
-                        mode: 'cors',
-                        credentials: 'omit',
+                        crossOrigin: 'anonymous'
                     });
                     const blob = await response.blob();
                     const reader = new FileReader();
@@ -199,7 +198,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             currentY += 8;
             
             doc.setFontSize(10).setFont('helvetica', 'bold').text("Fecha y Hora:", 14, currentY);
-            doc.setFont('helvetica', 'normal').text(`${format(new Date(order.delivery_date), 'PPP', { locale: es })} a las ${order.delivery_time_slot}`, 45, currentY);
+            doc.setFont('helvetica', 'normal').text(`${format(new Date(order.delivery_date), 'PPP', { locale: es })} a las ${formatTimeSlotForUI(order.delivery_time_slot)}`, 45, currentY);
             currentY += 6;
 
             doc.setFont('helvetica', 'bold').text("Firma:", 14, currentY);
@@ -343,7 +342,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                              <div>
                                 <h4 className="font-semibold mb-2">Detalles de Entrega</h4>
                                 <p className="text-sm text-muted-foreground"><strong>Fecha:</strong> {format(parseISO(order.delivery_date), 'PPP', { locale: es })}</p>
-                                <p className="text-sm text-muted-foreground"><strong>Horario:</strong> {order.delivery_time_slot}</p>
+                                <p className="text-sm text-muted-foreground"><strong>Horario:</strong> {formatTimeSlotForUI(order.delivery_time_slot)}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Dedicatoria:</strong> {order.dedication || 'N/A'}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Firma:</strong> {order.is_anonymous ? 'Anónimo' : (order.signature || 'N/A')}</p>
                             </div>
@@ -667,7 +666,7 @@ export const columns = ({ onUpdateStatus, onCancelOrder, deliveryDrivers, onSend
         return (
             <div>
                 <p>{format(parseISO(order.delivery_date), 'dd MMM yyyy')}</p>
-                <p className="text-xs text-muted-foreground">{order.delivery_time_slot}</p>
+                <p className="text-xs text-muted-foreground">{formatTimeSlotForUI(order.delivery_time_slot)}</p>
             </div>
         )
     },

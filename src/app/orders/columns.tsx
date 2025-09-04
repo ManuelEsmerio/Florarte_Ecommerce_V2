@@ -35,6 +35,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Testimonial } from '@/lib/definitions';
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { formatTimeSlotForUI } from '@/lib/utils';
 
 
 const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
@@ -230,7 +231,7 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
                                             <h4 className="font-semibold">Información de Entrega</h4>
                                             <div className='text-sm text-muted-foreground mt-2'>
                                                 <p><strong>Fecha:</strong> {new Date(row.delivery_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-                                                <p><strong>Horario:</strong> {row.delivery_time_slot}</p>
+                                                <p><strong>Horario:</strong> {formatTimeSlotForUI(row.delivery_time_slot)}</p>
                                                 <p><strong>Dirección:</strong> {row.shippingAddress}</p>
                                                 <div className="flex items-center">
                                                     <strong>Estado:</strong>
