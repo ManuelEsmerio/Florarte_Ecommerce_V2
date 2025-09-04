@@ -1,3 +1,4 @@
+
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -103,8 +104,14 @@ export const orderRepository = {
     const sql = `
         SELECT 
             oi.id, oi.order_id, oi.product_id, oi.quantity, oi.unit_price as price,
-            oi.product_name,
-            (SELECT image_url FROM product_images WHERE product_id = oi.product_id AND is_primary = 1 LIMIT 1) as product_image
+            oi.product_name, oi.variant_name, oi.custom_photo_url,
+            (
+              SELECT image_url FROM product_images pi 
+              JOIN products p ON pi.product_id = p.id
+              LEFT JOIN product_variants pv ON p.id = pv.product_id AND pv.name = oi.variant_name
+              WHERE (p.id = oi.product_id) AND (pv.id = oi.variant_id OR oi.variant_id IS NULL)
+              ORDER BY pi.is_primary DESC LIMIT 1
+            ) as product_image
         FROM order_items oi
         WHERE oi.order_id = ? AND oi.is_deleted = 0;
     `;
@@ -131,6 +138,7 @@ export const orderRepository = {
         p_signature, 
         p_delivery_notes
     ];
+    console.log(sql, queryParams);
 
     await db.query(sql, queryParams);
     

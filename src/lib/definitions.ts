@@ -1,3 +1,4 @@
+
 // src/lib/definitions.ts
 
 // --- Tipos de Usuario y Dirección ---
@@ -319,10 +320,13 @@ export type OrderItem = {
     id?: number;
     order_id?: number;
     product_id: number;
+    variant_id?: number | null;
+    variant_name?: string | null;
     quantity: number;
     price: number; 
-    name: string; 
+    product_name: string; 
     image: string;
+    customPhotoUrl?: string;
 };
 
 export type Order = {

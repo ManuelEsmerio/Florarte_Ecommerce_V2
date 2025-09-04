@@ -1,3 +1,4 @@
+
 // src/mappers/orderMapper.ts
 import type { Order, OrderItem } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
@@ -50,6 +51,8 @@ export function mapDbOrderItemsToOrderItems(rows: any[]): OrderItem[] {
     quantity: row.quantity,
     price: parseFloat(row.price),
     name: row.product_name, 
-    image: getPublicUrlForPath(row.product_image), 
+    image: getPublicUrlForPath(row.product_image),
+    variant_name: row.variant_name,
+    customPhotoUrl: row.custom_photo_url,
   }));
 }

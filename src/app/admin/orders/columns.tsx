@@ -3,7 +3,7 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown, Download, Send, User, Truck as DeliveryTruckIcon, Calendar as CalendarIcon, MessageSquare, AlertTriangle, PenSquare, Loader2, Ban } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Download, Send, User, Truck as DeliveryTruckIcon, Calendar as CalendarIcon, MessageSquare, AlertTriangle, PenSquare, Loader2, Ban, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -71,6 +71,13 @@ declare module 'jspdf' {
   }
 }
 
+const availableTransitions: { [key in OrderStatus]?: OrderStatus[] } = {
+  pendiente: ['procesando', 'cancelado'],
+  procesando: ['en_reparto', 'cancelado'],
+  en_reparto: ['entregado'],
+};
+
+
 const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
   switch (status) {
     case 'entregado':
@@ -91,13 +98,6 @@ const statusTranslations: { [key in OrderStatus]: string } = {
   entregado: 'Entregado',
   cancelado: 'Cancelado',
 }
-
-const availableTransitions: { [key in OrderStatus]?: OrderStatus[] } = {
-  pendiente: ['procesando', 'cancelado'],
-  procesando: ['en_reparto', 'cancelado'],
-  en_reparto: ['entregado'],
-};
-
 
 const formatCurrency = (amount: number | null | undefined) => {
     if (amount === null || amount === undefined) return 'N/A';
@@ -140,130 +140,145 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
         try {
             const doc = new jsPDF();
             
-            // --- Pre-fetch all images ---
-            const imagePromises = (order.items || []).map(async (item) => {
-                if (!item.image) return { id: item.product_id, data: '', format: 'UNKNOWN' };
-                try {
-                    const response = await fetch(item.image);
-                    const blob = await response.blob();
-                    const reader = new FileReader();
-                    return new Promise<{ id: number; data: string; format: string }>((resolve, reject) => {
-                        reader.onloadend = () => {
-                            const dataUrl = reader.result as string;
-                            const format = (blob.type.split('/')[1] || 'jpeg').toUpperCase();
-                            resolve({ id: item.product_id, data: dataUrl, format });
-                        };
-                        reader.onerror = reject;
-                        reader.readAsDataURL(blob);
-                    });
-                } catch (e) {
-                    console.error(`Failed to fetch image for product ${item.product_id}:`, e);
-                    return { id: item.product_id, data: '', format: 'UNKNOWN' };
+            const imagePromises = (order.items || []).flatMap(item => {
+                const promises = [];
+                if (item.image) {
+                     promises.push(
+                        fetch(item.image).then(res => res.blob()).then(blob => new Promise((resolve, reject) => {
+                           const reader = new FileReader();
+                           reader.onloadend = () => resolve({ id: item.product_id, type: 'product', data: reader.result, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
+                           reader.onerror = reject;
+                           reader.readAsDataURL(blob);
+                        })).catch(() => null)
+                     );
                 }
+                if (item.customPhotoUrl) {
+                     promises.push(
+                        fetch(item.customPhotoUrl).then(res => res.blob()).then(blob => new Promise((resolve, reject) => {
+                           const reader = new FileReader();
+                           reader.onloadend = () => resolve({ id: item.product_id, type: 'custom', data: reader.result, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
+                           reader.onerror = reject;
+                           reader.readAsDataURL(blob);
+                        })).catch(() => null)
+                     );
+                }
+                return promises;
             });
 
-            const imageResults = await Promise.all(imagePromises);
-            const imageMap = new Map(imageResults.map(res => [res.id, res]));
+            const imageResults = (await Promise.all(imagePromises)).filter(Boolean);
+            const imageMap = new Map(imageResults.map(res => [`${res.type}-${res.id}`, res]));
 
             // --- Header ---
-            doc.setFontSize(22).setFont('helvetica', 'bold').text(`Pedido ORD${String(order.id).padStart(4, '0')}`, 196, 22, { align: 'right' });
-            doc.setFontSize(10).setFont('helvetica', 'normal').text(`Fecha: ${format(new Date(order.created_at), 'PPP', { locale: es })}`, 196, 28, { align: 'right' });
+            doc.setFontSize(22).setFont('helvetica', 'bold').text(`Detalle del Pedido`, 105, 22, { align: 'center' });
             
-            doc.setLineWidth(0.5);
-            doc.line(14, 40, 196, 40);
+            doc.setFontSize(10).setFont('helvetica', 'bold').text(`Pedido: ORD${String(order.id).padStart(4, '0')}`, 14, 35);
+            doc.setFont('helvetica', 'normal').text(`Fecha: ${format(new Date(order.created_at), 'PPP', { locale: es })}`, 14, 41);
 
-            let currentY = 50;
+            let currentY = 55;
 
             // --- Customer and Shipping info ---
-            doc.setFontSize(12).setFont('helvetica', 'bold').text("CLIENTE", 14, currentY);
-            doc.setFontSize(12).setFont('helvetica', 'bold').text("ENVIAR A", 110, currentY);
-            doc.setLineWidth(0.2);
-            doc.line(14, currentY + 2, 50, currentY + 2);
-            doc.line(110, currentY + 2, 145, currentY + 2);
-
-            currentY += 8;
-            doc.setFontSize(10).setFont('helvetica', 'normal');
-            doc.text(`${order.customerName}`, 14, currentY);
+            doc.setFontSize(12).setFont('helvetica', 'bold').text("CLIENTE / ENVIAR A", 14, currentY);
             currentY += 6;
-            doc.text(`${order.customerEmail}`, 14, currentY);
-             if(order.customerPhone) {
-                currentY += 6;
+            doc.setFontSize(10).setFont('helvetica', 'normal');
+            doc.text(`${order.customerName} (${order.customerEmail})`, 14, currentY);
+            currentY += 5;
+            if(order.customerPhone) {
                 doc.text(`Tel: ${order.customerPhone}`, 14, currentY);
+                currentY += 5;
             }
-            
-            const shippingAddressLines = doc.splitTextToSize(order.shippingAddress || '', 86);
-            doc.text(shippingAddressLines, 110, currentY - (order.customerPhone ? 12: 6));
-            
-            currentY += shippingAddressLines.length > 1 ? (shippingAddressLines.length - 1) * 6 : 6;
-            currentY += 10;
+            const shippingAddressLines = doc.splitTextToSize(order.shippingAddress || '', 182);
+            doc.text(shippingAddressLines, 14, currentY);
+            currentY += shippingAddressLines.length * 5 + 5;
             
             // --- Delivery Details ---
             doc.setFontSize(12).setFont('helvetica', 'bold').text("DETALLES DE ENTREGA", 14, currentY);
-            doc.line(14, currentY + 2, 70, currentY + 2);
-            currentY += 8;
+            currentY += 6;
+            doc.setFontSize(10).setFont('helvetica', 'normal');
+            doc.text(`Fecha y Hora: ${format(new Date(order.delivery_date), 'PPP', { locale: es })} - ${formatTimeSlotForUI(order.delivery_time_slot)}`, 14, currentY);
+            currentY += 5;
+
+            doc.text(`Firma: ${order.is_anonymous ? 'Anónimo' : (order.signature || 'N/A')}`, 14, currentY);
+            currentY += 5;
             
-            doc.setFontSize(10).setFont('helvetica', 'bold').text("Fecha y Hora:", 14, currentY);
-            doc.setFont('helvetica', 'normal').text(`${format(new Date(order.delivery_date), 'PPP', { locale: es })} a las ${formatTimeSlotForUI(order.delivery_time_slot)}`, 45, currentY);
-            currentY += 6;
-
-            doc.setFont('helvetica', 'bold').text("Firma:", 14, currentY);
-            doc.setFont('helvetica', 'normal').text(order.is_anonymous ? 'Anónimo' : (order.signature || 'N/A'), 45, currentY);
-            currentY += 6;
-
-            doc.setFont('helvetica', 'bold').text("Dedicatoria:", 14, currentY);
-            currentY += 6;
             const dedicationLines = doc.splitTextToSize(order.dedication || 'N/A', 182);
-            doc.setFont('helvetica', 'normal').text(dedicationLines, 14, currentY);
-            currentY += dedicationLines.length * 6 + 4;
+            doc.text(`Dedicatoria: ${dedicationLines[0]}`, 14, currentY);
+            if (dedicationLines.length > 1) {
+              currentY += 5;
+              doc.text(dedicationLines.slice(1), 14, currentY);
+              currentY += (dedicationLines.length - 1) * 5;
+            }
+            currentY += 10;
             
             // --- Items Table ---
             const tableBody = (order.items || []).map(item => [
-                item.name,
+                {
+                    content: `${item.product_name}\n${item.variant_name || ''}`,
+                    image: imageMap.get(`product-${item.product_id}`)
+                },
                 item.quantity,
                 formatCurrency(item.price),
                 formatCurrency(item.price * item.quantity),
-                item.product_id
             ]);
 
             doc.autoTable({
               startY: currentY,
-              head: [['Artículo', 'Cant.', 'Precio Unit.', 'Subtotal', 'Imagen']],
+              head: [['Artículo', 'Cant.', 'Precio Unit.', 'Subtotal']],
               body: tableBody,
-              theme: 'striped',
-              headStyles: { fillColor: [244, 114, 182] },
+              theme: 'grid',
+              headStyles: { fillColor: [241, 245, 249], textColor: 20 },
               columnStyles: { 
-                  0: { cellWidth: 65, valign: 'middle' }, 
+                  0: { cellWidth: 90, valign: 'middle' }, 
                   1: { cellWidth: 15, halign: 'center', valign: 'middle' }, 
-                  2: { cellWidth: 'auto', halign: 'right', valign: 'middle' }, 
-                  3: { cellWidth: 'auto', halign: 'right', valign: 'middle' }, 
-                  4: { cellWidth: 20, halign: 'center', valign: 'middle' } 
+                  2: { cellWidth: 35, halign: 'right', valign: 'middle' }, 
+                  3: { cellWidth: 35, halign: 'right', valign: 'middle' },
               },
               didDrawCell: (data: any) => {
-                if (data.column.index === 4 && data.cell.raw) {
-                    const productId = data.cell.raw as number;
-                    const img = imageMap.get(productId);
-                    if (img && img.data && img.format !== 'UNKNOWN') {
-                        try {
-                            const imgProps = doc.getImageProperties(img.data);
-                            const imgWidth = 15;
-                            const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-                            const x = data.cell.x + (data.cell.width - imgWidth) / 2;
-                            const y = data.cell.y + (data.cell.height - imgHeight) / 2;
-                            doc.addImage(img.data, img.format, x, y, imgWidth, imgHeight);
-                        } catch (e) {
-                            console.error(`Error adding image to PDF for product ID ${productId}:`, e);
-                        }
+                if (data.column.index === 0 && data.cell.raw.image) {
+                    const img = data.cell.raw.image;
+                    try {
+                        const imgProps = doc.getImageProperties(img.data);
+                        const imgWidth = 12;
+                        const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+                        const x = data.cell.x + 2;
+                        const y = data.cell.y + (data.cell.height - imgHeight) / 2;
+                        doc.addImage(img.data, img.format, x, y, imgWidth, imgHeight);
+                        data.cell.textPos.x = x + imgWidth + 2;
+                    } catch (e) {
+                         console.error("PDF Image Error:", e);
                     }
                 }
               },
               rowPageBreak: 'auto',
-              bodyStyles: { minCellHeight: 20 },
+              bodyStyles: { minCellHeight: 15, valign: 'middle' },
             });
 
-            currentY = (doc as any).lastAutoTable.finalY;
+            currentY = (doc as any).lastAutoTable.finalY + 2;
+
+            // --- Custom Photo Section ---
+            const itemsWithCustomPhoto = order.items?.filter(item => item.customPhotoUrl) || [];
+            if (itemsWithCustomPhoto.length > 0) {
+              currentY += 8;
+              doc.setFontSize(12).setFont('helvetica', 'bold').text('FOTOS PERSONALIZADAS', 14, currentY);
+              currentY += 6;
+
+              itemsWithCustomPhoto.forEach(item => {
+                const img = imageMap.get(`custom-${item.product_id}`);
+                if (img?.data) {
+                  try {
+                    const imgProps = doc.getImageProperties(img.data);
+                    const imgWidth = 40;
+                    const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+                    doc.text(`Para: ${item.product_name}`, 14, currentY);
+                    currentY += 4;
+                    doc.addImage(img.data, img.format, 14, currentY, imgWidth, imgHeight);
+                    currentY += imgHeight + 6;
+                  } catch (e) { console.error("PDF Custom Photo Error:", e); }
+                }
+              });
+            }
 
             // --- Totals ---
-            let totalsY = currentY + 10;
+            let totalsY = (doc as any).lastAutoTable.finalY + 10;
             doc.setFontSize(10).setFont('helvetica', 'normal');
             doc.text(`Subtotal:`, 140, totalsY, { align: 'right' });
             doc.text(`${formatCurrency(order.subtotal)}`, 196, totalsY, { align: 'right' });
@@ -288,33 +303,6 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             doc.setFontSize(14).setFont('helvetica', 'bold');
             doc.text(`Total:`, 140, totalsY, { align: 'right' });
             doc.text(`${formatCurrency(order.total)}`, 196, totalsY, { align: 'right' });
-
-            currentY = totalsY + 10;
-
-            // --- Delivery Info (if available) ---
-            if (order.deliveryDriverName || order.delivery_notes || order.delivered_at) {
-                currentY += 4;
-                doc.setFontSize(12).setFont('helvetica', 'bold').text("INFORMACIÓN DE REPARTO", 14, currentY);
-                doc.line(14, currentY + 2, 75, currentY + 2);
-                currentY += 8;
-                doc.setFontSize(10).setFont('helvetica', 'normal');
-                if (order.deliveryDriverName) {
-                    doc.setFont('helvetica', 'bold').text("Repartidor:", 14, currentY);
-                    doc.setFont('helvetica', 'normal').text(order.deliveryDriverName, 45, currentY);
-                    currentY += 6;
-                }
-                 if (order.delivered_at) {
-                    doc.setFont('helvetica', 'bold').text("Entregado:", 14, currentY);
-                    doc.setFont('helvetica', 'normal').text(format(new Date(order.delivered_at), 'Pp', { locale: es }), 45, currentY);
-                    currentY += 6;
-                }
-                 if (order.delivery_notes) {
-                    doc.setFont('helvetica', 'bold').text("Notas:", 14, currentY);
-                    const notesLines = doc.splitTextToSize(order.delivery_notes, 150);
-                    doc.setFont('helvetica', 'normal').text(notesLines, 45, currentY);
-                }
-            }
-
 
             doc.save(`pedido_ORD${String(order.id).padStart(4, '0')}.pdf`);
             toast({ title: '¡Éxito!', description: 'El PDF del pedido se ha descargado.' });
@@ -364,7 +352,10 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                                 {order.items?.map((item, i) => (
                                     <li key={i} className="flex items-center justify-between p-2 rounded-md bg-muted/50">
                                         <div className="flex items-center gap-4">
-                                            <Image src={item.image || 'https://placehold.co/50x50.png'} alt={item.name} width={50} height={50} className="rounded-md" />
+                                            <div className="relative h-12 w-12 flex-shrink-0">
+                                                <Image src={item.image || 'https://placehold.co/50x50.png'} alt={item.name} width={50} height={50} className="rounded-md" />
+                                                {item.customPhotoUrl && <div className="absolute -bottom-1 -right-1 bg-primary rounded-full p-0.5"><ImageIcon className="w-3 h-3 text-white"/></div>}
+                                            </div>
                                             <div>
                                                 <p className="font-medium">{item.name}</p>
                                                 <p className="text-sm text-muted-foreground">Cantidad: {item.quantity}</p>

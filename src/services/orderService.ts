@@ -1,7 +1,8 @@
+
 // src/services/orderService.ts
 import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
-import type { Order, OrderStatus } from '@/lib/definitions';
+import type { Order, OrderItem, OrderStatus } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
 
