@@ -1,4 +1,3 @@
-
 // src/lib/definitions.ts
 
 // --- Tipos de Usuario y Dirección ---
@@ -331,6 +330,7 @@ export type Order = {
     user_id: number;
     customerName: string;
     customerEmail: string;
+    customerPhone?: string | null;
     address_id: number;
     coupon_id?: number | null;
     status: OrderStatus;

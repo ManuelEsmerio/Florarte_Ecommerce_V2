@@ -1,4 +1,3 @@
-
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -81,6 +80,7 @@ export const orderRepository = {
             os.code as order_status_code,
             u.name as customer_name,
             u.email as customer_email,
+            u.phone as customer_phone,
             c.code as coupon_code,
             d.name as delivery_driver_name,
             CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address

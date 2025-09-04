@@ -61,6 +61,8 @@ import type { User as DeliveryUser } from '@/lib/definitions';
 import { getCancellationInfo } from '@/lib/business-logic/order-logic';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { formatTimeSlotForUI } from '@/lib/utils';
+import { Isotype } from '@/components/icons/Isotype';
+import { Alegreya_Sans } from 'next/font/google';
 
 declare module 'jspdf' {
   interface jsPDF {
@@ -183,13 +185,17 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             currentY += 8;
             doc.setFontSize(10).setFont('helvetica', 'normal');
             doc.text(`${order.customerName}`, 14, currentY);
-            const shippingLines = doc.splitTextToSize(order.shippingAddress || '', 86);
-            doc.text(shippingLines, 110, currentY);
-            
             currentY += 6;
             doc.text(`${order.customerEmail}`, 14, currentY);
+             if(order.customerPhone) {
+                currentY += 6;
+                doc.text(`Tel: ${order.customerPhone}`, 14, currentY);
+            }
             
-            currentY += shippingLines.length > 1 ? (shippingLines.length - 1) * 6 : 6;
+            const shippingAddressLines = doc.splitTextToSize(order.shippingAddress || '', 86);
+            doc.text(shippingAddressLines, 110, currentY - (order.customerPhone ? 12: 6));
+            
+            currentY += shippingAddressLines.length > 1 ? (shippingAddressLines.length - 1) * 6 : 6;
             currentY += 10;
             
             // --- Delivery Details ---
@@ -250,7 +256,9 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                         }
                     }
                 }
-              }
+              },
+              rowPageBreak: 'auto',
+              bodyStyles: { minCellHeight: 20 },
             });
 
             currentY = (doc as any).lastAutoTable.finalY;
@@ -286,6 +294,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
 
             // --- Delivery Info (if available) ---
             if (order.deliveryDriverName || order.delivery_notes || order.delivered_at) {
+                currentY += 4;
                 doc.setFontSize(12).setFont('helvetica', 'bold').text("INFORMACIÓN DE REPARTO", 14, currentY);
                 doc.line(14, currentY + 2, 75, currentY + 2);
                 currentY += 8;
@@ -337,6 +346,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                                 <h4 className="font-semibold mb-2">Detalles del Cliente</h4>
                                 <p className="text-sm text-muted-foreground"><strong>Cliente:</strong> {order.customerName}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Email:</strong> {order.customerEmail}</p>
+                                {order.customerPhone && <p className="text-sm text-muted-foreground"><strong>Teléfono:</strong> {order.customerPhone}</p>}
                                 <p className="text-sm text-muted-foreground"><strong>Dirección:</strong> {order.shippingAddress}</p>
                             </div>
                              <div>
