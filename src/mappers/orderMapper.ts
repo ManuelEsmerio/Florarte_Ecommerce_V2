@@ -1,4 +1,3 @@
-
 // src/mappers/orderMapper.ts
 import type { Order, OrderItem } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
@@ -35,6 +34,9 @@ export function mapDbOrderToOrder(row: any): Order {
     // Estos campos vienen de JOINs y se añaden en el servicio
     customerName: row.customer_name || '',
     customerEmail: row.customer_email || '',
+    customerPhone: row.customer_phone || null,
+    recipientName: row.recipient_name || '',
+    recipientPhone: row.recipient_phone || '',
     shippingAddress: '', // Se construye en el servicio
     items: [], // Se obtiene por separado
   };
@@ -50,7 +52,7 @@ export function mapDbOrderItemsToOrderItems(rows: any[]): OrderItem[] {
     product_id: row.product_id,
     quantity: row.quantity,
     price: parseFloat(row.price),
-    name: row.product_name, 
+    product_name: row.product_name, 
     image: getPublicUrlForPath(row.product_image),
     variant_name: row.variant_name,
     customPhotoUrl: row.custom_photo_url,

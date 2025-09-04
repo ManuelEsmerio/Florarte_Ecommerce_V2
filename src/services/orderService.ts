@@ -1,4 +1,3 @@
-
 // src/services/orderService.ts
 import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
@@ -57,7 +56,6 @@ export const orderService = {
     const dbItems = await orderRepository.findItemsByOrderId(orderId);
 
     const order = mapDbOrderToOrder(dbOrder);
-    order.customerPhone = dbOrder.customer_phone;
     order.shippingAddress = dbOrder.shipping_address;
     order.items = mapDbOrderItemsToOrderItems(dbItems);
     order.deliveryDriverName = dbOrder.delivery_driver_name;
@@ -65,8 +63,6 @@ export const orderService = {
     order.coupon_discount = dbOrder.coupon_discount;
     order.delivered_at = dbOrder.delivered_at;
     order.delivery_notes = dbOrder.delivery_notes;
-    (order as any).recipientName = dbOrder.recipient_name;
-    (order as any).recipientPhone = dbOrder.recipient_phone;
     
     return order;
   },

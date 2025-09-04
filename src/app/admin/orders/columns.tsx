@@ -139,15 +139,15 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             const doc = new jsPDF();
             
             const imagePromises = (order.items || []).map(item => {
-                if (!item.image) return Promise.resolve({ id: item.product_id, data: '', format: 'UNKNOWN' });
+                if (!item.image) return Promise.resolve({ id: item.product_id, type: 'product', data: '', format: 'UNKNOWN' });
                 return fetch(item.image)
                     .then(res => res.blob())
-                    .then(blob => new Promise<{ id: number; data: string; format: string }>((resolve, reject) => {
+                    .then(blob => new Promise<{ id: number; type: string; data: string; format: string }>((resolve, reject) => {
                         const reader = new FileReader();
                         reader.onloadend = () => resolve({ id: item.product_id, type: 'product', data: reader.result as string, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
                         reader.onerror = reject;
                         reader.readAsDataURL(blob);
-                    })).catch(() => ({ id: item.product_id, data: '', format: 'UNKNOWN' }));
+                    })).catch(() => ({ id: item.product_id, type: 'product', data: '', format: 'UNKNOWN' }));
             });
 
             if (order.items?.some(item => item.customPhotoUrl)) {
@@ -332,6 +332,19 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
         }
       }
       
+    const handleDownloadCustomPhoto = (url: string, filename: string) => {
+        fetch(url)
+            .then(res => res.blob())
+            .then(blob => {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            })
+            .catch(() => toast({ variant: 'destructive', title: 'Error', description: 'No se pudo descargar la imagen.'}));
+    }
 
     return (
         <Dialog onOpenChange={(open) => open && fetchOrderDetails()}>
@@ -356,6 +369,8 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                             </div>
                              <div>
                                 <h4 className="font-semibold mb-2">Detalles de Entrega</h4>
+                                 <p className="text-sm text-muted-foreground"><strong>Recibe:</strong> {order.recipientName || 'N/A'}</p>
+                                <p className="text-sm text-muted-foreground"><strong>Tel. Recibe:</strong> {order.recipientPhone || 'N/A'}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Fecha:</strong> {format(parseISO(order.delivery_date), 'PPP', { locale: es })}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Horario:</strong> {formatTimeSlotForUI(order.delivery_time_slot)}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Dedicatoria:</strong> {order.dedication || 'N/A'}</p>
@@ -372,10 +387,12 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                                         <div className="flex items-center gap-4">
                                             <div className="relative h-12 w-12 flex-shrink-0">
                                                 <Image src={item.image || 'https://placehold.co/50x50.png'} alt={item.name} width={50} height={50} className="rounded-md" />
-                                                {item.customPhotoUrl && <div className="absolute -bottom-1 -right-1 bg-primary rounded-full p-0.5"><ImageIcon className="w-3 h-3 text-white"/></div>}
+                                                {item.customPhotoUrl && (
+                                                    <div className="absolute -bottom-1 -right-1 bg-primary rounded-full p-0.5"><ImageIcon className="w-3 h-3 text-white"/></div>
+                                                )}
                                             </div>
                                             <div>
-                                                <p className="font-medium">{item.product_name}</p>
+                                                <p className="font-medium">{item.product_name}{item.variant_name ? ` (${item.variant_name})` : ''}</p>
                                                 <p className="text-sm text-muted-foreground">Cantidad: {item.quantity}</p>
                                             </div>
                                         </div>
@@ -384,6 +401,29 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                                 ))}
                             </ul>
                         </div>
+
+                        {order.items?.some(item => item.customPhotoUrl) && (
+                            <>
+                            <Separator />
+                            <div>
+                                <h4 className="font-semibold mb-2">Fotos Personalizadas</h4>
+                                {order.items.filter(item => item.customPhotoUrl).map((item, index) => (
+                                    <div key={index} className="flex items-center gap-4 p-2 rounded-md bg-muted/50 mt-2">
+                                        <Image src={item.customPhotoUrl!} alt={`Foto para ${item.product_name}`} width={60} height={60} className="rounded-md" />
+                                        <div className="flex-1">
+                                            <p className="text-sm font-medium">Para: {item.product_name}</p>
+                                        </div>
+                                        <Button variant="outline" size="sm" onClick={() => handleDownloadCustomPhoto(item.customPhotoUrl!, `foto_${orderId}_${item.product_id}.webp`)}>
+                                            <Download className="mr-2 h-4 w-4"/>
+                                            Descargar
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                            </>
+                        )}
+
+
                         <Separator />
                          <div className="space-y-2 text-right">
                             <p>Subtotal: <strong>{formatCurrency(order.subtotal)}</strong></p>
