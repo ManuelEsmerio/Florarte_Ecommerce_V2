@@ -386,7 +386,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                                     <li key={i} className="flex items-center justify-between p-2 rounded-md bg-muted/50">
                                         <div className="flex items-center gap-4">
                                             <div className="relative h-12 w-12 flex-shrink-0">
-                                                <Image src={item.image || 'https://placehold.co/50x50.png'} alt={item.name} width={50} height={50} className="rounded-md" />
+                                                <Image src={item.image || 'https://placehold.co/50x50.png'} alt={item.product_name} width={50} height={50} className="rounded-md" />
                                                 {item.customPhotoUrl && (
                                                     <div className="absolute -bottom-1 -right-1 bg-primary rounded-full p-0.5"><ImageIcon className="w-3 h-3 text-white"/></div>
                                                 )}
