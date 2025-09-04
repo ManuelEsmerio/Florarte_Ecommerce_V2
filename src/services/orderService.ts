@@ -65,6 +65,8 @@ export const orderService = {
     order.coupon_discount = dbOrder.coupon_discount;
     order.delivered_at = dbOrder.delivered_at;
     order.delivery_notes = dbOrder.delivery_notes;
+    (order as any).recipientName = dbOrder.recipient_name;
+    (order as any).recipientPhone = dbOrder.recipient_phone;
     
     return order;
   },

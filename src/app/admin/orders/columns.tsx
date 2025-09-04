@@ -165,7 +165,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                 return promises;
             });
 
-            const imageResults = (await Promise.all(imagePromises)).filter(Boolean);
+            const imageResults = (await Promise.all(imagePromises)).filter(Boolean) as { id: number; type: string; data: string | ArrayBuffer | null; format: string }[];
             const imageMap = new Map(imageResults.map(res => [`${res.type}-${res.id}`, res]));
 
             // --- Header ---
@@ -183,7 +183,11 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             doc.text(`${order.customerName} (${order.customerEmail})`, 14, currentY);
             currentY += 5;
             if(order.customerPhone) {
-                doc.text(`Tel: ${order.customerPhone}`, 14, currentY);
+                doc.text(`Tel Cliente: ${order.customerPhone}`, 14, currentY);
+                currentY += 5;
+            }
+             if(order.recipientName) {
+                doc.text(`Recibe: ${order.recipientName} (${order.recipientPhone})`, 14, currentY);
                 currentY += 5;
             }
             const shippingAddressLines = doc.splitTextToSize(order.shippingAddress || '', 182);
@@ -212,7 +216,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             // --- Items Table ---
             const tableBody = (order.items || []).map(item => [
                 {
-                    content: `${item.product_name}\n${item.variant_name || ''}`,
+                    content: `${item.product_name || 'Producto'}${item.variant_name ? ` (${item.variant_name})` : ''}`,
                     image: imageMap.get(`product-${item.product_id}`)
                 },
                 item.quantity,
@@ -235,16 +239,18 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
               didDrawCell: (data: any) => {
                 if (data.column.index === 0 && data.cell.raw.image) {
                     const img = data.cell.raw.image;
-                    try {
-                        const imgProps = doc.getImageProperties(img.data);
-                        const imgWidth = 12;
-                        const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-                        const x = data.cell.x + 2;
-                        const y = data.cell.y + (data.cell.height - imgHeight) / 2;
-                        doc.addImage(img.data, img.format, x, y, imgWidth, imgHeight);
-                        data.cell.textPos.x = x + imgWidth + 2;
-                    } catch (e) {
-                         console.error("PDF Image Error:", e);
+                    if(img && img.data && typeof img.data === 'string') {
+                      try {
+                          const imgProps = doc.getImageProperties(img.data);
+                          const imgWidth = 12;
+                          const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+                          const x = data.cell.x + 2;
+                          const y = data.cell.y + (data.cell.height - imgHeight) / 2;
+                          doc.addImage(img.data, img.format, x, y, imgWidth, imgHeight);
+                          data.cell.textPos.x = x + imgWidth + 2;
+                      } catch (e) {
+                          console.error("PDF Image Error:", e);
+                      }
                     }
                 }
               },
@@ -263,7 +269,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
 
               itemsWithCustomPhoto.forEach(item => {
                 const img = imageMap.get(`custom-${item.product_id}`);
-                if (img?.data) {
+                if (img?.data && typeof img.data === 'string') {
                   try {
                     const imgProps = doc.getImageProperties(img.data);
                     const imgWidth = 40;
@@ -357,7 +363,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                                                 {item.customPhotoUrl && <div className="absolute -bottom-1 -right-1 bg-primary rounded-full p-0.5"><ImageIcon className="w-3 h-3 text-white"/></div>}
                                             </div>
                                             <div>
-                                                <p className="font-medium">{item.name}</p>
+                                                <p className="font-medium">{item.product_name}</p>
                                                 <p className="text-sm text-muted-foreground">Cantidad: {item.quantity}</p>
                                             </div>
                                         </div>

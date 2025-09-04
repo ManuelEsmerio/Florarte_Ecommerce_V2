@@ -49,7 +49,7 @@ export type UpdateUserDTO = {
 export interface Address {
   id: number;
   user_id?: number;
-  address_name: string;
+  alias: string;
   recipientName: string;
   phone: string;
   streetName: string;
@@ -321,10 +321,10 @@ export type OrderItem = {
     order_id?: number;
     product_id: number;
     variant_id?: number | null;
+    product_name: string; 
     variant_name?: string | null;
     quantity: number;
     price: number; 
-    product_name: string; 
     image: string;
     customPhotoUrl?: string;
 };
@@ -336,6 +336,8 @@ export type Order = {
     customerEmail: string;
     customerPhone?: string | null;
     address_id: number;
+    recipientName?: string;
+    recipientPhone?: string;
     coupon_id?: number | null;
     status: OrderStatus;
     subtotal: number;

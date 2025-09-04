@@ -84,12 +84,14 @@ export const orderRepository = {
             u.phone as customer_phone,
             c.code as coupon_code,
             d.name as delivery_driver_name,
+            a.recipient_name,
+            a.recipient_phone,
             CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
         FROM orders o
         JOIN users u ON o.user_id = u.id
         JOIN order_statuses os ON o.order_status_id = os.id
+        JOIN addresses a ON o.address_id = a.id
         LEFT JOIN coupons c ON o.coupon_id = c.id
-        LEFT JOIN addresses a ON o.address_id = a.id
         LEFT JOIN users d ON o.delivery_driver_id = d.id
         WHERE o.id = ? AND o.is_deleted = 0;
     `;
@@ -102,17 +104,25 @@ export const orderRepository = {
    */
   async findItemsByOrderId(orderId: number): Promise<any[]> {
     const sql = `
-        SELECT 
-            oi.id, oi.order_id, oi.product_id, oi.quantity, oi.unit_price as price,
-            oi.product_name, oi.variant_name, oi.custom_photo_url,
+        SELECT
+            oi.id,
+            oi.order_id,
+            oi.product_id,
+            oi.variant_id,
+            oi.quantity,
+            oi.unit_price AS price,
+            oi.product_name,
+            oi.custom_photo_url,
+            pv.name as variant_name,
             (
-              SELECT image_url FROM product_images pi 
-              JOIN products p ON pi.product_id = p.id
-              LEFT JOIN product_variants pv ON p.id = pv.product_id AND pv.name = oi.variant_name
-              WHERE (p.id = oi.product_id) AND (pv.id = oi.variant_id OR oi.variant_id IS NULL)
-              ORDER BY pi.is_primary DESC LIMIT 1
-            ) as product_image
-        FROM order_items oi
+                SELECT pi.image_url
+                FROM product_images AS pi
+                WHERE pi.product_id = oi.product_id
+                ORDER BY pi.is_primary DESC, pi.id ASC
+                LIMIT 1
+            ) AS product_image
+        FROM order_items AS oi
+        LEFT JOIN product_variants AS pv ON pv.id = oi.variant_id
         WHERE oi.order_id = ? AND oi.is_deleted = 0;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [orderId]);
