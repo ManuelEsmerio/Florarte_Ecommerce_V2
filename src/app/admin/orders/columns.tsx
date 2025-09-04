@@ -1,4 +1,3 @@
-
 // src/app/admin/orders/columns.tsx
 'use client';
 
@@ -81,7 +80,6 @@ const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'sec
   }
 };
 
-
 const statusTranslations: { [key in OrderStatus]: string } = {
   pendiente: 'Pendiente',
   procesando: 'En Proceso',
@@ -89,6 +87,13 @@ const statusTranslations: { [key in OrderStatus]: string } = {
   entregado: 'Entregado',
   cancelado: 'Cancelado',
 }
+
+const availableTransitions: { [key in OrderStatus]?: OrderStatus[] } = {
+  pendiente: ['procesando', 'cancelado'],
+  procesando: ['en_reparto', 'cancelado'],
+  en_reparto: ['entregado'],
+};
+
 
 const formatCurrency = (amount: number | null | undefined) => {
     if (amount === null || amount === undefined) return 'N/A';
