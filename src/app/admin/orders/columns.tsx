@@ -1,3 +1,4 @@
+
 // src/app/admin/orders/columns.tsx
 'use client';
 
@@ -143,9 +144,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             const imagePromises = (order.items || []).map(async (item) => {
                 if (!item.image) return { id: item.product_id, data: '', format: 'UNKNOWN' };
                 try {
-                    const response = await fetch(item.image, {
-                        crossOrigin: 'anonymous'
-                    });
+                    const response = await fetch(item.image);
                     const blob = await response.blob();
                     const reader = new FileReader();
                     return new Promise<{ id: number; data: string; format: string }>((resolve, reject) => {
