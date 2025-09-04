@@ -59,9 +59,11 @@ export const orderService = {
     const order = mapDbOrderToOrder(dbOrder);
     order.shippingAddress = dbOrder.shipping_address;
     order.items = mapDbOrderItemsToOrderItems(dbItems);
-    order.deliveryDriverName = dbOrder.deliveryDriverName;
+    order.deliveryDriverName = dbOrder.delivery_driver_name;
     order.couponCode = dbOrder.coupon_code;
-    order.coupon_discount = dbOrder.coupon_discount; // Asegurarse que el descuento se mapea
+    order.coupon_discount = dbOrder.coupon_discount;
+    order.delivered_at = dbOrder.delivered_at;
+    order.delivery_notes = dbOrder.delivery_notes;
     
     return order;
   },

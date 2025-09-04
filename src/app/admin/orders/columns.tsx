@@ -90,14 +90,6 @@ const statusTranslations: { [key in OrderStatus]: string } = {
   cancelado: 'Cancelado',
 }
 
-const availableTransitions: Record<OrderStatus, OrderStatus[]> = {
-    pendiente: ['procesando'],
-    procesando: ['en_reparto'],
-    en_reparto: ['entregado'],
-    entregado: [],
-    cancelado: [],
-};
-
 const formatCurrency = (amount: number | null | undefined) => {
     if (amount === null || amount === undefined) return 'N/A';
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
