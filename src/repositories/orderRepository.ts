@@ -125,10 +125,6 @@ export const orderRepository = {
         p_delivery_notes
     ];
 
-    console.log('--- EJECUTANDO SP DE PRUEBA ---');
-    console.log('SQL:', sql);
-    console.log('PARAMS:', JSON.stringify(queryParams, null, 2));
-
     await db.query(sql, queryParams);
     
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_order_id as orderId, @p_out_result as result, @p_out_message as message');
