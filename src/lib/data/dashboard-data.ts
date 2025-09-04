@@ -1,9 +1,10 @@
 // src/lib/data/dashboard-data.ts
-import { allOrders } from './order-data';
-import { allUsers } from './user-data';
 import { format, subMonths, getMonth, getYear } from 'date-fns';
 import { es } from 'date-fns/locale';
-import type { DashboardStats, RecentOrder, Activity } from '@/lib/definitions';
+import type { DashboardStats, RecentOrder, Activity, Order, User } from '@/lib/definitions';
+import { orderService } from '@/services/orderService';
+import { userService } from '@/services/userService';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 const calculateChange = (current: number, previous: number): number => {
     if (previous === 0) {
@@ -12,7 +13,15 @@ const calculateChange = (current: number, previous: number): number => {
     return ((current - previous) / previous) * 100;
 };
 
-export const getDashboardStats = (): DashboardStats => {
+export const getDashboardStats = async (apiFetch: (url: string, options?: RequestInit) => Promise<Response>): Promise<DashboardStats> => {
+    const [allOrdersResponse, allUsersResponse] = await Promise.all([
+        apiFetch(`/api/admin/orders?status=`),
+        apiFetch(`/api/admin/users?status=all`)
+    ]);
+
+    const allOrders: Order[] = await handleApiResponse(allOrdersResponse, []);
+    const allUsers: User[] = (await handleApiResponse(allUsersResponse, {data: []})).data;
+
     const now = new Date();
     const currentMonth = getMonth(now);
     const currentYear = getYear(now);
@@ -25,8 +34,8 @@ export const getDashboardStats = (): DashboardStats => {
     const currentMonthOrders = allOrders.filter(o => getMonth(new Date(o.created_at)) === currentMonth && getYear(new Date(o.created_at)) === currentYear);
     const previousMonthOrders = allOrders.filter(o => getMonth(new Date(o.created_at)) === previousMonth && getYear(new Date(o.created_at)) === previousYear);
     
-    const currentMonthUsers = allUsers.filter(u => getMonth(new Date(u.created_at)) === currentMonth && getYear(new Date(u.created_at)) === currentYear);
-    const previousMonthUsers = allUsers.filter(u => getMonth(new Date(u.created_at)) === previousMonth && getYear(new Date(u.created_at)) === previousYear);
+    const currentMonthUsers = allUsers.filter(u => u.created_at && getMonth(new Date(u.created_at)) === currentMonth && getYear(new Date(u.created_at)) === currentYear);
+    const previousMonthUsers = allUsers.filter(u => u.created_at && getMonth(new Date(u.created_at)) === previousMonth && getYear(new Date(u.created_at)) === previousYear);
 
     // Calculate stats
     const currentSales = currentMonthOrders.reduce((sum, order) => sum + order.total, 0);
@@ -79,11 +88,12 @@ export const getDashboardStats = (): DashboardStats => {
         }));
         
     const newUserActivities: Activity[] = [...allUsers]
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .filter(u => u.created_at)
+        .sort((a, b) => new Date(b.created_at!).getTime() - new Date(a.created_at!).getTime())
         .slice(0, 3)
         .map(u => ({
             type: 'new_user',
-            timestamp: u.created_at,
+            timestamp: u.created_at!,
             entity_id: u.id,
             details: { user_name: u.name }
         }));

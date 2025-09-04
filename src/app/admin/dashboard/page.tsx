@@ -96,15 +96,18 @@ const StatCardSkeleton = () => (
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { apiFetch } = useAuth();
 
   const fetchStats = useCallback(async () => {
     setIsLoading(true);
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    const data = getDashboardStats();
-    setStats(data);
+    try {
+        const data = await getDashboardStats(apiFetch);
+        setStats(data);
+    } catch(error) {
+        console.error("Failed to fetch dashboard stats", error);
+    }
     setIsLoading(false);
-  }, []);
+  }, [apiFetch]);
 
   useEffect(() => {
     fetchStats();
