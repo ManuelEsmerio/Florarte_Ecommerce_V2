@@ -23,7 +23,7 @@ import type { Order, OrderStatus } from '@/lib/definitions';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Activity, DashboardStats, RecentOrder } from '@/lib/definitions';
-import { getDashboardStats } from '@/lib/data/dashboard-data';
+import { getDashboardStats } from '@/lib/actions/dashboard.actions';
 
 
 // Lazy load chart components to improve initial page load performance
@@ -101,13 +101,13 @@ export default function DashboardPage() {
   const fetchStats = useCallback(async () => {
     setIsLoading(true);
     try {
-        const data = await getDashboardStats(apiFetch);
+        const data = await getDashboardStats();
         setStats(data);
     } catch(error) {
         console.error("Failed to fetch dashboard stats", error);
     }
     setIsLoading(false);
-  }, [apiFetch]);
+  }, []);
 
   useEffect(() => {
     fetchStats();

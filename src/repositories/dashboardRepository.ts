@@ -88,29 +88,32 @@ export const dashboardRepository = {
 
     async getRecentActivities(limit: number = 5): Promise<any[]> {
         const query = `
-           (
-                SELECT 
-                    'new_order' as type, 
-                    o.id as entity_id, 
-                    o.created_at as timestamp, 
-                    JSON_OBJECT('customer_name', u.name) as details
-                FROM orders o
-                JOIN users u ON o.user_id = u.id
-                ORDER BY o.created_at DESC
-                LIMIT ?
-            )
-            UNION ALL
-            (
-                SELECT 
-                    'new_user' as type, 
-                    u.id as entity_id, 
-                    u.created_at as timestamp, 
-                    JSON_OBJECT('user_name', u.name) as details
-                FROM users u
-                WHERE u.role = 'customer'
-                ORDER BY u.created_at DESC
-                LIMIT ?
-            )
+           SELECT * FROM (
+                (
+                    SELECT 
+                        'new_order' as type, 
+                        o.id as entity_id, 
+                        o.created_at as timestamp, 
+                        JSON_OBJECT('customer_name', u.name) as details
+                    FROM orders o
+                    JOIN users u ON o.user_id = u.id
+                    WHERE o.id IS NOT NULL
+                    ORDER BY o.created_at DESC
+                    LIMIT ?
+                )
+                UNION ALL
+                (
+                    SELECT 
+                        'new_user' as type, 
+                        u.id as entity_id, 
+                        u.created_at as timestamp, 
+                        JSON_OBJECT('user_name', u.name) as details
+                    FROM users u
+                    WHERE u.role = 'customer' AND u.id IS NOT NULL
+                    ORDER BY u.created_at DESC
+                    LIMIT ?
+                )
+            ) as activities
             ORDER BY timestamp DESC
             LIMIT ?;
         `;
