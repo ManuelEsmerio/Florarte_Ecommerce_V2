@@ -52,7 +52,7 @@ export async function PUT(req: NextRequest) {
     return successResponse(updatedUser, 200);
 
   } catch (error: any) {
-    if (error.message.includes('ya está en uso')) {
+    if (error instanceof Error && error.message.includes('ya está en uso')) {
       return errorHandler(error, 409); // Conflict
     }
     return errorHandler(error);

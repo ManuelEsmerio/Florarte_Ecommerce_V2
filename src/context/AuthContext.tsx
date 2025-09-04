@@ -49,7 +49,7 @@ interface AuthContextType {
   loading: boolean;
   wishlist: Product[];
   shippingZones: ShippingZone[];
-  fetchUserData: () => Promise<User | null>;
+  fetchUserData: (firebaseUser?: FirebaseUser | null) => Promise<User | null>;
   fetchWishlistShipping: () => Promise<any>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
   login: (email: string, pass: string) => Promise<AuthResult>;
@@ -78,16 +78,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const router = useRouter();
   const isActionRunning = useRef(false);
-  const listenerInitialized = useRef(false);
-  const appDataFetched = useRef(false);
   const fetchInitiated = useRef(false);
-
 
   const clearSession = useCallback(() => {
     setUser(null);
     setWishlist([]);
     clearToken();
-    appDataFetched.current = false;
   }, []);
 
   const logout = useCallback(async () => {
@@ -104,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       const idToken = await firebaseUser.getIdToken(true);
-      saveToken(idToken); // Save token to our manager
+      saveToken(idToken); 
 
       const response = await apiFetch(`/api/users/profile`);
       if (!response.ok) {
@@ -128,11 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setWishlist,
     setShippingZones,
   });
-
-  const fetchInitialData = useCallback(async () => {
-    await fetchWishlistShipping();
-  }, [fetchWishlistShipping]);
-
+  
   useEffect(() => {
      if (fetchInitiated.current) return;
      fetchInitiated.current = true;
@@ -140,15 +132,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
         setLoading(true);
         if (firebaseUser) {
-            await fetchUserData(firebaseUser);
-            await fetchInitialData();
+            await Promise.all([fetchUserData(firebaseUser), fetchWishlistShipping()]);
         } else {
             clearSession();
         }
         setLoading(false);
      });
      return () => unsubscribe();
-  }, [fetchUserData, fetchInitialData, clearSession]);
+  }, [fetchUserData, fetchWishlistShipping, clearSession]);
 
 
   const login = async (email: string, pass: string): Promise<AuthResult> => {
@@ -249,8 +240,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!response.ok) {
         throw new Error(result?.message || 'Error al actualizar el perfil.');
       }
-
-      setUser(result);
+      
+      setUser(prevUser => prevUser ? { ...prevUser, ...result } : null);
       return { success: true, message: 'Perfil actualizado con éxito', data: result };
     } catch (error: any) {
       return { success: false, message: error.message };
@@ -310,19 +301,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return filteredCoupons.map(c => ({ ...c, status: getCouponStatus(c) }));
   }, [user]);
 
-  const addAddress = useCallback(async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
+ const addAddress = useCallback(async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
 
     try {
-      const response = await apiFetch('/api/users/addresses', {
-        method: 'POST',
-        body: JSON.stringify(address),
-      });
-      const result = await handleApiResponse(response);
-      setUser(result); // Actualiza el usuario con las nuevas direcciones
-      return { success: true, message: 'Dirección guardada', data: result };
+        const response = await apiFetch('/api/users/addresses', {
+            method: 'POST',
+            body: JSON.stringify(address),
+        });
+        const updatedUser = await handleApiResponse(response);
+        setUser(updatedUser);
+        return { success: true, message: 'Dirección guardada', data: updatedUser };
     } catch (error: any) {
-      return { success: false, message: error.message };
+        return { success: false, message: error.message };
     }
   }, [user]);
 
@@ -330,16 +321,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
 
     try {
-      const response = await apiFetch(`/api/users/addresses/${addressToUpdate.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(addressToUpdate),
-      });
-
-      const result = await handleApiResponse(response);
-      setUser(result); // Actualiza el usuario con la dirección modificada
-      return { success: true, message: 'Dirección actualizada', data: result };
+        const response = await apiFetch(`/api/users/addresses/${addressToUpdate.id}`, {
+            method: 'PUT',
+            body: JSON.stringify(addressToUpdate),
+        });
+        const updatedUser = await handleApiResponse(response);
+        setUser(updatedUser);
+        return { success: true, message: 'Dirección actualizada', data: updatedUser };
     } catch (error: any) {
-      return { success: false, message: error.message };
+        return { success: false, message: error.message };
     }
   }, [user]);
 
@@ -347,14 +337,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
 
     try {
-      const response = await apiFetch(`/api/users/addresses/${addressId}`, {
-        method: 'DELETE',
-      });
-      const result = await handleApiResponse(response);
-      setUser(result); // Actualiza el usuario para remover la dirección de la lista
-      return { success: true, message: 'Dirección eliminada', data: result };
+        const response = await apiFetch(`/api/users/addresses/${addressId}`, {
+            method: 'DELETE',
+        });
+        const updatedUser = await handleApiResponse(response);
+        setUser(updatedUser);
+        return { success: true, message: 'Dirección eliminada', data: updatedUser };
     } catch (error: any) {
-      return { success: false, message: error.message };
+        return { success: false, message: error.message };
     }
   }, [user]);
 
@@ -418,13 +408,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={contextValue}>
-      {loading ? (
-        <div className="flex h-screen w-full items-center justify-center">
-          <LoadingSpinner />
-        </div>
-      ) : (
-        children
-      )}
+      {children}
     </AuthContext.Provider>
   );
 }
