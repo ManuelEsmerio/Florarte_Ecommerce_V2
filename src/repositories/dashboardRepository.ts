@@ -17,10 +17,11 @@ export const dashboardRepository = {
     async getSalesMetrics(): Promise<MetricResult> {
         const query = `
             SELECT
-                SUM(CASE WHEN MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE()) THEN total ELSE 0 END) as current_month_total,
-                SUM(CASE WHEN MONTH(created_at) = MONTH(CURDATE() - INTERVAL 1 MONTH) AND YEAR(created_at) = YEAR(CURDATE() - INTERVAL 1 MONTH) THEN total ELSE 0 END) as previous_month_total
-            FROM orders
-            WHERE is_deleted = 0 AND order_status_id = (SELECT id FROM order_statuses WHERE code = 'entregado');
+                SUM(CASE WHEN DATE_FORMAT(o.created_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m') THEN o.total ELSE 0 END) as current_month_total,
+                SUM(CASE WHEN DATE_FORMAT(o.created_at, '%Y-%m') = DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m') THEN o.total ELSE 0 END) as previous_month_total
+            FROM orders o
+            JOIN order_statuses os ON o.order_status_id = os.id
+            WHERE o.is_deleted = 0 AND os.code = 'entregado';
         `;
         return getMonthlyMetrics(query);
     },
@@ -28,8 +29,8 @@ export const dashboardRepository = {
     async getNewCustomersMetrics(): Promise<MetricResult> {
         const query = `
             SELECT
-                COUNT(CASE WHEN MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE()) THEN id ELSE NULL END) as current_month_total,
-                COUNT(CASE WHEN MONTH(created_at) = MONTH(CURDATE() - INTERVAL 1 MONTH) AND YEAR(created_at) = YEAR(CURDATE() - INTERVAL 1 MONTH) THEN id ELSE NULL END) as previous_month_total
+                COUNT(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m') THEN id ELSE NULL END) as current_month_total,
+                COUNT(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m') THEN id ELSE NULL END) as previous_month_total
             FROM users
             WHERE is_deleted = 0;
         `;
@@ -39,8 +40,8 @@ export const dashboardRepository = {
     async getOrdersMetrics(): Promise<MetricResult> {
         const query = `
             SELECT
-                COUNT(CASE WHEN MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE()) THEN id ELSE NULL END) as current_month_total,
-                COUNT(CASE WHEN MONTH(created_at) = MONTH(CURDATE() - INTERVAL 1 MONTH) AND YEAR(created_at) = YEAR(CURDATE() - INTERVAL 1 MONTH) THEN id ELSE NULL END) as previous_month_total
+                COUNT(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m') THEN id ELSE NULL END) as current_month_total,
+                COUNT(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m') THEN id ELSE NULL END) as previous_month_total
             FROM orders
             WHERE is_deleted = 0;
         `;
@@ -50,8 +51,8 @@ export const dashboardRepository = {
     async getCouponUsageMetrics(): Promise<MetricResult> {
         const query = `
             SELECT
-                SUM(CASE WHEN MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE()) THEN coupon_discount ELSE 0 END) as current_month_total,
-                SUM(CASE WHEN MONTH(created_at) = MONTH(CURDATE() - INTERVAL 1 MONTH) AND YEAR(created_at) = YEAR(CURDATE() - INTERVAL 1 MONTH) THEN coupon_discount ELSE 0 END) as previous_month_total
+                SUM(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m') THEN coupon_discount ELSE 0 END) as current_month_total,
+                SUM(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m') THEN coupon_discount ELSE 0 END) as previous_month_total
             FROM orders
             WHERE is_deleted = 0 AND coupon_id IS NOT NULL AND coupon_discount > 0;
         `;
@@ -61,12 +62,13 @@ export const dashboardRepository = {
     async getSalesForLastSixMonths(): Promise<{ name: string; total: number }[]> {
         const query = `
             SELECT
-                DATE_FORMAT(created_at, '%b') as name,
-                SUM(total) as total
-            FROM orders
-            WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH) AND is_deleted = 0 AND order_status_id = (SELECT id FROM order_statuses WHERE code = 'entregado')
-            GROUP BY YEAR(created_at), MONTH(created_at), name
-            ORDER BY YEAR(created_at), MONTH(created_at);
+                DATE_FORMAT(o.created_at, '%b') as name,
+                SUM(o.total) as total
+            FROM orders o
+            JOIN order_statuses os ON o.order_status_id = os.id
+            WHERE o.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH) AND o.is_deleted = 0 AND os.code = 'entregado'
+            GROUP BY YEAR(o.created_at), MONTH(o.created_at), name
+            ORDER BY YEAR(o.created_at), MONTH(o.created_at);
         `;
         const [rows] = await db.query<RowDataPacket[]>(query);
         return rows.map(row => ({ name: row.name, total: Number(row.total) }));
