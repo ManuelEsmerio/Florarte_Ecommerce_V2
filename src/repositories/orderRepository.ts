@@ -1,4 +1,3 @@
-
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -15,11 +14,12 @@ type FinalizeOrderTestParams = {
     p_is_anonymous: boolean;
     p_signature: string;
     p_delivery_notes: string;
+    p_payment_method: string;
+    p_payment_transaction_id: string;
+    p_payment_status_code: 'pendiente' | 'exitoso' | 'fallido';
 }
 
 type FinalizeOrderRealParams = FinalizeOrderTestParams & {
-    p_payment_method: string;
-    p_payment_txn_id: string;
     p_payment_amount: number;
 }
 
@@ -85,11 +85,11 @@ export const orderRepository = {
             c.code as coupon_code,
             d.name as delivery_driver_name,
             a.recipient_name,
-            a.phone as recipient_phone,
+            a.recipient_phone,
             CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
         FROM orders o
         JOIN users u ON o.user_id = u.id
-        JOIN order_statuses os ON o.order_status_id = os.id
+        LEFT JOIN order_statuses os ON o.order_status_id = os.id
         JOIN addresses a ON o.address_id = a.id
         LEFT JOIN coupons c ON o.coupon_id = c.id
         LEFT JOIN users d ON o.delivery_driver_id = d.id
@@ -133,8 +133,8 @@ export const orderRepository = {
    * Llama al SP de prueba para finalizar la orden con un pago simulado.
    */
   async finalizeOrderTest(params: FinalizeOrderTestParams): Promise<FinalizeResult> {
-    const { p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes } = params;
-    const sql = 'CALL sp_Order_Finalize_Test_Pending(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
+    const { p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes, p_payment_method, p_payment_transaction_id, p_payment_status_code } = params;
+    const sql = 'CALL sp_Order_Finalize_Test_Pending(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
     const queryParams = [
         p_user_id, 
         p_address_id, 
@@ -146,9 +146,11 @@ export const orderRepository = {
         p_dedication, 
         p_is_anonymous, 
         p_signature, 
-        p_delivery_notes
+        p_delivery_notes,
+        p_payment_method,
+        p_payment_transaction_id,
+        p_payment_status_code
     ];
-    console.log(sql, queryParams);
 
     await db.query(sql, queryParams);
     
@@ -165,8 +167,8 @@ export const orderRepository = {
    * Llama al SP real para finalizar la orden con detalles de pago.
    */
   async finalizeOrderReal(params: FinalizeOrderRealParams): Promise<FinalizeResult> {
-    const { p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes, p_payment_method, p_payment_txn_id, p_payment_amount } = params;
-    const sql = 'CALL sp_Order_Finalize_Real_Pending(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
+    const { p_user_id, p_address_id, p_cart_session_id, p_coupon_code, p_points_to_redeem, p_delivery_date, p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, p_delivery_notes, p_payment_method, p_payment_transaction_id, p_payment_amount, p_payment_status_code } = params;
+    const sql = 'CALL sp_Order_Finalize_Real_Pending(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_order_id, @p_out_result, @p_out_message)';
 
     await db.query(sql, [
         p_user_id, 
@@ -181,8 +183,9 @@ export const orderRepository = {
         p_signature, 
         p_delivery_notes, 
         p_payment_method, 
-        p_payment_txn_id, 
-        p_payment_amount
+        p_payment_transaction_id, 
+        p_payment_amount,
+        p_payment_status_code
     ]);
 
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_order_id as orderId, @p_out_result as result, @p_out_message as message');

@@ -26,8 +26,7 @@ export async function POST(req: NextRequest) {
         ...body
     };
     
-    // Por ahora, usamos el flujo de prueba.
-    // Para producción, cambiar a orderService.createFullOrderReal y pasar los detalles del pago.
+    // El servicio ahora maneja los valores por defecto para el pago de prueba.
     const { newOrderId } = await orderService.createFullOrderTest({
         userId: orderData.userId,
         sessionId: orderData.sessionId,
@@ -42,26 +41,6 @@ export async function POST(req: NextRequest) {
         deliveryNotes: orderData.deliveryNotes,
     });
     
-    /*
-    // EJEMPLO DE LLAMADA AL SP REAL (CUANDO SE INTEGRE LA PASARELA DE PAGO)
-    const { newOrderId } = await orderService.createFullOrderReal({
-        userId: orderData.userId,
-        sessionId: orderData.sessionId,
-        addressId: orderData.addressId,
-        couponCode: orderData.couponCode,
-        pointsToRedeem: orderData.pointsToRedeem || 0,
-        deliveryDate: orderData.deliveryDate,
-        deliveryTimeSlot: orderData.deliveryTimeSlot,
-        dedication: orderData.dedication,
-        isAnonymous: orderData.isAnonymous,
-        signature: orderData.signature,
-        deliveryNotes: orderData.deliveryNotes,
-        paymentMethod: 'stripe', // O el método que se use
-        paymentTxnId: 'pi_...', // El ID que devuelva la pasarela
-        paymentAmount: 1234.56, // El total final calculado
-    });
-    */
-
     return successResponse({ orderId: newOrderId }, 201);
   } catch (error) {
     if (error instanceof ZodError) {

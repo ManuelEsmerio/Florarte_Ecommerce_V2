@@ -1,4 +1,3 @@
-
 // src/services/orderService.ts
 import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
@@ -15,6 +14,7 @@ type CreateOrderParams = {
     paymentMethod?: string; // Opcional para el de prueba
     paymentAmount?: number;  // Opcional para el de prueba
     paymentTxnId?: string;   // Opcional para el de prueba
+    paymentStatusCode?: 'pendiente' | 'exitoso' | 'fallido'; // Opcional para el de prueba
     deliveryDate: string;
     deliveryTimeSlot: string;
     dedication: string;
@@ -101,6 +101,9 @@ export const orderService = {
         p_is_anonymous: isAnonymous,
         p_signature: signature,
         p_delivery_notes: deliveryNotes || '',
+        p_payment_method: 'tarjeta',
+        p_payment_transaction_id: 'TXN_PENDIENTE',
+        p_payment_status_code: 'pendiente' as const,
     };
     
     const result = await dbWithAudit(userId, (conn) =>
@@ -120,10 +123,10 @@ export const orderService = {
   async createFullOrderReal(params: CreateOrderParams) {
     const { 
         userId, addressId, sessionId, deliveryDate, deliveryTimeSlot, dedication, isAnonymous,
-        signature, deliveryNotes, couponCode, pointsToRedeem, paymentMethod, paymentAmount, paymentTxnId
+        signature, deliveryNotes, couponCode, pointsToRedeem, paymentMethod, paymentAmount, paymentTxnId, paymentStatusCode
     } = params;
 
-    if (!paymentMethod || !paymentAmount || !paymentTxnId) {
+    if (!paymentMethod || !paymentAmount || !paymentTxnId || !paymentStatusCode) {
       throw new Error("Faltan detalles del pago para crear una orden real.");
     }
 
@@ -141,8 +144,9 @@ export const orderService = {
             p_signature: signature,
             p_delivery_notes: deliveryNotes || '',
             p_payment_method: paymentMethod,
+            p_payment_transaction_id: paymentTxnId,
             p_payment_amount: paymentAmount,
-            p_payment_txn_id: paymentTxnId
+            p_payment_status_code: paymentStatusCode,
         })
     );
 
