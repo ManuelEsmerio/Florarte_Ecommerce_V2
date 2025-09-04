@@ -1,8 +1,9 @@
+
 // src/app/admin/orders/columns.tsx
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown, Download, Send, Ban, User, Truck as DeliveryTruckIcon, Calendar as CalendarIcon, MessageSquare, AlertTriangle, PenSquare, Loader2 } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Download, Send, User, Truck as DeliveryTruckIcon, Calendar as CalendarIcon, MessageSquare, AlertTriangle, PenSquare, Loader2, Ban } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -47,14 +48,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Order, OrderStatus } from '@/lib/definitions';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { useAuth } from '@/context/AuthContext';
 import { GlobalIcon } from '@/components/icons/global-icon';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User as DeliveryUser } from '@/lib/definitions';
@@ -97,6 +98,11 @@ const availableTransitions: Record<OrderStatus, OrderStatus[]> = {
     cancelado: [],
 };
 
+const formatCurrency = (amount: number | null | undefined) => {
+    if (amount === null || amount === undefined) return 'N/A';
+    return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
+}
+
 
 type OrderColumnsProps = {
   onUpdateStatus: (orderId: number, status: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }) => Promise<void>;
@@ -126,7 +132,6 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
         }
     }
     
-    const formatCurrency = (amount: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
 
     const handleDownloadPdf = async () => {
         if (!order) return;
@@ -159,17 +164,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             const imageResults = await Promise.all(imagePromises);
             const imageMap = new Map(imageResults.map(res => [res.id, res]));
 
-            // const logoResponse = await fetch('/logo_completo.png');
-            // const logoBlob = await logoResponse.blob();
-            // const logoBase64 = await new Promise<string>((resolve, reject) => {
-            //     const reader = new FileReader();
-            //     reader.onloadend = () => resolve(reader.result as string);
-            //     reader.onerror = reject;
-            //     reader.readAsDataURL(logoBlob);
-            // });
-
             // --- Header ---
-            // doc.addImage(logoBase64, 'PNG', 14, 15, 50, 15);
             doc.setFontSize(22).setFont('helvetica', 'bold').text(`Pedido ORD${String(order.id).padStart(4, '0')}`, 196, 22, { align: 'right' });
             doc.setFontSize(10).setFont('helvetica', 'normal').text(`Fecha: ${format(new Date(order.created_at), 'PPP', { locale: es })}`, 196, 28, { align: 'right' });
             
@@ -266,11 +261,11 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             doc.text(`Subtotal:`, 140, totalsY, { align: 'right' });
             doc.text(`${formatCurrency(order.subtotal)}`, 196, totalsY, { align: 'right' });
             
-            if (order.discount && order.discount > 0) {
+            if (order.coupon_discount && order.coupon_discount > 0) {
                 totalsY += 7;
                 doc.setFontSize(10).setFont('helvetica', 'bold').setTextColor(40, 167, 69);
                 doc.text(`Descuento:`, 140, totalsY, { align: 'right' });
-                doc.text(`-${formatCurrency(order.discount)}`, 196, totalsY, { align: 'right' });
+                doc.text(`-${formatCurrency(order.coupon_discount)}`, 196, totalsY, { align: 'right' });
                 doc.setTextColor(0, 0, 0);
             }
 
@@ -346,7 +341,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                             </div>
                              <div>
                                 <h4 className="font-semibold mb-2">Detalles de Entrega</h4>
-                                <p className="text-sm text-muted-foreground"><strong>Fecha:</strong> {format(new Date(order.delivery_date), 'PPP', { locale: es })}</p>
+                                <p className="text-sm text-muted-foreground"><strong>Fecha:</strong> {format(parseISO(order.delivery_date), 'PPP', { locale: es })}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Horario:</strong> {order.delivery_time_slot}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Dedicatoria:</strong> {order.dedication || 'N/A'}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Firma:</strong> {order.is_anonymous ? 'Anónimo' : (order.signature || 'N/A')}</p>
@@ -374,7 +369,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                         <Separator />
                          <div className="space-y-2 text-right">
                             <p>Subtotal: <strong>{formatCurrency(order.subtotal)}</strong></p>
-                            {order.discount && order.discount > 0 && <p className="text-green-600">Descuento: -{formatCurrency(order.discount)}</p>}
+                            {order.coupon_discount && order.coupon_discount > 0 && <p className="text-green-600">Descuento: -{formatCurrency(order.coupon_discount)}</p>}
                             <p>Envío: <strong>{formatCurrency(order.shipping_cost || 0)}</strong></p>
                             <p className="font-bold text-xl">Total: <strong>{formatCurrency(order.total)}</strong></p>
                         </div>
@@ -648,19 +643,46 @@ export const columns = ({ onUpdateStatus, onCancelOrder, deliveryDrivers, onSend
   {
     accessorKey: 'customerName',
     header: 'Cliente',
+     cell: ({ row }) => {
+        const order = row.original;
+        return (
+            <div>
+                <p className="font-medium">{order.customerName}</p>
+                <p className="text-xs text-muted-foreground">{order.customerEmail}</p>
+            </div>
+        )
+    }
+  },
+   {
+    accessorKey: 'deliveryDriverName',
+    header: 'Repartidor',
+    cell: ({ row }) => row.original.deliveryDriverName || <span className="text-muted-foreground">No asignado</span>,
   },
   {
     accessorKey: 'delivery_date',
-    header: 'Fecha Entrega',
-    cell: ({ row }) => format(new Date(row.original.delivery_date), 'dd MMM yyyy'),
+    header: 'Entrega',
+    cell: ({ row }) => {
+        const order = row.original;
+        return (
+            <div>
+                <p>{format(parseISO(order.delivery_date), 'dd MMM yyyy')}</p>
+                <p className="text-xs text-muted-foreground">{order.delivery_time_slot}</p>
+            </div>
+        )
+    },
   },
-  {
+   {
     accessorKey: 'total',
     header: () => <div className="text-right">Total</div>,
     cell: ({ row }) => {
-      const amount = parseFloat(row.getValue('total'));
-      const formatted = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
-      return <div className="text-right font-medium">{formatted}</div>;
+        const order = row.original;
+        return (
+            <div className="text-right">
+                <p className="font-medium">{formatCurrency(order.total)}</p>
+                <p className="text-xs text-muted-foreground">Subtotal: {formatCurrency(order.subtotal)}</p>
+                 {order.coupon_discount && order.coupon_discount > 0 && <p className="text-xs text-green-600">Desc: -{formatCurrency(order.coupon_discount)}</p>}
+            </div>
+        )
     },
   },
   {
@@ -674,7 +696,10 @@ export const columns = ({ onUpdateStatus, onCancelOrder, deliveryDrivers, onSend
         </Badge>
       );
     },
-    filterFn: (row, id, value) => value.includes(row.getValue(id)),
+    filterFn: (row, id, value) => {
+        if (!value || (Array.isArray(value) && value.length === 0)) return true;
+        return (value as string[]).includes(row.getValue(id));
+    }
   },
   {
     id: 'actions',

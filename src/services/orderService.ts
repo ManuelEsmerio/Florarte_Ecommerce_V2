@@ -1,3 +1,4 @@
+
 // src/services/orderService.ts
 import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
@@ -30,11 +31,17 @@ export const orderService = {
     const dbOrders = await orderRepository.findAllForAdmin(filters);
     return dbOrders.map(row => ({
       id: row.id,
-      delivery_date: row.delivery_date,
+      delivery_date: new Date(row.delivery_date).toISOString(),
+      delivery_time_slot: row.delivery_time_slot,
       total: row.total,
+      subtotal: row.subtotal,
+      shipping_cost: row.shipping_cost,
+      coupon_discount: row.coupon_discount,
+      couponCode: row.coupon_code,
       status: row.status,
       customerName: row.customerName,
       customerEmail: row.customerEmail,
+      deliveryDriverName: row.deliveryDriverName,
     } as Order));
   },
   
@@ -52,7 +59,9 @@ export const orderService = {
     const order = mapDbOrderToOrder(dbOrder);
     order.shippingAddress = dbOrder.shipping_address;
     order.items = mapDbOrderItemsToOrderItems(dbItems);
-    order.deliveryDriverName = dbOrder.delivery_driver_name;
+    order.deliveryDriverName = dbOrder.deliveryDriverName;
+    order.couponCode = dbOrder.coupon_code;
+    order.coupon_discount = dbOrder.coupon_discount; // Asegurarse que el descuento se mapea
     
     return order;
   },

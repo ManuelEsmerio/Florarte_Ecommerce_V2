@@ -1,3 +1,4 @@
+
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -35,11 +36,17 @@ export const orderRepository = {
   async findAllForAdmin(filters: { search: string, status: string[] }): Promise<any[]> {
     let sql = `
       SELECT 
-        o.id, o.delivery_date, o.total, os.code as status,
-        u.name as customerName, u.email as customerEmail
+        o.id, o.delivery_date, o.total, o.subtotal, o.shipping_cost, o.coupon_discount,
+        os.code as status,
+        u.name as customerName, u.email as customerEmail,
+        d.name as deliveryDriverName,
+        c.code as coupon_code,
+        o.delivery_time_slot
       FROM orders o
       JOIN users u ON o.user_id = u.id
       JOIN order_statuses os ON o.order_status_id = os.id
+      LEFT JOIN users d ON o.delivery_driver_id = d.id
+      LEFT JOIN coupons c ON o.coupon_id = c.id
     `;
     const params: (string | number)[] = [];
     const whereClauses: string[] = ["o.is_deleted = 0"];

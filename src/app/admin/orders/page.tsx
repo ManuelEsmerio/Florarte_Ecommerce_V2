@@ -1,10 +1,10 @@
+
 // src/app/admin/orders/page.tsx
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { columns } from './columns';
 import { Order, OrderStatus } from '@/lib/definitions';
-import { allUsers } from '@/lib/data/user-data';
 import type { User as DeliveryUser } from '@/lib/definitions';
 import { 
   useReactTable, 
@@ -38,59 +38,62 @@ import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useProductContext } from '@/context/ProductContext';
+import { useDebounce } from '@/hooks/use-debounce';
 
 export default function OrdersPage() {
   const { apiFetch } = useAuth();
-  const { orders, isLoading, fetchAppData } = useProductContext();
-  const [deliveryDrivers, setDeliveryDrivers] = useState<DeliveryUser[]>([]);
   const { toast } = useToast();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [deliveryDrivers, setDeliveryDrivers] = useState<DeliveryUser[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [totalRows, setTotalRows] = useState(0);
   const [isSendingUpdateFor, setIsSendingUpdateFor] = useState<number | null>(null);
   
-  const [filters, setFilters] = useState<{ search: string; status: string[] }>({ search: '', status: [] });
+  const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  
+  const fetchOrders = useCallback(async () => {
+    setIsLoading(true);
+    try {
+        const params = new URLSearchParams();
+        params.append('search', debouncedSearchTerm);
+        params.append('status', statusFilter.join(','));
+        const res = await apiFetch(`/api/admin/orders?${params.toString()}`);
+        const data = await handleApiResponse(res, []);
+        setOrders(data);
+    } catch(err: any) {
+        toast({ title: 'Error al cargar pedidos', description: err.message, variant: 'destructive'});
+    } finally {
+        setIsLoading(false);
+    }
+  }, [apiFetch, debouncedSearchTerm, statusFilter, toast]);
 
   useEffect(() => {
-    // TODO: This should be fetched from an endpoint
-    setDeliveryDrivers(allUsers.filter(u => u.role === 'delivery'));
-  }, []);
-  
-  useEffect(() => {
-    setTotalRows(orders.length);
-  }, [orders]);
+    fetchOrders();
+  }, [fetchOrders]);
 
   const handleUpdateStatus = useCallback(async (orderId: number, newStatus: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }) => {
+    // Implement API call to update status
     await new Promise(resolve => setTimeout(resolve, 500));
-    // const orderIndex = allOrders.findIndex(o => o.id === orderId);
-    // if(orderIndex > -1) {
-    //     allOrders[orderIndex].status = newStatus;
-    //     allOrders[orderIndex].delivery_driver_id = payload.deliveryDriverId;
-    //     allOrders[orderIndex].delivery_notes = payload.deliveryNotes;
-    //     allOrders[orderIndex].deliveryDriverName = payload.deliveryDriverId ? allUsers.find(u => u.id === payload.deliveryDriverId)?.name : undefined;
-    // }
-    
-    await fetchAppData();
     toast({
       title: '¡Estado Actualizado!',
       description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
     });
-  }, [fetchAppData, toast]);
+    fetchOrders();
+  }, [fetchOrders, toast]);
 
   const handleCancelOrder = useCallback(async (orderId: number) => {
+    // Implement API call to cancel order
     await new Promise(resolve => setTimeout(resolve, 500));
-    // const orderIndex = allOrders.findIndex(o => o.id === orderId);
-    //  if(orderIndex > -1) {
-    //     allOrders[orderIndex].status = 'cancelado';
-    //     toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.' });
-    //     await fetchAppData();
-    // } else {
-    //     toast({ title: 'Error', description: 'No se pudo encontrar el pedido.', variant: 'destructive' });
-    // }
-  }, [fetchAppData, toast]);
+    toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.' });
+    fetchOrders();
+  }, [fetchOrders, toast]);
 
   const handleSendUpdate = useCallback(async (order: Order) => {
     setIsSendingUpdateFor(order.id);
@@ -116,9 +119,6 @@ export default function OrdersPage() {
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     state: {
       pagination,
       sorting,
@@ -141,7 +141,7 @@ export default function OrdersPage() {
         <div className="flex items-center justify-between space-y-2">
             <h2 className="text-3xl font-bold tracking-tight">Pedidos</h2>
         </div>
-        <DataTableSkeleton columnCount={5} />
+        <DataTableSkeleton columnCount={7} />
       </div>
     );
   }
@@ -157,11 +157,9 @@ export default function OrdersPage() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex flex-col md:flex-row flex-1 items-center space-y-2 md:space-y-0 md:space-x-2 w-full">
                 <Input
-                    placeholder="Filtrar por cliente..."
-                    value={filters.search}
-                    onChange={(event) =>
-                        setFilters(prev => ({ ...prev, search: event.target.value }))
-                    }
+                    placeholder="Filtrar por ID, cliente, email..."
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
                     className="h-8 w-full md:w-[250px]"
                 />
                  <DropdownMenu>
@@ -175,8 +173,8 @@ export default function OrdersPage() {
                     <DropdownMenuLabel>Filtrar por estado</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuCheckboxItem
-                        checked={filters.status.length === 0}
-                        onCheckedChange={() => setFilters(prev => ({...prev, status: []}))}
+                        checked={statusFilter.length === 0}
+                        onCheckedChange={() => setStatusFilter([])}
                     >
                         Ver todos
                     </DropdownMenuCheckboxItem>
@@ -185,14 +183,13 @@ export default function OrdersPage() {
                        <DropdownMenuCheckboxItem
                           key={status}
                           className="capitalize"
-                          checked={filters.status.includes(status)}
+                          checked={statusFilter.includes(status)}
                           onCheckedChange={(checked) => {
-                              setFilters(prev => ({
-                                  ...prev,
-                                  status: checked 
-                                    ? [...prev.status, status]
-                                    : prev.status.filter(s => s !== status)
-                              }))
+                              setStatusFilter(prev => 
+                                checked 
+                                    ? [...prev, status]
+                                    : prev.filter(s => s !== status)
+                              )
                           }}
                         >
                           {statusTranslations[status]}
