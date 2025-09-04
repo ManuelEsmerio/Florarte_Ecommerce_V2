@@ -1,7 +1,7 @@
 // src/components/checkout/OrderSuccessModal.tsx
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -19,23 +19,39 @@ const COUNTDOWN_SECONDS = 15;
 export function OrderSuccessModal({ isOpen, orderId }: OrderSuccessModalProps) {
     const router = useRouter();
     const [countdown, setCountdown] = useState(COUNTDOWN_SECONDS);
+    const timerRef = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
         if (isOpen) {
-            setCountdown(COUNTDOWN_SECONDS);
-            const timer = setInterval(() => {
-                setCountdown(prev => {
-                    if (prev <= 1) {
-                        clearInterval(timer);
-                        router.push('/');
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }, 1000);
-
-            return () => clearInterval(timer);
+            // Iniciar el temporizador solo si no está ya activo
+            if (timerRef.current === null) {
+                setCountdown(COUNTDOWN_SECONDS); // Reiniciar el contador al abrir
+                timerRef.current = setInterval(() => {
+                    setCountdown(prev => {
+                        if (prev <= 1) {
+                            if (timerRef.current) clearInterval(timerRef.current);
+                            timerRef.current = null;
+                            router.push('/');
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+            }
+        } else {
+            // Limpiar el temporizador si el modal se cierra prematuramente
+            if (timerRef.current) {
+                clearInterval(timerRef.current);
+                timerRef.current = null;
+            }
         }
+
+        // Función de limpieza para cuando el componente se desmonte
+        return () => {
+            if (timerRef.current) {
+                clearInterval(timerRef.current);
+            }
+        };
     }, [isOpen, router]);
 
     const progressValue = (countdown / COUNTDOWN_SECONDS) * 100;
