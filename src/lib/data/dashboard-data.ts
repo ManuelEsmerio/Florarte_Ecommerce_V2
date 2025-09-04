@@ -1,9 +1,7 @@
 // src/lib/data/dashboard-data.ts
-import { format, subMonths, getMonth, getYear } from 'date-fns';
+import { format, subMonths, getMonth, getYear, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { DashboardStats, RecentOrder, Activity, Order, User } from '@/lib/definitions';
-import { orderService } from '@/services/orderService';
-import { userService } from '@/services/userService';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 
 const calculateChange = (current: number, previous: number): number => {
@@ -31,11 +29,11 @@ export const getDashboardStats = async (apiFetch: (url: string, options?: Reques
     const previousYear = getYear(prevDate);
 
     // Filter data for current and previous months
-    const currentMonthOrders = allOrders.filter(o => getMonth(new Date(o.created_at)) === currentMonth && getYear(new Date(o.created_at)) === currentYear);
-    const previousMonthOrders = allOrders.filter(o => getMonth(new Date(o.created_at)) === previousMonth && getYear(new Date(o.created_at)) === previousYear);
+    const currentMonthOrders = allOrders.filter(o => getMonth(parseISO(o.created_at)) === currentMonth && getYear(parseISO(o.created_at)) === currentYear);
+    const previousMonthOrders = allOrders.filter(o => getMonth(parseISO(o.created_at)) === previousMonth && getYear(parseISO(o.created_at)) === previousYear);
     
-    const currentMonthUsers = allUsers.filter(u => u.created_at && getMonth(new Date(u.created_at)) === currentMonth && getYear(new Date(u.created_at)) === currentYear);
-    const previousMonthUsers = allUsers.filter(u => u.created_at && getMonth(new Date(u.created_at)) === previousMonth && getYear(new Date(u.created_at)) === previousYear);
+    const currentMonthUsers = allUsers.filter(u => u.created_at && getMonth(parseISO(u.created_at)) === currentMonth && getYear(parseISO(u.created_at)) === currentYear);
+    const previousMonthUsers = allUsers.filter(u => u.created_at && getMonth(parseISO(u.created_at)) === previousMonth && getYear(parseISO(u.created_at)) === previousYear);
 
     // Calculate stats
     const currentSales = currentMonthOrders.reduce((sum, order) => sum + order.total, 0);
@@ -59,7 +57,7 @@ export const getDashboardStats = async (apiFetch: (url: string, options?: Reques
         const monthName = format(date, 'MMM', { locale: es });
         
         const total = allOrders
-            .filter(o => getMonth(new Date(o.created_at)) === month && getYear(new Date(o.created_at)) === year)
+            .filter(o => getMonth(parseISO(o.created_at)) === month && getYear(parseISO(o.created_at)) === year)
             .reduce((sum, order) => sum + order.total, 0);
 
         return { name: monthName, total };

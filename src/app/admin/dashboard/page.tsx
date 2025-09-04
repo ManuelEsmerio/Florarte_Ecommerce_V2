@@ -20,7 +20,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { Order, OrderStatus } from '@/lib/definitions';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Activity, DashboardStats, RecentOrder } from '@/lib/definitions';
 import { getDashboardStats } from '@/lib/data/dashboard-data';
@@ -66,7 +66,7 @@ const activityText = (activity: Activity): React.ReactNode => {
                 <p>Nuevo pedido <Link href={`/admin/orders`} className="font-bold text-primary hover:underline">ORD{String(activity.entity_id).padStart(4, '0')}</Link> de {activity.details.customer_name}.</p>
             );
         case 'new_user':
-            return (
+             return (
                  <p>Nuevo usuario registrado: <Link href={`/admin/customers`} className="font-bold text-primary hover:underline">{activity.details.user_name}</Link>.</p>
             );
         case 'low_stock':
@@ -276,7 +276,7 @@ export default function DashboardPage() {
                                    <div className="flex-1">
                                        {activityText(activity)}
                                        <p className="text-xs text-muted-foreground">
-                                           {formatDistanceToNow(new Date(activity.timestamp), { addSuffix: true, locale: es })}
+                                           {formatDistanceToNow(parseISO(activity.timestamp), { addSuffix: true, locale: es })}
                                        </p>
                                    </div>
                                </div>

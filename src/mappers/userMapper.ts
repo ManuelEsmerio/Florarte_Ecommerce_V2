@@ -9,7 +9,7 @@ import type { DbUser, User } from '@/lib/definitions';
  */
 export function mapDbUserToUser(row: DbUser): User {
   // Excluimos campos que no queremos exponer directamente o que ya se han mapeado.
-  const { created_at, updated_at, ...safeData } = row;
+  const { updated_at, ...safeData } = row;
 
   return {
     ...safeData,
@@ -22,5 +22,6 @@ export function mapDbUserToUser(row: DbUser): User {
     role: row.role,
     loyalty_points: row.loyalty_points,
     is_deleted: !!row.is_deleted, // Aseguramos que siempre sea un booleano
+    created_at: new Date(row.created_at).toISOString(),
   };
 }
