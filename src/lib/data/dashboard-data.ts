@@ -35,8 +35,12 @@ export const getDashboardStats = (): DashboardStats => {
     const currentNewCustomers = currentMonthUsers.length;
     const previousNewCustomers = previousMonthUsers.length;
 
-    const currentOrders = currentMonthOrders.length;
-    const previousOrders = previousMonthOrders.length;
+    const currentOrdersCount = currentMonthOrders.length;
+    const previousOrdersCount = previousMonthOrders.length;
+    
+    const currentCouponDiscount = currentMonthOrders.reduce((sum, order) => sum + (order.coupon_discount || 0), 0);
+    const previousCouponDiscount = previousMonthOrders.reduce((sum, order) => sum + (order.coupon_discount || 0), 0);
+
 
     // Sales for last 6 months
     const salesData = Array.from({ length: 6 }).map((_, i) => {
@@ -99,8 +103,12 @@ export const getDashboardStats = (): DashboardStats => {
             change: calculateChange(currentNewCustomers, previousNewCustomers),
         },
         orders: {
-            current: currentOrders,
-            change: calculateChange(currentOrders, previousOrders),
+            current: currentOrdersCount,
+            change: calculateChange(currentOrdersCount, previousOrdersCount),
+        },
+         usedCoupons: {
+            current: currentCouponDiscount,
+            change: calculateChange(currentCouponDiscount, previousCouponDiscount),
         },
         salesData: salesData,
         categorySales: [], // This is complex to mock, returning empty for now

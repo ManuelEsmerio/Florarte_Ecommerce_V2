@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, DollarSign, ShoppingCart, BarChart3, ArrowRight, Package, TrendingUp, TrendingDown, Minus, UserPlus, PackageSearch } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, BarChart3, ArrowRight, Package, TrendingUp, TrendingDown, Minus, UserPlus, PackageSearch, Ticket } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import {
   Table,
@@ -186,12 +186,11 @@ export default function DashboardPage() {
         changeValue: stats?.orders.change
       },
       { 
-        title: "Tasa de Conversión", 
-        value: "5.6%", 
-        change: "+1.2% desde el mes pasado", 
-        icon: BarChart3,
-        changeValue: 1.2,
-        isDummy: true,
+        title: "Cupones Utilizados", 
+        value: stats ? formatCurrency(stats.usedCoupons.current) : '', 
+        change: stats ? formatPercentage(stats.usedCoupons.change) : '', 
+        icon: Ticket,
+        changeValue: stats?.usedCoupons.change,
       }
   ]
 
@@ -216,15 +215,11 @@ export default function DashboardPage() {
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl md:text-3xl font-bold">{item.value}</div>
-                            {item.isDummy ? (
-                                <p className="text-xs text-muted-foreground">{item.change}</p>
-                            ) : (
-                                <p className={cn("text-xs flex items-center gap-1", getChangeColor(item.changeValue || 0))}>
-                                  {getChangeIcon(item.changeValue || 0)}
-                                  <span>{item.change}</span>
-                                  <span className="text-muted-foreground">desde el mes pasado</span>
-                                </p>
-                            )}
+                            <p className={cn("text-xs flex items-center gap-1", getChangeColor(item.changeValue || 0))}>
+                                {getChangeIcon(item.changeValue || 0)}
+                                <span>{item.change}</span>
+                                <span className="text-muted-foreground">desde el mes pasado</span>
+                            </p>
                         </CardContent>
                     </Card>
                 ))

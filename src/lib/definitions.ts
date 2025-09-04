@@ -306,6 +306,7 @@ export interface DashboardStats {
   totalSales: { current: number; change: number };
   newCustomers: { current: number; change: number };
   orders: { current: number; change: number };
+  usedCoupons: { current: number; change: number };
   salesData: { name: string; total: number }[];
   categorySales: { name: string; sales: number }[];
   recentOrders: RecentOrder[];
