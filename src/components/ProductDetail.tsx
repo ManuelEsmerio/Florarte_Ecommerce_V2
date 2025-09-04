@@ -1,5 +1,4 @@
 
-
 // src/components/ProductDetail.tsx
 'use client';
 
@@ -60,7 +59,6 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                         product={product} 
                         selectedVariant={selectedVariant}
                         setSelectedVariant={setSelectedVariant}
-                        complementProducts={complementProducts}
                         onProductAdded={() => {}} 
                     />
                 </div>
