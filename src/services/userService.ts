@@ -1,11 +1,11 @@
-
 // src/services/userService.ts
 import { userRepository } from '@/repositories/userRepository';
 import { addressRepository } from '@/repositories/addressRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { DecodedIdToken } from 'firebase-admin/auth';
-import { getPublicUrlForPath, saveProfilePicture } from '@/services/file.service';
+import { getPublicUrlForPath } from '@/utils/file-utils';
+import { saveProfilePicture } from '@/services/file.service';
 import { dbWithAudit } from '@/lib/db';
 
 export const userService = {
