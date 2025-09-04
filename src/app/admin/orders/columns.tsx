@@ -1,3 +1,4 @@
+
 // src/app/admin/orders/columns.tsx
 'use client';
 
@@ -138,35 +139,37 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
         try {
             const doc = new jsPDF();
             
-            const imagePromises = (order.items || []).map(item => {
-                if (!item.image) return Promise.resolve({ id: item.product_id, type: 'product', data: '', format: 'UNKNOWN' });
-                return fetch(item.image)
+            const imagePromises = (order.items || []).flatMap(item => {
+              const promises = [];
+              if (item.image) {
+                promises.push(
+                  fetch(item.image)
                     .then(res => res.blob())
                     .then(blob => new Promise<{ id: number; type: string; data: string; format: string }>((resolve, reject) => {
-                        const reader = new FileReader();
-                        reader.onloadend = () => resolve({ id: item.product_id, type: 'product', data: reader.result as string, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
-                        reader.onerror = reject;
-                        reader.readAsDataURL(blob);
-                    })).catch(() => ({ id: item.product_id, type: 'product', data: '', format: 'UNKNOWN' }));
+                      const reader = new FileReader();
+                      reader.onloadend = () => resolve({ id: item.product_id, type: 'product', data: reader.result as string, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
+                      reader.onerror = reject;
+                      reader.readAsDataURL(blob);
+                    }))
+                    .catch(() => ({ id: item.product_id, type: 'product', data: '', format: 'UNKNOWN' }))
+                );
+              }
+              if (item.customPhotoUrl) {
+                promises.push(
+                  fetch(item.customPhotoUrl)
+                    .then(res => res.blob())
+                    .then(blob => new Promise<{ id: number; type: string, data: string; format: string }>((resolve, reject) => {
+                      const reader = new FileReader();
+                      reader.onloadend = () => resolve({ id: item.product_id, type: 'custom', data: reader.result as string, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
+                      reader.onerror = reject;
+                      reader.readAsDataURL(blob);
+                    }))
+                    .catch(() => ({ id: item.product_id, type: 'custom', data: '', format: 'UNKNOWN' }))
+                );
+              }
+              return promises;
             });
 
-            if (order.items?.some(item => item.customPhotoUrl)) {
-                 order.items.forEach(item => {
-                     if (item.customPhotoUrl) {
-                        imagePromises.push(
-                            fetch(item.customPhotoUrl)
-                                .then(res => res.blob())
-                                .then(blob => new Promise<{ id: number; type: string, data: string; format: string }>((resolve, reject) => {
-                                    const reader = new FileReader();
-                                    reader.onloadend = () => resolve({ id: item.product_id, type: 'custom', data: reader.result as string, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
-                                    reader.onerror = reject;
-                                    reader.readAsDataURL(blob);
-                                }))
-                                .catch(() => ({ id: item.product_id, type: 'custom', data: '', format: 'UNKNOWN' }))
-                        );
-                     }
-                 })
-            }
 
             const imageResults = (await Promise.all(imagePromises)).filter(Boolean) as { id: number; type: string; data: string | ArrayBuffer | null; format: string }[];
             const imageMap = new Map(imageResults.map(res => [`${res.type}-${res.id}`, res]));
