@@ -51,6 +51,7 @@ export function mapDbOrderItemsToOrderItems(rows: any[]): OrderItem[] {
     id: row.id,
     order_id: row.order_id,
     product_id: row.product_id,
+    variant_id: row.variant_id,
     quantity: row.quantity,
     price: parseFloat(row.price),
     product_name: row.product_name,
