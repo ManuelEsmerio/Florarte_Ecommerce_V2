@@ -2,15 +2,25 @@
 import mysql from 'mysql2/promise'
 import type { Pool, PoolConnection } from 'mysql2/promise';
 
-const pool: Pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-});
+let pool: Pool | null = null;
+
+function getPool(): Pool {
+  if (pool) {
+    return pool;
+  }
+  
+  pool = mysql.createPool({
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+  });
+
+  return pool;
+}
 
 /**
  * Ejecuta una consulta dentro de una conexión, asegurando que la variable
@@ -24,8 +34,9 @@ export async function dbWithAudit<T>(
   queryFn: (connection: PoolConnection) => Promise<T>
 ): Promise<T> {
   let connection: PoolConnection | undefined;
+  const currentPool = getPool();
   try {
-    connection = await pool.getConnection();
+    connection = await currentPool.getConnection();
     // Establece el ID de usuario para la auditoría en esta sesión específica.
     // Esta variable solo existe para esta conexión y no interfiere con otras.
     await connection.query('SET @audit_user_id = ?', [userId]);
@@ -46,4 +57,8 @@ export async function dbWithAudit<T>(
   }
 }
 
-export default pool;
+export default {
+    query: (sql: string, params?: any[]) => getPool().query(sql, params),
+    execute: (sql: string, params?: any[]) => getPool().execute(sql, params),
+    getConnection: () => getPool().getConnection(),
+};
