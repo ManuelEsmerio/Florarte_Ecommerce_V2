@@ -1,4 +1,3 @@
-
 // src/app/admin/orders/columns.tsx
 'use client';
 
@@ -133,66 +132,76 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
         }
     }
     
-
     const handleDownloadPdf = async () => {
         if (!order) return;
         setIsDownloadingPdf(true);
         try {
             const doc = new jsPDF();
             
-            const imagePromises = (order.items || []).flatMap(item => {
-                const promises = [];
-                if (item.image) {
-                     promises.push(
-                        fetch(item.image).then(res => res.blob()).then(blob => new Promise((resolve, reject) => {
-                           const reader = new FileReader();
-                           reader.onloadend = () => resolve({ id: item.product_id, type: 'product', data: reader.result, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
-                           reader.onerror = reject;
-                           reader.readAsDataURL(blob);
-                        })).catch(() => null)
-                     );
-                }
-                if (item.customPhotoUrl) {
-                     promises.push(
-                        fetch(item.customPhotoUrl).then(res => res.blob()).then(blob => new Promise((resolve, reject) => {
-                           const reader = new FileReader();
-                           reader.onloadend = () => resolve({ id: item.product_id, type: 'custom', data: reader.result, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
-                           reader.onerror = reject;
-                           reader.readAsDataURL(blob);
-                        })).catch(() => null)
-                     );
-                }
-                return promises;
+            const imagePromises = (order.items || []).map(item => {
+                if (!item.image) return Promise.resolve({ id: item.product_id, data: '', format: 'UNKNOWN' });
+                return fetch(item.image)
+                    .then(res => res.blob())
+                    .then(blob => new Promise<{ id: number; data: string; format: string }>((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve({ id: item.product_id, type: 'product', data: reader.result as string, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
+                        reader.onerror = reject;
+                        reader.readAsDataURL(blob);
+                    })).catch(() => ({ id: item.product_id, data: '', format: 'UNKNOWN' }));
             });
+
+            if (order.items?.some(item => item.customPhotoUrl)) {
+                 order.items.forEach(item => {
+                     if (item.customPhotoUrl) {
+                        imagePromises.push(
+                            fetch(item.customPhotoUrl)
+                                .then(res => res.blob())
+                                .then(blob => new Promise<{ id: number; type: string, data: string; format: string }>((resolve, reject) => {
+                                    const reader = new FileReader();
+                                    reader.onloadend = () => resolve({ id: item.product_id, type: 'custom', data: reader.result as string, format: (blob.type.split('/')[1] || 'jpeg').toUpperCase() });
+                                    reader.onerror = reject;
+                                    reader.readAsDataURL(blob);
+                                }))
+                                .catch(() => ({ id: item.product_id, type: 'custom', data: '', format: 'UNKNOWN' }))
+                        );
+                     }
+                 })
+            }
 
             const imageResults = (await Promise.all(imagePromises)).filter(Boolean) as { id: number; type: string; data: string | ArrayBuffer | null; format: string }[];
             const imageMap = new Map(imageResults.map(res => [`${res.type}-${res.id}`, res]));
+            
 
             // --- Header ---
             doc.setFontSize(22).setFont('helvetica', 'bold').text(`Detalle del Pedido`, 105, 22, { align: 'center' });
             
             doc.setFontSize(10).setFont('helvetica', 'bold').text(`Pedido: ORD${String(order.id).padStart(4, '0')}`, 14, 35);
             doc.setFont('helvetica', 'normal').text(`Fecha: ${format(new Date(order.created_at), 'PPP', { locale: es })}`, 14, 41);
+            doc.setFont('helvetica', 'bold').text(`Estado: ${statusTranslations[order.status]}`, 196, 35, { align: 'right' });
 
             let currentY = 55;
 
             // --- Customer and Shipping info ---
-            doc.setFontSize(12).setFont('helvetica', 'bold').text("CLIENTE / ENVIAR A", 14, currentY);
+            doc.setFontSize(12).setFont('helvetica', 'bold').text("CLIENTE", 14, currentY);
+            doc.text("ENVIAR A", 105, currentY);
             currentY += 6;
             doc.setFontSize(10).setFont('helvetica', 'normal');
-            doc.text(`${order.customerName} (${order.customerEmail})`, 14, currentY);
-            currentY += 5;
-            if(order.customerPhone) {
-                doc.text(`Tel Cliente: ${order.customerPhone}`, 14, currentY);
-                currentY += 5;
-            }
-             if(order.recipientName) {
-                doc.text(`Recibe: ${order.recipientName} (${order.recipientPhone})`, 14, currentY);
-                currentY += 5;
-            }
-            const shippingAddressLines = doc.splitTextToSize(order.shippingAddress || '', 182);
-            doc.text(shippingAddressLines, 14, currentY);
-            currentY += shippingAddressLines.length * 5 + 5;
+
+            const customerInfo = [
+                order.customerName,
+                order.customerEmail,
+                order.customerPhone || 'N/A'
+            ];
+            const recipientInfo = [
+                order.recipientName || order.customerName,
+                order.recipientPhone || 'N/A',
+                ...(order.shippingAddress || '').split(', ')
+            ];
+            
+            doc.text(customerInfo, 14, currentY);
+            doc.text(recipientInfo, 105, currentY);
+
+            currentY += Math.max(customerInfo.length, recipientInfo.length) * 5 + 10;
             
             // --- Delivery Details ---
             doc.setFontSize(12).setFont('helvetica', 'bold').text("DETALLES DE ENTREGA", 14, currentY);
@@ -216,7 +225,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             // --- Items Table ---
             const tableBody = (order.items || []).map(item => [
                 {
-                    content: `${item.product_name || 'Producto'}${item.variant_name ? ` (${item.variant_name})` : ''}`,
+                    content: `${item.product_name}${item.variant_name ? ` (${item.variant_name})` : ''}`,
                     image: imageMap.get(`product-${item.product_id}`)
                 },
                 item.quantity,
@@ -263,7 +272,9 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             // --- Custom Photo Section ---
             const itemsWithCustomPhoto = order.items?.filter(item => item.customPhotoUrl) || [];
             if (itemsWithCustomPhoto.length > 0) {
-              currentY += 8;
+              currentY = (doc as any).lastAutoTable.finalY;
+              doc.addPage();
+              currentY = 22;
               doc.setFontSize(12).setFont('helvetica', 'bold').text('FOTOS PERSONALIZADAS', 14, currentY);
               currentY += 6;
 
@@ -281,6 +292,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                   } catch (e) { console.error("PDF Custom Photo Error:", e); }
                 }
               });
+               (doc as any).lastAutoTable.finalY = currentY;
             }
 
             // --- Totals ---
