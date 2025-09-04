@@ -66,7 +66,9 @@ export const dashboardRepository = {
                 SUM(o.total) as total
             FROM orders o
             JOIN order_statuses os ON o.order_status_id = os.id
-            WHERE o.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH) AND o.is_deleted = 0 AND os.code = 'entregado'
+            WHERE o.created_at >= DATE_SUB(CURDATE(), INTERVAL 5 MONTH) 
+              AND o.is_deleted = 0 
+              AND os.code = 'entregado'
             GROUP BY YEAR(o.created_at), MONTH(o.created_at), name
             ORDER BY YEAR(o.created_at), MONTH(o.created_at);
         `;
