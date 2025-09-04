@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useRef } from 'react';
 import type { Product, ProductCategory, Occasion, Tag, Order, Testimonial } from '@/lib/definitions';
-import { useAuth } from './AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useToast } from '@/hooks/use-toast';
 import { usePathname } from 'next/navigation';

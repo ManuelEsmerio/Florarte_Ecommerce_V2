@@ -5,7 +5,7 @@ import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { DecodedIdToken } from 'firebase-admin/auth';
 import { getPublicUrlForPath } from '@/utils/file-utils';
-import { saveProfilePicture } from '@/services/file.service';
+import { saveProfilePicture } from './file.service';
 import { dbWithAudit } from '@/lib/db';
 
 export const userService = {

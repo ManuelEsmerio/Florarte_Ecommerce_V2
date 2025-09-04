@@ -1,4 +1,3 @@
-
 // src/services/orderService.ts
 import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
@@ -12,10 +11,10 @@ type CreateOrderParams = {
     addressId: number;
     couponCode: string | null;
     pointsToRedeem: number;
-    paymentMethod?: string; // Opcional para el de prueba
-    paymentAmount?: number;  // Opcional para el de prueba
-    paymentTxnId?: string;   // Opcional para el de prueba
-    paymentStatusCode?: 'pendiente' | 'exitoso' | 'fallido'; // Opcional para el de prueba
+    paymentMethod?: string;
+    paymentAmount?: number;
+    paymentTxnId?: string;
+    paymentStatusCode?: 'pendiente' | 'exitoso' | 'fallido';
     deliveryDate: string;
     deliveryTimeSlot: string;
     dedication: string;
@@ -104,9 +103,9 @@ export const orderService = {
         p_is_anonymous: isAnonymous,
         p_signature: signature,
         p_delivery_notes: deliveryNotes || '',
-        p_payment_method: 'tarjeta',
-        p_payment_transaction_id: 'TXN_PENDIENTE',
-        p_payment_status_code: 'pendiente' as const,
+        p_payment_method: params.paymentMethod || 'tarjeta',
+        p_payment_transaction_id: params.paymentTxnId || 'TXN_PENDIENTE',
+        p_payment_status_code: params.paymentStatusCode || 'pendiente' as const,
     };
     
     const result = await dbWithAudit(userId, (conn) =>

@@ -13,6 +13,3 @@ export function getPublicUrlForPath(filePath: string): string {
     // Note: Standard public URL format, requires object to be publicly accessible.
     return `https://storage.googleapis.com/${bucketName}/${filePath}`;
 }
-
-// NOTE: All file saving operations have been moved to file.service.ts
-// to ensure a clean separation of server-side code.
