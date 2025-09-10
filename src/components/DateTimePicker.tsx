@@ -1,4 +1,3 @@
-
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -219,7 +218,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             {displaySalePrice && finalPrice < originalPrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
         </div>
       </div>
-      <div className="space-y-6 pt-4">
+      <div className="space-y-6 pt-6">
         {(product.has_variants || product.allow_photo) && (
           <div className='space-y-4'>
             <h3 className="text-base font-semibold">Elige tu opción favorita</h3>

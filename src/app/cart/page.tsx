@@ -179,7 +179,7 @@ const CartPageSkeleton = () => (
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, deliveryDate, updateShippingDetails, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, deliveryDate, setDeliveryDate, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading } = useCart();
   const { shippingZones } = useAuth();
   const [isClient, setIsClient] = useState(false);
   const [isShippingDateModalOpen, setIsShippingDateModalOpen] = useState(false);
@@ -204,8 +204,8 @@ export default function CartPage() {
   }, [isShippingInfoComplete, selectedCity]);
 
   const handleSaveShippingDate = (date: Date) => {
-    if (updateShippingDetails) {
-      updateShippingDetails(format(date, 'yyyy-MM-dd'));
+    if (setDeliveryDate) {
+      setDeliveryDate(format(date, 'yyyy-MM-dd'));
     }
   };
   
