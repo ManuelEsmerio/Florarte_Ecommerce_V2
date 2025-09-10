@@ -1,3 +1,4 @@
+
 // src/app/checkout/page.tsx
 'use client';
 
@@ -71,7 +72,7 @@ const CheckoutPageContent = () => {
       signature: '',
       couponCode: appliedCoupon?.code || '',
     },
-    mode: 'onTouched'
+    mode: 'onBlur'
   });
 
   useEffect(() => {
@@ -174,7 +175,7 @@ const CheckoutPageContent = () => {
                     </div>
                     <div className="lg:col-span-1 space-y-6">
                         <OrderSummary shippingCost={shippingCost} />
-                         <Button type="submit" size="lg" className="w-full text-lg" loading={isProcessing} disabled={isProcessing || activeStep !== 5}>
+                         <Button type="submit" size="lg" className="w-full text-lg" loading={isProcessing} disabled={isProcessing || activeStep !== 5 || !form.formState.isValid}>
                             <Lock className="mr-2 h-4 w-4" /> Pagar y Confirmar Pedido
                         </Button>
                     </div>
