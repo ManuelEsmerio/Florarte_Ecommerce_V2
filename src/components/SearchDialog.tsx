@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Loader2, PlusCircle, Eye, ShoppingBag, Trash2 } from 'lucide-react';
+import { Search, Loader2, PlusCircle, Eye, ShoppingBag, CircleMinus } from 'lucide-react';
 import { Product } from '@/lib/definitions';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -181,7 +181,9 @@ export function SearchDialog() {
                           <p className="font-semibold truncate">{product.name}</p>
                           <p className="text-xs text-muted-foreground font-mono group-hover:text-secondary-foreground/80">{product.code}</p>
                         </Link>
-                        {renderPrice(product)}
+                        <div className="group-hover:text-primary transition-colors">
+                           {renderPrice(product)}
+                        </div>
                       </div>
                       <div className="flex items-center gap-1">
                           <Tooltip>
@@ -194,8 +196,8 @@ export function SearchDialog() {
                           </Tooltip>
                           <Tooltip>
                               <TooltipTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleCartAction(product)} disabled={isProcessing}>
-                                      {isProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : (inCart ? <Trash2 className="h-4 w-4 text-destructive" /> : <PlusCircle className="h-4 w-4" />)}
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive" onClick={() => handleCartAction(product)} disabled={isProcessing}>
+                                      {isProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : (inCart ? <CircleMinus className="h-4 w-4 text-destructive group-hover:text-destructive-foreground" /> : <PlusCircle className="h-4 w-4" />)}
                                   </Button>
                               </TooltipTrigger>
                               <TooltipContent><p>{inCart ? 'Quitar del carrito' : 'Agregar al carrito'}</p></TooltipContent>
