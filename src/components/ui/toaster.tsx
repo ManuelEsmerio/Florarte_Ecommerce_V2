@@ -20,40 +20,32 @@ const iconMap = {
   warning: <AlertTriangle className="h-6 w-6 text-current" />,
 }
 
-function ToastWithPause({ toast }: { toast: any }) {
-  const { id, title, description, action, variant, ...props } = toast
-  const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null;
-
-  const { pauseToast, resumeToast } = useToast();
-
-  return (
-    <Toast
-      key={id}
-      variant={variant}
-      onMouseEnter={() => pauseToast(id)}
-      onMouseLeave={() => resumeToast(id)}
-      {...props}
-    >
-      <div className="flex items-start space-x-4 w-full pt-2">
-        {Icon && <div className="flex-shrink-0 pt-0.5">{Icon}</div>}
-        <div className="grid flex-1 gap-1">
-          {title && <ToastTitle>{title}</ToastTitle>}
-          {description && <ToastDescription>{description}</ToastDescription>}
-        </div>
-      </div>
-      {action}
-      <ToastClose />
-    </Toast>
-  );
-}
-
 export function Toaster() {
   const { toasts } = useToast()
 
   return (
     <ToastProvider>
-      {toasts.map((toast) => {
-        return <ToastWithPause key={toast.id} toast={toast} />;
+      {toasts.map(function ({ id, title, description, action, variant, ...props }) {
+        const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null
+        
+        return (
+          <Toast
+            key={id}
+            variant={variant}
+            duration={3000}
+            {...props}
+          >
+            <div className="flex items-start space-x-4 w-full pt-2">
+              {Icon && <div className="flex-shrink-0 pt-0.5">{Icon}</div>}
+              <div className="grid flex-1 gap-1">
+                {title && <ToastTitle>{title}</ToastTitle>}
+                {description && <ToastDescription>{description}</ToastDescription>}
+              </div>
+            </div>
+            {action}
+            <ToastClose />
+          </Toast>
+        )
       })}
       <ToastViewport />
     </ToastProvider>

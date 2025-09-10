@@ -12,7 +12,7 @@ import type { VariantProps } from "class-variance-authority"
 import { toastVariants } from "@/components/ui/toast"
 
 const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 3000
+const TOAST_REMOVE_DELAY = 1000000 // Aumentado para permitir que la prop `duration` funcione
 
 type ToasterToast = ToastProps & {
   id: string
@@ -27,8 +27,6 @@ const actionTypes = {
   UPDATE_TOAST: "UPDATE_TOAST",
   DISMISS_TOAST: "DISMISS_TOAST",
   REMOVE_TOAST: "REMOVE_TOAST",
-  PAUSE: "PAUSE",
-  RESUME: "RESUME",
 } as const
 
 let count = 0
@@ -57,42 +55,28 @@ type Action =
       type: ActionType["REMOVE_TOAST"]
       toastId?: ToasterToast["id"]
     }
-   | {
-      type: ActionType["PAUSE"],
-      toastId: string
-    }
-  | {
-      type: ActionType["RESUME"],
-      toastId: string
-    }
 
 interface State {
   toasts: ToasterToast[]
 }
 
-const toastTimeouts = new Map<string, {
-  timer: ReturnType<typeof setTimeout>,
-  start: number,
-  remaining: number,
-}>()
+const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
 
 const addToRemoveQueue = (toastId: string) => {
-    if (toastTimeouts.has(toastId)) {
-        return;
-    }
+  if (toastTimeouts.has(toastId)) {
+    return
+  }
 
-    const start = Date.now();
-    const timer = setTimeout(() => {
-        toastTimeouts.delete(toastId);
-        dispatch({
-        type: "REMOVE_TOAST",
-        toastId: toastId,
-        });
-    }, TOAST_REMOVE_DELAY);
+  const timer = setTimeout(() => {
+    toastTimeouts.delete(toastId)
+    dispatch({
+      type: "REMOVE_TOAST",
+      toastId: toastId,
+    })
+  }, TOAST_REMOVE_DELAY)
 
-    toastTimeouts.set(toastId, { timer, start, remaining: TOAST_REMOVE_DELAY });
-};
-
+  toastTimeouts.set(toastId, timer)
+}
 
 export const reducer = (state: State, action: Action): State => {
   switch (action.type) {
@@ -113,6 +97,7 @@ export const reducer = (state: State, action: Action): State => {
     case "DISMISS_TOAST": {
       const { toastId } = action
 
+      // ! SideEffect in reducer!
       if (toastId) {
         addToRemoveQueue(toastId)
       } else {
@@ -144,35 +129,6 @@ export const reducer = (state: State, action: Action): State => {
         ...state,
         toasts: state.toasts.filter((t) => t.id !== action.toastId),
       }
-    case "PAUSE": {
-      const timeout = toastTimeouts.get(action.toastId);
-      if (timeout) {
-          clearTimeout(timeout.timer);
-          const remaining = timeout.remaining - (Date.now() - timeout.start);
-          toastTimeouts.set(action.toastId, { ...timeout, remaining });
-      }
-      return state;
-    }
-
-    case "RESUME": {
-      const timeout = toastTimeouts.get(action.toastId);
-      if (timeout) {
-            const newTimer = setTimeout(() => {
-                toastTimeouts.delete(action.toastId);
-                dispatch({
-                    type: "REMOVE_TOAST",
-                    toastId: action.toastId,
-                });
-            }, timeout.remaining);
-
-            toastTimeouts.set(action.toastId, {
-                ...timeout,
-                start: Date.now(),
-                timer: newTimer,
-            });
-      }
-      return state;
-    }
   }
 }
 
@@ -210,8 +166,6 @@ function toast({ ...props }: Toast) {
       },
     },
   })
-  
-  addToRemoveQueue(id);
 
   return {
     id: id,
@@ -237,8 +191,6 @@ function useToast() {
     ...state,
     toast,
     dismiss: (toastId?: string) => dispatch({ type: "DISMISS_TOAST", toastId }),
-    pauseToast: (toastId: string) => dispatch({ type: "PAUSE", toastId }),
-    resumeToast: (toastId: string) => dispatch({ type: "RESUME", toastId }),
   }
 }
 
