@@ -11,7 +11,7 @@ import {
   ToastViewport,
 } from "@/components/ui/toast"
 import { CheckCircle, AlertTriangle, AlertCircle, XCircle } from "lucide-react"
-import React from "react"
+import React, { useEffect, useState } from "react"
 
 const iconMap = {
   success: <CheckCircle className="h-6 w-6 text-current" />,
@@ -22,6 +22,15 @@ const iconMap = {
 
 export function Toaster() {
   const { toasts, pauseToast, resumeToast } = useToast()
+  const [isMounted, setIsMounted] = useState(false)
+
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
+
+  if (!isMounted) {
+    return null
+  }
 
   return (
     <ToastProvider>
@@ -32,7 +41,6 @@ export function Toaster() {
           <Toast
             key={id}
             variant={variant}
-            duration={3000}
             onMouseEnter={() => pauseToast(id)}
             onMouseLeave={() => resumeToast(id)}
             onFocus={() => pauseToast(id)}
