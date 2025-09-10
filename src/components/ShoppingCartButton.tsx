@@ -34,7 +34,7 @@ const CartItemSkeleton = () => (
 );
 
 const ShoppingCartButton = () => {
-    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId, isLoading } = useCart();
+    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId, isLoading, subtotal } = useCart();
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -139,6 +139,17 @@ const ShoppingCartButton = () => {
                         </div>
                       ) : cart && cart.length > 0 ? (
                         <>
+                           <div className="space-y-1 text-sm">
+                                <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Subtotal</span>
+                                    <span>{getCartTotal()}</span>
+                                </div>
+                                 <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Envío</span>
+                                    <span>Al ingresar la dirección</span>
+                                </div>
+                            </div>
+                           <Separator />
                           <div className="flex justify-between font-bold text-lg">
                               <span>Total</span>
                               <span>{getCartTotal()}</span>
