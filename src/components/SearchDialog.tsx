@@ -165,7 +165,7 @@ export function SearchDialog() {
                   return (
                     <div
                       key={product.slug}
-                      className="flex items-center gap-4 p-2 rounded-lg hover:bg-accent transition-colors group"
+                      className="flex items-center gap-4 p-2 rounded-lg hover:bg-secondary transition-colors group"
                     >
                       <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)} className="flex-shrink-0">
                         <Image
@@ -179,7 +179,7 @@ export function SearchDialog() {
                       <div className="flex-1 min-w-0">
                         <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)}>
                           <p className="font-semibold truncate">{product.name}</p>
-                          <p className="text-xs text-muted-foreground font-mono group-hover:text-accent-foreground/80">{product.code}</p>
+                          <p className="text-xs text-muted-foreground font-mono group-hover:text-secondary-foreground/80">{product.code}</p>
                         </Link>
                         {renderPrice(product)}
                       </div>
