@@ -12,27 +12,27 @@ interface RouteParams {
 /**
  * GET /api/products/[slug]
  * Endpoint público para obtener los detalles completos de un producto,
- * junto con productos complementarios y recomendados.
+ * junto con productos complementarios y relacionados.
  */
 export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
     const { slug } = params;
 
-    const [product, recommendedProducts, complementProducts] = await Promise.all([
-      productService.getCompleteProductDetailsBySlug(slug),
-      productService.getRecommendedProducts(4, slug), // Obtener recomendaciones, excluyendo el producto actual
-      productService.getComplementProducts(),
-    ]);
+    const product = await productService.getCompleteProductDetailsBySlug(slug);
 
     if (!product) {
       return errorHandler(new Error('Producto no encontrado'), 404);
     }
     
-    const filteredRecommended = recommendedProducts.filter(p => p.slug !== slug);
-
+    // Ahora, obtenemos productos relacionados de la misma categoría.
+    const [relatedProducts, complementProducts] = await Promise.all([
+      productService.findRelatedProducts(product.category.id, product.id),
+      productService.getComplementProducts(),
+    ]);
+    
     return successResponse({
       product,
-      recommendedProducts: filteredRecommended,
+      relatedProducts,
       complementProducts,
     });
 

@@ -49,6 +49,23 @@ export const productRepository = {
     return rows as DbProduct[];
   },
 
+  /**
+   * Obtiene productos relacionados de la misma categoría, excluyendo el actual.
+   */
+  async findRelated(categoryId: number, excludeProductId: number, limit: number = 4): Promise<DbProduct[]> {
+    const sql = `
+        SELECT * 
+        FROM products 
+        WHERE category_id = ? 
+        AND id != ? 
+        AND status = 'publicado' 
+        AND is_deleted = 0
+        LIMIT ?;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [categoryId, excludeProductId, limit]);
+    return rows as DbProduct[];
+  },
+
   async findById(id: number): Promise<DbProduct | null> {
     const sql = `SELECT * FROM products WHERE id = ? AND is_deleted = 0 LIMIT 1`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [id]);

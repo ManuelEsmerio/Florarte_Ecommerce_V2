@@ -253,6 +253,12 @@ export const productService = {
     return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
   },
 
+  async findRelatedProducts(categoryId: number, excludeProductId: number, limit: number = 4): Promise<Product[]> {
+    const dbProducts = await productRepository.findRelated(categoryId, excludeProductId, limit);
+    const categories = await categoryRepository.findAll();
+    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+  },
+
   async getPublishedProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findAllPublished();
     const categories = await categoryRepository.findAll();

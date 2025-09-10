@@ -34,7 +34,7 @@ const ProductPageSkeleton = () => (
 
 interface ProductPageData {
   product: Product;
-  recommendedProducts: Product[];
+  relatedProducts: Product[];
   complementProducts: Product[];
 }
 
@@ -90,7 +90,7 @@ export default function ProductPage() {
     notFound();
   }
 
-  const { product, recommendedProducts, complementProducts } = data;
+  const { product, relatedProducts, complementProducts } = data;
   
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -124,7 +124,7 @@ export default function ProductPage() {
         <ProductCarousel
           title="También te podría interesar"
           subtitle={`Otros productos en la categoría ${product.category.name}`}
-          products={recommendedProducts}
+          products={relatedProducts}
         />
         <RecentlyViewedProducts currentSlug={slug!} />
       </main>
