@@ -54,7 +54,7 @@ const RecentlyViewedProducts = ({ currentSlug }: { currentSlug: string }) => {
                       variant={product.sale_price ? 'default' : 'destructive'}
                       className="absolute top-2 left-2"
                     >
-                      {product.sale_price ? 'Oferta' : product.tags[0]}
+                      {product.tags[0].name}
                     </Badge>
                   )}
                   <Button
