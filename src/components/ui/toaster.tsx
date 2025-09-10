@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useToast } from "@/hooks/use-toast"
@@ -11,12 +10,14 @@ import {
   ToastViewport,
 } from "@/components/ui/toast"
 import { CheckCircle, AlertCircle, AlertTriangle, XCircle } from "lucide-react"
+import { Progress } from "./progress"
+import { useEffect, useState } from "react"
 
 const iconMap = {
-  success: <CheckCircle className="h-6 w-6 text-green-500" />,
-  destructive: <XCircle className="h-6 w-6 text-destructive" />,
-  info: <AlertCircle className="h-6 w-6 text-blue-500" />,
-  warning: <AlertTriangle className="h-6 w-6 text-yellow-500" />,
+  success: <CheckCircle className="h-6 w-6 text-current" />,
+  destructive: <XCircle className="h-6 w-6 text-current" />,
+  info: <AlertCircle className="h-6 w-6 text-current" />,
+  warning: <AlertTriangle className="h-6 w-6 text-current" />,
 }
 
 export function Toaster() {
@@ -26,15 +27,28 @@ export function Toaster() {
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, variant, ...props }) {
         const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null
+        const [progress, setProgress] = useState(100);
+
+        useEffect(() => {
+          if (props.open) {
+            setProgress(100); // Reset on open
+            const interval = setInterval(() => {
+              setProgress(prev => Math.max(prev - (100 / (4000 / 100)), 0));
+            }, 40);
+            return () => clearInterval(interval);
+          }
+        }, [props.open]);
+        
         return (
           <Toast key={id} variant={variant} {...props}>
-             <div className="flex items-start space-x-4">
+             <div className="flex items-start space-x-4 w-full">
               {Icon && <div className="flex-shrink-0 pt-0.5">{Icon}</div>}
               <div className="grid flex-1 gap-1">
                 {title && <ToastTitle>{title}</ToastTitle>}
                 {description && (
                   <ToastDescription>{description}</ToastDescription>
                 )}
+                 <Progress value={progress} className="w-full h-1 mt-2 bg-white/20" />
               </div>
             </div>
             {action}
