@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
-import { Alegreya, Alegreya_Sans } from 'next/font/google';
+import { Montserrat } from 'next/font/google';
 import GlobalComponents from '@/components/GlobalComponents';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { ProductProvider } from '@/context/ProductContext';
@@ -66,17 +66,10 @@ export const viewport: Viewport = {
   ],
 }
 
-const fontHeadline = Alegreya({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-headline',
-});
-
-const fontSans = Alegreya_Sans({
+const fontSans = Montserrat({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-sans',
-  weight: ['400', '500', '700'],
 });
 
 
@@ -87,7 +80,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <body className={cn('min-h-screen bg-background font-sans antialiased', fontHeadline.variable, fontSans.variable)}>
+      <body className={cn('min-h-screen bg-background font-sans antialiased', fontSans.variable)}>
         <CartSessionBootstrap />
         <ThemeProvider
           attribute="class"

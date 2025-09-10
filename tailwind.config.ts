@@ -21,7 +21,7 @@ const config = {
     extend: {
        fontFamily: {
         sans: ['var(--font-sans)', 'sans-serif'],
-        headline: ['var(--font-headline)', 'serif'],
+        headline: ['var(--font-sans)', 'serif'],
       },
       colors: {
         border: 'hsl(var(--border))',

@@ -196,8 +196,8 @@ export function SearchDialog() {
                           </Tooltip>
                           <Tooltip>
                               <TooltipTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive" onClick={() => handleCartAction(product)} disabled={isProcessing}>
-                                      {isProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : (inCart ? <CircleMinus className="h-4 w-4 text-destructive group-hover:text-destructive-foreground" /> : <PlusCircle className="h-4 w-4" />)}
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleCartAction(product)} disabled={isProcessing}>
+                                      {isProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : (inCart ? <CircleMinus className="h-4 w-4" /> : <PlusCircle className="h-4 w-4" />)}
                                   </Button>
                               </TooltipTrigger>
                               <TooltipContent><p>{inCart ? 'Quitar del carrito' : 'Agregar al carrito'}</p></TooltipContent>
