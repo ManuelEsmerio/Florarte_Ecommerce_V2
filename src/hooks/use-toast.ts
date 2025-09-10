@@ -76,7 +76,7 @@ const toastTimeouts = new Map<string, {
   remaining: number,
 }>()
 
-const addToRemoveQueue = (toastId: string, delay: number) => {
+const addToRemoveQueue = (toastId: string, delay: number = TOAST_REMOVE_DELAY) => {
   if (toastTimeouts.has(toastId)) {
     return
   }
@@ -112,13 +112,11 @@ export const reducer = (state: State, action: Action): State => {
     case "DISMISS_TOAST": {
       const { toastId } = action
 
-      // ! Side effects ! - This could be extracted into a dismissToast() action,
-      // but I'll keep it here for simplicity
       if (toastId) {
-        addToRemoveQueue(toastId, TOAST_REMOVE_DELAY)
+        addToRemoveQueue(toastId, 0) // Dismiss immediately
       } else {
         state.toasts.forEach((toast) => {
-          addToRemoveQueue(toast.id, TOAST_REMOVE_DELAY)
+          addToRemoveQueue(toast.id, 0)
         })
       }
 
@@ -200,11 +198,7 @@ function toast({ ...props }: Toast) {
     },
   })
   
-  // Auto-dismiss after delay
-  setTimeout(() => {
-    dismiss();
-  }, TOAST_REMOVE_DELAY);
-
+  addToRemoveQueue(id, TOAST_REMOVE_DELAY);
 
   return {
     id: id,
