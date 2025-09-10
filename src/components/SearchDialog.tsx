@@ -111,7 +111,7 @@ export function SearchDialog() {
       const prices = product.variants.map(v => v.sale_price ?? v.price);
       const minPrice = Math.min(...prices);
       return (
-        <p className="font-bold text-base group-hover:text-accent-foreground">
+        <p className="font-bold text-base text-primary">
             Desde {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(minPrice)}
         </p>
       );
@@ -120,14 +120,14 @@ export function SearchDialog() {
     if (product.sale_price) {
       return (
         <div className='flex items-baseline gap-2'>
-          <p className="font-bold text-base group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.sale_price)}</p>
-          <p className="text-sm text-muted-foreground line-through group-hover:text-accent-foreground/80">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
+          <p className="font-bold text-base text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.sale_price)}</p>
+          <p className="text-sm text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
         </div>
       );
     }
 
     return (
-      <p className="font-bold text-base group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
+      <p className="font-bold text-base text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
     );
   };
 
