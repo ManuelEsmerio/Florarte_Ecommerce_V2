@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/toast"
 import { CheckCircle, AlertCircle, AlertTriangle, XCircle } from "lucide-react"
 import { Progress } from "./progress"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 
 const iconMap = {
   success: <CheckCircle className="h-6 w-6 text-current" />,
@@ -25,27 +25,49 @@ const iconMap = {
 function ToastWithProgress({ toast }: { toast: any }) {
   const { id, title, description, action, variant, ...props } = toast;
   const [progress, setProgress] = useState(100);
+  const [isPaused, setIsPaused] = useState(false);
+  const intervalRef = useRef<NodeJS.Timeout>();
 
   useEffect(() => {
-    if (props.open) {
-      setProgress(100); // Reset on open
-      const interval = setInterval(() => {
-        setProgress(prev => Math.max(prev - (100 / (4000 / 100)), 0));
+    if (props.open && !isPaused) {
+      intervalRef.current = setInterval(() => {
+        setProgress(prev => {
+          if (prev <= 0) {
+            clearInterval(intervalRef.current);
+            return 0;
+          }
+          return prev - (100 / (4000 / 40)); // 40ms interval for smooth animation over 4s
+        });
       }, 40);
-      return () => clearInterval(interval);
+    } else {
+      clearInterval(intervalRef.current);
     }
-  }, [props.open]);
+
+    return () => clearInterval(intervalRef.current);
+  }, [props.open, isPaused]);
+
+  useEffect(() => {
+    if(progress === 0) {
+        // Find the toast and close it, useToast().dismiss() might be another option
+    }
+  }, [progress])
 
   const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null;
 
   return (
-    <Toast key={id} variant={variant} {...props}>
-      <div className="flex items-start space-x-4 w-full">
+    <Toast 
+      key={id} 
+      variant={variant} 
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      {...props}
+    >
+      <Progress value={progress} className="absolute top-0 left-0 h-1 w-full bg-white/20 border-0" />
+      <div className="flex items-start space-x-4 w-full pt-2">
         {Icon && <div className="flex-shrink-0 pt-0.5">{Icon}</div>}
         <div className="grid flex-1 gap-1">
           {title && <ToastTitle>{title}</ToastTitle>}
           {description && <ToastDescription>{description}</ToastDescription>}
-          <Progress value={progress} className="w-full h-1 mt-2 bg-white/20" />
         </div>
       </div>
       {action}
