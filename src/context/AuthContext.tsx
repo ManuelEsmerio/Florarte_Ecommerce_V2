@@ -28,7 +28,6 @@ import {
 } from 'firebase/auth';
 import { auth as firebaseAuth } from '@/lib/firebase';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { useAppData } from '@/hooks/use-wishlist-shipping';
 import { apiFetch } from '@/app/api/apiFetch';
 import { saveToken, clearToken } from '@/utils/tokenManager';
 
@@ -50,7 +49,6 @@ interface AuthContextType {
   wishlist: Product[];
   shippingZones: ShippingZone[];
   fetchUserData: (firebaseUser?: FirebaseUser | null) => Promise<User | null>;
-  fetchWishlistShipping: () => Promise<any>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
   login: (email: string, pass: string) => Promise<AuthResult>;
   logout: () => void;
@@ -120,26 +118,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [logout, clearSession]);
 
-  const { fetchWishlistShipping } = useAppData({
-    setWishlist,
-    setShippingZones,
-  });
+  const fetchWishlistAndShipping = useCallback(async () => {
+    try {
+      const [wishlistRes, shippingRes] = await Promise.all([
+        apiFetch("/api/wishlist"),
+        apiFetch("/api/shipping"),
+      ]);
+
+      const wishlistData = await handleApiResponse(wishlistRes, { wishlist: [] });
+      const shipping = await handleApiResponse(shippingRes, []);
+
+      setWishlist(wishlistData.wishlistItems || []);
+      setShippingZones(shipping);
+    } catch (error: any) {
+      console.error("Error fetching wishlist/shipping data:", error);
+    }
+  }, []);
+
   
   useEffect(() => {
-     if (fetchInitiated.current) return;
-     fetchInitiated.current = true;
-     
-     const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
-        setLoading(true);
-        if (firebaseUser) {
-            await Promise.all([fetchUserData(firebaseUser), fetchWishlistShipping()]);
-        } else {
-            clearSession();
-        }
-        setLoading(false);
-     });
-     return () => unsubscribe();
-  }, [fetchUserData, fetchWishlistShipping, clearSession]);
+    const unsubscribe = onIdTokenChanged(firebaseAuth, async (firebaseUser) => {
+      if (fetchInitiated.current) return;
+      fetchInitiated.current = true;
+      
+      setLoading(true);
+      if (firebaseUser) {
+        await Promise.all([fetchUserData(firebaseUser), fetchWishlistAndShipping()]);
+      } else {
+        clearSession();
+        await fetchWishlistAndShipping(); // Fetch shipping zones even for guests
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [fetchUserData, fetchWishlistAndShipping, clearSession]);
 
 
   const login = async (email: string, pass: string): Promise<AuthResult> => {
@@ -388,7 +401,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     wishlist,
     shippingZones,
     fetchUserData: (firebaseUser?: FirebaseUser | null) => fetchUserData(firebaseUser ?? firebaseAuth.currentUser),
-    fetchWishlistShipping,
     apiFetch,
     login,
     logout,
