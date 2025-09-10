@@ -27,6 +27,8 @@ const actionTypes = {
   UPDATE_TOAST: "UPDATE_TOAST",
   DISMISS_TOAST: "DISMISS_TOAST",
   REMOVE_TOAST: "REMOVE_TOAST",
+  PAUSE: "PAUSE",
+  RESUME: "RESUME",
 } as const
 
 let count = 0
@@ -55,27 +57,40 @@ type Action =
       type: ActionType["REMOVE_TOAST"]
       toastId?: ToasterToast["id"]
     }
+   | {
+      type: ActionType["PAUSE"],
+      toastId: string
+    }
+  | {
+      type: ActionType["RESUME"],
+      toastId: string
+    }
 
 interface State {
   toasts: ToasterToast[]
 }
 
-const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
+const toastTimeouts = new Map<string, {
+  timer: ReturnType<typeof setTimeout>,
+  start: number,
+  remaining: number,
+}>()
 
-const addToRemoveQueue = (toastId: string) => {
+const addToRemoveQueue = (toastId: string, delay: number) => {
   if (toastTimeouts.has(toastId)) {
     return
   }
 
-  const timeout = setTimeout(() => {
+  const start = Date.now();
+  const timer = setTimeout(() => {
     toastTimeouts.delete(toastId)
     dispatch({
       type: "REMOVE_TOAST",
       toastId: toastId,
     })
-  }, TOAST_REMOVE_DELAY)
+  }, delay)
 
-  toastTimeouts.set(toastId, timeout)
+  toastTimeouts.set(toastId, { timer, start, remaining: delay });
 }
 
 export const reducer = (state: State, action: Action): State => {
@@ -97,13 +112,13 @@ export const reducer = (state: State, action: Action): State => {
     case "DISMISS_TOAST": {
       const { toastId } = action
 
-      // ! Side effects ! - This couldbe extracted into a dismissToast() action,
+      // ! Side effects ! - This could be extracted into a dismissToast() action,
       // but I'll keep it here for simplicity
       if (toastId) {
-        addToRemoveQueue(toastId)
+        addToRemoveQueue(toastId, TOAST_REMOVE_DELAY)
       } else {
         state.toasts.forEach((toast) => {
-          addToRemoveQueue(toast.id)
+          addToRemoveQueue(toast.id, TOAST_REMOVE_DELAY)
         })
       }
 
@@ -130,6 +145,23 @@ export const reducer = (state: State, action: Action): State => {
         ...state,
         toasts: state.toasts.filter((t) => t.id !== action.toastId),
       }
+    case "PAUSE": {
+      const timeout = toastTimeouts.get(action.toastId);
+      if (timeout) {
+          clearTimeout(timeout.timer);
+          const remaining = timeout.remaining - (Date.now() - timeout.start);
+          toastTimeouts.set(action.toastId, { ...timeout, remaining });
+      }
+      return state;
+    }
+
+    case "RESUME": {
+      const timeout = toastTimeouts.get(action.toastId);
+      if (timeout) {
+          addToRemoveQueue(action.toastId, timeout.remaining);
+      }
+      return state;
+    }
   }
 }
 
@@ -167,6 +199,12 @@ function toast({ ...props }: Toast) {
       },
     },
   })
+  
+  // Auto-dismiss after delay
+  setTimeout(() => {
+    dismiss();
+  }, TOAST_REMOVE_DELAY);
+
 
   return {
     id: id,
@@ -192,6 +230,8 @@ function useToast() {
     ...state,
     toast,
     dismiss: (toastId?: string) => dispatch({ type: "DISMISS_TOAST", toastId }),
+    pauseToast: (toastId: string) => dispatch({ type: "PAUSE", toastId }),
+    resumeToast: (toastId: string) => dispatch({ type: "RESUME", toastId }),
   }
 }
 

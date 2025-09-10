@@ -11,6 +11,7 @@ import {
   ToastViewport,
 } from "@/components/ui/toast"
 import { CheckCircle, AlertTriangle, AlertCircle, XCircle } from "lucide-react"
+import React from "react"
 
 const iconMap = {
   success: <CheckCircle className="h-6 w-6 text-current" />,
@@ -19,14 +20,18 @@ const iconMap = {
   warning: <AlertTriangle className="h-6 w-6 text-current" />,
 }
 
-function ToastWithProgress({ toast }: { toast: any }) {
-  const { id, title, description, action, variant, ...props } = toast;
+function ToastWithPause({ toast }: { toast: any }) {
+  const { id, title, description, action, variant, ...props } = toast
   const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null;
+
+  const { pauseToast, resumeToast } = useToast();
 
   return (
     <Toast
       key={id}
       variant={variant}
+      onMouseEnter={() => pauseToast(id)}
+      onMouseLeave={() => resumeToast(id)}
       {...props}
     >
       <div className="flex items-start space-x-4 w-full pt-2">
@@ -47,9 +52,9 @@ export function Toaster() {
 
   return (
     <ToastProvider>
-      {toasts.map((toast) => (
-        <ToastWithProgress key={toast.id} toast={toast} />
-      ))}
+      {toasts.map((toast) => {
+        return <ToastWithPause key={toast.id} toast={toast} />;
+      })}
       <ToastViewport />
     </ToastProvider>
   )
