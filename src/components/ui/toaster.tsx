@@ -10,9 +10,7 @@ import {
   ToastTitle,
   ToastViewport,
 } from "@/components/ui/toast"
-import { CheckCircle, AlertCircle, AlertTriangle, XCircle } from "lucide-react"
-import { Progress } from "./progress"
-import { useEffect, useState, useRef } from "react"
+import { CheckCircle, AlertTriangle, AlertCircle, XCircle } from "lucide-react"
 
 const iconMap = {
   success: <CheckCircle className="h-6 w-6 text-current" />,
@@ -22,20 +20,15 @@ const iconMap = {
 }
 
 function ToastWithProgress({ toast }: { toast: any }) {
-  const { id, title, description, action, variant, open, onOpenChange, progress, pause, resume, isPaused, ...props } = toast;
+  const { id, title, description, action, variant, ...props } = toast;
   const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null;
 
   return (
     <Toast
       key={id}
       variant={variant}
-      onMouseEnter={pause}
-      onMouseLeave={resume}
-      onOpenChange={onOpenChange}
-      open={open}
       {...props}
     >
-      <Progress value={progress} className="absolute top-0 left-0 h-1 w-full bg-white/20 border-0" />
       <div className="flex items-start space-x-4 w-full pt-2">
         {Icon && <div className="flex-shrink-0 pt-0.5">{Icon}</div>}
         <div className="grid flex-1 gap-1">
