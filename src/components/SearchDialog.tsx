@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Loader2, PlusCircle, Eye, ShoppingBag } from 'lucide-react';
+import { Search, Loader2, PlusCircle, Eye, ShoppingBag, Trash2 } from 'lucide-react';
 import { Product } from '@/lib/definitions';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -22,10 +22,11 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 import QuickView from './QuickView';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/hooks/use-toast';
+import { Tooltip, TooltipProvider, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 export function SearchDialog() {
   const { products: contextProducts, isLoading: isContextLoading, fetchAppData } = useProductContext();
-  const { addToCart } = useCart();
+  const { cart, addToCart, removeFromCartByProductId, isAddingToCart } = useCart();
   const { toast } = useToast();
   const [allProducts, setAllProducts] = useState<Product[]>(contextProducts);
   const [isOpen, setIsOpen] = useState(false);
@@ -34,6 +35,7 @@ export function SearchDialog() {
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [processingProductId, setProcessingProductId] = useState<number | null>(null);
   
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
@@ -57,15 +59,26 @@ export function SearchDialog() {
     setIsQuickViewOpen(true);
   };
   
-  const handleAddToCart = async (product: Product) => {
-    if (product.has_variants) {
-      handleQuickView(product);
-      return;
+  const handleCartAction = async (product: Product) => {
+    setProcessingProductId(product.id);
+    if (isProductInCart(product.id)) {
+        if (removeFromCartByProductId) {
+            await removeFromCartByProductId(product.id);
+            toast({ title: 'Producto eliminado', description: `${product.name} ha sido eliminado de tu carrito.`});
+        }
+    } else {
+        if (product.has_variants) {
+          handleQuickView(product);
+        } else if (addToCart) {
+           await addToCart({ product, quantity: 1 });
+        }
     }
-     if (addToCart) {
-        await addToCart({ product, quantity: 1 });
-    }
-  }
+    setProcessingProductId(null);
+  };
+
+  const isProductInCart = (productId: number) => {
+    return cart.some(item => item.id === productId);
+  };
 
   const filterProducts = useCallback((term: string) => {
     if (term.length < 2) {
@@ -145,37 +158,53 @@ export function SearchDialog() {
           <div className="mt-4 max-h-[60vh] overflow-y-auto">
             {results.length > 0 ? (
               <div className="space-y-2">
-                {results.map((product) => (
-                  <div
-                    key={product.slug}
-                    className="flex items-center gap-4 p-2 rounded-lg hover:bg-accent transition-colors group"
-                  >
-                    <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)} className="flex-shrink-0">
-                      <Image
-                        src={product.image}
-                        alt={product.name}
-                        width={64}
-                        height={64}
-                        className="rounded-md object-cover"
-                      />
-                    </Link>
-                    <div className="flex-1 min-w-0">
-                      <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)}>
-                        <p className="font-semibold truncate">{product.name}</p>
-                        <p className="text-xs text-muted-foreground font-mono group-hover:text-accent-foreground/80">{product.code}</p>
+                <TooltipProvider>
+                {results.map((product) => {
+                  const inCart = isProductInCart(product.id);
+                  const isProcessing = processingProductId === product.id;
+                  return (
+                    <div
+                      key={product.slug}
+                      className="flex items-center gap-4 p-2 rounded-lg hover:bg-accent transition-colors group"
+                    >
+                      <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)} className="flex-shrink-0">
+                        <Image
+                          src={product.image}
+                          alt={product.name}
+                          width={64}
+                          height={64}
+                          className="rounded-md object-cover"
+                        />
                       </Link>
-                      {renderPrice(product)}
+                      <div className="flex-1 min-w-0">
+                        <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)}>
+                          <p className="font-semibold truncate">{product.name}</p>
+                          <p className="text-xs text-muted-foreground font-mono group-hover:text-accent-foreground/80">{product.code}</p>
+                        </Link>
+                        {renderPrice(product)}
+                      </div>
+                      <div className="flex items-center gap-1">
+                          <Tooltip>
+                              <TooltipTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleQuickView(product)}>
+                                      <Eye className="h-4 w-4" />
+                                  </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Vista Rápida</p></TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                              <TooltipTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleCartAction(product)} disabled={isProcessing}>
+                                      {isProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : (inCart ? <Trash2 className="h-4 w-4 text-destructive" /> : <PlusCircle className="h-4 w-4" />)}
+                                  </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>{inCart ? 'Quitar del carrito' : 'Agregar al carrito'}</p></TooltipContent>
+                          </Tooltip>
+                      </div>
                     </div>
-                     <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleQuickView(product)}>
-                            <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleAddToCart(product)}>
-                            <PlusCircle className="h-4 w-4" />
-                        </Button>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
+                </TooltipProvider>
               </div>
             ) : (
               !isSearching && searchTerm.length >= 2 && (
