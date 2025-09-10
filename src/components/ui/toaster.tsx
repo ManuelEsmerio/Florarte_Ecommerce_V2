@@ -51,7 +51,7 @@ export function Toaster() {
           </Toast>
         )
       })}
-      <ToastViewport className="sm:top-0 sm:right-0 sm:flex-col" />
+      <ToastViewport />
     </ToastProvider>
   )
 }
