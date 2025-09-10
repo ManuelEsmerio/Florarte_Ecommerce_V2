@@ -21,24 +21,29 @@ const iconMap = {
   warning: <AlertTriangle className="h-6 w-6 text-current" />,
 }
 
-// Create a new component for a single toast to manage its own state
 function ToastWithProgress({ toast }: { toast: any }) {
   const { id, title, description, action, variant, ...props } = toast;
+  const { dismiss } = useToast();
   const [progress, setProgress] = useState(100);
   const [isPaused, setIsPaused] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout>();
 
   useEffect(() => {
     if (props.open && !isPaused) {
+      const DURATION = 3000;
+      const INTERVAL = 40;
+      const STEPS = DURATION / INTERVAL;
+      
       intervalRef.current = setInterval(() => {
         setProgress(prev => {
-          if (prev <= 0) {
+          const newProgress = prev - 100 / STEPS;
+          if (newProgress <= 0) {
             clearInterval(intervalRef.current);
             return 0;
           }
-          return prev - (100 / (4000 / 40)); // 40ms interval for smooth animation over 4s
+          return newProgress;
         });
-      }, 40);
+      }, INTERVAL);
     } else {
       clearInterval(intervalRef.current);
     }
@@ -47,17 +52,17 @@ function ToastWithProgress({ toast }: { toast: any }) {
   }, [props.open, isPaused]);
 
   useEffect(() => {
-    if(progress === 0) {
-        // Find the toast and close it, useToast().dismiss() might be another option
+    if (progress === 0) {
+      dismiss(id);
     }
-  }, [progress])
+  }, [progress, dismiss, id]);
 
   const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null;
 
   return (
-    <Toast 
-      key={id} 
-      variant={variant} 
+    <Toast
+      key={id}
+      variant={variant}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       {...props}
@@ -75,7 +80,6 @@ function ToastWithProgress({ toast }: { toast: any }) {
     </Toast>
   );
 }
-
 
 export function Toaster() {
   const { toasts } = useToast()
