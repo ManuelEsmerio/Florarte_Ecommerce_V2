@@ -187,7 +187,10 @@ export default function CartPage() {
   const [isCouponModalOpen, setIsCouponModalOpen] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
+
 
   useEffect(() => {
     setIsClient(true);
@@ -246,6 +249,12 @@ export default function CartPage() {
     if (removeCoupon) {
       removeCoupon();
     }
+  };
+
+  const handleCheckoutClick = () => {
+    if (!canProceed) return;
+    setIsNavigating(true);
+    router.push('/checkout');
   };
   
   const subtotal = parseFloat(getCartTotal().replace(/[^0-9.-]+/g,""));
@@ -379,12 +388,14 @@ export default function CartPage() {
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <div className="w-full">
-                          <Button size="lg" className="w-full text-lg" disabled={!canProceed} asChild={canProceed}>
-                             {canProceed ? (
-                                <Link href="/checkout">Continuar con la compra</Link>
-                              ) : (
-                                <span>Continuar con la compra</span>
-                              )}
+                          <Button 
+                            size="lg" 
+                            className="w-full text-lg" 
+                            disabled={!canProceed || isNavigating} 
+                            onClick={handleCheckoutClick}
+                            loading={isNavigating}
+                          >
+                             Continuar con la compra
                           </Button>
                         </div>
                       </TooltipTrigger>
