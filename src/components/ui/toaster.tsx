@@ -22,49 +22,17 @@ const iconMap = {
 }
 
 function ToastWithProgress({ toast }: { toast: any }) {
-  const { id, title, description, action, variant, ...props } = toast;
-  const { dismiss } = useToast();
-  const [progress, setProgress] = useState(100);
-  const [isPaused, setIsPaused] = useState(false);
-  const intervalRef = useRef<NodeJS.Timeout>();
-
-  useEffect(() => {
-    if (props.open && !isPaused) {
-      const DURATION = 3000;
-      const INTERVAL = 40;
-      const STEPS = DURATION / INTERVAL;
-      
-      intervalRef.current = setInterval(() => {
-        setProgress(prev => {
-          const newProgress = prev - 100 / STEPS;
-          if (newProgress <= 0) {
-            clearInterval(intervalRef.current);
-            return 0;
-          }
-          return newProgress;
-        });
-      }, INTERVAL);
-    } else {
-      clearInterval(intervalRef.current);
-    }
-
-    return () => clearInterval(intervalRef.current);
-  }, [props.open, isPaused]);
-
-  useEffect(() => {
-    if (progress === 0) {
-      dismiss(id);
-    }
-  }, [progress, dismiss, id]);
-
+  const { id, title, description, action, variant, open, onOpenChange, progress, pause, resume, ...props } = toast;
   const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null;
 
   return (
     <Toast
       key={id}
       variant={variant}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseEnter={pause}
+      onMouseLeave={resume}
+      onOpenChange={onOpenChange}
+      open={open}
       {...props}
     >
       <Progress value={progress} className="absolute top-0 left-0 h-1 w-full bg-white/20 border-0" />
