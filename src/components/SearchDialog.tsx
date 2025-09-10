@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Loader2 } from 'lucide-react';
+import { Search, Loader2, PlusCircle, Eye, ShoppingBag } from 'lucide-react';
 import { Product } from '@/lib/definitions';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -19,11 +19,18 @@ import { Badge } from './ui/badge';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useProductContext } from '@/context/ProductContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import QuickView from './QuickView';
+import { useCart } from '@/context/CartContext';
+import { useToast } from '@/hooks/use-toast';
 
 export function SearchDialog() {
   const { products: contextProducts, isLoading: isContextLoading, fetchAppData } = useProductContext();
+  const { addToCart } = useCart();
+  const { toast } = useToast();
   const [allProducts, setAllProducts] = useState<Product[]>(contextProducts);
   const [isOpen, setIsOpen] = useState(false);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -44,6 +51,21 @@ export function SearchDialog() {
       setResults([]);
     }
   }, [isOpen]);
+
+  const handleQuickView = (product: Product) => {
+    setSelectedProduct(product);
+    setIsQuickViewOpen(true);
+  };
+  
+  const handleAddToCart = async (product: Product) => {
+    if (product.has_variants) {
+      handleQuickView(product);
+      return;
+    }
+     if (addToCart) {
+        await addToCart({ product, quantity: 1 });
+    }
+  }
 
   const filterProducts = useCallback((term: string) => {
     if (term.length < 2) {
@@ -76,7 +98,7 @@ export function SearchDialog() {
       const prices = product.variants.map(v => v.sale_price ?? v.price);
       const minPrice = Math.min(...prices);
       return (
-        <p className="text-primary font-bold group-hover:text-accent-foreground">
+        <p className="font-bold text-base group-hover:text-accent-foreground">
             Desde {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(minPrice)}
         </p>
       );
@@ -84,76 +106,92 @@ export function SearchDialog() {
     
     if (product.sale_price) {
       return (
-        <>
-          <p className="text-primary font-bold group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.sale_price)}</p>
+        <div className='flex items-baseline gap-2'>
+          <p className="font-bold text-base group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.sale_price)}</p>
           <p className="text-sm text-muted-foreground line-through group-hover:text-accent-foreground/80">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
-        </>
+        </div>
       );
     }
 
     return (
-      <p className="text-primary font-bold group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
+      <p className="font-bold text-base group-hover:text-accent-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
     );
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Search">
-          <Search className="h-5 w-5" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Buscar Productos</DialogTitle>
-        </DialogHeader>
-        <div className="relative">
-          <Input
-            placeholder="Busca por nombre, código, ocasiones..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pr-10"
-            disabled={isContextLoading}
-          />
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-            {isSearching || isContextLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <Search className="h-5 w-5 text-muted-foreground" />}
+    <>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Search">
+            <Search className="h-5 w-5" />
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Buscar Productos</DialogTitle>
+          </DialogHeader>
+          <div className="relative">
+            <Input
+              placeholder="Busca por nombre, código, ocasiones..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pr-10"
+              disabled={isContextLoading}
+            />
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+              {isSearching || isContextLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <Search className="h-5 w-5 text-muted-foreground" />}
+            </div>
           </div>
-        </div>
-        <div className="mt-4 max-h-[60vh] overflow-y-auto">
-          {results.length > 0 ? (
-            <div className="space-y-4">
-              {results.map((product) => (
-                <Link
-                  key={product.slug}
-                  href={`/products/${product.slug}`}
-                  className="flex items-center gap-4 p-2 rounded-lg hover:bg-accent transition-colors group"
-                  onClick={() => setIsOpen(false)}
-                >
-                  <Image
-                    src={product.image}
-                    alt={product.name}
-                    width={64}
-                    height={64}
-                    className="rounded-md object-cover"
-                  />
-                  <div className="flex-1">
-                    <p className="font-semibold">{product.name}</p>
-                    <p className="text-xs text-muted-foreground font-mono group-hover:text-accent-foreground/80">{product.code}</p>
-                    <div className="flex items-baseline gap-2">
-                        {renderPrice(product)}
+          <div className="mt-4 max-h-[60vh] overflow-y-auto">
+            {results.length > 0 ? (
+              <div className="space-y-2">
+                {results.map((product) => (
+                  <div
+                    key={product.slug}
+                    className="flex items-center gap-4 p-2 rounded-lg hover:bg-accent transition-colors group"
+                  >
+                    <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)} className="flex-shrink-0">
+                      <Image
+                        src={product.image}
+                        alt={product.name}
+                        width={64}
+                        height={64}
+                        className="rounded-md object-cover"
+                      />
+                    </Link>
+                    <div className="flex-1 min-w-0">
+                      <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)}>
+                        <p className="font-semibold truncate">{product.name}</p>
+                        <p className="text-xs text-muted-foreground font-mono group-hover:text-accent-foreground/80">{product.code}</p>
+                      </Link>
+                      {renderPrice(product)}
+                    </div>
+                     <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleQuickView(product)}>
+                            <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleAddToCart(product)}>
+                            <PlusCircle className="h-4 w-4" />
+                        </Button>
                     </div>
                   </div>
-                  {product.tags?.[0]?.name && <Badge variant="secondary">{product.tags[0].name}</Badge>}
-                </Link>
-              ))}
-            </div>
-          ) : (
-            !isSearching && searchTerm.length >= 2 && (
-              <p className="text-center text-muted-foreground py-8">No se encontraron resultados para "{searchTerm}".</p>
-            )
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+                ))}
+              </div>
+            ) : (
+              !isSearching && searchTerm.length >= 2 && (
+                <p className="text-center text-muted-foreground py-8">No se encontraron resultados para "{searchTerm}".</p>
+              )
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      {selectedProduct && (
+        <QuickView
+            isOpen={isQuickViewOpen}
+            onOpenChange={setIsQuickViewOpen}
+            product={selectedProduct}
+        />
+      )}
+    </>
   );
 }
