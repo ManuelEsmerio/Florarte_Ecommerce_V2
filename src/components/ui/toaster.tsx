@@ -21,7 +21,7 @@ const iconMap = {
 }
 
 export function Toaster() {
-  const { toasts } = useToast()
+  const { toasts, pauseToast, resumeToast } = useToast()
 
   return (
     <ToastProvider>
@@ -33,6 +33,10 @@ export function Toaster() {
             key={id}
             variant={variant}
             duration={3000}
+            onMouseEnter={() => pauseToast(id)}
+            onMouseLeave={() => resumeToast(id)}
+            onFocus={() => pauseToast(id)}
+            onBlur={() => resumeToast(id)}
             {...props}
           >
             <div className="flex items-start space-x-4 w-full pt-2">
@@ -47,7 +51,7 @@ export function Toaster() {
           </Toast>
         )
       })}
-      <ToastViewport />
+      <ToastViewport className="sm:top-0 sm:right-0 sm:flex-col" />
     </ToastProvider>
   )
 }

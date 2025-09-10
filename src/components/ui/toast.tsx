@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -7,7 +8,14 @@ import { X, CheckCircle, AlertTriangle, AlertCircle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-const ToastProvider = ToastPrimitives.Provider
+const ToastProvider = React.forwardRef<
+  React.ElementRef<typeof ToastPrimitives.Provider>,
+  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Provider>
+>(({ ...props }, ref) => (
+  <ToastPrimitives.Provider ref={ref} {...props} />
+));
+ToastProvider.displayName = ToastPrimitives.Provider.displayName;
+
 
 const ToastViewport = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Viewport>,
@@ -16,7 +24,7 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      "fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]",
+      "fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:top-auto sm:bottom-0 sm:right-0 sm:flex-col md:max-w-[420px]",
       className
     )}
     {...props}
@@ -29,15 +37,15 @@ const toastVariants = cva(
   {
     variants: {
       variant: {
-        default: "border bg-background text-foreground",
+        default: "bg-background text-foreground",
         destructive:
-          "destructive group border-destructive bg-destructive text-destructive-foreground [&>button>svg]:text-destructive-foreground",
+          "destructive group border-destructive/50 bg-destructive text-destructive-foreground",
         success:
-          "success group border-green-600 bg-success text-success-foreground [&>button>svg]:text-success-foreground",
+          "success group border-green-600 bg-success text-success-foreground",
         warning:
-          "warning group border-yellow-500 bg-yellow-500 text-black [&>button>svg]:text-black",
+          "warning group border-yellow-500 bg-yellow-500 text-black",
         info:
-          "info group border-blue-500 bg-blue-500 text-white [&>button>svg]:text-white",
+          "info group border-blue-500 bg-blue-500 text-white",
       },
     },
     defaultVariants: {
