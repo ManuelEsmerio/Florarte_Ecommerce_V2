@@ -22,7 +22,7 @@ const iconMap = {
 }
 
 function ToastWithProgress({ toast }: { toast: any }) {
-  const { id, title, description, action, variant, open, onOpenChange, progress, pause, resume, ...props } = toast;
+  const { id, title, description, action, variant, open, onOpenChange, progress, pause, resume, isPaused, ...props } = toast;
   const Icon = variant ? iconMap[variant as keyof typeof iconMap] : null;
 
   return (
