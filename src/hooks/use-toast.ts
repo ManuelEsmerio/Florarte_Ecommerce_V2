@@ -76,22 +76,23 @@ const toastTimeouts = new Map<string, {
   remaining: number,
 }>()
 
-const addToRemoveQueue = (toastId: string, delay: number = TOAST_REMOVE_DELAY) => {
-  if (toastTimeouts.has(toastId)) {
-    return
-  }
+const addToRemoveQueue = (toastId: string) => {
+    if (toastTimeouts.has(toastId)) {
+        return;
+    }
 
-  const start = Date.now();
-  const timer = setTimeout(() => {
-    toastTimeouts.delete(toastId)
-    dispatch({
-      type: "REMOVE_TOAST",
-      toastId: toastId,
-    })
-  }, delay)
+    const start = Date.now();
+    const timer = setTimeout(() => {
+        toastTimeouts.delete(toastId);
+        dispatch({
+        type: "REMOVE_TOAST",
+        toastId: toastId,
+        });
+    }, TOAST_REMOVE_DELAY);
 
-  toastTimeouts.set(toastId, { timer, start, remaining: delay });
-}
+    toastTimeouts.set(toastId, { timer, start, remaining: TOAST_REMOVE_DELAY });
+};
+
 
 export const reducer = (state: State, action: Action): State => {
   switch (action.type) {
@@ -113,10 +114,10 @@ export const reducer = (state: State, action: Action): State => {
       const { toastId } = action
 
       if (toastId) {
-        addToRemoveQueue(toastId, 0) // Dismiss immediately
+        addToRemoveQueue(toastId)
       } else {
         state.toasts.forEach((toast) => {
-          addToRemoveQueue(toast.id, 0)
+          addToRemoveQueue(toast.id)
         })
       }
 
@@ -156,7 +157,19 @@ export const reducer = (state: State, action: Action): State => {
     case "RESUME": {
       const timeout = toastTimeouts.get(action.toastId);
       if (timeout) {
-          addToRemoveQueue(action.toastId, timeout.remaining);
+            const newTimer = setTimeout(() => {
+                toastTimeouts.delete(action.toastId);
+                dispatch({
+                    type: "REMOVE_TOAST",
+                    toastId: action.toastId,
+                });
+            }, timeout.remaining);
+
+            toastTimeouts.set(action.toastId, {
+                ...timeout,
+                start: Date.now(),
+                timer: newTimer,
+            });
       }
       return state;
     }
@@ -198,7 +211,7 @@ function toast({ ...props }: Toast) {
     },
   })
   
-  addToRemoveQueue(id, TOAST_REMOVE_DELAY);
+  addToRemoveQueue(id);
 
   return {
     id: id,
