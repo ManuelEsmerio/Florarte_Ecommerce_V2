@@ -67,44 +67,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isTogglingComplement, setIsTogglingComplement] = useState(false);
-  const [selectedCity, setSelectedCity] = useState<SelectedCity | null>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('shippingCity');
-      return saved ? JSON.parse(saved) : null;
-    }
-    return null;
-  });
+  const [selectedCity, setSelectedCity] = useState<SelectedCity | null>(null);
   const [shippingCost, setShippingCost] = useState<number | null>(null);
-  const [deliveryDate, setDeliveryDate] = useState<string | null>(() => {
-    if (typeof window !== 'undefined') {
-        return localStorage.getItem('deliveryDate');
-    }
-    return null;
-  });
+  const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
   const [subtotal, setSubtotal] = useState(0);
   const fetchInitiated = useRef(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-        if(selectedCity){
-             localStorage.setItem('shippingCity', JSON.stringify(selectedCity));
-        } else {
-            localStorage.removeItem('shippingCity');
-        }
-    }
-  }, [selectedCity]);
-
-   useEffect(() => {
-    if (typeof window !== 'undefined') {
-        if(deliveryDate){
-             localStorage.setItem('deliveryDate', deliveryDate);
-        } else {
-            localStorage.removeItem('deliveryDate');
-        }
-    }
-  }, [deliveryDate]);
   
-
   const fetchCart = useCallback(async () => {
     setIsLoading(true);
     const couponBeforeFetch = appliedCoupon;
@@ -261,6 +229,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCart([]);
     setSubtotal(0);
     setAppliedCoupon(null);
+    setSelectedCity(null);
+    setDeliveryDate(null);
+    setShippingCost(null);
   }, []);
 
   const applyCoupon = async (code: string) => {
