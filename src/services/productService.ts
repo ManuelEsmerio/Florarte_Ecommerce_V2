@@ -1,3 +1,4 @@
+
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -12,13 +13,26 @@ import type { PoolConnection } from 'mysql2/promise';
 
 // Helper function to enrich a product with related data
 async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
-  const [variants, images, tags, occasions] = await Promise.all([
+  const [variantsData, images, tags, occasions] = await Promise.all([
     productRepository.findVariantsByProductId(dbProduct.id),
     productRepository.findImagesByProductId(dbProduct.id),
     productRepository.findTagsByProductId(dbProduct.id),
     productRepository.findOccasionsByProductId(dbProduct.id),
   ]);
   
+  const variants = variantsData.map(v => {
+    let specs = null;
+    try {
+        if(v.specifications){
+          specs = JSON.parse(v.specifications as any);
+        }
+    } catch(e) {
+      //
+    }
+    return { ...v, specifications: specs };
+  });
+
+
   const mappedProduct = mapDbProductToProduct(dbProduct);
   const primaryImage = images.find(img => img.is_primary) || images[0] || null;
   const category = allCategories.find(c => c.id === dbProduct.category_id);
@@ -65,14 +79,15 @@ export const productService = {
    */
   async createProduct(productData: any, files: File[], creatorId: number) {
     
-    // 1. Subir todas las imágenes primero para obtener sus URLs
     const imageUrls = await Promise.all(
       files.map((file, index) => saveProductImage(file, `${productData.name}-${Date.now()}-${index}`))
     );
 
-    // 2. Preparar los parámetros para el Stored Procedure
-    const primaryImage = imageUrls.length > 0 ? imageUrls[0] : null;
-    const secondaryImages = imageUrls.length > 1 ? imageUrls.slice(1) : [];
+    const imageAlts = files.map(file => productData.name);
+    
+    const variantsCsv = (productData.variants || [])
+        .map((v: any) => `${v.name}|${v.price}|${v.sale_price || ''}|${v.stock}|${v.short_description || ''}|${JSON.stringify(v.specifications || {})}`)
+        .join(';');
 
     const spParams = {
         p_name: productData.name,
@@ -87,53 +102,19 @@ export const productService = {
         p_allow_photo: productData.allow_photo || false,
         p_photo_price: productData.photo_price || null,
         p_care: productData.care || null,
-        p_includes: productData.includes || null,
-        p_dimensions: productData.dimensions || null,
+        p_short_description: productData.short_description || null,
+        p_specifications: JSON.stringify(productData.specifications || {}),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
-        p_primary_image_url: primaryImage,
-        p_primary_image_alt: productData.name,
+        p_image_urls_csv: imageUrls.join(','),
+        p_image_alts_csv: imageAlts.join(','),
+        p_variants_csv: productData.has_variants ? variantsCsv : null,
     };
     
-    // 3. Ejecutar la transacción con el SP y las imágenes secundarias
     await dbWithAudit(creatorId, async (conn: PoolConnection) => {
-      const { productId } = await productRepository.createFull(conn, spParams);
-
-      if (!productId) {
-        throw new Error('Failed to create product: Could not retrieve new product ID.');
-      }
-      
-      // 4. Insertar las imágenes secundarias (si existen)
-      if (secondaryImages.length > 0) {
-        for (let i = 0; i < secondaryImages.length; i++) {
-          await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?, @p_out_image_id)', [
-            productId,
-            secondaryImages[i],
-            productData.name,
-            i + 1, // display_order (0 es la principal)
-            0, // is_primary
-          ]);
-        }
-      }
-      
-      // 5. Insertar las variantes (si existen)
-      if (productData.has_variants && productData.variants && productData.variants.length > 0) {
-        for (const variant of productData.variants) {
-           await conn.query('CALL sp_Variant_Create(?, ?, ?, ?, ?, ?, ?, ?, @p_out_id)', [
-             productId,
-             variant.name,
-             variant.price,
-             variant.sale_price || null,
-             variant.stock,
-             null, // El código se genera en el SP
-             variant.dimensions || null,
-             variant.description || null,
-           ]);
-        }
-      }
+      await productRepository.createFull(conn, spParams);
     });
     
-    // 6. Después de crear, devolvemos la lista completa y actualizada.
     return this.getAdminProductList();
   },
 
@@ -148,21 +129,20 @@ export const productService = {
       files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
     );
 
-    const existingImageSrcs = productData.existingImages.map((img: any) => img.src);
-    const allFinalImages = [...existingImageSrcs, ...newImageUrls];
-    
-    const primaryImage = allFinalImages.length > 0 ? allFinalImages[0] : null;
-    const secondaryImages = allFinalImages.length > 1 ? allFinalImages.slice(1) : [];
+    // Filter out old images that are not present in the new submission
+    const existingImages = (await productRepository.findImagesByProductId(existingProduct.id))
+        .map(img => getPublicUrlForPath(img.src));
 
-    const getRelativePath = (fullUrl: string | null): string | null => {
-        if (!fullUrl) return null;
-        try {
-            const url = new URL(fullUrl);
-            return url.pathname.substring(1).split('/').slice(1).join('/');
-        } catch (e) {
-            return fullUrl;
-        }
-    };
+    const finalImageUrls = [
+      ...productData.existingImages.map((img: any) => img.src).filter((src: string) => existingImages.includes(src)),
+      ...newImageUrls.map(url => getPublicUrlForPath(url))
+    ];
+    
+    const finalImageAlts = finalImageUrls.map(() => productData.name);
+
+    const variantsCsv = (productData.variants || [])
+        .map((v: any) => `${v.id || 0}|${v.name}|${v.price}|${v.sale_price || ''}|${v.stock}|${v.short_description || ''}|${JSON.stringify(v.specifications || {})}`)
+        .join(';');
     
     const spParams = {
         p_product_id: existingProduct.id,
@@ -178,70 +158,17 @@ export const productService = {
         p_allow_photo: productData.allow_photo,
         p_photo_price: productData.photo_price,
         p_care: productData.care,
-        p_includes: productData.includes,
-        p_dimensions: productData.dimensions,
+        p_short_description: productData.short_description || null,
+        p_specifications: JSON.stringify(productData.specifications || {}),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
-        p_replace_tags: 1,
-        p_replace_occasions: 1,
-        p_primary_image_url: getRelativePath(primaryImage),
-        p_primary_image_alt: productData.name,
+        p_image_urls_csv: finalImageUrls.map(url => url.split('/').slice(4).join('/')).join(','),
+        p_image_alts_csv: finalImageAlts.join(','),
+        p_variants_csv: productData.has_variants ? variantsCsv : null,
     };
-
+    
     await dbWithAudit(editorId, async conn => {
-        await productRepository.update(conn, spParams);
-        
-        await conn.query('UPDATE product_images SET is_deleted = 1, deleted_at = NOW() WHERE product_id = ? AND is_primary = 0', [existingProduct.id]);
-        
-        if (secondaryImages.length > 0) {
-          for (let i = 0; i < secondaryImages.length; i++) {
-            await conn.query('CALL sp_ProductImage_Add(?, ?, ?, ?, ?, @p_out_image_id)', [
-              existingProduct.id,
-              getRelativePath(secondaryImages[i]),
-              productData.name,
-              i + 1,
-              0
-            ]);
-          }
-        }
-        
-        const existingVariants = await productRepository.findVariantsByProductId(existingProduct.id);
-        const variantsToUpdate = productData.variants || [];
-
-        const existingVariantIds = new Set(existingVariants.map(v => v.id));
-        const incomingVariantIds = new Set(variantsToUpdate.map((v: ProductVariant) => v.id).filter(Boolean));
-
-        for (const existingVariant of existingVariants) {
-          if (!incomingVariantIds.has(existingVariant.id)) {
-            await conn.query('CALL sp_Variant_Delete(?)', [existingVariant.id]);
-          }
-        }
-        
-        for (const variant of variantsToUpdate) {
-            if (variant.id && existingVariantIds.has(variant.id)) {
-                await conn.query('CALL sp_Variant_Update(?, ?, ?, ?, ?, ?, ?, ?)', [
-                    variant.id,
-                    variant.name,
-                    variant.price,
-                    variant.sale_price || null,
-                    variant.stock,
-                    variant.code || null,
-                    variant.dimensions || null,
-                    variant.description || null,
-                ]);
-            } else {
-                 await conn.query('CALL sp_Variant_Create(?, ?, ?, ?, ?, ?, ?, ?, @p_out_id)', [
-                     existingProduct.id,
-                     variant.name,
-                     variant.price,
-                     variant.sale_price || null,
-                     variant.stock,
-                     null,
-                     variant.dimensions || null,
-                     variant.description || null,
-                 ]);
-            }
-        }
+        await productRepository.updateFull(conn, spParams);
     });
 
     return this.getAdminProductList();

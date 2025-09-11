@@ -1,3 +1,4 @@
+
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
@@ -85,7 +86,7 @@ export const productRepository = {
    * Encuentra las variantes de un producto.
    */
   async findVariantsByProductId(productId: number): Promise<ProductVariant[]> {
-    const sql = `SELECT id, name, price, sale_price, stock, code, description, dimensions FROM product_variants WHERE product_id = ? AND is_deleted = 0 ORDER BY price ASC`;
+    const sql = `SELECT id, name, price, sale_price, stock, code, short_description, specifications, description FROM product_variants WHERE product_id = ? AND is_deleted = 0 ORDER BY price ASC`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
     return rows as ProductVariant[];
   },
@@ -193,7 +194,7 @@ export const productRepository = {
    * Crea un nuevo producto y sus relaciones usando el SP sp_Product_CreateFull.
    */
   async createFull(connection: PoolConnection, params: any): Promise<{ productId: number, code: string, slug: string }> {
-      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_product_id, @p_out_code, @p_out_slug)';
+      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_product_id, @p_out_code, @p_out_slug)';
       await connection.query(sql, [
           params.p_name,
           params.p_slug_opt,
@@ -207,12 +208,13 @@ export const productRepository = {
           params.p_allow_photo,
           params.p_photo_price,
           params.p_care,
-          params.p_includes,
-          params.p_dimensions,
+          params.p_short_description,
+          params.p_specifications,
           params.p_tag_ids_csv,
           params.p_occasion_ids_csv,
-          params.p_primary_image_url,
-          params.p_primary_image_alt
+          params.p_image_urls_csv,
+          params.p_image_alts_csv,
+          params.p_variants_csv
       ]);
       const [[result]] = await connection.query('SELECT @p_out_product_id as productId, @p_out_code as code, @p_out_slug as slug');
       return result as { productId: number, code: string, slug: string };
@@ -221,8 +223,8 @@ export const productRepository = {
   /**
    * Actualiza un producto existente y sus relaciones usando el SP sp_Product_UpdateFull.
    */
-  async update(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
-    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_code, @p_out_slug)';
+  async updateFull(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
+    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_code, @p_out_slug)';
     await connection.query(sql, [
       params.p_product_id,
       params.p_name,
@@ -237,14 +239,13 @@ export const productRepository = {
       params.p_allow_photo,
       params.p_photo_price,
       params.p_care,
-      params.p_includes,
-      params.p_dimensions,
+      params.p_short_description,
+      params.p_specifications,
       params.p_tag_ids_csv,
       params.p_occasion_ids_csv,
-      params.p_replace_tags,
-      params.p_replace_occasions,
-      params.p_primary_image_url,
-      params.p_primary_image_alt
+      params.p_image_urls_csv,
+      params.p_image_alts_csv,
+      params.p_variants_csv,
     ]);
     const [[result]] = await connection.query('SELECT @p_out_code as code, @p_out_slug as slug');
     return result as { code: string, slug: string };

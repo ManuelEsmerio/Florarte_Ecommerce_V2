@@ -13,12 +13,23 @@ import type { DbProduct, Product, Tag } from '@/lib/definitions';
  * @returns Un objeto Product parcial, listo para ser enriquecido en la capa de servicio.
  */
 export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' | 'image' | 'images'> {
+  let specifications = null;
+  try {
+      if (row.specifications) {
+          specifications = JSON.parse(row.specifications);
+      }
+  } catch (e) {
+      console.error("Error parsing specifications JSON:", e);
+  }
+  
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     code: row.code,
     description: row.description,
+    short_description: row.short_description,
+    specifications: specifications,
     // El tipo Product espera 'price' y 'stock' como number. Si son null (porque hay variantes),
     // devolvemos 0 como un valor seguro por defecto. La lógica de la UI debe manejar esto.
     price: row.price ?? 0,
@@ -29,8 +40,6 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     is_deleted: !!row.is_deleted,
     // Mapeamos los nombres de columna de snake_case a camelCase.
     care: row.care_instructions,
-    includes: row.includes_description,
-    dimensions: row.dimensions,
     allow_photo: !!row.allow_photo,
     photo_price: row.photo_price ?? undefined,
     

@@ -74,7 +74,8 @@ export interface ProductVariant {
   sale_price?: number | null;
   stock: number;
   code?: string | null;
-  dimensions?: string | null;
+  short_description?: string | null;
+  specifications?: { key: string; value: string }[] | null;
   description?: string | null;
 }
 
@@ -111,6 +112,8 @@ export interface Product {
   slug: string;
   code: string;
   description: string | null;
+  short_description?: string | null;
+  specifications?: { key: string; value: string }[] | null;
   price: number;
   sale_price?: number | null;
   stock: number;
@@ -120,8 +123,6 @@ export interface Product {
   category: ProductCategory;
   tags?: Tag[];
   care?: string | null;
-  includes?: string | null;
-  dimensions?: string | null;
   image: string;
   images?: {
     id?: number;
@@ -142,6 +143,8 @@ export type DbProduct = {
   slug: string;
   code: string;
   description: string | null;
+  short_description?: string | null;
+  specifications?: string | null;
   price: number | null;
   sale_price: number | null;
   stock: number | null;
@@ -150,8 +153,6 @@ export type DbProduct = {
   is_deleted: boolean;
   category_id: number;
   care_instructions: string | null;
-  includes_description: string | null;
-  dimensions: string | null;
   allow_photo: boolean;
   photo_price: number | null;
   created_at: Date;

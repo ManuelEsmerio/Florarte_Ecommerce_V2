@@ -3,7 +3,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { useForm, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, FormProvider, useFormContext, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Badge } from '@/components/ui/badge';
-import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, Image as ImageIcon, Camera } from 'lucide-react';
+import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, ImageIcon, Camera, PlusCircle } from 'lucide-react';
 import { DndContext, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -33,8 +33,8 @@ const variantSchema = z.object({
   sale_price: z.coerce.number().optional().nullable(),
   stock: z.coerce.number().int().min(0, "El stock no puede ser negativo."),
   code: z.string().optional().nullable(),
-  dimensions: z.string().optional().nullable(),
-  description: z.string().optional().nullable(),
+  short_description: z.string().optional().nullable(),
+  specifications: z.array(z.object({ key: z.string(), value: z.string() })).optional().nullable(),
 });
 
 const productFormSchema = z.object({
@@ -43,6 +43,8 @@ const productFormSchema = z.object({
   slug: z.string().optional(),
   code: z.string().optional(),
   description: z.string().optional(),
+  short_description: z.string().max(160, 'La descripción corta no debe exceder los 160 caracteres.').optional(),
+  specifications: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
   category_id: z.coerce.number({ required_error: "Debes seleccionar una categoría." }).gt(0, "Debes seleccionar una categoría."),
   occasion_ids: z.array(z.number()).optional().default([]),
   tag_ids: z.array(z.number()).optional().default([]),
@@ -53,8 +55,6 @@ const productFormSchema = z.object({
   stock: z.coerce.number().int().optional(),
   variants: z.array(variantSchema).optional().default([]),
 
-  dimensions: z.string().optional(),
-  includes: z.string().optional(),
   care: z.string().optional(),
   allow_photo: z.boolean().default(false),
   photo_price: z.coerce.number().optional(),
@@ -89,7 +89,8 @@ function Step1_Info({ categories, occasions, tags }: { categories: ProductCatego
     return (
         <div className="space-y-4">
             <FormField control={control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto</FormLabel><FormControl><Input placeholder="Ramo de 12 Rosas Rojas" {...field} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea placeholder="Describe tu producto..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="short_description" render={({ field }) => (<FormItem><FormLabel>Descripción Corta (SEO)</FormLabel><FormControl><Input placeholder="Breve descripción para buscadores..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción Completa</FormLabel><FormControl><Textarea placeholder="Describe tu producto a detalle..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={control} name="category_id" render={({ field }) => (
                     <FormItem><FormLabel>Categoría</FormLabel>
@@ -150,8 +151,7 @@ function Step3_Details() {
 
     return (
          <div className="space-y-4">
-            <FormField control={control} name="dimensions" render={({ field }) => (<FormItem><FormLabel>Dimensiones</FormLabel><FormControl><Input placeholder="Aprox. 60cm de alto x 40cm de ancho" {...field} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={control} name="includes" render={({ field }) => (<FormItem><FormLabel>Qué Incluye</FormLabel><FormControl><Textarea placeholder="Ej: 12 rosas, follaje, envoltura..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <SpecificationsField name="specifications" label="Especificaciones del Producto" />
             <FormField control={control} name="care" render={({ field }) => (<FormItem><FormLabel>Cuidados del Producto</FormLabel><FormControl><Textarea placeholder="Ej: Mantener en agua fresca..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             
             <div className="p-4 border rounded-lg space-y-4">
@@ -202,23 +202,33 @@ function PriceFields() {
     );
 }
 
+const SpecificationsField = ({ name, label }: { name: any, label: string }) => {
+    const { control } = useFormContext<ProductFormValues>();
+    const { fields, append, remove } = useFieldArray({ control, name });
+
+    return (
+        <div className="space-y-2">
+            <Label>{label}</Label>
+            {fields.map((field, index) => (
+                <div key={field.id} className="flex gap-2 items-center">
+                    <Controller render={({ field }) => <Input {...field} placeholder="Atributo (ej. Altura)" />} name={`${name}.${index}.key`} control={control} />
+                    <Controller render={({ field }) => <Input {...field} placeholder="Valor (ej. 60cm aprox.)" />} name={`${name}.${index}.value`} control={control} />
+                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+            ))}
+            <Button type="button" variant="outline" size="sm" onClick={() => append({ key: '', value: '' })}><PlusCircle className="mr-2 h-4 w-4" />Agregar Especificación</Button>
+        </div>
+    );
+}
+
 function VariantsField() {
     const { control, watch, setValue } = useFormContext<ProductFormValues>();
-    const variants = watch('variants', []);
+    const { fields, append, remove } = useFieldArray({ control, name: "variants" });
 
-    const addVariant = () => {
-        const newVariant: ProductVariant = { id: Date.now(), name: '', price: 0, sale_price: undefined, stock: 0, description: '', dimensions: '', code: '' };
-        setValue('variants', [...(variants || []), newVariant]);
-    };
-
-    const removeVariant = (index: number) => {
-        setValue('variants', variants.filter((_, i) => i !== index));
-    };
-    
     return (
         <div className="space-y-2 mt-4">
-            {variants.map((variant, index) => (
-                <div key={variant.id || index} className="flex gap-2 items-start p-3 border rounded-md bg-muted/50">
+            {fields.map((variant, index) => (
+                <div key={variant.id} className="flex gap-2 items-start p-3 border rounded-md bg-muted/50">
                      <div className="flex-grow space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                            <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Variante</FormLabel><FormControl><Input {...field} placeholder="Ej: 50 Rosas" /></FormControl><FormMessage /></FormItem>)} />
@@ -226,14 +236,14 @@ function VariantsField() {
                            <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio de Oferta</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : null)} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel className="text-xs">SKU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Se genera al guardar" disabled /></FormControl><FormMessage /></FormItem>)} />
-                           <FormField control={control} name={`variants.${index}.dimensions`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Dimensiones (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Aprox. 70cm de alto" /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.short_description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Desc. Corta (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Descripción breve de la variante" /></FormControl><FormMessage /></FormItem>)} />
                         </div>
-                        <FormField control={control} name={`variants.${index}.description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Descripción (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Breve descripción de la variante" /></FormControl><FormMessage /></FormItem>)} />
+                        <SpecificationsField name={`variants.${index}.specifications`} label="Especificaciones de la Variante" />
                     </div>
-                     <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} className="mt-1 hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                     <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="mt-1 hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                 </div>
             ))}
-            <Button type="button" variant="outline" size="sm" onClick={addVariant}>Agregar Variante</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: 0, stock: 0 })}>Agregar Variante</Button>
         </div>
     );
 }
@@ -360,7 +370,7 @@ function MultiSelect({ options, selected, onChange, placeholder }: { options: { 
 interface ProductFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (data: ProductFormValues, images: File[], id?: number) => void;
+  onSave: (data: ProductFormValues, images: File[]) => void;
   product: Product | null;
   categories: ProductCategory[];
   occasions: Occasion[];
@@ -378,6 +388,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         name: '',
         code: '',
         description: '',
+        short_description: '',
+        specifications: [],
         category_id: undefined,
         occasion_ids: [],
         tag_ids: [],
@@ -385,15 +397,13 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         price: undefined,
         stock: undefined,
         variants: [],
-        dimensions: '',
-        includes: '',
         care: '',
         allow_photo: false,
         photo_price: undefined,
       }
     });
   
-    const { handleSubmit, reset, trigger, watch } = form;
+    const { handleSubmit, reset, trigger } = form;
   
     useEffect(() => {
       if (isOpen) {
@@ -403,6 +413,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           slug: product?.slug,
           code: product?.code || '',
           description: product?.description || '',
+          short_description: product?.short_description || '',
+          specifications: product?.specifications || [],
           category_id: product?.category.id,
           occasion_ids: product?.occasions?.map(o => o.id) || [],
           tag_ids: product?.tags?.map(t => t.id) || [],
@@ -411,8 +423,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           sale_price: product?.has_variants ? null : (product?.sale_price || null),
           stock: product?.has_variants ? undefined : product?.stock,
           variants: product?.has_variants ? product.variants?.map(v => ({...v, sale_price: v.sale_price || null})) : [],
-          dimensions: product?.dimensions || '',
-          includes: product?.includes || '',
           care: product?.care || '',
           allow_photo: product?.allow_photo || false,
           photo_price: product?.photo_price || undefined,
@@ -440,7 +450,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           existingImages: imageObjects.filter(img => !img.isNew).map(img => ({ src: img.preview, alt: data.name }))
         };
 
-        onSave(finalData, imageFiles, product?.id);
+        onSave(finalData, imageFiles);
     };
   
     const steps = [
@@ -449,8 +459,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         { label: "Multimedia", icon: <ImageIcon />},
         { label: "Detalles", icon: <List /> }
     ];
-
-    const hasVariants = watch('has_variants');
   
     return (
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -491,7 +499,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                         if (stepperProps.activeStep === 0) {
                                             isValid = await trigger(["name", "category_id"], { shouldFocus: true });
                                         } else if (stepperProps.activeStep === 1) {
-                                            isValid = true; // No validar en este paso, permitir avanzar.
+                                            isValid = await trigger(["price", "stock", "variants"], { shouldFocus: true });
                                         }
             
                                         if (isValid) {
@@ -516,4 +524,3 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
-
