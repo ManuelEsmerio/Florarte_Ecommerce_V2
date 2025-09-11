@@ -66,7 +66,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         // Public data fetching from a single, comprehensive endpoint
         const homeRes = await fetch('/api/home');
         const homeData = await handleApiResponse(homeRes);
-
+        
         setProducts(homeData.recommendedProducts || []); // Initially, only recommended are needed. Others load on demand.
         setCategories(homeData.categories || []);
         setOccasions(homeData.occasions || []);
@@ -85,11 +85,13 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [apiFetch, toast, pathname]);
   
   useEffect(() => {
-    if (!fetchInitiated.current) {
+    // Si no ha iniciado, o si la ruta cambió a/desde admin, recarga datos.
+    if (!fetchInitiated.current || (fetchInitiated.current && pathname.startsWith('/admin') !== (window as any).__isAdminRoute)) {
         fetchInitiated.current = true;
+        (window as any).__isAdminRoute = pathname.startsWith('/admin');
         fetchAppData();
     }
-  }, [fetchAppData]);
+  }, [fetchAppData, pathname]);
 
 
   const value: ProductContextType = {
