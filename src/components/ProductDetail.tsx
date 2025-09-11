@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { Product, ProductVariant } from "@/lib/definitions";
-import { Ruler, Package, Flower2, ArrowLeft } from 'lucide-react';
+import { Ruler, Package, Flower2, ArrowLeft, Star, Truck, RefreshCw } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import DateTimePicker from "./DateTimePicker";
 import { Badge } from "./ui/badge";
@@ -13,6 +13,7 @@ import ShippingPolicyDisplay from "./ShippingPolicyDisplay";
 import SubstitutionPolicyDisplay from "./SubstitutionPolicyDisplay";
 import { Button } from "./ui/button";
 import { useRouter } from "next/navigation";
+import Link from 'next/link';
 
 interface ProductDetailProps {
     product: Product;
@@ -86,8 +87,8 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                             <div>
                                     <h3 className="font-bold text-lg mb-2">Características</h3>
                                     <ul className="space-y-3 text-muted-foreground">
-                                    {product.dimensions && <li className="flex items-center"><Ruler className="h-5 w-5 mr-3 text-primary" />{product.dimensions}</li>}
-                                    {product.includes && <li className="flex items-center"><Package className="h-5 w-5 mr-3 text-primary" />Incluye: {product.includes}</li>}
+                                    {product.dimensions && <li className="flex items-center"><Ruler className="h-[1.4rem] w-[1.4rem] mr-2 text-primary" />{product.dimensions}</li>}
+                                    {product.includes && <li className="flex items-center"><Package className="h-[1.4rem] w-[1.4rem] mr-2 text-primary" />Incluye: {product.includes}</li>}
                                     {product.care && <li className="flex items-center"><Flower2 className="h-[1.4rem] w-[1.4rem] mr-2 text-primary" />Cuidado: {product.care}</li>}
                                 </ul>
                             </div>
@@ -100,6 +101,26 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                         <SubstitutionPolicyDisplay />
                     </TabsContent>
                 </Tabs>
+            </div>
+             <div className="max-w-4xl mx-auto mt-12 pt-8 border-t space-y-3 text-sm text-muted-foreground">
+                <div className="flex items-center gap-3">
+                    <Star className="w-5 h-5 text-primary" />
+                    <p>
+                        <Link href="/about" className="font-semibold text-foreground hover:text-primary hover:underline">Promesa de calidad.</Link> Elaboramos cada detalle utilizando solo las flores y materiales de la más alta calidad.
+                    </p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <Truck className="w-5 h-5 text-primary" />
+                    <p>
+                        <Link href="/shipping-policy" className="font-semibold text-foreground hover:text-primary hover:underline">Política de Envío.</Link> Garantizamos la entrega segura y puntual de tus regalos.
+                    </p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <RefreshCw className="w-5 h-5 text-primary" />
+                    <p>
+                        <Link href="/shipping-policy" className="font-semibold text-foreground hover:text-primary hover:underline">Política de Sustitución.</Link> Buscamos lograr el mayor parecido a las fotos sin sacrificar la calidad.
+                    </p>
+                </div>
             </div>
         </div>
     );
