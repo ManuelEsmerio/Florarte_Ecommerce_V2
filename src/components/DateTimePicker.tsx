@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, Edit, ShieldCheck, Truck, Flower2, Gift, Camera, ImageUp, Link as LinkIcon, Loader2, Share2, X } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Edit, ShieldCheck, Truck, Flower2, Gift, Camera, ImageUp, Link as LinkIcon, Loader2, Share2, X, RefreshCw, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -286,24 +286,30 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
           {editCartItemId ? 'Actualizar Producto' : 'Agregar al Carrito'}
         </Button>
         <div className="mt-6 space-y-3 text-sm text-muted-foreground">
-            <div className="flex items-center justify-center gap-6">
-                <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-green-600" />
-                    <span>Pago seguro</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Truck className="w-5 h-5 text-green-600" />
-                    <span>Entrega garantizada</span>
-                </div>
-                 <div className="flex items-center gap-2">
-                    <Flower2 className="w-5 h-5 text-green-600" />
-                    <span>Flores frescas</span>
-                </div>
-            </div>
              <p className="text-center text-xs flex items-center justify-center gap-2">
                 <Gift className="w-4 h-4" />
                 Incluye tarjeta para dedicatoria gratis.
             </p>
+            <div className="pt-4 space-y-3 text-sm text-muted-foreground">
+                <div className="flex items-center gap-3">
+                    <Star className="w-5 h-5 text-primary" />
+                    <p>
+                        <strong>🌸 Compromiso Florarte.</strong> Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza.
+                    </p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <Truck className="w-5 h-5 text-primary" />
+                    <p>
+                        <strong>🚚 Entrega Confiable.</strong> En Florarte cuidamos que tus regalos lleguen puntuales y en perfectas condiciones.
+                    </p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <RefreshCw className="w-5 h-5 text-primary" />
+                    <p>
+                        <strong>🔄 Sustitución Responsable.</strong> Si alguna flor no está disponible, realizamos cambios manteniendo la esencia y calidad del diseño original.
+                    </p>
+                </div>
+            </div>
         </div>
       </div>
       {lastAddedProduct && <AddedToCartModal isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedProduct} />}
@@ -312,3 +318,5 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
 };
 
 export default DateTimePicker;
+
+    
