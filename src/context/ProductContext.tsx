@@ -63,20 +63,15 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         setOrders(ordersData || []);
 
       } else {
-        // Public data fetching
-        const [productsRes, homeRes] = await Promise.all([
-            fetch('/api/products'),
-            fetch('/api/home')
-        ]);
-        
-        const productsData = await handleApiResponse(productsRes);
+        // Public data fetching from a single, comprehensive endpoint
+        const homeRes = await fetch('/api/home');
         const homeData = await handleApiResponse(homeRes);
 
-        setProducts(productsData.products || []);
-        setCategories(productsData.categories || []);
+        setProducts(homeData.recommendedProducts || []); // Initially, only recommended are needed. Others load on demand.
+        setCategories(homeData.categories || []);
+        setOccasions(homeData.occasions || []);
         setRecommendedProducts(homeData.recommendedProducts || []);
         setTestimonials(homeData.testimonials || []);
-        setOccasions(homeData.occasions || []);
       }
     } catch (error: any) {
       toast({
