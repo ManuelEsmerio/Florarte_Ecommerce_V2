@@ -345,8 +345,9 @@ export default function CartPage() {
                     </button>
                   </div>
 
-                  <div className="p-3 rounded-md bg-muted/50 text-muted-foreground text-sm flex items-center gap-3">
-                    <ClockIcon className="w-5 h-5" /> Podrás elegir el <strong>horario de entrega</strong> al pagar.
+                  <div className="p-3 rounded-md bg-muted/50 text-muted-foreground text-sm flex items-center justify-center gap-2">
+                    <ClockIcon className="w-5 h-5" />
+                    <span>Podrás elegir el <strong>horario de entrega</strong> al pagar.</span>
                   </div>
 
                   {appliedCoupon ? (
