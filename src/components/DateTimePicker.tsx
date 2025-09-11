@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, Edit } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Edit, ShieldCheck, Truck, Flower2, Gift, Camera, ImageUp, Link as LinkIcon, Loader2, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -18,23 +18,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
-import { cn, formatTimeSlotForUI, parseTimeSlotFromUI } from '@/lib/utils';
+import { cn, formatTimeSlotForUI } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
 import type { Product, ProductVariant } from '@/lib/definitions';
-import { Checkbox } from '@/components/ui/checkbox';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
-import { useAuth } from '@/context/AuthContext';
 import { AddedToCartModal } from './AddedToCartModal';
 import { Input } from './ui/input';
 import { FacebookIcon } from './icons/facebook-icon';
 import { WhatsAppIcon } from './icons/whatsapp-icon';
-import { Camera, ImageUp, Link as LinkIcon, Loader2, Share2, X } from 'lucide-react';
+import { Label } from './ui/label';
 
 interface DateTimePickerProps {
   product: Product;
@@ -61,7 +57,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const [addedToCartModalOpen, setAddedToCartModalOpen] = useState(false);
   const [lastAddedItemId, setLastAddedItemId] = useState<string | null>(null);
   
-  const { name } = product;
+  const { name, category, occasions } = product;
   
   const displayPrice = useMemo(() => selectedVariant ? selectedVariant.price : product.price, [product.price, selectedVariant]);
   const displaySalePrice = useMemo(() => selectedVariant ? selectedVariant.sale_price ?? null : product.sale_price ?? null, [product.sale_price, selectedVariant]);
@@ -194,6 +190,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   };
 
   const lastAddedProduct = lastAddedItemId && cart ? cart.find(item => item.cartItemId === lastAddedItemId) : null;
+  const subtitle = `Un ${category.name.toLowerCase()} para celebrar ${occasions?.[0]?.name.toLowerCase() || 'un momento especial'}.`
 
   return (
     <>
@@ -201,6 +198,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         <div className="flex justify-between items-start gap-4">
             <div className="flex-1">
                 <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">{name}</h1>
+                <p className="text-muted-foreground mt-2">{subtitle}</p>
             </div>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -287,7 +285,26 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         <Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>
           {editCartItemId ? 'Actualizar Producto' : 'Agregar al Carrito'}
         </Button>
-        <p className="text-center text-xs text-muted-foreground mt-2 px-4">El mensaje de la tarjeta podrás escribirlo más adelante.</p>
+        <div className="mt-6 space-y-3 text-sm text-muted-foreground">
+            <div className="flex items-center justify-center gap-6">
+                <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-green-600" />
+                    <span>Pago seguro</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Truck className="w-5 h-5 text-green-600" />
+                    <span>Entrega garantizada</span>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Flower2 className="w-5 h-5 text-green-600" />
+                    <span>Flores frescas</span>
+                </div>
+            </div>
+             <p className="text-center text-xs flex items-center justify-center gap-2">
+                <Gift className="w-4 h-4" />
+                Incluye tarjeta para dedicatoria gratis.
+            </p>
+        </div>
       </div>
       {lastAddedProduct && <AddedToCartModal isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedProduct} />}
     </>
