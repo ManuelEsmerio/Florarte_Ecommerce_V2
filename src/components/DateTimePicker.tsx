@@ -291,24 +291,15 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                 Incluye tarjeta para dedicatoria gratis.
             </p>
             <div className="pt-4 space-y-3 text-sm text-muted-foreground">
-                <div className="flex items-center gap-3">
-                    <Star className="w-5 h-5 text-primary" />
-                    <p>
-                        <strong>🌸 Compromiso Florarte.</strong> Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza.
-                    </p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <Truck className="w-5 h-5 text-primary" />
-                    <p>
-                        <strong>🚚 Entrega Confiable.</strong> En Florarte cuidamos que tus regalos lleguen puntuales y en perfectas condiciones.
-                    </p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <RefreshCw className="w-5 h-5 text-primary" />
-                    <p>
-                        <strong>🔄 Sustitución Responsable.</strong> Si alguna flor no está disponible, realizamos cambios manteniendo la esencia y calidad del diseño original.
-                    </p>
-                </div>
+                <p>
+                    <Link href="/about" className="font-bold hover:underline text-foreground">Compromiso Florarte:</Link> Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza.
+                </p>
+                <p>
+                    <Link href="/shipping-policy" className="font-bold hover:underline text-foreground">Entrega Confiable:</Link> En Florarte cuidamos que tus regalos lleguen puntuales y en perfectas condiciones.
+                </p>
+                <p>
+                    <Link href="/shipping-policy" className="font-bold hover:underline text-foreground">Sustitución Responsable:</Link> Si alguna flor no está disponible, realizamos cambios manteniendo la esencia y calidad del diseño original.
+                </p>
             </div>
         </div>
       </div>
@@ -318,5 +309,3 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
 };
 
 export default DateTimePicker;
-
-    
