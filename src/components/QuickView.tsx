@@ -1,3 +1,4 @@
+
 // src/components/QuickView.tsx
 'use client';
 
@@ -131,7 +132,7 @@ const InfoTabs = ({ product }: { product: Product }) => (
                 <ul className="space-y-2">
                     {product.dimensions && <li className="flex items-center"><Ruler className="h-4 w-4 mr-2 text-primary" />{product.dimensions}</li>}
                     {product.includes && <li className="flex items-center"><Package className="h-4 w-4 mr-2 text-primary" />Incluye: {product.includes}</li>}
-                    {product.care && <li className="flex items-center"><Flower2 className="h-4 w-4 mr-2 text-primary" />Cuidado: {product.care}</li>}
+                    {product.care && <li className="flex items-center"><Flower2 className="h-5 w-5 mr-1.5 text-primary" />Cuidado: {product.care}</li>}
                 </ul>
             </div>
         </TabsContent>
