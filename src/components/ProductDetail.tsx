@@ -1,4 +1,3 @@
-
 // src/components/ProductDetail.tsx
 'use client';
 
@@ -47,11 +46,6 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                         <ArrowLeft className="h-6 w-6" />
                     </Button>
                     <ProductImageCarousel images={product.images || [{ src: product.image, alt: product.name, hint: '' }]} />
-                     {product.code && (
-                        <p className="text-center text-sm text-muted-foreground mt-4 font-mono">
-                            Código: {selectedVariant?.code || product.code}
-                        </p>
-                    )}
                 </div>
 
                 <div className="w-full">
@@ -89,7 +83,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                                     <ul className="space-y-3 text-muted-foreground">
                                     {product.dimensions && <li className="flex items-center"><Ruler className="h-[1.4rem] w-[1.4rem] mr-2 text-primary" />{product.dimensions}</li>}
                                     {product.includes && <li className="flex items-center"><Package className="h-[1.4rem] w-[1.4rem] mr-2 text-primary" />Incluye: {product.includes}</li>}
-                                    {product.care && <li className="flex items-center"><Flower2 className="h-[1.4rem] w-[1.4rem] mr-2 text-primary" />Cuidado: {product.care}</li>}
+                                    {product.care && <li className="flex items-center"><Flower2 className="h-5 w-5 mr-1.5 text-primary" />Cuidado: {product.care}</li>}
                                 </ul>
                             </div>
                         </div>

@@ -1,4 +1,3 @@
-
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -193,14 +192,21 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
 
   const lastAddedProduct = lastAddedItemId && cart ? cart.find(item => item.cartItemId === lastAddedItemId) : null;
   const subtitle = `Un ${category.name.toLowerCase()} para celebrar ${occasions?.[0]?.name.toLowerCase() || 'un momento especial'}.`
+  
+  const dynamicProductName = useMemo(() => {
+    if (product.has_variants && selectedVariant) {
+      return `${product.name} con ${selectedVariant.name}`;
+    }
+    return product.name;
+  }, [product, selectedVariant]);
 
   return (
     <>
-      <div className="space-y-4">
+      <div className="space-y-2">
         <div className="flex justify-between items-start gap-4">
             <div className="flex-1">
-                <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">{name}</h1>
-                <p className="text-muted-foreground mt-2">{subtitle}</p>
+                <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">{dynamicProductName}</h1>
+                <p className="text-muted-foreground mt-1 text-sm font-mono">SKU: {displayCode}</p>
             </div>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -213,8 +219,9 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
-        <div className="flex items-baseline gap-4">
-            <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)}</p>
+        <p className="text-muted-foreground pt-1">{subtitle}</p>
+        <div className="flex items-baseline gap-4 pt-2">
+            <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)} <span className="text-lg font-normal text-muted-foreground">MXN</span></p>
             {displaySalePrice && finalPrice < originalPrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
         </div>
       </div>
@@ -287,34 +294,28 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
         <Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>
           {editCartItemId ? 'Actualizar Producto' : 'Agregar al Carrito'}
         </Button>
-        <div className="mt-6 space-y-3 text-sm text-muted-foreground">
-             <p className="text-center text-xs flex items-center justify-center gap-2">
+        <div className="mt-6 text-center text-sm text-muted-foreground">
+             <p className="flex items-center justify-center gap-2">
                 <Gift className="w-4 h-4" />
                 Incluye tarjeta para dedicatoria gratis.
             </p>
-            <Separator className="my-6" />
+        </div>
+         <Separator className="my-6" />
             <div className="space-y-4 text-sm text-muted-foreground">
                 <div className="flex items-start gap-3">
-                    <Star className="w-5 h-5 text-primary flex-shrink-0" />
-                    <div>
-                        <Link href="/about" className="font-bold hover:underline text-foreground">Promesa de calidad.</Link> Elaboramos cada detalle utilizando solo las flores y materiales de la más alta calidad.
-                    </div>
+                     <Link href="/about" className="font-bold hover:underline text-foreground flex-shrink-0">Compromiso Florarte:</Link>
+                    <span>Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza.</span>
                 </div>
                 <div className="flex items-start gap-3">
-                    <Truck className="w-5 h-5 text-primary flex-shrink-0" />
-                    <div>
-                         <Link href="/shipping-policy" className="font-bold hover:underline text-foreground">Política de Envío.</Link> Garantizamos la entrega segura y puntual de tus regalos.
-                    </div>
+                     <Link href="/shipping-policy" className="font-bold hover:underline text-foreground flex-shrink-0">Entrega Confiable:</Link>
+                    <span>En Florarte cuidamos que tus regalos lleguen puntuales y en perfectas condiciones.</span>
                 </div>
                 <div className="flex items-start gap-3">
-                    <RefreshCw className="w-5 h-5 text-primary flex-shrink-0" />
-                    <div>
-                        <Link href="/shipping-policy" className="font-bold hover:underline text-foreground">Política de Sustitución.</Link> Buscamos lograr el mayor parecido a las fotos sin sacrificar la calidad.
-                    </div>
+                    <Link href="/shipping-policy" className="font-bold hover:underline text-foreground flex-shrink-0">Sustitución Responsable:</Link>
+                    <span>Si alguna flor no está disponible, realizamos cambios manteniendo la esencia y calidad del diseño original.</span>
                 </div>
             </div>
         </div>
-      </div>
       {lastAddedProduct && <AddedToCartModal isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedProduct} />}
     </>
   );

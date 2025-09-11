@@ -1,4 +1,3 @@
-
 // src/components/QuickView.tsx
 'use client';
 
@@ -25,7 +24,6 @@ const QuickViewSkeleton = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
         <div className="w-full space-y-4">
              <Skeleton className="aspect-square w-full" />
-             <Skeleton className="h-6 w-1/4" />
         </div>
         <div className="w-full space-y-6">
             <Skeleton className="h-10 w-3/4" />
@@ -90,11 +88,6 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
                             <div className="w-full">
                                <ProductImageCarousel images={detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name, hint: '' }]} />
-                               {detailedProduct.code && (
-                                    <p className="text-center text-sm text-muted-foreground mt-4 font-mono">
-                                        Código: {selectedVariant?.code || detailedProduct.code}
-                                    </p>
-                                )}
                                 <div className="mt-8 md:hidden">
                                     <InfoTabs product={detailedProduct}/>
                                 </div>
