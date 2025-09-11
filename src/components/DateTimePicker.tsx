@@ -292,8 +292,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                 <Gift className="w-4 h-4" />
                 Incluye tarjeta para dedicatoria gratis.
             </p>
-            <Separator className="my-4" />
-            <div className="space-y-3 text-sm text-muted-foreground">
+            <Separator className="my-6" />
+            <div className="space-y-4 text-sm text-muted-foreground">
                 <div className="flex items-start gap-3">
                     <Star className="w-5 h-5 text-primary flex-shrink-0" />
                     <div>
