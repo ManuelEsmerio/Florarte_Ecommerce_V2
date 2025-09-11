@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { Stepper } from '@/components/ui/stepper';
 import type { Product, ProductCategory, Occasion, ProductVariant, Tag } from '@/lib/definitions';
+import { Label } from '@/components/ui/label';
 
 
 const variantSchema = z.object({
