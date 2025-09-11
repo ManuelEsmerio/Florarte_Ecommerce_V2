@@ -102,26 +102,6 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                     </TabsContent>
                 </Tabs>
             </div>
-             <div className="max-w-4xl mx-auto mt-12 pt-8 border-t space-y-3 text-sm text-muted-foreground">
-                <div className="flex items-center gap-3">
-                    <Star className="w-5 h-5 text-primary" />
-                    <p>
-                        <Link href="/about" className="font-semibold text-foreground hover:text-primary hover:underline">Promesa de calidad.</Link> Elaboramos cada detalle utilizando solo las flores y materiales de la más alta calidad.
-                    </p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <Truck className="w-5 h-5 text-primary" />
-                    <p>
-                        <Link href="/shipping-policy" className="font-semibold text-foreground hover:text-primary hover:underline">Política de Envío.</Link> Garantizamos la entrega segura y puntual de tus regalos.
-                    </p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <RefreshCw className="w-5 h-5 text-primary" />
-                    <p>
-                        <Link href="/shipping-policy" className="font-semibold text-foreground hover:text-primary hover:underline">Política de Sustitución.</Link> Buscamos lograr el mayor parecido a las fotos sin sacrificar la calidad.
-                    </p>
-                </div>
-            </div>
         </div>
     );
 }
