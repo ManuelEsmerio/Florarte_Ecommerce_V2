@@ -1,3 +1,4 @@
+
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
@@ -76,7 +77,7 @@ export const cartService = {
    */
   async updateQuantity(cartItemId: number, newQuantity: number, identity: GetContentsParams) {
     if (newQuantity < 1) {
-      await this.removeItem(cartItemId);
+      await this.removeItem(cartItemId, identity);
     } else {
       await cartRepository.updateItemQuantity(cartItemId, newQuantity);
     }

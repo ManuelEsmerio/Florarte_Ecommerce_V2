@@ -26,7 +26,7 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     id: row.id,
     name: row.name,
     slug: row.slug,
-    code: row.code,
+    code: row.sku_short,
     description: row.description,
     short_description: row.short_description,
     specifications: specifications,

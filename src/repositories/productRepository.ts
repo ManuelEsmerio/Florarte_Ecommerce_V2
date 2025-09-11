@@ -86,7 +86,7 @@ export const productRepository = {
    * Encuentra las variantes de un producto.
    */
   async findVariantsByProductId(productId: number): Promise<ProductVariant[]> {
-    const sql = `SELECT id, name, price, sale_price, stock, code, short_description, specifications, description FROM product_variants WHERE product_id = ? AND is_deleted = 0 ORDER BY price ASC`;
+    const sql = `SELECT id, name, price, sale_price, stock, sku_short as code, short_description, specifications, description FROM product_variants WHERE product_id = ? AND is_deleted = 0 ORDER BY price ASC`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
     return rows as ProductVariant[];
   },

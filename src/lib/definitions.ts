@@ -141,7 +141,8 @@ export type DbProduct = {
   id: number;
   name: string;
   slug: string;
-  code: string;
+  sku_short: string;
+  sku_long: string;
   description: string | null;
   short_description?: string | null;
   specifications?: string | null;
