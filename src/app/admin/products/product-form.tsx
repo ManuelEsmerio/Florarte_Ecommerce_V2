@@ -205,21 +205,28 @@ function PriceFields() {
     );
 }
 
-const SpecificationsField = ({ name, label }: { name: any, label: string }) => {
+function SpecificationsField({ name, label }: { name: any, label: string }) {
     const { control } = useFormContext<ProductFormValues>();
     const { fields, append, remove } = useFieldArray({ control, name });
 
     return (
-        <div className="space-y-2">
-            <Label>{label}</Label>
-            {fields.map((field, index) => (
-                <div key={field.id} className="flex gap-2 items-center">
-                    <Controller render={({ field }) => <Input {...field} placeholder="Atributo (ej. Altura)" />} name={`${name}.${index}.key`} control={control} />
-                    <Controller render={({ field }) => <Input {...field} placeholder="Valor (ej. 60cm aprox.)" />} name={`${name}.${index}.value`} control={control} />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-            ))}
-            <Button type="button" variant="outline" size="sm" onClick={() => append({ key: '', value: '' })}><PlusCircle className="mr-2 h-4 w-4" />Agregar Especificación</Button>
+        <div className="space-y-4">
+             <div className="flex items-center justify-between">
+                <Label>{label}</Label>
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ key: '', value: '' })}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Agregar
+                </Button>
+            </div>
+            <div className="space-y-2">
+                {fields.map((field, index) => (
+                    <div key={field.id} className="flex gap-2 items-center">
+                        <Controller render={({ field }) => <Input {...field} placeholder="Atributo (ej. Altura)" />} name={`${name}.${index}.key`} control={control} />
+                        <Controller render={({ field }) => <Input {...field} placeholder="Valor (ej. 60cm aprox.)" />} name={`${name}.${index}.value`} control={control} />
+                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
@@ -229,10 +236,14 @@ function VariantsField() {
     const { fields, append, remove } = useFieldArray({ control, name: "variants" });
 
     return (
-        <div className="space-y-2 mt-4">
+        <div className="space-y-4 mt-4">
             {fields.map((variant, index) => (
-                <div key={variant.id} className="flex gap-2 items-start p-3 border rounded-md bg-muted/50">
-                     <div className="flex-grow space-y-3">
+                <div key={variant.id} className="p-4 border rounded-md bg-muted/50">
+                    <div className="flex justify-between items-center mb-4">
+                        <p className="font-semibold">Variante #{index + 1}</p>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                     <div className="flex-grow space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                            <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Variante</FormLabel><FormControl><Input {...field} placeholder="Ej: 50 Rosas" /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} /></FormControl><FormMessage /></FormItem>)} />
@@ -243,7 +254,6 @@ function VariantsField() {
                         </div>
                         <SpecificationsField name={`variants.${index}.specifications`} label="Especificaciones de la Variante" />
                     </div>
-                     <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="mt-1 hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                 </div>
             ))}
             <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: 0, stock: 0 })}>Agregar Variante</Button>
@@ -527,4 +537,5 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
+
 
