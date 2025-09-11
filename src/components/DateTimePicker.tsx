@@ -1,3 +1,4 @@
+
 // src/components/DateTimePicker.tsx
 "use client";
 
@@ -31,6 +32,7 @@ import { Input } from './ui/input';
 import { FacebookIcon } from './icons/facebook-icon';
 import { WhatsAppIcon } from './icons/whatsapp-icon';
 import { Label } from './ui/label';
+import { Separator } from './ui/separator';
 
 interface DateTimePickerProps {
   product: Product;
@@ -290,16 +292,26 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                 <Gift className="w-4 h-4" />
                 Incluye tarjeta para dedicatoria gratis.
             </p>
-            <div className="pt-4 space-y-3 text-sm text-muted-foreground">
-                <p>
-                    <Link href="/about" className="font-bold hover:underline text-foreground">Compromiso Florarte:</Link> Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza.
-                </p>
-                <p>
-                    <Link href="/shipping-policy" className="font-bold hover:underline text-foreground">Entrega Confiable:</Link> En Florarte cuidamos que tus regalos lleguen puntuales y en perfectas condiciones.
-                </p>
-                <p>
-                    <Link href="/shipping-policy" className="font-bold hover:underline text-foreground">Sustitución Responsable:</Link> Si alguna flor no está disponible, realizamos cambios manteniendo la esencia y calidad del diseño original.
-                </p>
+            <Separator className="my-4" />
+            <div className="space-y-3 text-sm text-muted-foreground">
+                <div className="flex items-start gap-3">
+                    <Star className="w-5 h-5 text-primary flex-shrink-0" />
+                    <div>
+                        <Link href="/about" className="font-bold hover:underline text-foreground">Promesa de calidad.</Link> Elaboramos cada detalle utilizando solo las flores y materiales de la más alta calidad.
+                    </div>
+                </div>
+                <div className="flex items-start gap-3">
+                    <Truck className="w-5 h-5 text-primary flex-shrink-0" />
+                    <div>
+                         <Link href="/shipping-policy" className="font-bold hover:underline text-foreground">Política de Envío.</Link> Garantizamos la entrega segura y puntual de tus regalos.
+                    </div>
+                </div>
+                <div className="flex items-start gap-3">
+                    <RefreshCw className="w-5 h-5 text-primary flex-shrink-0" />
+                    <div>
+                        <Link href="/shipping-policy" className="font-bold hover:underline text-foreground">Política de Sustitución.</Link> Buscamos lograr el mayor parecido a las fotos sin sacrificar la calidad.
+                    </div>
+                </div>
             </div>
         </div>
       </div>
