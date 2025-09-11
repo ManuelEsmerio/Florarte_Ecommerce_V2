@@ -9,7 +9,17 @@ import sharp from 'sharp';
  */
 export function getPublicUrlForPath(filePath: string): string {
     if (!filePath || !filePath.includes('/')) return ""; // Basic check for valid path
-    const bucketName = adminStorage.bucket().name;
-    // Note: Standard public URL format, requires object to be publicly accessible.
-    return `https://storage.googleapis.com/${bucketName}/${filePath}`;
+    
+    // The public URL is constructed from the bucket name and the file path.
+    // This format is consistent and doesn't require signing URLs for public objects.
+    const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+    if (!bucketName) {
+        console.error("Firebase Storage bucket name is not configured.");
+        return "";
+    }
+    
+    // Replaces spaces with %20 for URL compatibility
+    const encodedFilePath = filePath.replace(/ /g, '%20');
+
+    return `https://storage.googleapis.com/${bucketName}/${encodedFilePath}`;
 }
