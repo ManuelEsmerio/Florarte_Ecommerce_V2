@@ -36,6 +36,7 @@ const variantSchema = z.object({
   code: z.string().optional().nullable(),
   short_description: z.string().optional().nullable(),
   specifications: z.array(z.object({ key: z.string(), value: z.string() })).optional().nullable(),
+  description: z.string().optional().nullable(),
 });
 
 const productFormSchema = z.object({
@@ -526,3 +527,4 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
+
