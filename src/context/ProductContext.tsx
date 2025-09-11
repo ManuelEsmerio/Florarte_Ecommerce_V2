@@ -28,7 +28,7 @@ interface ProductContextType {
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
-  const { apiFetch } = useAuth();
+  const { apiFetch, loading: authLoading } = useAuth(); // Depender del estado de carga de AuthContext
   const { toast } = useToast();
   const pathname = usePathname();
   const [products, setProducts] = useState<Product[]>([]);
@@ -67,10 +67,9 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         const homeRes = await fetch('/api/home');
         const homeData = await handleApiResponse(homeRes);
         
-        setProducts(homeData.recommendedProducts || []); // Initially, only recommended are needed. Others load on demand.
+        setRecommendedProducts(homeData.recommendedProducts || []);
         setCategories(homeData.categories || []);
         setOccasions(homeData.occasions || []);
-        setRecommendedProducts(homeData.recommendedProducts || []);
         setTestimonials(homeData.testimonials || []);
       }
     } catch (error: any) {
@@ -85,13 +84,16 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [apiFetch, toast, pathname]);
   
   useEffect(() => {
-    // Si no ha iniciado, o si la ruta cambió a/desde admin, recarga datos.
-    if (!fetchInitiated.current || (fetchInitiated.current && pathname.startsWith('/admin') !== (window as any).__isAdminRoute)) {
+    // Solo proceder si la autenticación ha terminado de cargar
+    if (!authLoading) {
+      const isAdminRoute = pathname.startsWith('/admin');
+       if (!fetchInitiated.current || (fetchInitiated.current && isAdminRoute !== (window as any).__isAdminRoute)) {
         fetchInitiated.current = true;
-        (window as any).__isAdminRoute = pathname.startsWith('/admin');
+        (window as any).__isAdminRoute = isAdminRoute;
         fetchAppData();
+      }
     }
-  }, [fetchAppData, pathname]);
+  }, [fetchAppData, pathname, authLoading]); // <-- Añadir authLoading como dependencia
 
 
   const value: ProductContextType = {
