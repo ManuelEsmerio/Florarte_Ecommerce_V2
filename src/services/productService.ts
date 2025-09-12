@@ -98,7 +98,7 @@ export const productService = {
 
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
 
-    return { products, categories, dbOccasions, tags: dbTags };
+    return { products, categories, occasions: dbOccasions, tags: dbTags };
   },
 
   /**
