@@ -90,7 +90,7 @@ export const productService = {
       .map((v: any) => [
         v.name,
         v.price,
-        v.sale_price ?? '-', // Usar un guion para valores nulos
+        v.sale_price ?? '-',
         v.stock,
         v.short_description || '',
         v.description || '',
@@ -157,11 +157,11 @@ export const productService = {
         v.id || 0,
         v.name,
         v.price,
-        v.sale_price ?? '-', // Usar un guion para valores nulos
+        v.sale_price ?? '-',
         v.stock,
         v.short_description || '',
         v.description || '',
-        JSON.stringify(v.specifications || {})
+        v.specifications ? JSON.stringify(v.specifications) : '{}'
       ].join('|')).join(';');
 
     const spParams = {
