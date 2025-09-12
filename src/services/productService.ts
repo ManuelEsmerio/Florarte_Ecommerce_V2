@@ -1,3 +1,4 @@
+
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -153,7 +154,7 @@ export const productService = {
         p_slug_opt: '', // Regenerar slug a partir del nombre
         p_description: productData.description,
         p_price: productData.has_variants ? null : productData.price,
-        p_sale_price: productData.has_variants ? null : productData.sale_price,
+        p_sale_price: productData.has_variants ? null : (productData.sale_price || null),
         p_stock: productData.has_variants ? null : productData.stock,
         p_has_variants: productData.has_variants,
         p_status: productData.status || 'publicado',
@@ -246,3 +247,5 @@ export const productService = {
     );
   },
 };
+
+    
