@@ -7,6 +7,7 @@ import type { Product, ProductCategory, Occasion, Tag, Order, Testimonial } from
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useToast } from '@/hooks/use-toast';
 import { usePathname } from 'next/navigation';
+import { useAuth } from './AuthContext';
 
 interface ProductContextType {
   products: Product[];
@@ -29,6 +30,7 @@ const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
+  const { apiFetch, loading: authLoading } = useAuth();
   const pathname = usePathname();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
@@ -41,11 +43,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const fetchInitiated = useRef(false);
   const lastPathIsAdmin = useRef<boolean | null>(null);
 
-  const apiFetch = async (url: string) => {
-    // A simple wrapper for fetch that can be replaced with the one from AuthContext if needed
-    return fetch(url);
-  };
-  
   const fetchAppData = useCallback(async () => {
     setIsLoading(true);
     const isAdminRoute = pathname.startsWith('/admin');
@@ -86,16 +83,17 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [toast, pathname]);
+  }, [toast, pathname, apiFetch]);
   
   useEffect(() => {
     const isAdminRoute = pathname.startsWith('/admin');
-    if (!fetchInitiated.current || lastPathIsAdmin.current !== isAdminRoute) {
+    // We wait for auth to be resolved before fetching data.
+    if (!authLoading && (!fetchInitiated.current || lastPathIsAdmin.current !== isAdminRoute)) {
       fetchInitiated.current = true;
       lastPathIsAdmin.current = isAdminRoute;
       fetchAppData();
     }
-  }, [pathname, fetchAppData]);
+  }, [pathname, fetchAppData, authLoading]);
 
 
   const value: ProductContextType = {
