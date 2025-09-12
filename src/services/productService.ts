@@ -90,11 +90,11 @@ export const productService = {
       .map((v: any) => [
         v.name,
         v.price,
-        v.sale_price ? v.sale_price : '-',
+        v.sale_price !== null && v.sale_price !== '' ? v.sale_price : null,
         v.stock,
-        v.short_description || '',
-        v.description || '',
-        v.specifications && v.specifications.length > 0 ? JSON.stringify(v.specifications) : ''
+        v.short_description || null,
+        v.description || null,
+        (v.specifications && v.specifications.length > 0) ? JSON.stringify(v.specifications) : null
       ].join('|')).join(';');
 
     const spParams = {
@@ -111,7 +111,7 @@ export const productService = {
         p_photo_price: productData.photo_price || null,
         p_care: productData.care || null,
         p_short_description: productData.short_description || null,
-        p_specifications: productData.specifications && productData.specifications.length > 0 ? JSON.stringify(productData.specifications) : null,
+        p_specifications: (productData.specifications && productData.specifications.length > 0) ? JSON.stringify(productData.specifications) : null,
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_image_urls_csv: imageUrls.join(','),
@@ -157,11 +157,11 @@ export const productService = {
         v.id || 0,
         v.name,
         v.price,
-        v.sale_price ? v.sale_price : '-',
+        v.sale_price !== null && v.sale_price !== '' ? v.sale_price : null,
         v.stock,
-        v.short_description || '',
-        v.description || '',
-        v.specifications && v.specifications.length > 0 ? JSON.stringify(v.specifications) : ''
+        v.short_description || null,
+        v.description || null,
+        (v.specifications && v.specifications.length > 0) ? JSON.stringify(v.specifications) : null
       ].join('|')).join(';');
 
     const spParams = {
@@ -179,7 +179,7 @@ export const productService = {
         p_photo_price: productData.photo_price,
         p_care: productData.care,
         p_short_description: productData.short_description || null,
-        p_specifications: productData.specifications && productData.specifications.length > 0 ? JSON.stringify(productData.specifications) : null,
+        p_specifications: (productData.specifications && productData.specifications.length > 0) ? JSON.stringify(productData.specifications) : null,
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_replace_images: 1, // Siempre reemplazar imágenes para simplicidad
