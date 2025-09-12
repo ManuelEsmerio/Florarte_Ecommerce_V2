@@ -134,10 +134,10 @@ export const productService = {
 
     const imageAlts = files.map(file => productData.name);
     
-    // --- EJEMPLO DE CONSTRUCCIÓN DE `variants_csv` ---
-    // Transforma el array de variantes del formulario a la cadena CSV que espera el SP.
+    // --- CONSTRUCCIÓN DE `variants_csv` PARA CREAR ---
     // Formato por variante: "name|price|sale|stock|short_desc|desc|specifications_json"
     // Las variantes se separan por ";"
+    // CLAVE: Los valores nulos o indefinidos se convierten en cadenas vacías ('').
     const variantsCsv = (productData.variants || [])
       .map((v: any) => [
         nullify(v.name) ?? '',
@@ -146,11 +146,11 @@ export const productService = {
         toNullableNumber(v.stock) ?? '',
         nullify(v.short_description) ?? '',
         nullify(v.description) ?? '',
-        safeJsonStringify(v.specifications) ?? '' // Convierte las especificaciones de la variante a JSON
+        safeJsonStringify(v.specifications) ?? '' // Convierte las especificaciones a JSON seguro
       ].join('|')).join(';');
 
-    // --- EJEMPLO DE SCRIPT DE LLAMADA AL SP ---
-    // Este es el objeto de parámetros que se pasará a la base de datos.
+    // --- PARÁMETROS PARA EL STORED PROCEDURE `sp_Product_CreateFull` ---
+    // Este objeto de parámetros se pasará a la base de datos.
     const spParams = {
         p_name: productData.name,
         p_slug_opt: productData.slug,
@@ -209,7 +209,7 @@ export const productService = {
         .filter(ev => !submittedVariantIds.has(ev.id))
         .map(ev => ev.id);
 
-    // --- EJEMPLO DE CONSTRUCCIÓN DE `variants_csv` PARA ACTUALIZACIÓN ---
+    // --- CONSTRUCCIÓN DE `variants_csv` PARA ACTUALIZACIÓN ---
     // Formato: "id|name|price|sale|stock|short_desc|desc|specifications_json"
     // Si el ID es 0 o nulo, el SP creará una nueva variante. Si tiene ID, la actualizará.
     const variantsCsv = submittedVariants
@@ -217,14 +217,14 @@ export const productService = {
         v.id || 0, // ID existente o 0 para una nueva variante.
         nullify(v.name) ?? '',
         toNullableNumber(v.price) ?? '0',
-        toNullableNumber(v.sale_price) ?? '', // Un campo vacío aquí es manejado como NULL por el SP
+        toNullableNumber(v.sale_price) ?? '',
         toNullableNumber(v.stock) ?? '',
         nullify(v.short_description) ?? '',
         nullify(v.description) ?? '',
         safeJsonStringify(v.specifications) ?? ''
       ].join('|')).join(';');
 
-    // --- EJEMPLO DE SCRIPT DE LLAMADA AL SP ---
+    // --- PARÁMETROS PARA EL STORED PROCEDURE `sp_Product_UpdateFull` ---
     const spParams = {
         p_product_id: existingProduct.id,
         p_name: productData.name,
