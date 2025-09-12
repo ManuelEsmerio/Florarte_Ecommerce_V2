@@ -51,21 +51,32 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
 }
 
 
-function safeJsonStringify(data: any): string {
-    if (data === null || data === undefined) return 'null';
-    if (Array.isArray(data) && (data.length === 0 || data.every(item => typeof item === 'object' && Object.keys(item).length === 0))) {
-        return '[]';
-    }
-    try {
-        const str = JSON.stringify(data);
-        if (str === '"{}"') return 'null';
-        // Validate if it's a valid JSON before returning
-        JSON.parse(str); 
-        return str;
-    } catch (e) {
-        // If stringify fails or parsing fails, wrap it
-        return JSON.stringify({ raw: String(data) });
-    }
+function nullify(value: any): string | null {
+    if (value === undefined || value === null) return null;
+    const str = String(value).trim();
+    if (str === '' || str.toLowerCase() === 'null' || str === '-') return null;
+    return str;
+}
+
+function nullifyNumber(value: any): number | null {
+    const str = nullify(String(value));
+    if (str === null) return null;
+    const num = Number(str);
+    return isFinite(num) ? num : null;
+}
+
+function safeJsonStringify(data: any): string | null {
+  if (data === null || data === undefined) return null;
+  if (Array.isArray(data) && data.length === 0) return null;
+  if (typeof data === 'object' && Object.keys(data).length === 0) return null;
+  
+  try {
+    return JSON.stringify(data);
+  } catch (e) {
+    console.error("Error stringifying data:", e);
+    // En caso de un error inesperado, devuelve una cadena vacía o null
+    return null;
+  }
 }
 
 
@@ -81,7 +92,6 @@ export const productService = {
       tagRepository.findAll(),
     ]);
 
-    // Ensure category images have full public URLs
     const categories = dbCategories.map(c => ({
         ...c,
         image_url: getPublicUrlForPath(c.image_url)
@@ -94,7 +104,6 @@ export const productService = {
 
   /**
    * Crea un nuevo producto, sube sus imágenes y guarda las relaciones.
-   * Devuelve el conjunto de datos completo para actualizar el contexto del frontend.
    */
   async createProduct(productData: any, files: File[], creatorId: number) {
     
@@ -104,30 +113,30 @@ export const productService = {
 
     const imageAlts = files.map(file => productData.name);
     
-     const variantsCsv = (productData.variants || [])
+    const variantsCsv = (productData.variants || [])
       .map((v: any) => [
-        v.name || '',
-        v.price || 0,
-        v.sale_price || '',
-        v.stock === undefined ? '' : v.stock,
-        v.short_description || '',
-        v.description || '',
+        nullify(v.name),
+        nullifyNumber(v.price) ?? '0',
+        nullifyNumber(v.sale_price) ?? '',
+        nullifyNumber(v.stock) ?? '',
+        nullify(v.short_description),
+        nullify(v.description)
       ].join('|')).join(';');
 
     const spParams = {
-        p_name: productData.name,
-        p_slug_opt: '',
-        p_description: productData.description || null,
-        p_price: productData.has_variants ? null : productData.price,
-        p_sale_price: productData.has_variants ? null : (productData.sale_price || null),
-        p_stock: productData.has_variants ? null : productData.stock,
+        p_name: nullify(productData.name),
+        p_slug_opt: nullify(productData.slug),
+        p_description: nullify(productData.description),
+        p_price: nullifyNumber(productData.price),
+        p_sale_price: nullifyNumber(productData.sale_price),
+        p_stock: nullifyNumber(productData.stock),
         p_has_variants: productData.has_variants || false,
         p_status: 'publicado',
-        p_category_id: productData.category_id,
+        p_category_id: nullifyNumber(productData.category_id),
         p_allow_photo: productData.allow_photo || false,
-        p_photo_price: productData.photo_price || null,
-        p_care: productData.care || null,
-        p_short_description: productData.short_description || null,
+        p_photo_price: nullifyNumber(productData.photo_price),
+        p_care: nullify(productData.care),
+        p_short_description: nullify(productData.short_description),
         p_specifications: safeJsonStringify(productData.specifications),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
@@ -172,30 +181,30 @@ export const productService = {
     const variantsCsv = submittedVariants
       .map((v: any) => [
         v.id || 0,
-        v.name || '',
-        v.price || 0,
-        v.sale_price || '',
-        v.stock === undefined ? '' : v.stock,
-        v.short_description || '',
-        v.description || '',
+        nullify(v.name),
+        nullifyNumber(v.price) ?? '0',
+        nullifyNumber(v.sale_price) ?? '',
+        nullifyNumber(v.stock) ?? '',
+        nullify(v.short_description),
+        nullify(v.description),
         safeJsonStringify(v.specifications)
       ].join('|')).join(';');
 
     const spParams = {
         p_product_id: existingProduct.id,
-        p_name: productData.name,
+        p_name: nullify(productData.name),
         p_slug_opt: '', 
-        p_description: productData.description,
-        p_price: productData.has_variants ? null : productData.price,
-        p_sale_price: productData.has_variants ? null : (productData.sale_price || null),
-        p_stock: productData.has_variants ? null : productData.stock,
+        p_description: nullify(productData.description),
+        p_price: nullifyNumber(productData.price),
+        p_sale_price: nullifyNumber(productData.sale_price),
+        p_stock: nullifyNumber(productData.stock),
         p_has_variants: productData.has_variants,
         p_status: productData.status || 'publicado',
-        p_category_id: productData.category_id,
+        p_category_id: nullifyNumber(productData.category_id),
         p_allow_photo: productData.allow_photo,
-        p_photo_price: productData.photo_price,
-        p_care: productData.care,
-        p_short_description: productData.short_description || null,
+        p_photo_price: nullifyNumber(productData.photo_price),
+        p_care: nullify(productData.care),
+        p_short_description: nullify(productData.short_description),
         p_specifications: safeJsonStringify(productData.specifications),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,

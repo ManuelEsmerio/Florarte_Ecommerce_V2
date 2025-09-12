@@ -1,4 +1,4 @@
-
+// src/app/admin/products/product-form.tsx
 
 'use client';
 
@@ -258,7 +258,7 @@ function VariantsField() {
                     </div>
                 </div>
             ))}
-            <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: 0, stock: 0 })}>Agregar Variante</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: 0, stock: 0, specifications: [] })}>Agregar Variante</Button>
         </div>
     );
 }
