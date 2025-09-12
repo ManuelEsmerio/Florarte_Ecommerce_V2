@@ -87,8 +87,15 @@ export const productService = {
     const imageAlts = files.map(file => productData.name);
     
     const variantsCsv = (productData.variants || [])
-        .map((v: any) => `${v.name}|${v.price}|${v.sale_price || ''}|${v.stock}|${v.short_description || ''}|${JSON.stringify(v.specifications || {})}`)
-        .join(';');
+      .map((v: any) => [
+        v.name,
+        v.price,
+        v.sale_price ?? '-', // Usar un guion para valores nulos
+        v.stock,
+        v.short_description || '',
+        v.description || '',
+        JSON.stringify(v.specifications || {})
+      ].join('|')).join(';');
 
     const spParams = {
         p_name: productData.name,
@@ -131,8 +138,8 @@ export const productService = {
     );
 
     const finalImageUrls = [
-      ...(productData.existingImages || []).map((img: any) => img.src),
-      ...newImageUrls.map(url => getPublicUrlForPath(url))
+      ...(productData.existingImages || []).map((img: any) => img.src.replace(getPublicUrlForPath(''), '')), // Strip base URL
+      ...newImageUrls
     ];
     
     const finalImageAlts = finalImageUrls.map(() => productData.name);
@@ -146,13 +153,21 @@ export const productService = {
         .map(ev => ev.id);
 
     const variantsCsv = submittedVariants
-        .map((v: any) => `${v.id || 0}|${v.name}|${v.price}|${v.sale_price || ''}|${v.stock}|${v.short_description || ''}|${JSON.stringify(v.specifications || {})}`)
-        .join(';');
-    
+      .map((v: any) => [
+        v.id || 0,
+        v.name,
+        v.price,
+        v.sale_price ?? '-', // Usar un guion para valores nulos
+        v.stock,
+        v.short_description || '',
+        v.description || '',
+        JSON.stringify(v.specifications || {})
+      ].join('|')).join(';');
+
     const spParams = {
         p_product_id: existingProduct.id,
         p_name: productData.name,
-        p_slug_opt: '', // Regenerar slug a partir del nombre
+        p_slug_opt: '', // Enviar vacío para que el SP regenere el slug
         p_description: productData.description,
         p_price: productData.has_variants ? null : productData.price,
         p_sale_price: productData.has_variants ? null : (productData.sale_price || null),
@@ -168,7 +183,7 @@ export const productService = {
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_replace_images: 1, // Siempre reemplazar imágenes para simplicidad
-        p_image_urls_csv: finalImageUrls.map(url => url.split('/').slice(4).join('/')).join(','),
+        p_image_urls_csv: finalImageUrls.join(','),
         p_image_alts_csv: finalImageAlts.join(','),
         p_replace_tags: 1, // Siempre reemplazar
         p_replace_occasions: 1, // Siempre reemplazar
