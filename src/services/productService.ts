@@ -51,6 +51,7 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
   };
 }
 
+
 /**
  * Normaliza un valor a null si es undefined, null, o una cadena vacía/espacios.
  * @param value El valor a normalizar.
@@ -75,7 +76,9 @@ function toNullableNumber(value: any): number | null {
 }
 
 /**
- * Convierte de forma segura un objeto a una cadena JSON, o devuelve null si está vacío o es inválido.
+ * Convierte de forma segura un objeto a una cadena JSON.
+ * Si el objeto es nulo, inválido o vacío, devuelve null.
+ * Si falla la conversión, lo envuelve en un objeto 'raw' para que el SP lo maneje.
  * @param data El objeto a convertir.
  * @returns Una cadena JSON o null.
  */
@@ -90,9 +93,9 @@ function safeJsonStringify(data: any): string | null {
     if (jsonString === '[]' || jsonString === '{}') return null;
     return jsonString;
   } catch (e) {
-    // Si la entrada no es un objeto/array serializable válido, trátalo como texto plano
-    // Esto coincide con la lógica tolerante del SP.
-    return String(data);
+    // Si la serialización falla, se envuelve el valor como texto plano.
+    // El SP es tolerante y lo guardará como `{"raw":"texto problemático"}`.
+    return JSON.stringify({ raw: String(data) });
   }
 }
 
@@ -114,7 +117,7 @@ export const productService = {
         image_url: getPublicUrlForPath(c.image_url)
     }));
 
-    const products = await Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+    const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
 
     return { products, categories, occasions: dbOccasions, tags: dbTags };
   },
@@ -124,22 +127,30 @@ export const productService = {
    */
   async createProduct(productData: any, files: File[], creatorId: number) {
     
+    // Sube las imágenes a Firebase Storage y obtiene sus rutas.
     const imageUrls = await Promise.all(
       files.map((file, index) => saveProductImage(file, `${productData.name}-${Date.now()}-${index}`))
     );
 
     const imageAlts = files.map(file => productData.name);
     
+    // --- EJEMPLO DE CONSTRUCCIÓN DE `variants_csv` ---
+    // Transforma el array de variantes del formulario a la cadena CSV que espera el SP.
+    // Formato por variante: "name|price|sale|stock|short_desc|desc|specifications_json"
+    // Las variantes se separan por ";"
     const variantsCsv = (productData.variants || [])
       .map((v: any) => [
         nullify(v.name) ?? '',
         toNullableNumber(v.price) ?? '0',
-        toNullableNumber(v.sale_price) ?? '',
+        toNullableNumber(v.sale_price) ?? '', // Se convierte en '' si es null
         toNullableNumber(v.stock) ?? '',
         nullify(v.short_description) ?? '',
-        nullify(v.description) ?? ''
+        nullify(v.description) ?? '',
+        safeJsonStringify(v.specifications) ?? '' // Convierte las especificaciones de la variante a JSON
       ].join('|')).join(';');
 
+    // --- EJEMPLO DE SCRIPT DE LLAMADA AL SP ---
+    // Este es el objeto de parámetros que se pasará a la base de datos.
     const spParams = {
         p_name: productData.name,
         p_slug_opt: productData.slug,
@@ -154,7 +165,7 @@ export const productService = {
         p_photo_price: toNullableNumber(productData.photo_price),
         p_care: productData.care,
         p_short_description: productData.short_description,
-        p_specifications: safeJsonStringify(productData.specifications),
+        p_specifications: safeJsonStringify(productData.specifications), // Especificaciones del producto principal
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_image_urls_csv: imageUrls.join(','),
@@ -162,6 +173,7 @@ export const productService = {
         p_variants_csv: productData.has_variants ? variantsCsv : null,
     };
     
+    // Se ejecuta el SP dentro de una transacción auditada.
     await dbWithAudit(creatorId, async (conn: PoolConnection) => {
       await productRepository.createFull(conn, spParams);
     });
@@ -180,13 +192,15 @@ export const productService = {
       files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
     );
 
+    // Combina imágenes existentes y nuevas.
     const finalImageUrls = [
-      ...(productData.existingImages || []).map((img: any) => img.src.replace(getPublicUrlForPath(''), '')), // Strip base URL
+      ...(productData.existingImages || []).map((img: any) => img.src.replace(getPublicUrlForPath(''), '')),
       ...newImageUrls
     ];
     
     const finalImageAlts = finalImageUrls.map(() => productData.name);
 
+    // --- LÓGICA PARA VARIANTES ---
     const submittedVariants = productData.variants || [];
     const existingVariants = await productRepository.findVariantsByProductId(existingProduct.id);
 
@@ -195,22 +209,26 @@ export const productService = {
         .filter(ev => !submittedVariantIds.has(ev.id))
         .map(ev => ev.id);
 
+    // --- EJEMPLO DE CONSTRUCCIÓN DE `variants_csv` PARA ACTUALIZACIÓN ---
+    // Formato: "id|name|price|sale|stock|short_desc|desc|specifications_json"
+    // Si el ID es 0 o nulo, el SP creará una nueva variante. Si tiene ID, la actualizará.
     const variantsCsv = submittedVariants
       .map((v: any) => [
-        v.id || 0,
+        v.id || 0, // ID existente o 0 para una nueva variante.
         nullify(v.name) ?? '',
         toNullableNumber(v.price) ?? '0',
-        toNullableNumber(v.sale_price) ?? '',
+        toNullableNumber(v.sale_price) ?? '', // Un campo vacío aquí es manejado como NULL por el SP
         toNullableNumber(v.stock) ?? '',
         nullify(v.short_description) ?? '',
         nullify(v.description) ?? '',
         safeJsonStringify(v.specifications) ?? ''
       ].join('|')).join(';');
 
+    // --- EJEMPLO DE SCRIPT DE LLAMADA AL SP ---
     const spParams = {
         p_product_id: existingProduct.id,
         p_name: productData.name,
-        p_slug_opt: '', // Dejar que el SP regenere el slug basado en el nuevo nombre
+        p_slug_opt: '', // Se pasa vacío para que el SP lo regenere si el nombre cambia.
         p_description: productData.description,
         p_price: toNullableNumber(productData.price),
         p_sale_price: toNullableNumber(productData.sale_price),
@@ -222,7 +240,7 @@ export const productService = {
         p_photo_price: toNullableNumber(productData.photo_price),
         p_care: productData.care,
         p_short_description: productData.short_description,
-        p_specifications: safeJsonStringify(productData.specifications),
+        p_specifications: safeJsonStringify(productData.specifications), // Especificaciones del producto principal.
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_replace_images: 1, 
