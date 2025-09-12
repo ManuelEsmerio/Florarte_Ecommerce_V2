@@ -1,4 +1,3 @@
-
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
@@ -224,7 +223,7 @@ export const productRepository = {
    * Actualiza un producto existente y sus relaciones usando el SP sp_Product_UpdateFull.
    */
   async updateFull(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
-    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_code, @p_out_slug)';
+    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_code, @p_out_slug)';
     await connection.query(sql, [
       params.p_product_id,
       params.p_name,
@@ -243,9 +242,13 @@ export const productRepository = {
       params.p_specifications,
       params.p_tag_ids_csv,
       params.p_occasion_ids_csv,
+      params.p_replace_images,
       params.p_image_urls_csv,
       params.p_image_alts_csv,
+      params.p_replace_tags,
+      params.p_replace_occasions,
       params.p_variants_csv,
+      params.p_variant_ids_to_delete_csv
     ]);
     const [[result]] = await connection.query('SELECT @p_out_code as code, @p_out_slug as slug');
     return result as { code: string, slug: string };

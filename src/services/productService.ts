@@ -1,4 +1,3 @@
-
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -129,18 +128,22 @@ export const productService = {
       files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
     );
 
-    // Filter out old images that are not present in the new submission
-    const existingImages = (await productRepository.findImagesByProductId(existingProduct.id))
-        .map(img => getPublicUrlForPath(img.src));
-
     const finalImageUrls = [
-      ...productData.existingImages.map((img: any) => img.src).filter((src: string) => existingImages.includes(src)),
+      ...(productData.existingImages || []).map((img: any) => img.src),
       ...newImageUrls.map(url => getPublicUrlForPath(url))
     ];
     
     const finalImageAlts = finalImageUrls.map(() => productData.name);
 
-    const variantsCsv = (productData.variants || [])
+    const submittedVariants = productData.variants || [];
+    const existingVariants = await productRepository.findVariantsByProductId(existingProduct.id);
+
+    const submittedVariantIds = new Set(submittedVariants.map((v: any) => v.id).filter(Boolean));
+    const variantIdsToDelete = existingVariants
+        .filter(ev => !submittedVariantIds.has(ev.id))
+        .map(ev => ev.id);
+
+    const variantsCsv = submittedVariants
         .map((v: any) => `${v.id || 0}|${v.name}|${v.price}|${v.sale_price || ''}|${v.stock}|${v.short_description || ''}|${JSON.stringify(v.specifications || {})}`)
         .join(';');
     
@@ -162,9 +165,13 @@ export const productService = {
         p_specifications: JSON.stringify(productData.specifications || {}),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
+        p_replace_images: 1, // Siempre reemplazar imágenes para simplicidad
         p_image_urls_csv: finalImageUrls.map(url => url.split('/').slice(4).join('/')).join(','),
         p_image_alts_csv: finalImageAlts.join(','),
+        p_replace_tags: 1, // Siempre reemplazar
+        p_replace_occasions: 1, // Siempre reemplazar
         p_variants_csv: productData.has_variants ? variantsCsv : null,
+        p_variant_ids_to_delete_csv: variantIdsToDelete.join(',') || null
     };
     
     await dbWithAudit(editorId, async conn => {
