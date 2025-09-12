@@ -1,5 +1,4 @@
 
-
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -50,31 +49,30 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
   };
 }
 
-/**
- * Safely stringifies data for a JSON column. If the input is not a valid
- * object or array, it wraps it in a { "raw": "..." } object to prevent
- * MySQL from misinterpreting it as a number.
- * @param data The data to stringify.
- * @returns A valid JSON string or NULL.
- */
+
 function safeJsonStringify(data: any): string | null {
   if (data === null || data === undefined) {
     return null;
   }
-  // If it's an array or an object, stringify it directly
-  if (Array.isArray(data) || (typeof data === 'object' && data !== null)) {
-    // Filter out empty specifications
+  // Si ya es una cadena y parece JSON, la devolvemos.
+  if (typeof data === 'string') {
+    try {
+      JSON.parse(data);
+      return data;
+    } catch {
+       return JSON.stringify({ raw: data });
+    }
+  }
+  // Si es un objeto/array, lo convertimos
+  if (typeof data === 'object') {
+     // Filtramos especificaciones vacías antes de stringify
     if (Array.isArray(data) && data.every(item => !item.key && !item.value)) {
         return null;
     }
     return JSON.stringify(data);
   }
-  // If it's a string that might not be JSON, wrap it.
-  if (typeof data === 'string' && data.trim() !== '') {
-    return JSON.stringify({ raw: data });
-  }
-  // For other primitives or empty strings, return null.
-  return null;
+  // Para otros tipos, lo envolvemos
+  return JSON.stringify({ raw: data });
 }
 
 
@@ -115,14 +113,14 @@ export const productService = {
     
      const variantsCsv = (productData.variants || [])
       .map((v: any) => [
-        v.id || 0,
-        v.name || '',
-        v.price,
-        v.sale_price || null,
-        v.stock,
-        v.short_description || '',
-        v.description || '',
-        safeJsonStringify(v.specifications),
+          v.id || 0,
+          v.name || '',
+          v.price || 0,
+          v.sale_price || '', // Usar '' para nulos
+          v.stock || 0,
+          v.short_description || '',
+          v.description || '',
+          safeJsonStringify(v.specifications),
       ].join('|')).join(';');
 
     const spParams = {
@@ -184,9 +182,9 @@ export const productService = {
       .map((v: any) => [
         v.id || 0,
         v.name || '',
-        v.price,
-        v.sale_price || null,
-        v.stock,
+        v.price || 0,
+        v.sale_price || '', // Usar '' para nulos
+        v.stock || 0,
         v.short_description || '',
         v.description || '',
         safeJsonStringify(v.specifications)
