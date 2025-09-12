@@ -90,16 +90,16 @@ export const productService = {
       .map((v: any) => [
         v.name,
         v.price,
-        v.sale_price ?? '-',
+        v.sale_price ? v.sale_price : '-',
         v.stock,
         v.short_description || '',
         v.description || '',
-        JSON.stringify(v.specifications || {})
+        JSON.stringify(v.specifications || [])
       ].join('|')).join(';');
 
     const spParams = {
         p_name: productData.name,
-        p_slug_opt: productData.slug || '',
+        p_slug_opt: '',
         p_description: productData.description || null,
         p_price: productData.has_variants ? null : productData.price,
         p_sale_price: productData.has_variants ? null : productData.sale_price,
@@ -111,7 +111,7 @@ export const productService = {
         p_photo_price: productData.photo_price || null,
         p_care: productData.care || null,
         p_short_description: productData.short_description || null,
-        p_specifications: JSON.stringify(productData.specifications || {}),
+        p_specifications: JSON.stringify(productData.specifications || []),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_image_urls_csv: imageUrls.join(','),
@@ -157,11 +157,11 @@ export const productService = {
         v.id || 0,
         v.name,
         v.price,
-        v.sale_price ?? '-',
+        v.sale_price ? v.sale_price : '-',
         v.stock,
         v.short_description || '',
         v.description || '',
-        v.specifications ? JSON.stringify(v.specifications) : '{}'
+        JSON.stringify(v.specifications || [])
       ].join('|')).join(';');
 
     const spParams = {
@@ -179,7 +179,7 @@ export const productService = {
         p_photo_price: productData.photo_price,
         p_care: productData.care,
         p_short_description: productData.short_description || null,
-        p_specifications: JSON.stringify(productData.specifications || {}),
+        p_specifications: JSON.stringify(productData.specifications || []),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_replace_images: 1, // Siempre reemplazar imágenes para simplicidad
