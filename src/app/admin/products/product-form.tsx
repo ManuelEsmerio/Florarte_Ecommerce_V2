@@ -210,9 +210,9 @@ function SpecificationsField({ name, label }: { name: any, label: string }) {
     const { fields, append, remove } = useFieldArray({ control, name });
 
     return (
-        <div className="space-y-4">
-             <div className="flex items-center justify-between">
-                <Label>{label}</Label>
+        <div className="space-y-2">
+             <div className="flex items-center justify-between gap-4 mb-2">
+                <FormLabel>{label}</FormLabel>
                 <Button type="button" variant="outline" size="sm" onClick={() => append({ key: '', value: '' })}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Agregar
@@ -232,7 +232,7 @@ function SpecificationsField({ name, label }: { name: any, label: string }) {
 }
 
 function VariantsField() {
-    const { control, watch, setValue } = useFormContext<ProductFormValues>();
+    const { control } = useFormContext<ProductFormValues>();
     const { fields, append, remove } = useFieldArray({ control, name: "variants" });
 
     return (
@@ -241,7 +241,7 @@ function VariantsField() {
                 <div key={variant.id} className="p-4 border rounded-md bg-muted/50">
                     <div className="flex justify-between items-center mb-4">
                         <p className="font-semibold">Variante #{index + 1}</p>
-                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="text-muted-foreground hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                     </div>
                      <div className="flex-grow space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
@@ -252,7 +252,9 @@ function VariantsField() {
                            <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel className="text-xs">SKU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Se genera al guardar" disabled /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.short_description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Desc. Corta (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Descripción breve de la variante" /></FormControl><FormMessage /></FormItem>)} />
                         </div>
-                        <SpecificationsField name={`variants.${index}.specifications`} label="Especificaciones de la Variante" />
+                        <div className="mt-4">
+                            <SpecificationsField name={`variants.${index}.specifications`} label="Especificaciones de la Variante" />
+                        </div>
                     </div>
                 </div>
             ))}
@@ -460,6 +462,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         
         const finalData = {
           ...data,
+          specifications: data.specifications || [],
           existingImages: imageObjects.filter(img => !img.isNew).map(img => ({ src: img.preview, alt: data.name }))
         };
 
@@ -537,7 +540,3 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
-
-
-
-
