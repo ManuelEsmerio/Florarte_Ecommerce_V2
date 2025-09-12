@@ -22,8 +22,10 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
   const variants = variantsData.map(v => {
     let specs = null;
     try {
-        if(v.specifications){
-          specs = JSON.parse(v.specifications as any);
+        if(typeof v.specifications === 'string'){
+          specs = JSON.parse(v.specifications);
+        } else if (v.specifications) {
+          specs = v.specifications;
         }
     } catch(e) {
       //
@@ -49,33 +51,21 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
 }
 
 
-function safeJsonStringify(data: any): string | null {
-  if (data === null || data === undefined) {
-    return null;
-  }
-  // If data is an empty array or an array of empty objects, return null
-  if (Array.isArray(data) && (data.length === 0 || data.every(item => typeof item === 'object' && Object.keys(item).length === 0 && !item.key && !item.value))) {
-    return null;
-  }
-
-  // If data is a string, check if it's a valid JSON. If not, wrap it.
-  if (typeof data === 'string') {
-    try {
-      JSON.parse(data);
-      return data; // It's a valid JSON string
-    } catch (e) {
-      // It's not a JSON string, so wrap it
-      return JSON.stringify({ raw: data });
+function safeJsonStringify(data: any): string {
+    if (data === null || data === undefined) return 'null';
+    if (Array.isArray(data) && (data.length === 0 || data.every(item => typeof item === 'object' && Object.keys(item).length === 0))) {
+        return '[]';
     }
-  }
-
-  // If it's an object, stringify it
-  if (typeof data === 'object') {
-    return JSON.stringify(data);
-  }
-
-  // For other primitive types, wrap them
-  return JSON.stringify({ value: data });
+    try {
+        const str = JSON.stringify(data);
+        if (str === '"{}"') return 'null';
+        // Validate if it's a valid JSON before returning
+        JSON.parse(str); 
+        return str;
+    } catch (e) {
+        // If stringify fails or parsing fails, wrap it
+        return JSON.stringify({ raw: String(data) });
+    }
 }
 
 

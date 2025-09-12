@@ -437,7 +437,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           price: product?.has_variants ? undefined : product?.price,
           sale_price: product?.has_variants ? null : (product?.sale_price || null),
           stock: product?.has_variants ? undefined : product?.stock,
-          variants: product?.has_variants ? product.variants?.map(v => ({...v, sale_price: v.sale_price || null})) : [],
+          variants: product?.has_variants ? product.variants?.map(v => ({...v, sale_price: v.sale_price || null, specifications: v.specifications || []})) : [],
           care: product?.care || '',
           allow_photo: product?.allow_photo || false,
           photo_price: product?.photo_price || undefined,
@@ -462,7 +462,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         
         const finalData = {
           ...data,
-          specifications: data.specifications,
           existingImages: imageObjects.filter(img => !img.isNew).map(img => ({ src: img.preview, alt: data.name }))
         };
 
