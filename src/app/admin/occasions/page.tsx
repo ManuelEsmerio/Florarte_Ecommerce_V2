@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -24,6 +24,7 @@ export default function OccasionsPage() {
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion | null>(null);
+  const fetchInitiated = useRef(false);
 
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
@@ -43,7 +44,10 @@ export default function OccasionsPage() {
   }, [apiFetch, toast]);
 
   useEffect(() => {
-    fetchData();
+    if (!fetchInitiated.current) {
+        fetchInitiated.current = true;
+        fetchData();
+    }
   }, [fetchData]);
 
   const handleAdd = () => {
@@ -99,7 +103,7 @@ export default function OccasionsPage() {
     }
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [handleDelete, isDeletingId]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId]);
 
   const table = useReactTable({
     data: occasions,

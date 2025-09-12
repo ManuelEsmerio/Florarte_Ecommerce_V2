@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, SlidersHorizontal } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -20,7 +20,8 @@ import { useProductContext } from '@/context/ProductContext';
 
 const CategoryToolbar = ({ table }: { table: ReturnType<typeof useReactTable<ProductCategory>> }) => {
   const parentCategories = useMemo(() => {
-    return table.options.data.filter(c => !c.parent_id);
+    const allCats = (table.options.data || []) as ProductCategory[];
+    return allCats.filter(c => !c.parent_id);
   }, [table.options.data]);
 
   const selectedParent = table.getColumn('parent_id')?.getFilterValue() as string || 'all';
@@ -88,34 +89,40 @@ export default function CategoriesPage() {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
-  console.log('categories: ', categories);
-
   const sortedCategories = useMemo(() => {
     if (!categories?.length) return [];
 
+    const groups: Record<number, ProductCategory[]> = {};
+    const roots: ProductCategory[] = [];
+
     // 1) Agrupar por parent_id
-    const groups = categories.reduce((acc, cat) => {
-      const key = cat.parent_id ?? 0; // 0 = raíz (padres)
-      (acc[key] ||= []).push(cat);
-      return acc;
-    }, {} as Record<number, ProductCategory[]>);
+    for (const cat of categories) {
+      if (cat.parent_id) {
+        if (!groups[cat.parent_id]) {
+          groups[cat.parent_id] = [];
+        }
+        groups[cat.parent_id].push(cat);
+      } else {
+        roots.push(cat);
+      }
+    }
 
     // 2) Ordenar cada grupo por nombre (localeCompare con sensibilidad adecuada)
     const sortByName = (a: ProductCategory, b: ProductCategory) =>
       a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
 
-    Object.values(groups).forEach(list => list.sort(sortByName));
-
-    // 3) Aplanar en el orden: padre -> hijas (recursivo por si hay más niveles)
+    roots.sort(sortByName);
+    for(const key in groups) {
+      groups[key].sort(sortByName);
+    }
+    
+    // 3) Aplanar en el orden: padre -> hijas
     const out: ProductCategory[] = [];
-    const visit = (cat: ProductCategory) => {
-      out.push(cat);
-      const children = groups[cat.id] || [];
-      children.forEach(visit);
-    };
-
-    const roots = groups[0] || []; // padres (parent_id = null)
-    roots.forEach(visit);
+    for (const rootCat of roots) {
+      out.push(rootCat);
+      const children = groups[rootCat.id] || [];
+      out.push(...children);
+    }
 
     return out;
   }, [categories]);
@@ -175,7 +182,6 @@ export default function CategoriesPage() {
   const table = useReactTable({
     data: sortedCategories,
     columns: tableColumns,
-    manualSorting: true,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,

@@ -1,9 +1,9 @@
+
 // src/context/ProductContext.tsx
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useRef } from 'react';
 import type { Product, ProductCategory, Occasion, Tag, Order, Testimonial } from '@/lib/definitions';
-import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useToast } from '@/hooks/use-toast';
 import { usePathname } from 'next/navigation';
@@ -28,7 +28,6 @@ interface ProductContextType {
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
-  const { apiFetch, loading: authLoading } = useAuth(); // Depender del estado de carga de AuthContext
   const { toast } = useToast();
   const pathname = usePathname();
   const [products, setProducts] = useState<Product[]>([]);
@@ -40,7 +39,13 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const fetchInitiated = useRef(false);
+  const lastPathIsAdmin = useRef<boolean | null>(null);
 
+  const apiFetch = async (url: string) => {
+    // A simple wrapper for fetch that can be replaced with the one from AuthContext if needed
+    return fetch(url);
+  };
+  
   const fetchAppData = useCallback(async () => {
     setIsLoading(true);
     const isAdminRoute = pathname.startsWith('/admin');
@@ -64,7 +69,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
       } else {
         // Public data fetching from a single, comprehensive endpoint
-        const homeRes = await fetch('/api/home');
+        const homeRes = await apiFetch('/api/home');
         const homeData = await handleApiResponse(homeRes);
         
         setRecommendedProducts(homeData.recommendedProducts || []);
@@ -81,19 +86,16 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [apiFetch, toast, pathname]);
+  }, [toast, pathname]);
   
   useEffect(() => {
-    // Solo proceder si la autenticación ha terminado de cargar
-    if (!authLoading) {
-      const isAdminRoute = pathname.startsWith('/admin');
-       if (!fetchInitiated.current || (fetchInitiated.current && isAdminRoute !== (window as any).__isAdminRoute)) {
-        fetchInitiated.current = true;
-        (window as any).__isAdminRoute = isAdminRoute;
-        fetchAppData();
-      }
+    const isAdminRoute = pathname.startsWith('/admin');
+    if (!fetchInitiated.current || lastPathIsAdmin.current !== isAdminRoute) {
+      fetchInitiated.current = true;
+      lastPathIsAdmin.current = isAdminRoute;
+      fetchAppData();
     }
-  }, [fetchAppData, pathname, authLoading]); // <-- Añadir authLoading como dependencia
+  }, [pathname, fetchAppData]);
 
 
   const value: ProductContextType = {

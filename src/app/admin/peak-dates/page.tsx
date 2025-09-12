@@ -83,13 +83,13 @@ export default function PeakDatesPage() {
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedPeakDate, setSelectedPeakDate] = useState<PeakDate | null>(null);
+  const fetchInitiated = useRef(false);
 
   const [sorting, setSorting] = useState<SortingState>([{ id: 'peak_date', desc: true }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   
-  const fetchInitiated = useRef(false);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);

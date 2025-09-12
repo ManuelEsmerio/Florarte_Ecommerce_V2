@@ -17,12 +17,12 @@ export default function LoyaltyHistoryPage() {
   const { apiFetch } = useAuth();
   const [history, setHistory] = useState<LoyaltyHistory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const fetchInitiated = useRef(false);
 
   const [sorting, setSorting] = useState<SortingState>([{ id: 'createdAt', desc: true }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
-  const fetchInitiated = useRef(false);
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
