@@ -34,7 +34,7 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
     cartItemId: dbItem.id.toString(), // El ID único del renglón en el carrito
     name: productName,
     slug: dbItem.product_slug,
-    code: dbItem.variant_code || dbItem.sku_short,
+    code: dbItem.variant_code || dbItem.product_sku_short,
     description: null, 
     price: parseFloat(dbItem.unit_price), 
     sale_price: null, 

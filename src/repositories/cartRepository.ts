@@ -1,3 +1,4 @@
+
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -43,9 +44,9 @@ export const cartRepository = {
       SELECT 
           ci.id, ci.product_id, ci.variant_id, ci.quantity, ci.unit_price, ci.custom_photo_url,
           ci.delivery_date, ci.delivery_time_slot,
-          p.name AS product_name, p.slug as product_slug, p.code as product_code,
+          p.name AS product_name, p.slug as product_slug, p.sku_short as product_sku_short,
           img.image_url AS product_image,
-          v.name AS variant_name, v.code as variant_code,
+          v.name AS variant_name, v.sku_short as variant_code,
           cat.name as category_name, cat.slug as category_slug,
           ci.is_complement, ci.parent_cart_item_id
       FROM cart_items_stage ci
