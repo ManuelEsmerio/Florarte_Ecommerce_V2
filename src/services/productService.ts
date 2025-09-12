@@ -50,6 +50,33 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
   };
 }
 
+/**
+ * Safely stringifies data for a JSON column. If the input is not a valid
+ * object or array, it wraps it in a { "raw": "..." } object to prevent
+ * MySQL from misinterpreting it as a number.
+ * @param data The data to stringify.
+ * @returns A valid JSON string or NULL.
+ */
+function safeJsonStringify(data: any): string | null {
+  if (data === null || data === undefined) {
+    return null;
+  }
+  // If it's an array or an object, stringify it directly
+  if (Array.isArray(data) || (typeof data === 'object' && data !== null)) {
+    // Filter out empty specifications
+    if (Array.isArray(data) && data.every(item => !item.key && !item.value)) {
+        return null;
+    }
+    return JSON.stringify(data);
+  }
+  // If it's a string that might not be JSON, wrap it.
+  if (typeof data === 'string' && data.trim() !== '') {
+    return JSON.stringify({ raw: data });
+  }
+  // For other primitives or empty strings, return null.
+  return null;
+}
+
 
 export const productService = {
   /**
@@ -71,7 +98,7 @@ export const productService = {
 
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
 
-    return { products, categories, occasions: dbOccasions, tags: dbTags };
+    return { products, categories, dbOccasions, tags: dbTags };
   },
 
   /**
@@ -91,11 +118,11 @@ export const productService = {
         v.id || 0,
         v.name || '',
         v.price,
-        v.sale_price === null || v.sale_price === undefined || v.sale_price === '' ? '' : v.sale_price,
+        v.sale_price || null,
         v.stock,
         v.short_description || '',
         v.description || '',
-        v.specifications ? JSON.stringify(v.specifications) : ''
+        safeJsonStringify(v.specifications),
       ].join('|')).join(';');
 
     const spParams = {
@@ -112,7 +139,7 @@ export const productService = {
         p_photo_price: productData.photo_price || null,
         p_care: productData.care || null,
         p_short_description: productData.short_description || null,
-        p_specifications: productData.specifications ? JSON.stringify(productData.specifications) : null,
+        p_specifications: safeJsonStringify(productData.specifications),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_image_urls_csv: imageUrls.join(','),
@@ -158,11 +185,11 @@ export const productService = {
         v.id || 0,
         v.name || '',
         v.price,
-        v.sale_price === null || v.sale_price === undefined || v.sale_price === '' ? '' : v.sale_price,
+        v.sale_price || null,
         v.stock,
         v.short_description || '',
         v.description || '',
-        v.specifications ? JSON.stringify(v.specifications) : ''
+        safeJsonStringify(v.specifications)
       ].join('|')).join(';');
 
     const spParams = {
@@ -180,7 +207,7 @@ export const productService = {
         p_photo_price: productData.photo_price,
         p_care: productData.care,
         p_short_description: productData.short_description || null,
-        p_specifications: productData.specifications ? JSON.stringify(productData.specifications) : null,
+        p_specifications: safeJsonStringify(productData.specifications),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_replace_images: 1, 
@@ -264,5 +291,7 @@ export const productService = {
     );
   },
 };
+
+    
 
     
