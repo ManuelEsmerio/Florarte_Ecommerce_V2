@@ -11,12 +11,13 @@ import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection } from 'mysql2/promise';
 
 // Helper function to enrich a product with related data
-async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategory[]): Promise<Product> {
-  const [variantsData, images, tags, occasions] = await Promise.all([
+async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
+  const [variantsData, images, tags, occasions, categories] = await Promise.all([
     productRepository.findVariantsByProductId(dbProduct.id),
     productRepository.findImagesByProductId(dbProduct.id),
     productRepository.findTagsByProductId(dbProduct.id),
     productRepository.findOccasionsByProductId(dbProduct.id),
+    categoryRepository.findAll(),
   ]);
   
   const variants = variantsData.map(v => {
@@ -36,7 +37,7 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
 
   const mappedProduct = mapDbProductToProduct(dbProduct);
   const primaryImage = images.find(img => img.is_primary) || images[0] || null;
-  const category = allCategories.find(c => c.id === dbProduct.category_id);
+  const category = categories.find(c => c.id === dbProduct.category_id);
 
   return {
     ...mappedProduct,
@@ -50,32 +51,48 @@ async function enrichProduct(dbProduct: DbProduct, allCategories: ProductCategor
   };
 }
 
-
-function nullify(value: any): string | null {
+/**
+ * Normaliza un valor a null si es undefined, null, o una cadena vacía/espacios.
+ * @param value El valor a normalizar.
+ * @returns El valor original o null.
+ */
+function nullify(value: any): any | null {
     if (value === undefined || value === null) return null;
-    const str = String(value).trim();
-    if (str === '' || str.toLowerCase() === 'null' || str === '-') return null;
-    return str;
+    if (typeof value === 'string' && value.trim() === '') return null;
+    return value;
 }
 
-function nullifyNumber(value: any): number | null {
-    const str = nullify(String(value));
-    if (str === null) return null;
-    const num = Number(str);
+/**
+ * Convierte un valor a un número o null, manejando de forma segura los valores no numéricos.
+ * @param value El valor a convertir.
+ * @returns Un número o null.
+ */
+function toNullableNumber(value: any): number | null {
+    const normalized = nullify(value);
+    if (normalized === null) return null;
+    const num = Number(normalized);
     return isFinite(num) ? num : null;
 }
 
+/**
+ * Convierte de forma segura un objeto a una cadena JSON, o devuelve null si está vacío o es inválido.
+ * @param data El objeto a convertir.
+ * @returns Una cadena JSON o null.
+ */
 function safeJsonStringify(data: any): string | null {
   if (data === null || data === undefined) return null;
   if (Array.isArray(data) && data.length === 0) return null;
-  if (typeof data === 'object' && Object.keys(data).length === 0) return null;
+  if (typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length === 0) return null;
   
   try {
-    return JSON.stringify(data);
+    const jsonString = JSON.stringify(data);
+    // Evita guardar "[]" o "{}" vacíos si no se desea
+    if (jsonString === '[]' || jsonString === '{}') return null;
+    return jsonString;
   } catch (e) {
-    console.error("Error stringifying data:", e);
-    // En caso de un error inesperado, devuelve una cadena vacía o null
-    return null;
+    // Si la entrada no es un objeto/array serializable válido, trátalo como texto plano
+    // Esto coincide con la lógica tolerante del SP.
+    return String(data);
   }
 }
 
@@ -115,28 +132,28 @@ export const productService = {
     
     const variantsCsv = (productData.variants || [])
       .map((v: any) => [
-        nullify(v.name),
-        nullifyNumber(v.price) ?? '0',
-        nullifyNumber(v.sale_price) ?? '',
-        nullifyNumber(v.stock) ?? '',
-        nullify(v.short_description),
-        nullify(v.description)
+        nullify(v.name) ?? '',
+        toNullableNumber(v.price) ?? '0',
+        toNullableNumber(v.sale_price) ?? '',
+        toNullableNumber(v.stock) ?? '',
+        nullify(v.short_description) ?? '',
+        nullify(v.description) ?? ''
       ].join('|')).join(';');
 
     const spParams = {
-        p_name: nullify(productData.name),
-        p_slug_opt: nullify(productData.slug),
-        p_description: nullify(productData.description),
-        p_price: nullifyNumber(productData.price),
-        p_sale_price: nullifyNumber(productData.sale_price),
-        p_stock: nullifyNumber(productData.stock),
+        p_name: productData.name,
+        p_slug_opt: productData.slug,
+        p_description: productData.description,
+        p_price: toNullableNumber(productData.price),
+        p_sale_price: toNullableNumber(productData.sale_price),
+        p_stock: toNullableNumber(productData.stock),
         p_has_variants: productData.has_variants || false,
         p_status: 'publicado',
-        p_category_id: nullifyNumber(productData.category_id),
+        p_category_id: toNullableNumber(productData.category_id),
         p_allow_photo: productData.allow_photo || false,
-        p_photo_price: nullifyNumber(productData.photo_price),
-        p_care: nullify(productData.care),
-        p_short_description: nullify(productData.short_description),
+        p_photo_price: toNullableNumber(productData.photo_price),
+        p_care: productData.care,
+        p_short_description: productData.short_description,
         p_specifications: safeJsonStringify(productData.specifications),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
@@ -181,36 +198,36 @@ export const productService = {
     const variantsCsv = submittedVariants
       .map((v: any) => [
         v.id || 0,
-        nullify(v.name),
-        nullifyNumber(v.price) ?? '0',
-        nullifyNumber(v.sale_price) ?? '',
-        nullifyNumber(v.stock) ?? '',
-        nullify(v.short_description),
-        nullify(v.description),
-        safeJsonStringify(v.specifications)
+        nullify(v.name) ?? '',
+        toNullableNumber(v.price) ?? '0',
+        toNullableNumber(v.sale_price) ?? '',
+        toNullableNumber(v.stock) ?? '',
+        nullify(v.short_description) ?? '',
+        nullify(v.description) ?? '',
+        safeJsonStringify(v.specifications) ?? ''
       ].join('|')).join(';');
 
     const spParams = {
         p_product_id: existingProduct.id,
-        p_name: nullify(productData.name),
-        p_slug_opt: '', 
-        p_description: nullify(productData.description),
-        p_price: nullifyNumber(productData.price),
-        p_sale_price: nullifyNumber(productData.sale_price),
-        p_stock: nullifyNumber(productData.stock),
+        p_name: productData.name,
+        p_slug_opt: '', // Dejar que el SP regenere el slug basado en el nuevo nombre
+        p_description: productData.description,
+        p_price: toNullableNumber(productData.price),
+        p_sale_price: toNullableNumber(productData.sale_price),
+        p_stock: toNullableNumber(productData.stock),
         p_has_variants: productData.has_variants,
         p_status: productData.status || 'publicado',
-        p_category_id: nullifyNumber(productData.category_id),
+        p_category_id: toNullableNumber(productData.category_id),
         p_allow_photo: productData.allow_photo,
-        p_photo_price: nullifyNumber(productData.photo_price),
-        p_care: nullify(productData.care),
-        p_short_description: nullify(productData.short_description),
+        p_photo_price: toNullableNumber(productData.photo_price),
+        p_care: productData.care,
+        p_short_description: productData.short_description,
         p_specifications: safeJsonStringify(productData.specifications),
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_replace_images: 1, 
-        p_image_urls_csv: finalImageUrls.join(','),
-        p_image_alts_csv: finalImageAlts.join(','),
+        p_image_urls_csv: finalImageUrls.join(',') || null,
+        p_image_alts_csv: finalImageAlts.join(',') || null,
         p_replace_tags: 1, 
         p_replace_occasions: 1, 
         p_variants_csv: productData.has_variants ? variantsCsv : null,
@@ -227,42 +244,35 @@ export const productService = {
   async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {
     const dbProducts = await productRepository.findRecommended(limit, excludeSlug);
     const categories = await categoryRepository.findAll();
-    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
 
   async findRelatedProducts(categoryId: number, excludeProductId: number, limit: number = 4): Promise<Product[]> {
     const dbProducts = await productRepository.findRelated(categoryId, excludeProductId, limit);
-    const categories = await categoryRepository.findAll();
-    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
 
   async getPublishedProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findAllPublished();
-    const categories = await categoryRepository.findAll();
-    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
 
   async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
     const dbProducts = await productRepository.findByCategorySlug(categorySlug);
-    const categories = await categoryRepository.findAll();
-    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
   
   async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {
-    const [dbProduct, categories] = await Promise.all([
-      productRepository.findBySlug(slug),
-      categoryRepository.findAll()
-    ]);
+    const dbProduct = await productRepository.findBySlug(slug);
     if (!dbProduct) {
       return null;
     }
-    return enrichProduct(dbProduct, categories);
+    return enrichProduct(dbProduct);
   },
 
   async getComplementProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findComplements();
-    const categories = await categoryRepository.findAll();
-    return Promise.all(dbProducts.map(p => enrichProduct(p, categories)));
+    return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
 
   async updateProductStatus(slug: string, status: ProductStatus, editorId: number): Promise<boolean> {
