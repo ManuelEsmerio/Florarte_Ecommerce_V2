@@ -462,7 +462,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         
         const finalData = {
           ...data,
-          specifications: data.specifications || [],
+          specifications: data.specifications,
           existingImages: imageObjects.filter(img => !img.isNew).map(img => ({ src: img.preview, alt: data.name }))
         };
 

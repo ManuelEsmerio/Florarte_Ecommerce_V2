@@ -1,4 +1,3 @@
-
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -54,25 +53,29 @@ function safeJsonStringify(data: any): string | null {
   if (data === null || data === undefined) {
     return null;
   }
-  // Si ya es una cadena y parece JSON, la devolvemos.
+  // If data is an empty array or an array of empty objects, return null
+  if (Array.isArray(data) && (data.length === 0 || data.every(item => typeof item === 'object' && Object.keys(item).length === 0 && !item.key && !item.value))) {
+    return null;
+  }
+
+  // If data is a string, check if it's a valid JSON. If not, wrap it.
   if (typeof data === 'string') {
     try {
       JSON.parse(data);
-      return data;
-    } catch {
-       return JSON.stringify({ raw: data });
+      return data; // It's a valid JSON string
+    } catch (e) {
+      // It's not a JSON string, so wrap it
+      return JSON.stringify({ raw: data });
     }
   }
-  // Si es un objeto/array, lo convertimos
+
+  // If it's an object, stringify it
   if (typeof data === 'object') {
-     // Filtramos especificaciones vacías antes de stringify
-    if (Array.isArray(data) && data.every(item => !item.key && !item.value)) {
-        return null;
-    }
     return JSON.stringify(data);
   }
-  // Para otros tipos, lo envolvemos
-  return JSON.stringify({ raw: data });
+
+  // For other primitive types, wrap them
+  return JSON.stringify({ value: data });
 }
 
 
@@ -113,14 +116,12 @@ export const productService = {
     
      const variantsCsv = (productData.variants || [])
       .map((v: any) => [
-          v.id || 0,
-          v.name || '',
-          v.price || 0,
-          v.sale_price || '', // Usar '' para nulos
-          v.stock || 0,
-          v.short_description || '',
-          v.description || '',
-          safeJsonStringify(v.specifications),
+        v.name || '',
+        v.price || 0,
+        v.sale_price || '',
+        v.stock === undefined ? '' : v.stock,
+        v.short_description || '',
+        v.description || '',
       ].join('|')).join(';');
 
     const spParams = {
@@ -183,8 +184,8 @@ export const productService = {
         v.id || 0,
         v.name || '',
         v.price || 0,
-        v.sale_price || '', // Usar '' para nulos
-        v.stock || 0,
+        v.sale_price || '',
+        v.stock === undefined ? '' : v.stock,
         v.short_description || '',
         v.description || '',
         safeJsonStringify(v.specifications)
@@ -289,7 +290,3 @@ export const productService = {
     );
   },
 };
-
-    
-
-    
