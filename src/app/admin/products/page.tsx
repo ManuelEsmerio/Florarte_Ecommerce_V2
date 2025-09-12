@@ -59,7 +59,7 @@ export default function ProductsPage() {
         sale_price: v.sale_price,
         stock: v.stock,
         code: v.code || 'N/A',
-        dimensions: v.dimensions,
+        // dimensions: v.dimensions,
         // Add variant-specific properties
         isVariant: true,
         variantName: v.name,
@@ -179,9 +179,10 @@ export default function ProductsPage() {
         
         if (columnId === 'name') {
           const searchTerm = String(filterValue).toLowerCase();
-          if(product.name.toLowerCase().includes(searchTerm) || product.code.toLowerCase().includes(searchTerm)) return true;
-          if(product.isVariant && product.variantName?.toLowerCase().includes(searchTerm)) return true;
-          return false;
+          const nameMatch = product.name?.toLowerCase().includes(searchTerm);
+          const codeMatch = product.code?.toLowerCase().includes(searchTerm);
+          const variantNameMatch = product.isVariant && product.variantName?.toLowerCase().includes(searchTerm);
+          return nameMatch || codeMatch || variantNameMatch;
         }
 
         if (columnId === 'status') {
@@ -192,10 +193,10 @@ export default function ProductsPage() {
         }
 
         if (columnId === 'category') {
-          if (Array.isArray(filterValue) && filterValue.length > 0) {
-            return filterValue.includes(product.category.slug);
-          }
-          return true;
+            if (Array.isArray(filterValue) && filterValue.length > 0 && product.category) {
+                return filterValue.includes(product.category.slug);
+            }
+            return true;
         }
 
         return true;
