@@ -1,4 +1,3 @@
-
 // src/app/admin/products/page.tsx
 'use client';
 
@@ -6,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Product, ProductCategory, ProductStatus, Tag, ProductVariant } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Trash2 } from 'lucide-react';
 import { columns, type ProductRow } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { ProductTableToolbar } from './product-table-toolbar';
@@ -18,6 +17,7 @@ import { ProductForm } from './product-form';
 import { useAuth } from '@/context/AuthContext';
 import { useProductContext } from '@/context/ProductContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 
 export default function ProductsPage() {
@@ -41,6 +41,7 @@ export default function ProductsPage() {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   
@@ -222,25 +223,40 @@ export default function ProductsPage() {
     enableRowSelection: (row) => !row.original.isVariant,
   });
   
-  const handleBulkUpdateStatus = useCallback(async (newStatus: ProductStatus) => {
+  const handleBulkAction = useCallback(async (action: 'publish' | 'hide' | 'delete') => {
     const selectedSlugs = table.getFilteredSelectedRowModel().rows.map(row => row.original.slug);
     if (selectedSlugs.length === 0) return;
     
+    setIsDeleting(action === 'delete');
+
     try {
-      const response = await apiFetch(`/api/admin/products`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slugs: selectedSlugs, status: newStatus }),
-      });
+        let response;
+        if (action === 'delete') {
+            response = await apiFetch(`/api/admin/products`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slugs: selectedSlugs }),
+            });
+        } else {
+            const newStatus = action === 'publish' ? 'publicado' : 'oculto';
+            response = await apiFetch(`/api/admin/products`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slugs: selectedSlugs, status: newStatus }),
+            });
+        }
+
        await handleApiResponse(response);
        toast({
         title: '¡Acción en lote exitosa!',
-        description: `${selectedSlugs.length} productos se actualizaron a "${newStatus}".`
+        description: `${selectedSlugs.length} productos se han actualizado.`
       });
       table.resetRowSelection();
       await fetchAppData();
     } catch (error: any) {
-       toast({ title: 'Error', description: error.message || 'No se pudo realizar la actualización en lote.', variant: 'destructive' });
+       toast({ title: 'Error', description: error.message || 'No se pudo realizar la acción en lote.', variant: 'destructive' });
+    } finally {
+       setIsDeleting(false);
     }
   }, [apiFetch, fetchAppData, toast, table]);
 
@@ -296,7 +312,7 @@ export default function ProductsPage() {
         table={table} 
         columns={tableColumns} 
         data={filteredProducts} 
-        toolbar={<ProductTableToolbar table={table} categories={categories} onBulkUpdate={handleBulkUpdateStatus} />} 
+        toolbar={<ProductTableToolbar table={table} categories={categories} onBulkAction={handleBulkAction} isDeleting={isDeleting}/>} 
         isLoading={isLoading}
       />
     </div>

@@ -319,4 +319,20 @@ export const productService = {
       productRepository.bulkUpdateStatus(conn, slugs, status)
     );
   },
+  
+  async bulkSoftDelete(slugs: string[], deleterId: number): Promise<number> {
+    const productIds: number[] = [];
+    for (const slug of slugs) {
+        const product = await productRepository.findBySlug(slug);
+        if (product) {
+            productIds.push(product.id);
+        }
+    }
+    if (productIds.length === 0) {
+        return 0;
+    }
+    return dbWithAudit(deleterId, conn => 
+        productRepository.bulkSoftDelete(conn, productIds)
+    );
+  },
 };

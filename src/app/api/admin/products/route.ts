@@ -111,3 +111,32 @@ export async function PUT(req: NextRequest) {
     return errorHandler(error);
   }
 }
+
+/**
+ * DELETE /api/admin/products
+ * Endpoint protegido para realizar un borrado lógico de múltiples productos.
+ */
+export async function DELETE(req: NextRequest) {
+  try {
+    const session: UserSession | null = await getDecodedToken(req);
+    if (!session?.dbId) {
+      return errorHandler(new Error('Acceso denegado.'), 401);
+    }
+    const user = await userService.getUserById(session.dbId);
+    if (user?.role !== 'admin') {
+      return errorHandler(new Error('Acceso prohibido.'), 403);
+    }
+
+    const { slugs } = await req.json();
+    if (!Array.isArray(slugs) || slugs.length === 0) {
+      return errorHandler(new Error('Se requiere un array de slugs de productos.'), 400);
+    }
+
+    await productService.bulkSoftDelete(slugs, session.dbId);
+
+    return successResponse({ message: `${slugs.length} productos han sido eliminados.` });
+  } catch (error) {
+    console.error('[API_ADMIN_PRODUCTS_BULK_DELETE_ERROR]', error);
+    return errorHandler(error);
+  }
+}
