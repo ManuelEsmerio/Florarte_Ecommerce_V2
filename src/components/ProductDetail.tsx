@@ -47,13 +47,13 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
 
     return (
         <div className="container mx-auto px-4 py-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
                 <div className="w-full relative">
                      <Button 
                         variant="ghost" 
                         size="icon" 
                         onClick={() => router.back()}
-                        className="absolute top-4 left-4 z-20 h-10 w-10 rounded-full bg-background/80 text-foreground backdrop-blur-sm"
+                        className="absolute top-4 left-4 z-20 h-10 w-10 rounded-full bg-background/80 text-foreground backdrop-blur-sm lg:hidden"
                         aria-label="Volver atrás"
                     >
                         <ArrowLeft className="h-6 w-6" />

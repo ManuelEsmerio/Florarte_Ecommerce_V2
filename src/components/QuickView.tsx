@@ -10,7 +10,8 @@ import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2 } from 'lucide-react';
+import { Flower2, Heart, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -29,6 +30,17 @@ const QuickViewSkeleton = () => (
         </div>
     </div>
 )
+
+const InfoCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
+    <div className="flex items-start gap-4 p-4 rounded-lg bg-muted/50 border border-border/50">
+        <div className="flex-shrink-0 text-primary mt-1">{icon}</div>
+        <div>
+            <h4 className="font-semibold">{title}</h4>
+            <p className="text-sm text-muted-foreground">{description}</p>
+        </div>
+    </div>
+);
+
 
 const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewProps) => {
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
@@ -69,7 +81,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 sm:p-0">
+            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 sm:p-0">
                  <DialogHeader className="p-6 pb-0">
                     <DialogTitle className="sr-only">{initialProduct.name}</DialogTitle>
                 </DialogHeader>
@@ -79,9 +91,8 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                     ) : !detailedProduct ? (
                          <div className="text-center py-10">No se pudo cargar la información del producto.</div>
                     ) : (
-                        <div className="space-y-6">
-                            <ProductImageCarousel images={detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name, hint: '' }]} />
-
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+                           <ProductImageCarousel images={detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name, hint: '' }]} />
                             <div className="space-y-6">
                                 <DateTimePicker 
                                     product={detailedProduct}
@@ -89,8 +100,10 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                     setSelectedVariant={setSelectedVariant}
                                     onProductAdded={() => onOpenChange(false)}
                                 />
-                                <div className="pt-6 border-t space-y-8">
-                                    <div>
+                            </div>
+                             <div className="lg:col-span-2 pt-8 border-t">
+                                <div className="space-y-8 max-w-3xl mx-auto">
+                                     <div>
                                         <h3 className="font-bold text-lg mb-2">Descripción</h3>
                                         <p className="text-base text-muted-foreground">{detailedProduct.description}</p>
                                     </div>
@@ -126,8 +139,25 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                             </div>
                                         </div>
                                      )}
+                                     <div className="space-y-4">
+                                        <InfoCard 
+                                            icon={<Heart className="w-5 h-5"/>} 
+                                            title="Compromiso Florarte" 
+                                            description="Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza."
+                                        />
+                                        <InfoCard 
+                                            icon={<Truck className="w-5 h-5"/>} 
+                                            title="Entrega Confiable" 
+                                            description="Cuidamos que tus regalos lleguen puntuales y en perfectas condiciones a todo Tequila y la Región Valles."
+                                        />
+                                        <InfoCard 
+                                            icon={<RefreshCw className="w-5 h-5"/>} 
+                                            title="Sustitución Responsable" 
+                                            description="Si alguna flor no está disponible, la reemplazaremos por una de igual o mayor valor, manteniendo la calidad y estética del arreglo."
+                                        />
+                                     </div>
                                 </div>
-                            </div>
+                             </div>
                         </div>
                     )}
                 </div>

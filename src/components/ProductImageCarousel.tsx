@@ -1,45 +1,114 @@
 
 "use client";
 
+import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   Carousel,
+  CarouselApi,
   CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { cn } from '@/lib/utils';
 
 type ProductImageCarouselProps = {
   images: { src: string; alt: string, hint?: string }[];
 };
 
 const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
+  const [mainApi, setMainApi] = useState<CarouselApi>();
+  const [thumbApi, setThumbApi] = useState<CarouselApi>();
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const onSelect = useCallback(() => {
+    if (!mainApi || !thumbApi) return;
+    setSelectedIndex(mainApi.selectedScrollSnap());
+    thumbApi.scrollTo(mainApi.selectedScrollSnap());
+  }, [mainApi, thumbApi, setSelectedIndex]);
+
+  const onThumbClick = useCallback(
+    (index: number) => {
+      if (!mainApi || !thumbApi) return;
+      mainApi.scrollTo(index);
+    },
+    [mainApi, thumbApi]
+  );
+  
+  useEffect(() => {
+    if (!mainApi) {
+      return;
+    }
+    onSelect();
+    mainApi.on("select", onSelect);
+    mainApi.on("reInit", onSelect);
+  }, [mainApi, onSelect]);
+
+
   return (
-    <Carousel className="w-full max-w-xl mx-auto" opts={{ loop: true }}>
-      <CarouselContent>
-        {images.map((image, index) => (
-          <CarouselItem key={index}>
-            <Card className="overflow-hidden rounded-lg">
-              <CardContent className="flex aspect-square items-center justify-center p-0">
-                <Image
-                  src={image.src || 'https://placehold.co/600x600.png'}
-                  alt={image.alt}
-                  width={600}
-                  height={600}
-                  className="h-full w-full object-cover"
-                  priority={index === 0}
-                  data-ai-hint={image.hint}
-                />
-              </CardContent>
-            </Card>
-          </CarouselItem>
-        ))}
-      </CarouselContent>
-      <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 sm:left-4" />
-      <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 sm:right-4" />
-    </Carousel>
+    <div className="grid grid-cols-[80px_1fr] gap-4">
+      {/* Thumbnail Carousel */}
+      <div className="overflow-hidden">
+        <Carousel
+          setApi={setThumbApi}
+          orientation="vertical"
+          opts={{
+            align: 'start',
+            containScroll: 'keepSnaps',
+            dragFree: true,
+          }}
+          className="w-full h-full"
+        >
+          <CarouselContent className="h-full -mt-2">
+            {images.map((image, index) => (
+              <CarouselItem key={index} className="pt-2 basis-1/4">
+                 <div
+                    onClick={() => onThumbClick(index)}
+                    className={cn(
+                        "aspect-square relative cursor-pointer rounded-md overflow-hidden transition-all",
+                        selectedIndex === index ? "border-2 border-primary ring-2 ring-primary/50" : "border border-border/50"
+                    )}
+                >
+                  <Image
+                    src={image.src || 'https://placehold.co/100x100.png'}
+                    alt={image.alt}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </Carousel>
+      </div>
+      
+      {/* Main Carousel */}
+      <Carousel className="w-full" setApi={setMainApi} opts={{ loop: true }}>
+        <CarouselContent>
+          {images.map((image, index) => (
+            <CarouselItem key={index}>
+              <Card className="overflow-hidden rounded-lg">
+                <CardContent className="flex aspect-square items-center justify-center p-0">
+                  <Image
+                    src={image.src || 'https://placehold.co/600x600.png'}
+                    alt={image.alt}
+                    width={600}
+                    height={600}
+                    className="h-full w-full object-cover"
+                    priority={index === 0}
+                    data-ai-hint={image.hint}
+                  />
+                </CardContent>
+              </Card>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 sm:left-4" />
+        <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 sm:right-4" />
+      </Carousel>
+    </div>
   );
 };
 
