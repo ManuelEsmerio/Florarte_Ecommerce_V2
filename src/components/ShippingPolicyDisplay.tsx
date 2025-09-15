@@ -1,4 +1,3 @@
-
 const PolicySection = ({ title, children }: { title: string, children: React.ReactNode }) => (
     <div className="mb-4">
         <h3 className="font-bold text-lg text-foreground mb-2">{title}</h3>
