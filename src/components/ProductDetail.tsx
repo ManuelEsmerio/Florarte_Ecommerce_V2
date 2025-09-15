@@ -49,8 +49,8 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
 
     return (
         <div className="container mx-auto px-4 py-12">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
-                <div className="w-full grid grid-cols-5 gap-4 relative">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
+                <div className="w-full relative lg:col-span-2">
                      <Button 
                         variant="ghost" 
                         size="icon" 
