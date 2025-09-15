@@ -301,9 +301,9 @@ export function CategoryPageClient({
             <h1 className="text-3xl font-bold tracking-tight font-headline mb-2 animate-fade-in-up">
                 {isLoading ? <Skeleton className="h-9 w-3/4" /> : pageTitle}
             </h1>
-            <p className="text-muted-foreground text-sm max-w-3xl mx-auto md:mx-0">
-                 {isLoading ? <Skeleton className="h-4 w-full mt-2" /> : pageDescription}
-            </p>
+            <div className="text-muted-foreground text-sm max-w-3xl mx-auto md:mx-0">
+                 {isLoading ? <Skeleton className="h-4 w-full mt-2" /> : <p>{pageDescription}</p>}
+            </div>
           </div>
 
           <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
