@@ -7,10 +7,11 @@ import { dbWithAudit } from '@/lib/db';
 
 export const categoryService = {
   /**
-   * Obtiene las categorías que se mostrarán en la página de inicio.
+   * Obtiene todas las categorías para la página de inicio.
+   * Modificado para devolver todas las categorías, no solo las principales.
    */
   async getHomePageCategories(): Promise<ProductCategory[]> {
-    const dbCategories = await categoryRepository.findMainCategories();
+    const dbCategories = await categoryRepository.findAll();
     return dbCategories.map(c => ({
         ...c,
         image_url: getPublicUrlForPath(c.image_url)
