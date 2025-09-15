@@ -1,3 +1,4 @@
+// src/components/ProductImageCarousel.tsx
 
 "use client";
 
@@ -15,19 +16,13 @@ import {
 import { cn } from '@/lib/utils';
 
 type ProductImageCarouselProps = {
-  images: { src: string; alt: string, hint?: string }[];
+  images: { id?: number, src: string; alt: string, hint?: string }[];
 };
 
 const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
   const [mainApi, setMainApi] = useState<CarouselApi>();
   const [thumbApi, setThumbApi] = useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = useState(0);
-
-  const onSelect = useCallback(() => {
-    if (!mainApi || !thumbApi) return;
-    setSelectedIndex(mainApi.selectedScrollSnap());
-    thumbApi.scrollTo(mainApi.selectedScrollSnap());
-  }, [mainApi, thumbApi, setSelectedIndex]);
 
   const onThumbClick = useCallback(
     (index: number) => {
@@ -36,6 +31,12 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
     },
     [mainApi, thumbApi]
   );
+
+  const onSelect = useCallback(() => {
+    if (!mainApi || !thumbApi) return;
+    setSelectedIndex(mainApi.selectedScrollSnap());
+    thumbApi.scrollTo(mainApi.selectedScrollSnap());
+  }, [mainApi, thumbApi]);
   
   useEffect(() => {
     if (!mainApi) {
@@ -48,66 +49,69 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
 
 
   return (
-    <div className="grid grid-cols-[80px_1fr] gap-4">
-      {/* Thumbnail Carousel */}
-      <div className="overflow-hidden">
-        <Carousel
-          setApi={setThumbApi}
-          orientation="vertical"
-          opts={{
-            align: 'start',
-            containScroll: 'keepSnaps',
-            dragFree: true,
-          }}
-          className="w-full h-full"
-        >
-          <CarouselContent className="h-full -mt-2">
+    <div className="grid grid-cols-1 gap-4">
+      {/* Main Carousel */}
+      <div className="relative">
+        <Carousel className="w-full" setApi={setMainApi} opts={{ loop: true }}>
+          <CarouselContent>
             {images.map((image, index) => (
-              <CarouselItem key={index} className="pt-2 basis-1/4">
-                 <div
-                    onClick={() => onThumbClick(index)}
-                    className={cn(
-                        "aspect-square relative cursor-pointer rounded-md overflow-hidden transition-all",
-                        selectedIndex === index ? "border-2 border-primary ring-2 ring-primary/50" : "border border-border/50"
-                    )}
-                >
-                  <Image
-                    src={image.src || 'https://placehold.co/100x100.png'}
-                    alt={image.alt}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
+              <CarouselItem key={image.id || index}>
+                <Card className="overflow-hidden rounded-lg">
+                  <CardContent className="flex aspect-square items-center justify-center p-0">
+                    <Image
+                      src={image.src || 'https://placehold.co/600x600.png'}
+                      alt={image.alt}
+                      width={600}
+                      height={600}
+                      className="h-full w-full object-cover"
+                      priority={index === 0}
+                      data-ai-hint={image.hint}
+                    />
+                  </CardContent>
+                </Card>
               </CarouselItem>
             ))}
           </CarouselContent>
+          <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 sm:left-4" />
+          <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 sm:right-4" />
         </Carousel>
       </div>
-      
-      {/* Main Carousel */}
-      <Carousel className="w-full" setApi={setMainApi} opts={{ loop: true }}>
-        <CarouselContent>
-          {images.map((image, index) => (
-            <CarouselItem key={index}>
-              <Card className="overflow-hidden rounded-lg">
-                <CardContent className="flex aspect-square items-center justify-center p-0">
-                  <Image
-                    src={image.src || 'https://placehold.co/600x600.png'}
-                    alt={image.alt}
-                    width={600}
-                    height={600}
-                    className="h-full w-full object-cover"
-                    priority={index === 0}
-                    data-ai-hint={image.hint}
-                  />
-                </CardContent>
-              </Card>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-        <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 sm:left-4" />
-        <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 sm:right-4" />
-      </Carousel>
+
+      {/* Thumbnail Carousel */}
+      {images.length > 1 && (
+        <div className="overflow-hidden">
+            <Carousel
+            setApi={setThumbApi}
+            opts={{
+                containScroll: 'keepSnaps',
+                dragFree: true,
+                align: 'start',
+            }}
+            className="w-full"
+            >
+            <CarouselContent className="-ml-2">
+                {images.map((image, index) => (
+                <CarouselItem key={image.id || index} className="pl-2 basis-1/4">
+                    <div
+                        onClick={() => onThumbClick(index)}
+                        className={cn(
+                            "aspect-square relative cursor-pointer rounded-md overflow-hidden transition-all",
+                            selectedIndex === index ? "border-2 border-primary ring-2 ring-primary/50" : "border border-border/50"
+                        )}
+                    >
+                    <Image
+                        src={image.src || 'https://placehold.co/100x100.png'}
+                        alt={image.alt}
+                        fill
+                        className="object-cover"
+                    />
+                    </div>
+                </CarouselItem>
+                ))}
+            </CarouselContent>
+            </Carousel>
+        </div>
+      )}
     </div>
   );
 };
