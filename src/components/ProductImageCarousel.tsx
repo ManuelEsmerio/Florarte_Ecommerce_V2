@@ -1,3 +1,4 @@
+
 // src/components/ProductImageCarousel.tsx
 
 "use client";
@@ -85,32 +86,34 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
                 </CarouselContent>
             </Carousel>
              {/* Thumbnail Carousel (horizontal on mobile) */}
-             <Carousel
-                setApi={thumbApi ? undefined : setThumbApi} // Only set API once
-                opts={{ containScroll: 'keepSnaps', dragFree: true, align: 'start' }}
-                className="w-full md:hidden"
-            >
-                <CarouselContent className="-ml-2">
-                    {images.map((image, index) => (
-                    <CarouselItem key={image.id || index} className="pl-2 basis-1/4">
-                         <div
-                            onClick={() => onThumbClick(index)}
-                            className={cn(
-                                "aspect-square relative cursor-pointer rounded-md overflow-hidden transition-all",
-                                selectedIndex === index ? "border-2 border-primary ring-2 ring-primary/50" : "border border-border/50"
-                            )}
-                        >
-                        <Image
-                            src={image.src || 'https://placehold.co/100x100.png'}
-                            alt={image.alt}
-                            fill
-                            className="object-cover"
-                        />
-                        </div>
-                    </CarouselItem>
-                    ))}
-                </CarouselContent>
-            </Carousel>
+             <div className="md:hidden">
+                <Carousel
+                    setApi={thumbApi ? undefined : setThumbApi} // Only set API once
+                    opts={{ containScroll: 'keepSnaps', dragFree: true, align: 'start' }}
+                    className="w-full"
+                >
+                    <CarouselContent className="-ml-2">
+                        {images.map((image, index) => (
+                        <CarouselItem key={image.id || index} className="pl-2 basis-1/4">
+                            <div
+                                onClick={() => onThumbClick(index)}
+                                className={cn(
+                                    "aspect-square relative cursor-pointer rounded-md overflow-hidden transition-all",
+                                    selectedIndex === index ? "border-2 border-primary ring-2 ring-primary/50" : "border border-border/50"
+                                )}
+                            >
+                            <Image
+                                src={image.src || 'https://placehold.co/100x100.png'}
+                                alt={image.alt}
+                                fill
+                                className="object-cover"
+                            />
+                            </div>
+                        </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                </Carousel>
+             </div>
         </div>
       )}
 
