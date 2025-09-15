@@ -6,10 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import type { Product, ProductVariant } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
 import DateTimePicker from './DateTimePicker';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { Ruler, Package, Flower2, Loader2 } from 'lucide-react';
-import ShippingPolicyDisplay from './ShippingPolicyDisplay';
-import SubstitutionPolicyDisplay from './SubstitutionPolicyDisplay';
+import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
@@ -37,12 +34,10 @@ const QuickViewSkeleton = () => (
 
 const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewProps) => {
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
-    const [complementProducts, setComplementProducts] = useState<Product[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const { cart } = useCart();
 
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
-    const itemInCart = cart.find(item => item.id === initialProduct.id);
 
     useEffect(() => {
         const fetchDetailedProduct = async () => {
@@ -54,7 +49,6 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                     const data = await handleApiResponse(res);
                     const productData = data.product;
                     setDetailedProduct(productData);
-                    setComplementProducts(data.complementProducts || []);
                     
                     if (productData.has_variants && productData.variants && productData.variants.length > 0) {
                         const sortedVariants = [...productData.variants].sort((a: ProductVariant, b: ProductVariant) => a.price - b.price);
@@ -72,6 +66,8 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
         };
         fetchDetailedProduct();
     }, [isOpen, initialProduct]);
+    
+    const displaySpecifications = selectedVariant?.specifications || detailedProduct?.specifications;
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -88,9 +84,6 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
                             <div className="w-full">
                                <ProductImageCarousel images={detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name, hint: '' }]} />
-                                <div className="mt-8 md:hidden">
-                                    <InfoTabs product={detailedProduct}/>
-                                </div>
                             </div>
 
                             <div className="flex flex-col space-y-6">
@@ -100,9 +93,23 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                     setSelectedVariant={setSelectedVariant}
                                     onProductAdded={() => onOpenChange(false)}
                                 />
-                                 <div className="hidden md:block">
-                                    <InfoTabs product={detailedProduct}/>
-                                </div>
+                                {displaySpecifications && displaySpecifications.length > 0 && (
+                                    <div className="pt-6 border-t">
+                                        <h3 className="font-bold text-lg mb-2">Características</h3>
+                                        <div className="border rounded-lg overflow-hidden">
+                                        <Table>
+                                            <TableBody>
+                                                {displaySpecifications.map((spec, index) => (
+                                                    <TableRow key={index}>
+                                                        <TableCell className="font-medium">{spec.key}</TableCell>
+                                                        <TableCell>{spec.value}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}
@@ -111,32 +118,6 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
         </Dialog>
     );
 };
-
-const InfoTabs = ({ product }: { product: Product }) => (
-    <Tabs defaultValue="details" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="details">Detalles</TabsTrigger>
-            <TabsTrigger value="shipping">Envío</TabsTrigger>
-            <TabsTrigger value="substitutions">Sustitución</TabsTrigger>
-        </TabsList>
-        <TabsContent value="details" className="mt-4">
-            <div className="space-y-4 text-sm text-muted-foreground">
-                <p>{product.description}</p>
-                <ul className="space-y-2">
-                    {product.dimensions && <li className="flex items-center"><Ruler className="h-4 w-4 mr-2 text-primary" />{product.dimensions}</li>}
-                    {product.includes && <li className="flex items-center"><Package className="h-4 w-4 mr-2 text-primary" />Incluye: {product.includes}</li>}
-                    {product.care && <li className="flex items-center"><Flower2 className="h-5 w-5 mr-1.5 text-primary" />Cuidado: {product.care}</li>}
-                </ul>
-            </div>
-        </TabsContent>
-        <TabsContent value="shipping" className="mt-4">
-            <ShippingPolicyDisplay />
-        </TabsContent>
-        <TabsContent value="substitutions" className="mt-4">
-            <SubstitutionPolicyDisplay />
-        </TabsContent>
-    </Tabs>
-);
 
 
 export default QuickView;
