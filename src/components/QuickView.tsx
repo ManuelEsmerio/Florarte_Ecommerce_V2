@@ -22,14 +22,20 @@ interface QuickViewProps {
 const QuickViewSkeleton = () => (
     <div className="space-y-6">
         <Skeleton className="aspect-square w-full rounded-lg" />
-        <div className="px-2 space-y-6">
+        <div className="grid grid-cols-4 gap-2">
+            <Skeleton className="w-full aspect-square rounded-md" />
+            <Skeleton className="w-full aspect-square rounded-md" />
+            <Skeleton className="w-full aspect-square rounded-md" />
+            <Skeleton className="w-full aspect-square rounded-md" />
+        </div>
+        <div className="px-2 space-y-4">
             <Skeleton className="h-10 w-3/4" />
             <Skeleton className="h-8 w-1/2" />
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-12 w-full" />
             <Skeleton className="h-14 w-full" />
         </div>
     </div>
-)
+);
 
 const InfoCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
     <div className="flex items-start gap-4 p-4 rounded-lg bg-muted/50 border border-border/50">
