@@ -302,7 +302,7 @@ export function CategoryPageClient({
                 {isLoading ? <Skeleton className="h-9 w-3/4" /> : pageTitle}
             </h1>
             <div className="text-muted-foreground text-sm max-w-3xl mx-auto md:mx-0">
-                 {isLoading ? <Skeleton className="h-4 w-full mt-2" /> : <p>{pageDescription}</p>}
+                 {isLoading ? <div className="space-y-1"><Skeleton className="h-4 w-full mt-2" /><Skeleton className="h-4 w-2/3 mt-1" /></div> : <p>{pageDescription}</p>}
             </div>
           </div>
 
