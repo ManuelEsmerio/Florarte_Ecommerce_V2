@@ -64,6 +64,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const displaySalePrice = useMemo(() => selectedVariant ? selectedVariant.sale_price ?? null : product.sale_price ?? null, [product.sale_price, selectedVariant]);
   const displayStock = useMemo(() => selectedVariant ? selectedVariant.stock : product.stock, [product.stock, selectedVariant]);
   const displayCode = useMemo(() => selectedVariant?.code || product.code, [product.code, selectedVariant]);
+  const displayShortDescription = useMemo(() => selectedVariant?.short_description || product.short_description, [product.short_description, selectedVariant]);
 
   const currentPrice = useMemo(() => {
     if (product.has_variants) return selectedVariant ? (selectedVariant.sale_price ?? selectedVariant.price) : null;
@@ -191,7 +192,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   };
 
   const lastAddedProduct = lastAddedItemId && cart ? cart.find(item => item.cartItemId === lastAddedItemId) : null;
-  const subtitle = `Un ${category.name.toLowerCase()} para celebrar ${occasions?.[0]?.name.toLowerCase() || 'un momento especial'}.`
   
   const dynamicProductName = useMemo(() => {
     if (product.has_variants && selectedVariant) {
@@ -207,6 +207,9 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             <div className="flex-1">
                 <h1 className="text-3xl md:text-4xl font-bold tracking-tight font-headline">{dynamicProductName}</h1>
                 <p className="text-muted-foreground mt-1 text-sm font-mono">SKU: {displayCode}</p>
+                {displayShortDescription && (
+                    <p className="text-muted-foreground mt-2 text-base">{displayShortDescription}</p>
+                )}
             </div>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -219,7 +222,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
-        <p className="text-muted-foreground pt-1">{subtitle}</p>
         <div className="flex items-baseline gap-4 pt-2">
             <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)} <span className="text-lg font-normal text-muted-foreground">MXN</span></p>
             {displaySalePrice && finalPrice < originalPrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
@@ -300,21 +302,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                 Incluye tarjeta para dedicatoria gratis.
             </p>
         </div>
-         <Separator className="my-6" />
-            <div className="space-y-4 text-sm text-muted-foreground">
-                <div className="flex items-start gap-3">
-                     <Link href="/about" className="font-bold hover:underline text-foreground flex-shrink-0">Compromiso Florarte:</Link>
-                    <span>Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza.</span>
-                </div>
-                <div className="flex items-start gap-3">
-                     <Link href="/shipping-policy" className="font-bold hover:underline text-foreground flex-shrink-0">Entrega Confiable:</Link>
-                    <span>En Florarte cuidamos que tus regalos lleguen puntuales y en perfectas condiciones.</span>
-                </div>
-                <div className="flex items-start gap-3">
-                    <Link href="/shipping-policy" className="font-bold hover:underline text-foreground flex-shrink-0">Sustitución Responsable:</Link>
-                    <span>Si alguna flor no está disponible, realizamos cambios manteniendo la esencia y calidad del diseño original.</span>
-                </div>
-            </div>
         </div>
       {lastAddedProduct && <AddedToCartModal isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedProduct} />}
     </>

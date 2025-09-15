@@ -3,21 +3,33 @@
 
 import { useState } from "react";
 import { Product, ProductVariant } from "@/lib/definitions";
-import { Ruler, Package, Flower2, ArrowLeft, Star, Truck, RefreshCw } from 'lucide-react';
+import { Ruler, Package, Flower2, ArrowLeft, Star, Truck, RefreshCw, ShieldCheck, Heart } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import DateTimePicker from "./DateTimePicker";
-import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import ShippingPolicyDisplay from "./ShippingPolicyDisplay";
-import SubstitutionPolicyDisplay from "./SubstitutionPolicyDisplay";
 import { Button } from "./ui/button";
 import { useRouter } from "next/navigation";
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableRow } from "./ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 
 interface ProductDetailProps {
     product: Product;
     complementProducts: Product[];
 }
+
+const InfoCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
+    <Card className="bg-muted/50 border-border/50">
+        <CardHeader className="flex flex-row items-center gap-4 space-y-0 p-4">
+            <div className="flex-shrink-0 text-primary">{icon}</div>
+            <div className="flex-1">
+                <CardTitle className="text-base font-semibold">{title}</CardTitle>
+            </div>
+        </CardHeader>
+        <CardContent className="p-4 pt-0">
+             <p className="text-sm text-muted-foreground">{description}</p>
+        </CardContent>
+    </Card>
+);
 
 export function ProductDetail({ product, complementProducts }: ProductDetailProps) {
     const router = useRouter();
@@ -31,6 +43,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
         return sortedVariants.find(v => v.stock > 0) || null;
     });
 
+    const displaySpecifications = selectedVariant?.specifications || product.specifications;
 
     return (
         <div className="container mx-auto px-4 py-12">
@@ -49,7 +62,6 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                 </div>
 
                 <div className="w-full">
-                    <Badge variant="outline" className="mb-2 capitalize">{product.category.name}</Badge>
                     <DateTimePicker 
                         product={product} 
                         selectedVariant={selectedVariant}
@@ -66,33 +78,71 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                         <TabsTrigger value="shipping">Envío</TabsTrigger>
                         <TabsTrigger value="substitutions">Sustitución</TabsTrigger>
                     </TabsList>
-                    <TabsContent value="details" className="mt-6">
-                        <div className="space-y-6">
-                            <div>
-                                <h3 className="font-bold text-lg mb-2">Descripción</h3>
-                                <p className="text-base text-muted-foreground">{product.description}</p>
-                            </div>
-                            {selectedVariant?.description && (
-                                <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
-                                    <h4 className="font-bold text-primary mb-1">Detalles de la opción: {selectedVariant.name}</h4>
-                                    <p className="text-sm text-primary/90">{selectedVariant.description}</p>
-                                </div>
-                            )}
-                            <div>
-                                    <h3 className="font-bold text-lg mb-2">Características</h3>
-                                    <ul className="space-y-3 text-muted-foreground">
-                                    {product.dimensions && <li className="flex items-center"><Ruler className="h-[1.4rem] w-[1.4rem] mr-2 text-primary" />{product.dimensions}</li>}
-                                    {product.includes && <li className="flex items-center"><Package className="h-[1.4rem] w-[1.4rem] mr-2 text-primary" />Incluye: {product.includes}</li>}
-                                    {product.care && <li className="flex items-center"><Flower2 className="h-5 w-5 mr-1.5 text-primary" />Cuidado: {product.care}</li>}
-                                </ul>
-                            </div>
+                    <TabsContent value="details" className="mt-6 space-y-8">
+                        <div>
+                            <h3 className="font-bold text-lg mb-2">Descripción</h3>
+                            <p className="text-base text-muted-foreground">{product.description}</p>
                         </div>
+                        {selectedVariant?.description && (
+                            <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
+                                <h4 className="font-bold text-primary mb-1">Detalles de la opción: {selectedVariant.name}</h4>
+                                <p className="text-sm text-primary/90">{selectedVariant.description}</p>
+                            </div>
+                        )}
+                        {displaySpecifications && displaySpecifications.length > 0 && (
+                            <div>
+                                <h3 className="font-bold text-lg mb-2">Características</h3>
+                                <div className="border rounded-lg overflow-hidden">
+                                <Table>
+                                    <TableBody>
+                                        {displaySpecifications.map((spec, index) => (
+                                            <TableRow key={index}>
+                                                <TableCell className="font-medium">{spec.key}</TableCell>
+                                                <TableCell>{spec.value}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                                </div>
+                            </div>
+                        )}
+                         {product.care && (
+                            <div>
+                                <h3 className="font-bold text-lg mb-2">Cuidados del Producto</h3>
+                                <div className="flex items-start gap-3 text-muted-foreground p-4 bg-muted/50 rounded-lg">
+                                    <Flower2 className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
+                                    <p>{product.care}</p>
+                                </div>
+                            </div>
+                         )}
                     </TabsContent>
                     <TabsContent value="shipping" className="mt-6">
-                        <ShippingPolicyDisplay />
+                         <div className="grid md:grid-cols-2 gap-4">
+                            <InfoCard 
+                                icon={<Truck className="w-8 h-8"/>} 
+                                title="Entrega Confiable"
+                                description="En Florarte cuidamos que tus regalos lleguen puntuales y en perfectas condiciones a Tequila y toda la Región Valles."
+                            />
+                             <InfoCard 
+                                icon={<ShieldCheck className="w-8 h-8"/>} 
+                                title="Garantía de Satisfacción"
+                                description="Si no se encuentra el destinatario, nos comunicaremos para encontrar la mejor solución y asegurar que tu detalle sea entregado."
+                            />
+                        </div>
                     </TabsContent>
                     <TabsContent value="substitutions" className="mt-6">
-                        <SubstitutionPolicyDisplay />
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <InfoCard 
+                                icon={<Heart className="w-8 h-8"/>} 
+                                title="Compromiso Florarte"
+                                description="Diseñamos cada arreglo con flores frescas para asegurar la máxima belleza, respetando siempre el diseño original."
+                            />
+                             <InfoCard 
+                                icon={<RefreshCw className="w-8 h-8"/>} 
+                                title="Sustitución Responsable"
+                                description="Si alguna flor no está disponible, la reemplazaremos por una de igual o mayor valor, manteniendo la calidad y estética del arreglo."
+                            />
+                        </div>
                     </TabsContent>
                 </Tabs>
             </div>
