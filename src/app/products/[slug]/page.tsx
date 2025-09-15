@@ -18,9 +18,17 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 const ProductPageSkeleton = () => (
     <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
-            <div className="w-full space-y-4">
-                <Skeleton className="w-full aspect-square rounded-lg" />
-                <div className="grid grid-cols-4 gap-2">
+            <div className="w-full grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div className="hidden md:flex flex-col gap-2 col-span-1">
+                    <Skeleton className="w-full aspect-square rounded-md" />
+                    <Skeleton className="w-full aspect-square rounded-md" />
+                    <Skeleton className="w-full aspect-square rounded-md" />
+                    <Skeleton className="w-full aspect-square rounded-md" />
+                </div>
+                <div className="col-span-1 md:col-span-4">
+                    <Skeleton className="w-full aspect-square rounded-lg" />
+                </div>
+                 <div className="flex md:hidden gap-2 col-span-1">
                     <Skeleton className="w-full aspect-square rounded-md" />
                     <Skeleton className="w-full aspect-square rounded-md" />
                     <Skeleton className="w-full aspect-square rounded-md" />

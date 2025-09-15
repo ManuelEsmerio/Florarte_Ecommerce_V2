@@ -20,15 +20,23 @@ interface QuickViewProps {
 }
 
 const QuickViewSkeleton = () => (
-    <div className="space-y-6">
-        <Skeleton className="aspect-square w-full rounded-lg" />
-        <div className="grid grid-cols-4 gap-2">
-            <Skeleton className="w-full aspect-square rounded-md" />
-            <Skeleton className="w-full aspect-square rounded-md" />
-            <Skeleton className="w-full aspect-square rounded-md" />
-            <Skeleton className="w-full aspect-square rounded-md" />
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+        <div className="w-full grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div className="hidden md:flex flex-col gap-2 col-span-1">
+                <Skeleton className="w-full aspect-square rounded-md" />
+                <Skeleton className="w-full aspect-square rounded-md" />
+                <Skeleton className="w-full aspect-square rounded-md" />
+            </div>
+            <div className="col-span-1 md:col-span-4">
+                <Skeleton className="w-full aspect-square rounded-lg" />
+            </div>
+            <div className="flex md:hidden gap-2 col-span-1">
+                <Skeleton className="w-full aspect-square rounded-md" />
+                <Skeleton className="w-full aspect-square rounded-md" />
+                <Skeleton className="w-full aspect-square rounded-md" />
+            </div>
         </div>
-        <div className="px-2 space-y-4">
+        <div className="space-y-4">
             <Skeleton className="h-10 w-3/4" />
             <Skeleton className="h-8 w-1/2" />
             <Skeleton className="h-12 w-full" />
