@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, Edit, ShieldCheck, Truck, Flower2, Gift, Camera, ImageUp, Link as LinkIcon, Loader2, Share2, X, RefreshCw, Star } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Edit, ShieldCheck, Truck, Flower2, Gift, Camera, ImageUp, Link as LinkIcon, Loader2, Share2, X, RefreshCw, Star, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
