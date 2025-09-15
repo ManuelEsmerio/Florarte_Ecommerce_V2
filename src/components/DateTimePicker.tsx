@@ -42,6 +42,16 @@ interface DateTimePickerProps {
 
 type PhotoOption = 'Sin Foto' | 'Con Foto';
 
+const CommitmentItem = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
+    <div className="flex items-start gap-4">
+        <div className="flex-shrink-0 text-primary mt-1">{icon}</div>
+        <div>
+            <h4 className="font-semibold text-foreground">{title}</h4>
+            <p className="text-muted-foreground">{description}</p>
+        </div>
+    </div>
+);
+
 const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -302,6 +312,11 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                 Incluye tarjeta para dedicatoria gratis.
             </p>
         </div>
+        </div>
+        <div className="mt-8 pt-6 border-t space-y-4 text-sm">
+            <CommitmentItem icon={<Heart className="h-5 w-5" />} title="Compromiso Florarte" description="Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza." />
+            <CommitmentItem icon={<Truck className="h-5 w-5" />} title="Entrega Confiable" description="Cuidamos que tus regalos lleguen puntuales y en perfectas condiciones a todo Tequila y la Región Valles." />
+            <CommitmentItem icon={<RefreshCw className="h-5 w-5" />} title="Sustitución Responsable" description="Si alguna flor no está disponible, la reemplazaremos por una de igual o mayor valor, manteniendo siempre la calidad y estética del arreglo." />
         </div>
       {lastAddedProduct && <AddedToCartModal isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedProduct} />}
     </>
