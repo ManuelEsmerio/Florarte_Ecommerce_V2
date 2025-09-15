@@ -1,4 +1,4 @@
-
+// src/components/Header.tsx
 'use client';
 
 import Link from 'next/link';
@@ -60,7 +60,6 @@ const Header = () => {
     { href: '/categories/plantas', label: 'Plantas' },
     { href: '/categories/paquetes', label: 'Paquetes' },
     { href: '/products/all?view=secondary', label: 'Complementos' }
-    // { href: '/products/all?view=secondary', label: 'Complementos' }
   ];
 
   const userLinks = [
@@ -77,21 +76,22 @@ const Header = () => {
   const isLinkActive = (href: string) => {
     const [hrefPath, hrefQuery] = href.split('?');
     const viewParam = searchParams.get('view');
-
-    // Check for exact match for all pages except '/products/all'
+  
+    // Si la ruta del link no es para todos los productos, hacemos una comparación simple
     if (hrefPath !== '/products/all') {
       return pathname.startsWith(hrefPath);
     }
-
-    // Logic for '/products/all' and '/products/all?view=secondary'
-    if (hrefQuery?.includes('complementos')) {
-      // "Complementos" link is active only if path is /products/all AND view=complementos
-      return pathname === hrefPath && viewParam === 'complementos';
+  
+    // Lógica específica para los links de "/products/all"
+    if (href.includes('view=secondary')) {
+      // El link de "Complementos" solo está activo si el parámetro `view` es `secondary`
+      return pathname === hrefPath && viewParam === 'secondary';
     } else {
-      // "Ver Todo" link is active only if path is /products/all and there's NO view param
+      // El link de "Ver Todo" solo está activo si NO hay parámetro `view`
       return pathname === hrefPath && !viewParam;
     }
   };
+  
 
   const handleMobileLinkClick = () => {
     setIsSheetOpen(false);

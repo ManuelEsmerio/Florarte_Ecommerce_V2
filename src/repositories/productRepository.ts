@@ -18,10 +18,22 @@ export const productRepository = {
   },
 
   /**
-   * Obtiene todos los productos publicados, sin importar el stock.
+   * Obtiene todos los productos publicados.
    */
   async findAllPublished(): Promise<DbProduct[]> {
-    const sql = `SELECT * FROM products p WHERE p.status = 'publicado' AND p.is_deleted = 0 ORDER BY p.created_at DESC;`;
+    const sql = `
+      SELECT * FROM products p
+      WHERE
+        p.status = 'publicado' AND p.is_deleted = 0 AND (
+          (p.has_variants = 0 AND p.stock > 0)
+          OR
+          (p.has_variants = 1 AND EXISTS (
+            SELECT 1 FROM product_variants pv 
+            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
+          ))
+        )
+      ORDER BY p.created_at DESC;
+    `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbProduct[];
   },
@@ -128,28 +140,7 @@ export const productRepository = {
   },
 
   /**
-   * Encuentra todos los productos que están publicados y tienen existencias.
-   */
-  async findAllPublishedWithStock(): Promise<DbProduct[]> {
-    const sql = `
-      SELECT * FROM products p
-      WHERE
-        p.status = 'publicado' AND p.is_deleted = 0 AND (
-          (p.has_variants = 0 AND p.stock > 0)
-          OR
-          (p.has_variants = 1 AND EXISTS (
-            SELECT 1 FROM product_variants pv 
-            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
-          ))
-        )
-      ORDER BY p.created_at DESC;
-    `;
-    const [rows] = await db.query<RowDataPacket[]>(sql);
-    return rows as DbProduct[];
-  },
-  
-  /**
-   * Encuentra todos los productos de una categoría específica que están publicados y con stock.
+   * Encuentra todos los productos de una categoría específica que están publicados.
    */
   async findByCategorySlug(categorySlug: string): Promise<DbProduct[]> {
     const sql = `
@@ -194,29 +185,37 @@ export const productRepository = {
    */
   async createFull(connection: PoolConnection, params: any): Promise<{ productId: number, code: string, slug: string }> {
       const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_product_id, @p_out_code, @p_out_slug)';
-      await connection.query(sql, [
-          params.p_name,
-          params.p_slug_opt,
-          params.p_description,
-          params.p_price,
-          params.p_sale_price,
-          params.p_stock,
-          params.p_has_variants,
-          params.p_status,
-          params.p_category_id,
-          params.p_allow_photo,
-          params.p_photo_price,
-          params.p_care,
-          params.p_short_description,
-          params.p_specifications,
-          params.p_tag_ids_csv,
-          params.p_occasion_ids_csv,
-          params.p_image_urls_csv,
-          params.p_image_alts_csv,
-          params.p_variants_csv
-      ]);
-      const [[result]] = await connection.query('SELECT @p_out_product_id as productId, @p_out_code as code, @p_out_slug as slug');
-      return result as { productId: number, code: string, slug: string };
+      try {
+        await connection.query(sql, [
+            params.p_name,
+            params.p_slug_opt,
+            params.p_description,
+            params.p_price,
+            params.p_sale_price,
+            params.p_stock,
+            params.p_has_variants,
+            params.p_status,
+            params.p_category_id,
+            params.p_allow_photo,
+            params.p_photo_price,
+            params.p_care,
+            params.p_short_description,
+            params.p_specifications,
+            params.p_tag_ids_csv,
+            params.p_occasion_ids_csv,
+            params.p_image_urls_csv,
+            params.p_image_alts_csv,
+            params.p_variants_csv
+        ]);
+        const [[result]] = await connection.query('SELECT @p_out_product_id as productId, @p_out_code as code, @p_out_slug as slug');
+        return result as { productId: number, code: string, slug: string };
+      } catch (err) {
+        console.error("❌ Error al ejecutar SP sp_Product_CreateFull");
+        console.error("SQL:", sql);
+        console.error("Params:", JSON.stringify(params, null, 2));
+        console.error("Error:", err);
+        throw err; // vuelve a lanzar para que lo capture la capa superior
+      }
   },
 
   /**

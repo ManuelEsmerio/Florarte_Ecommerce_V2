@@ -1,5 +1,4 @@
-
-
+// src/app/categories/[slug]/category-page-client.tsx
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -35,6 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useProductContext } from '@/context/ProductContext';
+import { cn } from '@/lib/utils';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 
@@ -70,7 +70,7 @@ export function CategoryPageClient({
   const { currentCategory, initialProducts, subcategories } = useMemo(() => {
     let currentCategory: ProductCategory | null = null;
     if (pageType === 'secondary') {
-      currentCategory = allCategories.find(c => c.slug === 'complemento') || null;
+      currentCategory = allCategories.find(c => c.slug === 'complementos') || null;
     } else if (categorySlug) {
       currentCategory = allCategories.find(c => c.slug === categorySlug) || null;
     }
@@ -81,14 +81,20 @@ export function CategoryPageClient({
   
     let initialProducts: Product[] = [];
     if (pageType === "all") {
-      initialProducts = allProducts;
+      initialProducts = allProducts.filter(p => p.status === 'publicado' && (p.stock > 0 || (p.has_variants && p.variants && p.variants.some(v => v.stock > 0))));
+    } else if (pageType === 'secondary') {
+      const complementCategory = allCategories.find(c => c.slug === 'complementos');
+      if (complementCategory) {
+        const complementChildrenIds = allCategories.filter(c => c.parent_id === complementCategory.id).map(c => c.id);
+        initialProducts = allProducts.filter(p => complementChildrenIds.includes(p.category.id) && p.status === 'publicado' && (p.stock > 0 || (p.has_variants && p.variants && p.variants.some(v => v.stock > 0))));
+      }
     } else if (currentCategory) {
       const categoryIdsToShow = [
         currentCategory.id,
         ...subcategories.map(c => c.id),
       ];
       initialProducts = allProducts.filter(p =>
-        categoryIdsToShow.includes(p.category.id)
+        categoryIdsToShow.includes(p.category.id) && p.status === 'publicado' && (p.stock > 0 || (p.has_variants && p.variants && p.variants.some(v => v.stock > 0)))
       );
     }
   
@@ -112,7 +118,6 @@ export function CategoryPageClient({
     const filterAndSortProducts = () => {
         let categoriesToFilter: string[] = [];
 
-        // Determine which categories to use for filtering based on the page type and selections
         if (pageType === 'all') {
             categoriesToFilter = selectedCategories.flatMap(slug => {
                 const category = allCategories.find(c => c.slug === slug);
@@ -124,7 +129,7 @@ export function CategoryPageClient({
             categoriesToFilter = selectedCategories;
         }
         
-        const isFilteringSubcategories = pageType !== 'all' && categoriesToFilter.length > 0 && categoriesToFilter.length < subcategories.length;
+        const isFilteringSubcategories = pageType !== 'all' && categoriesToFilter.length > 0;
 
         let filtered = initialProducts.filter(product => {
             const searchMatch =
@@ -152,7 +157,6 @@ export function CategoryPageClient({
             return searchMatch && priceMatch && categoryMatch && occasionMatch;
         });
 
-        // Sorting logic
         const sorted = [...filtered].sort((a, b) => {
             const priceA = a.sale_price ?? (a.variants?.[0]?.sale_price ?? a.variants?.[0]?.price ?? a.price);
             const priceB = b.sale_price ?? (b.variants?.[0]?.sale_price ?? b.variants?.[0]?.price ?? b.price);
@@ -168,7 +172,7 @@ export function CategoryPageClient({
                     const isBRecommended = b.tags?.some(t => t.name === 'más vendido');
                     if (isARecommended && !isBRecommended) return -1;
                     if (!isARecommended && isBRecommended) return 1;
-                    return 0; // O mantener un orden secundario, como por defecto
+                    return 0; 
             }
         });
 
@@ -239,7 +243,14 @@ export function CategoryPageClient({
     setSelectedCategories([]);
   }
 
-  const mainCategories = useMemo(() => allCategories.filter(c => !c.parent_id), [allCategories]);
+  const mainCategories = useMemo(() => {
+    if (pageType === 'secondary') {
+      const complementosParent = allCategories.find(c => c.slug === 'complementos');
+      return complementosParent ? allCategories.filter(c => c.parent_id === complementosParent.id) : [];
+    }
+    return allCategories.filter(c => !c.parent_id && c.slug !== 'complementos');
+  }, [allCategories, pageType]);
+
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
 
   const { pageTitle, pageDescription } = useMemo(() => {
@@ -254,6 +265,12 @@ export function CategoryPageClient({
       return {
         pageTitle: currentCategory.name,
         pageDescription: currentCategory.description
+      }
+    }
+     if (pageType === 'secondary') {
+      return {
+        pageTitle: "Complementos",
+        pageDescription: "Añade un toque extra a tu regalo. Elige entre globos, chocolates, peluches y más."
       }
     }
     // Default for /products/all
@@ -325,7 +342,7 @@ export function CategoryPageClient({
                         />
                     </div>
                   
-                   {pageType === 'all' && !occasionSlug ? (
+                   {(pageType === 'all' || pageType === 'secondary') && !occasionSlug ? (
                      <div className="space-y-4">
                         <h3 className="font-semibold -mb-2">Categoría</h3>
                         <div className="space-y-2">
@@ -344,7 +361,7 @@ export function CategoryPageClient({
                                                 {subCats.map(sub => (
                                                     <div key={sub.id} className="flex items-center space-x-2">
                                                         <Checkbox id={sub.slug} checked={selectedCategories.includes(sub.slug)} onCheckedChange={() => handleCategoryChange(sub.slug)} />
-                                                        <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
+                                                        <Label htmlFor={sub.slug} className="font-normal text-sm">{sub.name}</Label>
                                                     </div>
                                                 ))}
                                             </div>

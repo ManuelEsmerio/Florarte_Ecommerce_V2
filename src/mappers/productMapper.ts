@@ -1,4 +1,4 @@
-
+// src/mappers/productMapper.ts
 import type { DbProduct, Product, Tag } from '@/lib/definitions';
 
 /**
@@ -15,37 +15,39 @@ import type { DbProduct, Product, Tag } from '@/lib/definitions';
 export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' | 'image' | 'images'> {
   let specifications = null;
   try {
-      if (row.specifications) {
+      // El campo specifications puede ser una cadena JSON o nulo.
+      if (row.specifications && typeof row.specifications === 'string') {
           specifications = JSON.parse(row.specifications);
+      } else if (row.specifications) { // Si ya es un objeto (como puede venir de algunas consultas)
+          specifications = row.specifications;
       }
   } catch (e) {
-      console.error("Error parsing specifications JSON:", e);
+      console.error(`Error parsing specifications JSON for product ID ${row.id}:`, e);
+      // Si el JSON es inválido, guardamos el texto crudo para posible depuración.
+      specifications = [{ key: "error", value: "Especificaciones inválidas" }];
   }
   
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
+    // Aseguramos que 'code' se mapee desde el nuevo nombre de columna 'sku_short'.
     code: row.sku_short,
     description: row.description,
+    // Mapeamos los nuevos campos.
     short_description: row.short_description,
     specifications: specifications,
-    // El tipo Product espera 'price' y 'stock' como number. Si son null (porque hay variantes),
-    // devolvemos 0 como un valor seguro por defecto. La lógica de la UI debe manejar esto.
     price: row.price ?? 0,
     sale_price: row.sale_price,
     stock: row.stock ?? 0,
-    has_variants: !!row.has_variants, // Coerce 0/1 to boolean
+    has_variants: !!row.has_variants,
     status: row.status,
     is_deleted: !!row.is_deleted,
-    // Mapeamos los nombres de columna de snake_case a camelCase.
     care: row.care_instructions,
     allow_photo: !!row.allow_photo,
     photo_price: row.photo_price ?? undefined,
     
-    // Las siguientes propiedades son RELACIONES y deben ser añadidas por el servicio
-    // después de realizar las consultas correspondientes a otras tablas.
-    // Se inicializan como vacías o nulas.
+    // Propiedades de relación, se llenarán en el servicio.
     tags: [],
     variants: [],
     occasions: [],
