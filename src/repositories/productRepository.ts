@@ -1,6 +1,7 @@
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
+import { errorHandler } from '@/utils/api-utils';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 type TagRow = { id: number; name: string } & RowDataPacket;
@@ -214,7 +215,7 @@ export const productRepository = {
         console.error("SQL:", sql);
         console.error("Params:", JSON.stringify(params, null, 2));
         console.error("Error:", err);
-        throw err; // vuelve a lanzar para que lo capture la capa superior
+        throw errorHandler(new Error(JSON.stringify(params, null, 2)), 400);
       }
   },
 
@@ -223,34 +224,42 @@ export const productRepository = {
    */
   async updateFull(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
     const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_code, @p_out_slug)';
-    await connection.query(sql, [
-      params.p_product_id,
-      params.p_name,
-      params.p_slug_opt,
-      params.p_description,
-      params.p_price,
-      params.p_sale_price,
-      params.p_stock,
-      params.p_has_variants,
-      params.p_status,
-      params.p_category_id,
-      params.p_allow_photo,
-      params.p_photo_price,
-      params.p_care,
-      params.p_short_description,
-      params.p_specifications,
-      params.p_tag_ids_csv,
-      params.p_occasion_ids_csv,
-      params.p_replace_images,
-      params.p_image_urls_csv,
-      params.p_image_alts_csv,
-      params.p_replace_tags,
-      params.p_replace_occasions,
-      params.p_variants_csv,
-      params.p_variant_ids_to_delete_csv
-    ]);
-    const [[result]] = await connection.query('SELECT @p_out_code as code, @p_out_slug as slug');
-    return result as { code: string, slug: string };
+    try {
+      await connection.query(sql, [
+        params.p_product_id,
+        params.p_name,
+        params.p_slug_opt,
+        params.p_description,
+        params.p_price,
+        params.p_sale_price,
+        params.p_stock,
+        params.p_has_variants,
+        params.p_status,
+        params.p_category_id,
+        params.p_allow_photo,
+        params.p_photo_price,
+        params.p_care,
+        params.p_short_description,
+        params.p_specifications,
+        params.p_tag_ids_csv,
+        params.p_occasion_ids_csv,
+        params.p_replace_images,
+        params.p_image_urls_csv,
+        params.p_image_alts_csv,
+        params.p_replace_tags,
+        params.p_replace_occasions,
+        params.p_variants_csv,
+        params.p_variant_ids_to_delete_csv
+      ]);
+      const [[result]] = await connection.query('SELECT @p_out_code as code, @p_out_slug as slug');
+      return result as { code: string, slug: string };
+    } catch (err) {
+      console.error("❌ Error al ejecutar SP sp_Product_CreateFull");
+      console.error("SQL:", sql);
+      console.error("Params:", JSON.stringify(params, null, 2));
+      console.error("Error:", err);
+      throw errorHandler(new Error(JSON.stringify(params, null, 2)), 400);
+    }
   },
   
   /**

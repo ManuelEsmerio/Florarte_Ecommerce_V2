@@ -213,16 +213,19 @@ export const productService = {
     // Formato: "id|name|price|sale|stock|short_desc|desc|specifications_json"
     // Si el ID es 0 o nulo, el SP creará una nueva variante. Si tiene ID, la actualizará.
     const variantsCsv = submittedVariants
-      .map((v: any) => [
-        v.id || 0, // ID existente o 0 para una nueva variante.
-        nullify(v.name) ?? '',
-        toNullableNumber(v.price) ?? '0',
-        toNullableNumber(v.sale_price) ?? '',
-        toNullableNumber(v.stock) ?? '',
-        nullify(v.short_description) ?? '',
-        nullify(v.description) ?? '',
-        safeJsonStringify(v.specifications) ?? ''
-      ].join('|')).join(';');
+      .map((v: any) => {
+          const salePrice = toNullableNumber(v.sale_price);
+          return [
+              v.id || 0,
+              nullify(v.name) ?? '',
+              toNullableNumber(v.price) ?? '0',
+              salePrice === null ? '' : salePrice,
+              toNullableNumber(v.stock) ?? '',
+              nullify(v.short_description) ?? '',
+              nullify(v.description) ?? '',
+              safeJsonStringify(v.specifications) ?? ''
+          ].join('|');
+      }).join(';');
 
     // --- PARÁMETROS PARA EL STORED PROCEDURE `sp_Product_UpdateFull` ---
     const spParams = {
