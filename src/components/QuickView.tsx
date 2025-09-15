@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
+import { Flower2 } from 'lucide-react';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -18,14 +19,11 @@ interface QuickViewProps {
 }
 
 const QuickViewSkeleton = () => (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-        <div className="w-full space-y-4">
-             <Skeleton className="aspect-square w-full" />
-        </div>
-        <div className="w-full space-y-6">
+    <div className="space-y-6">
+        <Skeleton className="aspect-square w-full rounded-lg" />
+        <div className="px-2 space-y-6">
             <Skeleton className="h-10 w-3/4" />
             <Skeleton className="h-8 w-1/2" />
-            <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-14 w-full" />
         </div>
@@ -71,45 +69,64 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
-                 <DialogHeader>
+            <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 sm:p-0">
+                 <DialogHeader className="p-6 pb-0">
                     <DialogTitle className="sr-only">{initialProduct.name}</DialogTitle>
                 </DialogHeader>
-                <div className="flex-grow overflow-y-auto pr-4 -mr-4">
+                <div className="flex-grow overflow-y-auto px-6 pb-6">
                     {isLoading ? (
                         <QuickViewSkeleton />
                     ) : !detailedProduct ? (
                          <div className="text-center py-10">No se pudo cargar la información del producto.</div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-                            <div className="w-full">
-                               <ProductImageCarousel images={detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name, hint: '' }]} />
-                            </div>
+                        <div className="space-y-6">
+                            <ProductImageCarousel images={detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name, hint: '' }]} />
 
-                            <div className="flex flex-col space-y-6">
+                            <div className="space-y-6">
                                 <DateTimePicker 
                                     product={detailedProduct}
                                     selectedVariant={selectedVariant}
                                     setSelectedVariant={setSelectedVariant}
                                     onProductAdded={() => onOpenChange(false)}
                                 />
-                                {displaySpecifications && displaySpecifications.length > 0 && (
-                                    <div className="pt-6 border-t">
-                                        <h3 className="font-bold text-lg mb-2">Características</h3>
-                                        <div className="border rounded-lg overflow-hidden">
-                                        <Table>
-                                            <TableBody>
-                                                {displaySpecifications.map((spec, index) => (
-                                                    <TableRow key={index}>
-                                                        <TableCell className="font-medium">{spec.key}</TableCell>
-                                                        <TableCell>{spec.value}</TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                        </div>
+                                <div className="pt-6 border-t space-y-8">
+                                    <div>
+                                        <h3 className="font-bold text-lg mb-2">Descripción</h3>
+                                        <p className="text-base text-muted-foreground">{detailedProduct.description}</p>
                                     </div>
-                                )}
+                                    {selectedVariant?.description && (
+                                        <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
+                                            <h4 className="font-bold text-primary mb-1">Detalles de la opción: {selectedVariant.name}</h4>
+                                            <p className="text-sm text-primary/90">{selectedVariant.description}</p>
+                                        </div>
+                                    )}
+                                    {displaySpecifications && displaySpecifications.length > 0 && (
+                                        <div>
+                                            <h3 className="font-bold text-lg mb-2">Características</h3>
+                                            <div className="border rounded-lg overflow-hidden">
+                                                <Table>
+                                                    <TableBody>
+                                                        {displaySpecifications.map((spec, index) => (
+                                                            <TableRow key={index}>
+                                                                <TableCell className="font-medium">{spec.key}</TableCell>
+                                                                <TableCell>{spec.value}</TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </div>
+                                        </div>
+                                    )}
+                                     {detailedProduct.care && (
+                                        <div>
+                                            <h3 className="font-bold text-lg mb-2">Cuidados del Producto</h3>
+                                            <div className="flex items-start gap-3 text-muted-foreground p-4 bg-muted/50 rounded-lg">
+                                                <Flower2 className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
+                                                <p>{detailedProduct.care}</p>
+                                            </div>
+                                        </div>
+                                     )}
+                                </div>
                             </div>
                         </div>
                     )}
