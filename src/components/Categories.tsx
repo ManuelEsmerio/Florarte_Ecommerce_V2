@@ -17,17 +17,7 @@ import {
 export function Categories() {
   const { categories, isLoading } = useProductContext();
 
-  const mainCategories = categories.filter(c => !c.parent_id || c.slug === 'complementos');
-  
-  const allDisplayCategories = mainCategories.flatMap(mc => {
-      const children = categories.filter(c => c.parent_id === mc.id);
-      // If it's the "Complementos" category, we only want its children, not the parent itself.
-      if (mc.slug === 'complementos') {
-          return children;
-      }
-      return [mc, ...children];
-  });
-
+  const mainCategories = categories.filter(c => !c.parent_id && c.slug !== 'complementos');
 
   return (
     <section className="bg-secondary py-12">
@@ -50,7 +40,7 @@ export function Categories() {
                 </CarouselItem>
               ))
             ) : (
-              allDisplayCategories.map((category, index) => (
+              mainCategories.map((category, index) => (
                  <CarouselItem key={category.id} className="md:basis-1/3 lg:basis-1/4 pl-4">
                     <Link href={`/categories/${category.slug}`} passHref className="group relative block h-full">
                     <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
