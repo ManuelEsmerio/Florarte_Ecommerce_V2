@@ -24,12 +24,15 @@ export default function ProductsPage() {
   const { apiFetch } = useAuth();
   const { toast } = useToast();
   const { 
-    products, setProducts, 
-    categories, setCategories,
-    occasions, setOccasions,
-    tags, setTags,
-    isLoading, fetchAppData 
+    categories, 
+    occasions,
+    tags,
+    isLoading: isContextLoading, 
+    fetchAppData 
   } = useProductContext();
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -45,6 +48,23 @@ export default function ProductsPage() {
   
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   
+  const fetchProducts = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await apiFetch('/api/admin/products');
+      const data = await handleApiResponse(res);
+      setProducts(data.products || []);
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'No se pudieron cargar los productos.', variant: 'destructive'});
+    } finally {
+      setIsLoading(false);
+    }
+  }, [apiFetch, toast]);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
   const flattenedProducts = useMemo((): ProductRow[] => {
     return products.flatMap(p => {
       const parentRow: ProductRow = { ...p, isVariant: false };
@@ -98,11 +118,11 @@ export default function ProductsPage() {
             headers: { 'Content-Type': 'application/json' }
         });
         toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
-        await fetchAppData();
+        await fetchProducts();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo eliminar el producto.', variant: 'destructive'});
     }
-  }, [apiFetch, fetchAppData, toast, products]);
+  }, [apiFetch, fetchProducts, toast, products]);
 
   const handleToggleStatus = useCallback(async (product: Product) => {
     const newStatus = product.status === 'publicado' ? 'oculto' : 'publicado';
@@ -116,7 +136,7 @@ export default function ProductsPage() {
         
         await handleApiResponse(response);
         
-        await fetchAppData();
+        await fetchProducts();
         
         toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
     } catch (error: any) {
@@ -124,7 +144,7 @@ export default function ProductsPage() {
     } finally {
         setUpdatingStatusId(null);
     }
-  }, [apiFetch, toast, fetchAppData]);
+  }, [apiFetch, toast, fetchProducts]);
 
   const handleSaveProduct = useCallback(async (productData: any, imageFiles: File[]) => {
     setIsSaving(true);
@@ -147,7 +167,7 @@ export default function ProductsPage() {
         
         await handleApiResponse(response);
 
-        await fetchAppData();
+        await fetchProducts();
 
         toast({
             title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
@@ -160,7 +180,7 @@ export default function ProductsPage() {
     } finally {
         setIsSaving(false);
     }
-  }, [apiFetch, toast, fetchAppData]);
+  }, [apiFetch, toast, fetchProducts]);
 
   const tableColumns = useMemo(() => columns({
     onEdit: handleEditProduct,
@@ -252,15 +272,15 @@ export default function ProductsPage() {
         description: `${selectedSlugs.length} productos se han actualizado.`
       });
       table.resetRowSelection();
-      await fetchAppData();
+      await fetchProducts();
     } catch (error: any) {
        toast({ title: 'Error', description: error.message || 'No se pudo realizar la acción en lote.', variant: 'destructive' });
     } finally {
        setIsDeleting(false);
     }
-  }, [apiFetch, fetchAppData, toast, table]);
+  }, [apiFetch, fetchProducts, toast, table]);
 
-  if (isLoading) {
+  if (isLoading || isContextLoading) {
     return (
        <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">

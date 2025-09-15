@@ -94,9 +94,18 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     const isAdminRoute = pathname.startsWith('/admin');
     // We wait for auth to be resolved before fetching data.
     if (!authLoading && (!fetchInitiated.current || lastPathIsAdmin.current !== isAdminRoute)) {
-      fetchInitiated.current = true;
-      lastPathIsAdmin.current = isAdminRoute;
-      fetchAppData();
+      if(isAdminRoute) {
+          fetchInitiated.current = true;
+          lastPathIsAdmin.current = isAdminRoute;
+          fetchAppData();
+      } else {
+          // for public routes, we don't need to re-fetch on every navigation
+           if(!fetchInitiated.current) {
+              fetchInitiated.current = true;
+              lastPathIsAdmin.current = isAdminRoute;
+              fetchAppData();
+           }
+      }
     }
   }, [pathname, fetchAppData, authLoading]);
 

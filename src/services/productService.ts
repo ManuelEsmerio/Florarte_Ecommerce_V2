@@ -219,7 +219,7 @@ export const productService = {
               v.id || 0,
               nullify(v.name) ?? '',
               toNullableNumber(v.price) ?? '0',
-              salePrice === null ? '' : salePrice,
+              salePrice === null ? '' : String(salePrice),
               toNullableNumber(v.stock) ?? '',
               nullify(v.short_description) ?? '',
               nullify(v.description) ?? '',
