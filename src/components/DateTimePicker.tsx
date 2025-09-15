@@ -313,11 +313,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             </p>
         </div>
         </div>
-        <div className="mt-8 pt-6 border-t space-y-4 text-sm">
-            <CommitmentItem icon={<Heart className="h-5 w-5" />} title="Compromiso Florarte" description="Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza." />
-            <CommitmentItem icon={<Truck className="h-5 w-5" />} title="Entrega Confiable" description="Cuidamos que tus regalos lleguen puntuales y en perfectas condiciones a todo Tequila y la Región Valles." />
-            <CommitmentItem icon={<RefreshCw className="h-5 w-5" />} title="Sustitución Responsable" description="Si alguna flor no está disponible, la reemplazaremos por una de igual o mayor valor, manteniendo siempre la calidad y estética del arreglo." />
-        </div>
       {lastAddedProduct && <AddedToCartModal isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedProduct} />}
     </>
   );

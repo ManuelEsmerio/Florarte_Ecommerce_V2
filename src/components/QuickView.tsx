@@ -10,7 +10,8 @@ import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2 } from 'lucide-react';
+import { Flower2, Heart, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -18,16 +19,31 @@ interface QuickViewProps {
     product: Product;
 }
 
+const InfoCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
+    <div className="flex items-start gap-4 p-4 rounded-lg bg-muted/50 border border-border/50">
+        <div className="flex-shrink-0 text-primary mt-1">{icon}</div>
+        <div>
+            <h4 className="font-semibold">{title}</h4>
+            <p className="text-sm text-muted-foreground">{description}</p>
+        </div>
+    </div>
+);
+
 const QuickViewSkeleton = () => (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-        <div className="w-full grid grid-cols-5 gap-4">
+        <div className="w-full grid grid-cols-1 md:grid-cols-5 gap-4">
             <div className="hidden md:flex flex-col gap-2 col-span-1">
                 <Skeleton className="w-full aspect-square rounded-md" />
                 <Skeleton className="w-full aspect-square rounded-md" />
                 <Skeleton className="w-full aspect-square rounded-md" />
             </div>
-            <div className="col-span-4">
+            <div className="col-span-1 md:col-span-4">
                 <Skeleton className="w-full aspect-square rounded-lg" />
+            </div>
+            <div className="flex md:hidden gap-2 col-span-1">
+                <Skeleton className="w-full aspect-square rounded-md" />
+                <Skeleton className="w-full aspect-square rounded-md" />
+                <Skeleton className="w-full aspect-square rounded-md" />
             </div>
         </div>
         <div className="space-y-4">
@@ -136,6 +152,23 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                             </div>
                                         </div>
                                      )}
+                                    <div className="space-y-4">
+                                        <InfoCard 
+                                            icon={<Heart className="w-5 h-5"/>} 
+                                            title="Compromiso Florarte" 
+                                            description="Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza."
+                                        />
+                                        <InfoCard 
+                                            icon={<Truck className="w-5 h-5"/>} 
+                                            title="Entrega Confiable" 
+                                            description="Cuidamos que tus regalos lleguen puntuales y en perfectas condiciones a todo Tequila y la Región Valles."
+                                        />
+                                        <InfoCard 
+                                            icon={<RefreshCw className="w-5 h-5"/>} 
+                                            title="Sustitución Responsable" 
+                                            description="Si alguna flor no está disponible, la reemplazaremos por una de igual o mayor valor, manteniendo la calidad y estética del arreglo."
+                                        />
+                                    </div>
                                 </div>
                              </div>
                         </div>
