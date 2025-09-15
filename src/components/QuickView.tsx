@@ -11,6 +11,9 @@ import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
 import { Flower2, Heart, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import ShippingPolicyDisplay from './ShippingPolicyDisplay';
+import SubstitutionPolicyDisplay from './SubstitutionPolicyDisplay';
 
 
 interface QuickViewProps {
@@ -115,61 +118,59 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                 />
                             </div>
                              <div className="lg:col-span-2 pt-8 border-t">
-                                <div className="space-y-8 max-w-3xl mx-auto">
-                                     <div>
-                                        <h3 className="font-bold text-lg mb-2">Descripción</h3>
-                                        <p className="text-base text-muted-foreground">{detailedProduct.description}</p>
-                                    </div>
-                                    {selectedVariant?.description && (
-                                        <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
-                                            <h4 className="font-bold text-primary mb-1">Detalles de la opción: {selectedVariant.name}</h4>
-                                            <p className="text-sm text-primary/90">{selectedVariant.description}</p>
-                                        </div>
-                                    )}
-                                    {displaySpecifications && displaySpecifications.length > 0 && (
-                                        <div>
-                                            <h3 className="font-bold text-lg mb-2">Características</h3>
-                                            <div className="border rounded-lg overflow-hidden">
-                                                <Table>
-                                                    <TableBody>
-                                                        {displaySpecifications.map((spec, index) => (
-                                                            <TableRow key={index}>
-                                                                <TableCell className="font-medium">{spec.key}</TableCell>
-                                                                <TableCell>{spec.value}</TableCell>
-                                                            </TableRow>
-                                                        ))}
-                                                    </TableBody>
-                                                </Table>
+                                <Tabs defaultValue="details" className="w-full">
+                                    <TabsList className="grid w-full grid-cols-3">
+                                        <TabsTrigger value="details">Detalles</TabsTrigger>
+                                        <TabsTrigger value="shipping">Políticas de Envío</TabsTrigger>
+                                        <TabsTrigger value="substitution">Políticas de Sustitución</TabsTrigger>
+                                    </TabsList>
+                                    <TabsContent value="details" className="mt-6">
+                                        <div className="space-y-8">
+                                            <div>
+                                                <h3 className="font-bold text-lg mb-2">Descripción</h3>
+                                                <p className="text-base text-muted-foreground">{detailedProduct.description}</p>
                                             </div>
+                                            {selectedVariant?.description && (
+                                                <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
+                                                    <h4 className="font-bold text-primary mb-1">Detalles de la opción: {selectedVariant.name}</h4>
+                                                    <p className="text-sm text-primary/90">{selectedVariant.description}</p>
+                                                </div>
+                                            )}
+                                            {displaySpecifications && displaySpecifications.length > 0 && (
+                                                <div>
+                                                    <h3 className="font-bold text-lg mb-2">Características</h3>
+                                                    <div className="border rounded-lg overflow-hidden">
+                                                        <Table>
+                                                            <TableBody>
+                                                                {displaySpecifications.map((spec, index) => (
+                                                                    <TableRow key={index}>
+                                                                        <TableCell className="font-medium">{spec.key}</TableCell>
+                                                                        <TableCell>{spec.value}</TableCell>
+                                                                    </TableRow>
+                                                                ))}
+                                                            </TableBody>
+                                                        </Table>
+                                                    </div>
+                                                </div>
+                                            )}
+                                             {detailedProduct.care && (
+                                                <div>
+                                                    <h3 className="font-bold text-lg mb-2">Cuidados del Producto</h3>
+                                                    <div className="flex items-start gap-3 text-muted-foreground p-4 bg-muted/50 rounded-lg">
+                                                        <Flower2 className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
+                                                        <p>{detailedProduct.care}</p>
+                                                    </div>
+                                                </div>
+                                             )}
                                         </div>
-                                    )}
-                                     {detailedProduct.care && (
-                                        <div>
-                                            <h3 className="font-bold text-lg mb-2">Cuidados del Producto</h3>
-                                            <div className="flex items-start gap-3 text-muted-foreground p-4 bg-muted/50 rounded-lg">
-                                                <Flower2 className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
-                                                <p>{detailedProduct.care}</p>
-                                            </div>
-                                        </div>
-                                     )}
-                                    <div className="space-y-4">
-                                        <InfoCard 
-                                            icon={<Heart className="w-5 h-5"/>} 
-                                            title="Compromiso Florarte" 
-                                            description="Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza."
-                                        />
-                                        <InfoCard 
-                                            icon={<Truck className="w-5 h-5"/>} 
-                                            title="Entrega Confiable" 
-                                            description="Cuidamos que tus regalos lleguen puntuales y en perfectas condiciones a todo Tequila y la Región Valles."
-                                        />
-                                        <InfoCard 
-                                            icon={<RefreshCw className="w-5 h-5"/>} 
-                                            title="Sustitución Responsable" 
-                                            description="Si alguna flor no está disponible, la reemplazaremos por una de igual o mayor valor, manteniendo la calidad y estética del arreglo."
-                                        />
-                                    </div>
-                                </div>
+                                    </TabsContent>
+                                    <TabsContent value="shipping" className="mt-6">
+                                        <ShippingPolicyDisplay />
+                                    </TabsContent>
+                                    <TabsContent value="substitution" className="mt-6">
+                                        <SubstitutionPolicyDisplay />
+                                    </TabsContent>
+                                </Tabs>
                              </div>
                         </div>
                     )}
