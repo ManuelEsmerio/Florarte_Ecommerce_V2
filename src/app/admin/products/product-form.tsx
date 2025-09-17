@@ -474,7 +474,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         { label: "Información", icon: <Info />, fields: ['name', 'category_id'] }, 
         { label: "Precio y Variantes", icon: <DollarSign />, fields: ['price', 'stock', 'variants'] }, 
         { label: "Multimedia", icon: <ImageIcon />, fields: [] },
-        { label: "Detalles", icon: <List />, fields: ['photo_price'] }
+        { label: "Detalles", icon: <List />, fields: ['care', 'photo_price'] }
     ];
 
     const findErrorStep = (errors: any): number => {
@@ -537,12 +537,18 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     disabled={isSaving}
                                     onClick={async () => {
                                         if (stepperProps.isLastStep) {
-                                            handleSubmit(onSubmit, (errors) => {
-                                              const errorStep = findErrorStep(errors);
-                                              if (errorStep !== -1) {
-                                                stepperProps.setStep(errorStep);
-                                              }
-                                            })();
+                                            // Validate all fields before submitting
+                                            const isValid = await trigger();
+                                            if (isValid) {
+                                                handleSubmit(onSubmit)();
+                                            } else {
+                                                handleSubmit(onSubmit, (errors) => {
+                                                    const errorStep = findErrorStep(errors);
+                                                    if (errorStep !== -1) {
+                                                        stepperProps.setStep(errorStep);
+                                                    }
+                                                })();
+                                            }
                                         } else {
                                             const isValid = await trigger(steps[stepperProps.activeStep].fields as any);
                                             if (isValid) {
@@ -550,7 +556,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                             }
                                         }
                                     }}
-                                    loading={isSaving}
+                                    loading={isSaving && stepperProps.isLastStep}
                                 >
                                 {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar Producto') : "Siguiente"}
                                 </Button>
