@@ -47,7 +47,7 @@ const productFormSchema = z.object({
   code: z.string().optional(),
   description: z.string().optional(),
   short_description: z.string().max(160, 'La descripción corta no debe exceder los 160 caracteres.').optional(),
-  specifications: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
+  specifications: z.array(z.object({ key: z.string(), value: z.string() })).optional().nullable(),
   category_id: z.coerce.number({ required_error: "Debes seleccionar una categoría." }).gt(0, "Debes seleccionar una categoría."),
   occasion_ids: z.array(z.number()).optional().default([]),
   tag_ids: z.array(z.number()).optional().default([]),
