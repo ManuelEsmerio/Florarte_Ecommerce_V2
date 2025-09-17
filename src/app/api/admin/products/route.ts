@@ -132,9 +132,9 @@ export async function DELETE(req: NextRequest) {
       return errorHandler(new Error('Se requiere un array de slugs de productos.'), 400);
     }
 
-    await productService.bulkSoftDelete(slugs, session.dbId);
+    const deletedCount = await productService.bulkSoftDelete(slugs, session.dbId);
 
-    return successResponse({ message: `${slugs.length} productos han sido eliminados.` });
+    return successResponse({ message: `${deletedCount} productos han sido eliminados.` });
   } catch (error) {
     console.error('[API_ADMIN_PRODUCTS_BULK_DELETE_ERROR]', error);
     return errorHandler(error);

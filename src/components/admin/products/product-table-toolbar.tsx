@@ -1,4 +1,4 @@
-// src/app/admin/products/product-table-toolbar.tsx
+// src/components/admin/products/product-table-toolbar.tsx
 import React from 'react';
 import { Table } from "@tanstack/react-table"
 import { Input } from "@/components/ui/input"

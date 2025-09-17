@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { columns, type ProductRow } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
-import { ProductTableToolbar } from './product-table-toolbar';
+import { ProductTableToolbar } from '@/components/admin/products/product-table-toolbar';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, getFilteredRowModel, SortingState, ColumnFiltersState, VisibilityState, RowSelectionState, PaginationState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { ProductDetailModal } from './product-detail-modal';
@@ -24,6 +24,8 @@ export default function ProductsPage() {
   const { apiFetch } = useAuth();
   const { toast } = useToast();
   const { 
+    products,
+    setProducts,
     categories, 
     occasions,
     tags,
@@ -31,7 +33,6 @@ export default function ProductsPage() {
     fetchAppData 
   } = useProductContext();
 
-  const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [isSaving, setIsSaving] = useState(false);
@@ -48,22 +49,10 @@ export default function ProductsPage() {
   
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   
-  const fetchProducts = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await apiFetch('/api/admin/products');
-      const data = await handleApiResponse(res);
-      setProducts(data.products || []);
-    } catch (error: any) {
-      toast({ title: 'Error', description: 'No se pudieron cargar los productos.', variant: 'destructive'});
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiFetch, toast]);
-
   useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+    setIsLoading(isContextLoading);
+  }, [isContextLoading]);
+
 
   const flattenedProducts = useMemo((): ProductRow[] => {
     return products.flatMap(p => {
@@ -118,11 +107,11 @@ export default function ProductsPage() {
             headers: { 'Content-Type': 'application/json' }
         });
         toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
-        await fetchProducts();
+        await fetchAppData();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo eliminar el producto.', variant: 'destructive'});
     }
-  }, [apiFetch, fetchProducts, toast, products]);
+  }, [apiFetch, fetchAppData, toast, products]);
 
   const handleToggleStatus = useCallback(async (product: Product) => {
     const newStatus = product.status === 'publicado' ? 'oculto' : 'publicado';
@@ -136,7 +125,7 @@ export default function ProductsPage() {
         
         await handleApiResponse(response);
         
-        await fetchProducts();
+        await fetchAppData();
         
         toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
     } catch (error: any) {
@@ -144,7 +133,7 @@ export default function ProductsPage() {
     } finally {
         setUpdatingStatusId(null);
     }
-  }, [apiFetch, toast, fetchProducts]);
+  }, [apiFetch, toast, fetchAppData]);
 
   const handleSaveProduct = useCallback(async (productData: any, imageFiles: File[]) => {
     setIsSaving(true);
@@ -167,7 +156,7 @@ export default function ProductsPage() {
         
         await handleApiResponse(response);
 
-        await fetchProducts();
+        await fetchAppData();
 
         toast({
             title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
@@ -180,7 +169,7 @@ export default function ProductsPage() {
     } finally {
         setIsSaving(false);
     }
-  }, [apiFetch, toast, fetchProducts]);
+  }, [apiFetch, toast, fetchAppData]);
 
   const tableColumns = useMemo(() => columns({
     onEdit: handleEditProduct,
@@ -272,13 +261,13 @@ export default function ProductsPage() {
         description: `${selectedSlugs.length} productos se han actualizado.`
       });
       table.resetRowSelection();
-      await fetchProducts();
+      await fetchAppData();
     } catch (error: any) {
        toast({ title: 'Error', description: error.message || 'No se pudo realizar la acción en lote.', variant: 'destructive' });
     } finally {
        setIsDeleting(false);
     }
-  }, [apiFetch, fetchProducts, toast, table]);
+  }, [apiFetch, fetchAppData, toast, table]);
 
   if (isLoading || isContextLoading) {
     return (

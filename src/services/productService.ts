@@ -309,14 +309,9 @@ export const productService = {
     if (!product) {
         throw new Error('Producto no encontrado para eliminar.');
     }
+    // El SP ya establece is_deleted = 1, status = 'oculto' y registra en auditoría.
     return dbWithAudit(deleterId, conn => 
       productRepository.softDelete(conn, product.id, deleterId, 'Eliminado desde el panel de administración')
-    );
-  },
-  
-  async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
-    return dbWithAudit(editorId, conn =>
-      productRepository.bulkUpdateStatus(conn, slugs, status)
     );
   },
   
@@ -331,8 +326,17 @@ export const productService = {
     if (productIds.length === 0) {
         return 0;
     }
-    return dbWithAudit(deleterId, conn => 
-        productRepository.bulkSoftDelete(conn, productIds)
-    );
+    
+    let deletedCount = 0;
+    for (const productId of productIds) {
+        // Llamamos al SP para cada producto para asegurar la auditoría individual.
+        const success = await dbWithAudit(deleterId, conn => 
+            productRepository.softDelete(conn, productId, deleterId, 'Eliminación en lote desde admin')
+        );
+        if (success) {
+            deletedCount++;
+        }
+    }
+    return deletedCount;
   },
 };

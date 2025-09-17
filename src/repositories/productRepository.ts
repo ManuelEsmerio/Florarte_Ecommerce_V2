@@ -186,37 +186,29 @@ export const productRepository = {
    */
   async createFull(connection: PoolConnection, params: any): Promise<{ productId: number, code: string, slug: string }> {
       const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_product_id, @p_out_code, @p_out_slug)';
-      try {
-        await connection.query(sql, [
-            params.p_name,
-            params.p_slug_opt,
-            params.p_description,
-            params.p_price,
-            params.p_sale_price,
-            params.p_stock,
-            params.p_has_variants,
-            params.p_status,
-            params.p_category_id,
-            params.p_allow_photo,
-            params.p_photo_price,
-            params.p_care,
-            params.p_short_description,
-            params.p_specifications,
-            params.p_tag_ids_csv,
-            params.p_occasion_ids_csv,
-            params.p_image_urls_csv,
-            params.p_image_alts_csv,
-            params.p_variants_csv
-        ]);
-        const [[result]] = await connection.query('SELECT @p_out_product_id as productId, @p_out_code as code, @p_out_slug as slug');
-        return result as { productId: number, code: string, slug: string };
-      } catch (err) {
-        console.error("❌ Error al ejecutar SP sp_Product_CreateFull");
-        console.error("SQL:", sql);
-        console.error("Params:", JSON.stringify(params, null, 2));
-        console.error("Error:", err);
-        throw errorHandler(new Error(JSON.stringify(params, null, 2)), 400);
-      }
+      const [result] = await connection.query<RowDataPacket[][]>(sql, [
+          params.p_name,
+          params.p_slug_opt,
+          params.p_description,
+          params.p_price,
+          params.p_sale_price,
+          params.p_stock,
+          params.p_has_variants,
+          params.p_status,
+          params.p_category_id,
+          params.p_allow_photo,
+          params.p_photo_price,
+          params.p_care,
+          params.p_short_description,
+          params.p_specifications,
+          params.p_tag_ids_csv,
+          params.p_occasion_ids_csv,
+          params.p_image_urls_csv,
+          params.p_image_alts_csv,
+          params.p_variants_csv
+      ]);
+      const [[outParams]] = await connection.query('SELECT @p_out_product_id as productId, @p_out_code as code, @p_out_slug as slug');
+      return outParams as { productId: number, code: string, slug: string };
   },
 
   /**
@@ -224,42 +216,34 @@ export const productRepository = {
    */
   async updateFull(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
     const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_code, @p_out_slug)';
-    try {
-      await connection.query(sql, [
-        params.p_product_id,
-        params.p_name,
-        params.p_slug_opt,
-        params.p_description,
-        params.p_price,
-        params.p_sale_price,
-        params.p_stock,
-        params.p_has_variants,
-        params.p_status,
-        params.p_category_id,
-        params.p_allow_photo,
-        params.p_photo_price,
-        params.p_care,
-        params.p_short_description,
-        params.p_specifications,
-        params.p_tag_ids_csv,
-        params.p_occasion_ids_csv,
-        params.p_replace_images,
-        params.p_image_urls_csv,
-        params.p_image_alts_csv,
-        params.p_replace_tags,
-        params.p_replace_occasions,
-        params.p_variants_csv,
-        params.p_variant_ids_to_delete_csv
-      ]);
-      const [[result]] = await connection.query('SELECT @p_out_code as code, @p_out_slug as slug');
-      return result as { code: string, slug: string };
-    } catch (err) {
-      console.error("❌ Error al ejecutar SP sp_Product_CreateFull");
-      console.error("SQL:", sql);
-      console.error("Params:", JSON.stringify(params, null, 2));
-      console.error("Error:", err);
-      throw errorHandler(new Error(JSON.stringify(params, null, 2)), 400);
-    }
+    await connection.query(sql, [
+      params.p_product_id,
+      params.p_name,
+      params.p_slug_opt,
+      params.p_description,
+      params.p_price,
+      params.p_sale_price,
+      params.p_stock,
+      params.p_has_variants,
+      params.p_status,
+      params.p_category_id,
+      params.p_allow_photo,
+      params.p_photo_price,
+      params.p_care,
+      params.p_short_description,
+      params.p_specifications,
+      params.p_tag_ids_csv,
+      params.p_occasion_ids_csv,
+      params.p_replace_images,
+      params.p_image_urls_csv,
+      params.p_image_alts_csv,
+      params.p_replace_tags,
+      params.p_replace_occasions,
+      params.p_variants_csv,
+      params.p_variant_ids_to_delete_csv
+    ]);
+    const [[result]] = await connection.query('SELECT @p_out_code as code, @p_out_slug as slug');
+    return result as { code: string, slug: string };
   },
   
   /**
@@ -283,11 +267,18 @@ export const productRepository = {
   /**
    * Realiza un borrado lógico de múltiples productos.
    */
-  async bulkSoftDelete(connection: PoolConnection, productIds: number[]): Promise<number> {
+  async bulkSoftDelete(connection: PoolConnection, productIds: number[], userId: number): Promise<number> {
     if (productIds.length === 0) return 0;
-    const sql = 'UPDATE products SET is_deleted = 1, status = "oculto", deleted_at = CURRENT_TIMESTAMP WHERE id IN (?)';
-    const [result] = await connection.query<ResultSetHeader>(sql, [productIds]);
-    return result.affectedRows;
+    
+    let affectedRows = 0;
+    // Iterar para llamar al SP por cada producto, asegurando la auditoría.
+    for (const productId of productIds) {
+        const [result] = await connection.query<ResultSetHeader>('CALL sp_Product_SoftDelete(?, ?, ?)', [productId, userId, 'Eliminación en lote desde admin']);
+        if(result.affectedRows > 0) {
+            affectedRows++;
+        }
+    }
+    return affectedRows;
   },
   
   /**
