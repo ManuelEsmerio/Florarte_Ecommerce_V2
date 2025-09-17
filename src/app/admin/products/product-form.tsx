@@ -73,8 +73,8 @@ const productFormSchema = z.object({
         if (data.stock === undefined || data.stock === null || data.stock < 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
         }
-        if (data.specifications === undefined || data.specifications === null) {
-            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Las especificaciones no pueden ser undefined o null.", path: ["specifications"] });
+        if (!data.has_variants && (data.specifications === undefined || data.specifications === null)) {
+            // No hacer nada, es opcional si no hay variantes
         }
     }
     if (data.allow_photo && (data.photo_price === undefined || data.photo_price <= 0)) {
@@ -480,30 +480,27 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         { label: "Detalles", icon: <List />, fields: ['care', 'allow_photo', 'photo_price', 'specifications'] }
     ];
 
-    const findErrorStep = (errors: any): number => {
-      const fieldErrorOrder: (keyof ProductFormValues)[] = [
-        'name', 'short_description', 'description', 'category_id', 'occasion_ids', 'tag_ids',
-        'has_variants', 'price', 'sale_price', 'stock', 'variants',
-        'care', 'allow_photo', 'photo_price', 'specifications'
-      ];
-      
-      for (const field of fieldErrorOrder) {
-        if (errors[field]) {
-          const stepIndex = steps.findIndex(step => step.fields.includes(field));
-           if (field === 'specifications' && form.getValues('has_variants')) {
-             continue; // Ignorar error de spec si hay variantes
-           }
-          if (stepIndex !== -1) {
-             toast({
-              title: "Campo inválido",
-              description: `Por favor, revisa los campos en el paso "${steps[stepIndex].label}".`,
-              variant: "destructive"
-            });
-            return stepIndex;
-          }
+    const findErrorStep = (formErrors: typeof errors): number => {
+        const fieldErrorOrder: (keyof ProductFormValues)[] = [
+            'name', 'short_description', 'description', 'category_id', 'occasion_ids', 'tag_ids',
+            'price', 'sale_price', 'stock', 'variants', 'has_variants',
+            'care', 'allow_photo', 'photo_price', 'specifications'
+        ];
+        
+        for (const field of fieldErrorOrder) {
+            if (formErrors[field]) {
+                const stepIndex = steps.findIndex(step => step.fields.includes(field));
+                if (stepIndex !== -1) {
+                    toast({
+                        title: "Campo inválido",
+                        description: `Por favor, revisa el campo "${field}" en el paso "${steps[stepIndex].label}".`,
+                        variant: "destructive"
+                    });
+                    return stepIndex;
+                }
+            }
         }
-      }
-      return -1;
+        return -1;
     };
   
     return (
@@ -549,11 +546,15 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                                 }
                                             })();
                                         } else {
-                                            const currentStepFields = steps[stepperProps.activeStep].fields as (keyof ProductFormValues)[];
-                                            const isValid = await trigger(currentStepFields);
-                                            if (isValid) {
-                                                stepperProps.nextStep();
-                                            }
+                                          if (isEditing) {
+                                              stepperProps.nextStep();
+                                          } else {
+                                              const currentStepFields = steps[stepperProps.activeStep].fields as (keyof ProductFormValues)[];
+                                              const isValid = await trigger(currentStepFields);
+                                              if (isValid) {
+                                                  stepperProps.nextStep();
+                                              }
+                                          }
                                         }
                                     }}
                                     loading={isSaving && stepperProps.isLastStep}
