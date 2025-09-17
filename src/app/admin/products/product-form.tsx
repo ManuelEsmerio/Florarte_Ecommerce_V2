@@ -481,6 +481,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
       for (let i = 0; i < steps.length; i++) {
         for (const field of steps[i].fields) {
           if (errors[field as keyof ProductFormValues]) {
+             if (field === 'specifications' && form.getValues('has_variants')) {
+                continue; // Ignorar error de spec si hay variantes
+            }
             toast({
               title: "Campo inválido",
               description: `Por favor, revisa el campo "${field}" en el paso ${i + 1}.`,
