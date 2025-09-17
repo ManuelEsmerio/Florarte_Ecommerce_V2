@@ -1,5 +1,3 @@
-
-
 // src/app/api/admin/products/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -32,8 +30,10 @@ export async function GET(req: NextRequest) {
     const activeProducts = adminProductData.products.filter(p => !p.is_deleted);
 
     return successResponse({
-      ...adminProductData,
-      products: activeProducts
+      products: activeProducts,
+      categories: adminProductData.categories,
+      occasions: adminProductData.occasions,
+      tags: adminProductData.tags,
     });
 
   } catch (error) {
