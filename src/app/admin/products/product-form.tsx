@@ -67,10 +67,10 @@ const productFormSchema = z.object({
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Debes agregar al menos una variante.", path: ["variants"] });
         }
     } else {
-        if (data.price === undefined || data.price === null) {
+        if (data.price === undefined || data.price === null || data.price <= 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El precio es requerido.", path: ["price"] });
         }
-        if (data.stock === undefined || data.stock === null) {
+        if (data.stock === undefined || data.stock === null || data.stock < 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
         }
     }
@@ -471,10 +471,10 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     };
   
     const steps = [
-        { label: "Información", icon: <Info />, fields: ['name', 'category_id'] }, 
-        { label: "Precio y Variantes", icon: <DollarSign />, fields: ['price', 'stock', 'variants'] }, 
+        { label: "Información", icon: <Info />, fields: ['name', 'category_id', 'description', 'short_description', 'occasion_ids', 'tag_ids'] }, 
+        { label: "Precio y Variantes", icon: <DollarSign />, fields: ['price', 'stock', 'variants', 'has_variants'] }, 
         { label: "Multimedia", icon: <ImageIcon />, fields: [] },
-        { label: "Detalles", icon: <List />, fields: ['care', 'photo_price'] }
+        { label: "Detalles", icon: <List />, fields: ['care', 'allow_photo', 'photo_price', 'specifications'] }
     ];
 
     const findErrorStep = (errors: any): number => {
@@ -490,7 +490,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
           }
         }
       }
-      if (errors.variants) { // Special case for variants
+      if (errors.variants) {
         toast({
             title: "Campo inválido",
             description: `Revisa los datos de las variantes en el paso 2.`,
@@ -537,20 +537,15 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     disabled={isSaving}
                                     onClick={async () => {
                                         if (stepperProps.isLastStep) {
-                                            // Validate all fields before submitting
-                                            const isValid = await trigger();
-                                            if (isValid) {
-                                                handleSubmit(onSubmit)();
-                                            } else {
-                                                handleSubmit(onSubmit, (errors) => {
-                                                    const errorStep = findErrorStep(errors);
-                                                    if (errorStep !== -1) {
-                                                        stepperProps.setStep(errorStep);
-                                                    }
-                                                })();
-                                            }
+                                            handleSubmit(onSubmit, (errors) => {
+                                                const errorStep = findErrorStep(errors);
+                                                if (errorStep !== -1 && errorStep !== stepperProps.activeStep) {
+                                                    stepperProps.setStep(errorStep);
+                                                }
+                                            })();
                                         } else {
-                                            const isValid = await trigger(steps[stepperProps.activeStep].fields as any);
+                                            const currentStepFields = steps[stepperProps.activeStep].fields as (keyof ProductFormValues)[];
+                                            const isValid = await trigger(currentStepFields);
                                             if (isValid) {
                                                 stepperProps.nextStep();
                                             }
