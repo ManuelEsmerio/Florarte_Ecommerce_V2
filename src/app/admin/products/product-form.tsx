@@ -25,6 +25,7 @@ import Image from 'next/image';
 import { Stepper } from '@/components/ui/stepper';
 import type { Product, ProductCategory, Occasion, ProductVariant, Tag } from '@/lib/definitions';
 import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 
 
 const variantSchema = z.object({
@@ -396,6 +397,7 @@ interface ProductFormProps {
 export function ProductForm({ isOpen, onOpenChange, onSave, product, categories, occasions, tags, isSaving }: ProductFormProps) {
     const [imageObjects, setImageObjects] = useState<ImageObject[]>([]);
     const isEditing = !!product;
+    const { toast } = useToast();
   
     const form = useForm<ProductFormValues>({
       resolver: zodResolver(productFormSchema),
@@ -418,7 +420,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
       }
     });
   
-    const { handleSubmit, reset, trigger } = form;
+    const { handleSubmit, reset, trigger, formState: { errors } } = form;
   
     useEffect(() => {
       if (isOpen) {
@@ -469,11 +471,35 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     };
   
     const steps = [
-        { label: "Información", icon: <Info /> }, 
-        { label: "Precio y Variantes", icon: <DollarSign /> }, 
-        { label: "Multimedia", icon: <ImageIcon />},
-        { label: "Detalles", icon: <List /> }
+        { label: "Información", icon: <Info />, fields: ['name', 'category_id'] }, 
+        { label: "Precio y Variantes", icon: <DollarSign />, fields: ['price', 'stock', 'variants'] }, 
+        { label: "Multimedia", icon: <ImageIcon />, fields: [] },
+        { label: "Detalles", icon: <List />, fields: ['photo_price'] }
     ];
+
+    const findErrorStep = (errors: any): number => {
+      for (let i = 0; i < steps.length; i++) {
+        for (const field of steps[i].fields) {
+          if (errors[field as keyof ProductFormValues]) {
+            toast({
+              title: "Campo inválido",
+              description: `Por favor, revisa el campo "${field}" en el paso ${i + 1}.`,
+              variant: "destructive"
+            });
+            return i;
+          }
+        }
+      }
+      if (errors.variants) { // Special case for variants
+        toast({
+            title: "Campo inválido",
+            description: `Revisa los datos de las variantes en el paso 2.`,
+            variant: "destructive"
+        });
+        return 1; 
+      }
+      return -1;
+    };
   
     return (
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -510,21 +536,21 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     type="button"
                                     disabled={isSaving}
                                     onClick={async () => {
-                                        let isValid = true;
-                                        if (stepperProps.activeStep === 0) {
-                                            isValid = await trigger(["name", "category_id"], { shouldFocus: true });
-                                        } else if (stepperProps.activeStep === 1) {
-                                            isValid = await trigger(["price", "stock", "variants"], { shouldFocus: true });
-                                        }
-            
-                                        if (isValid) {
-                                            if (stepperProps.isLastStep) {
-                                                await handleSubmit(onSubmit)();
-                                            } else {
+                                        if (stepperProps.isLastStep) {
+                                            handleSubmit(onSubmit, (errors) => {
+                                              const errorStep = findErrorStep(errors);
+                                              if (errorStep !== -1) {
+                                                stepperProps.setStep(errorStep);
+                                              }
+                                            })();
+                                        } else {
+                                            const isValid = await trigger(steps[stepperProps.activeStep].fields as any);
+                                            if (isValid) {
                                                 stepperProps.nextStep();
                                             }
                                         }
                                     }}
+                                    loading={isSaving}
                                 >
                                 {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar Producto') : "Siguiente"}
                                 </Button>
