@@ -73,6 +73,9 @@ const productFormSchema = z.object({
         if (data.stock === undefined || data.stock === null || data.stock < 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
         }
+        if (data.specifications === undefined || data.specifications === null) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Las especificaciones no pueden ser undefined o null.", path: ["specifications"] });
+        }
     }
     if (data.allow_photo && (data.photo_price === undefined || data.photo_price <= 0)) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El precio de la foto debe ser mayor a 0.", path: ["photo_price"] });
@@ -472,34 +475,33 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
   
     const steps = [
         { label: "Información", icon: <Info />, fields: ['name', 'category_id', 'description', 'short_description', 'occasion_ids', 'tag_ids'] }, 
-        { label: "Precio y Variantes", icon: <DollarSign />, fields: ['price', 'stock', 'variants', 'has_variants'] }, 
+        { label: "Precio y Variantes", icon: <DollarSign />, fields: ['price', 'sale_price', 'stock', 'variants', 'has_variants'] }, 
         { label: "Multimedia", icon: <ImageIcon />, fields: [] },
         { label: "Detalles", icon: <List />, fields: ['care', 'allow_photo', 'photo_price', 'specifications'] }
     ];
 
     const findErrorStep = (errors: any): number => {
-      for (let i = 0; i < steps.length; i++) {
-        for (const field of steps[i].fields) {
-          if (errors[field as keyof ProductFormValues]) {
-             if (field === 'specifications' && form.getValues('has_variants')) {
-                continue; // Ignorar error de spec si hay variantes
-            }
-            toast({
+      const fieldErrorOrder: (keyof ProductFormValues)[] = [
+        'name', 'short_description', 'description', 'category_id', 'occasion_ids', 'tag_ids',
+        'has_variants', 'price', 'sale_price', 'stock', 'variants',
+        'care', 'allow_photo', 'photo_price', 'specifications'
+      ];
+      
+      for (const field of fieldErrorOrder) {
+        if (errors[field]) {
+          const stepIndex = steps.findIndex(step => step.fields.includes(field));
+           if (field === 'specifications' && form.getValues('has_variants')) {
+             continue; // Ignorar error de spec si hay variantes
+           }
+          if (stepIndex !== -1) {
+             toast({
               title: "Campo inválido",
-              description: `Por favor, revisa el campo "${field}" en el paso ${i + 1}.`,
+              description: `Por favor, revisa los campos en el paso "${steps[stepIndex].label}".`,
               variant: "destructive"
             });
-            return i;
+            return stepIndex;
           }
         }
-      }
-      if (errors.variants) {
-        toast({
-            title: "Campo inválido",
-            description: `Revisa los datos de las variantes en el paso 2.`,
-            variant: "destructive"
-        });
-        return 1; 
       }
       return -1;
     };
@@ -540,8 +542,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                     disabled={isSaving}
                                     onClick={async () => {
                                         if (stepperProps.isLastStep) {
-                                            handleSubmit(onSubmit, (errors) => {
-                                                const errorStep = findErrorStep(errors);
+                                            handleSubmit(onSubmit, (formErrors) => {
+                                                const errorStep = findErrorStep(formErrors);
                                                 if (errorStep !== -1 && errorStep !== stepperProps.activeStep) {
                                                     stepperProps.setStep(errorStep);
                                                 }
