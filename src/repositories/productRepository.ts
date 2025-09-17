@@ -258,27 +258,25 @@ export const productRepository = {
   /**
    * Realiza un borrado lógico de un producto.
    */
-  async softDelete(connection: PoolConnection, productId: number, userId: number, reason: string): Promise<boolean> {
-    const sql = 'CALL sp_Product_SoftDelete(?, ?, ?)';
-    const [result] = await connection.query<ResultSetHeader>(sql, [productId, userId, reason]);
+  async softDelete(connection: PoolConnection, productId: number): Promise<boolean> {
+    const [result] = await connection.query<ResultSetHeader>(
+        'UPDATE products SET is_deleted = 1, status = "oculto" WHERE id = ?',
+        [productId]
+    );
     return result.affectedRows > 0;
   },
   
   /**
    * Realiza un borrado lógico de múltiples productos.
    */
-  async bulkSoftDelete(connection: PoolConnection, productIds: number[], userId: number): Promise<number> {
+  async bulkSoftDelete(connection: PoolConnection, productIds: number[]): Promise<number> {
     if (productIds.length === 0) return 0;
     
-    let affectedRows = 0;
-    // Iterar para llamar al SP por cada producto, asegurando la auditoría.
-    for (const productId of productIds) {
-        const [result] = await connection.query<ResultSetHeader>('CALL sp_Product_SoftDelete(?, ?, ?)', [productId, userId, 'Eliminación en lote desde admin']);
-        if(result.affectedRows > 0) {
-            affectedRows++;
-        }
-    }
-    return affectedRows;
+    const placeholders = productIds.map(() => '?').join(',');
+    const sql = `UPDATE products SET is_deleted = 1, status = 'oculto' WHERE id IN (${placeholders})`;
+    
+    const [result] = await connection.query<ResultSetHeader>(sql, productIds);
+    return result.affectedRows;
   },
   
   /**

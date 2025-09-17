@@ -102,9 +102,7 @@ export default function ProductsPage() {
         if (!productToDelete) throw new Error("Producto no encontrado");
 
         await apiFetch(`/api/admin/products/${productToDelete.slug}`, { 
-            method: 'DELETE',
-            body: JSON.stringify({ reason: 'Eliminado desde panel de admin' }),
-            headers: { 'Content-Type': 'application/json' }
+            method: 'DELETE'
         });
         toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
         await fetchAppData();
@@ -120,7 +118,7 @@ export default function ProductsPage() {
         const response = await apiFetch(`/api/admin/products/${product.slug}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ productData: { status: newStatus }, isStatusUpdate: true }),
+            body: JSON.stringify({ isStatusUpdate: true, productData: { status: newStatus } }),
         });
         
         await handleApiResponse(response);

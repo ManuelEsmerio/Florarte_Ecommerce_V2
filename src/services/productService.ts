@@ -311,7 +311,7 @@ export const productService = {
     }
     // El SP ya establece is_deleted = 1, status = 'oculto' y registra en auditoría.
     return dbWithAudit(deleterId, conn => 
-      productRepository.softDelete(conn, product.id, deleterId, 'Eliminado desde el panel de administración')
+      productRepository.softDelete(conn, product.id)
     );
   },
   
@@ -331,7 +331,7 @@ export const productService = {
     for (const productId of productIds) {
         // Llamamos al SP para cada producto para asegurar la auditoría individual.
         const success = await dbWithAudit(deleterId, conn => 
-            productRepository.softDelete(conn, productId, deleterId, 'Eliminación en lote desde admin')
+            productRepository.softDelete(conn, productId)
         );
         if (success) {
             deletedCount++;

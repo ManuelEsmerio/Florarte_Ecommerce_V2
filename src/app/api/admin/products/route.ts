@@ -12,7 +12,7 @@ import { ZodError } from 'zod';
 /**
  * GET /api/admin/products
  * Endpoint protegido para administradores.
- * Obtiene la lista completa de todos los productos con sus relaciones.
+ * Obtiene la lista completa de todos los productos que no están marcados como eliminados.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -28,8 +28,13 @@ export async function GET(req: NextRequest) {
     }
 
     const adminProductData = await productService.getAdminProductList();
+    // Filtramos para devolver solo los que no están eliminados lógicamente
+    const activeProducts = adminProductData.products.filter(p => !p.is_deleted);
 
-    return successResponse(adminProductData);
+    return successResponse({
+      ...adminProductData,
+      products: activeProducts
+    });
 
   } catch (error) {
     console.error('[API_ADMIN_PRODUCTS_GET_ERROR]', error);
