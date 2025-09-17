@@ -27,7 +27,7 @@ import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from '@
 interface ProductDetailModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  product: Product;
+  product: Product | null;
 }
 
 const formatCurrency = (amount: number | null | undefined) => {
@@ -65,49 +65,24 @@ const ProductDetailSkeleton = () => (
 export function ProductDetailModal({
   isOpen,
   onOpenChange,
-  product: initialProduct,
+  product,
 }: ProductDetailModalProps) {
 
-  const { apiFetch } = useAuth();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    const fetchProductDetails = async () => {
-        if (isOpen && initialProduct?.slug) {
-            setIsLoading(true);
-            try {
-                const response = await apiFetch(`/api/admin/products/${initialProduct.slug}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    setProduct(data.data);
-                } else {
-                    console.error("Failed to fetch product details");
-                    setProduct(null);
-                }
-            } catch (error) {
-                console.error("Error fetching product details", error);
-                setProduct(null);
-            } finally {
-                setIsLoading(false);
-            }
-        }
-    };
-    fetchProductDetails();
-  }, [isOpen, initialProduct, apiFetch]);
-
+  // The modal now receives the full product object directly.
+  // No need to fetch again.
+  const isLoading = !product;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">{initialProduct.name}</DialogTitle>
+          <DialogTitle className="font-headline text-2xl">{product?.name || 'Cargando...'}</DialogTitle>
           <DialogDescription>
-            Detalles completos del producto <span className="font-mono">{initialProduct.code}</span>
+            Detalles completos del producto <span className="font-mono">{product?.code}</span>
           </DialogDescription>
         </DialogHeader>
         <div className="flex-grow overflow-y-auto pr-4 -mr-4">
-            {isLoading || !product ? <ProductDetailSkeleton /> : (
+            {isLoading ? <ProductDetailSkeleton /> : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {/* Left Column - Image */}
                     <div className="space-y-4">
