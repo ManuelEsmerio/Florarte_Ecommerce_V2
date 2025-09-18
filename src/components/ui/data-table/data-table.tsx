@@ -17,10 +17,11 @@ import {
 } from "@/components/ui/table"
 import { DataTablePagination } from "./data-table-pagination"
 import { Skeleton } from "../skeleton"
+import type { ColumnDef } from "@tanstack/react-table"
 
 interface DataTableProps<TData> {
   table: TanstackTable<TData>;
-  columns: any[];
+  columns: ColumnDef<TData>[];
   data: TData[];
   toolbar?: React.ReactNode;
   isLoading?: boolean;
@@ -28,6 +29,7 @@ interface DataTableProps<TData> {
 
 export function DataTable<TData>({
   table,
+  columns,
   toolbar,
   isLoading
 }: DataTableProps<TData>) {
@@ -58,8 +60,10 @@ export function DataTable<TData>({
             {isLoading ? (
                Array.from({ length: table.getState().pagination.pageSize }).map((_, i) => (
                   <TableRow key={i}>
-                      {table.getAllColumns().map(col => (
-                          <TableCell key={col.id}><Skeleton className="h-5 w-full" /></TableCell>
+                      {columns.map(col => (
+                          <TableCell key={(col as any).id || (col as any).accessorKey}>
+                            <Skeleton className="h-5 w-full" />
+                          </TableCell>
                       ))}
                   </TableRow>
                 ))
@@ -82,7 +86,7 @@ export function DataTable<TData>({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={table.getAllColumns().length}
+                  colSpan={columns.length}
                   className="h-24 text-center"
                 >
                   No hay resultados.

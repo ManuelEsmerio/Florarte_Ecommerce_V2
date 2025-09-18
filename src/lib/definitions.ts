@@ -1,7 +1,9 @@
 
 // src/lib/definitions.ts
 
-// --- Tipos de Usuario y Dirección ---
+/**
+ * Representa la estructura de un usuario tal como se almacena en la base de datos.
+ */
 export type DbUser = {
   id: number;
   firebase_uid: string;
@@ -16,10 +18,13 @@ export type DbUser = {
   updated_at: Date;
 };
 
+/**
+ * Representa la estructura de un usuario para ser utilizada en el frontend de la aplicación.
+ * Incluye datos enriquecidos como las direcciones.
+ */
 export type User = {
   id: number;
-  dbId: number;
-  uid: string;
+  uid: string; // Corresponde a firebase_uid
   name: string;
   email: string;
   phone?: string | null;
@@ -31,6 +36,9 @@ export type User = {
   created_at?: string;
 };
 
+/**
+ * Data Transfer Object (DTO) para la creación de un nuevo usuario.
+ */
 export type CreateUserDTO = {
   firebase_uid: string;
   name: string;
@@ -39,6 +47,9 @@ export type CreateUserDTO = {
   profile_pic_url?: string | null;
 };
 
+/**
+ * Data Transfer Object (DTO) para la actualización de un usuario existente.
+ */
 export type UpdateUserDTO = {
   name?: string;
   email?: string;
@@ -46,6 +57,16 @@ export type UpdateUserDTO = {
   profilePic?: string;
 };
 
+/**
+ * Define los tipos de domicilio válidos en el sistema.
+ */
+export type AddressType = 
+  | 'casa' | 'hotel' | 'restaurante' | 'oficina' | 'hospital' 
+  | 'capilla-funeral' | 'escuela-universidad' | 'banco' | 'departamento' | 'otro';
+
+/**
+ * Representa una dirección de envío o facturación.
+ */
 export interface Address {
   id: number;
   user_id?: number;
@@ -59,13 +80,16 @@ export interface Address {
   city: string;
   state: string;
   postalCode: string;
-  addressType: 'casa' | 'hotel' | 'restaurante' | 'oficina' | 'hospital' | 'capilla-funeral' | 'escuela-universidad' | 'banco' | 'departamento' | 'otro';
+  addressType: AddressType;
   reference_notes?: string;
 }
 
 // --- Tipos de Producto, Categoría, Ocasión y Etiqueta ---
 export type ProductStatus = 'publicado' | 'oculto' | 'borrador';
 
+/**
+ * Representa una variante de un producto (ej. tamaño, color).
+ */
 export interface ProductVariant {
   id: number;
   product_id?: number;
@@ -79,6 +103,9 @@ export interface ProductVariant {
   description?: string | null;
 }
 
+/**
+ * Representa una ocasión especial (ej. Cumpleaños, Aniversario).
+ */
 export interface Occasion {
   id: number;
   name: string;
@@ -87,11 +114,17 @@ export interface Occasion {
   image_url: string;
 }
 
+/**
+ * Representa una etiqueta para clasificar productos (ej. "Más Vendido").
+ */
 export interface Tag {
   id: number;
   name: string;
 }
 
+/**
+ * Representa una fecha de alta demanda en la base de datos.
+ */
 export type DbPeakDate = {
   id: number;
   name: string;
@@ -99,6 +132,9 @@ export type DbPeakDate = {
   is_coupon_restricted: boolean;
 }
 
+/**
+ * Representa una fecha de alta demanda para uso en la aplicación.
+ */
 export interface PeakDate {
     id: number;
     name: string;
@@ -106,6 +142,9 @@ export interface PeakDate {
     is_coupon_restricted: boolean;
 }
 
+/**
+ * Representa la estructura de un producto.
+ */
 export interface Product {
   id: number;
   name: string;
@@ -137,6 +176,9 @@ export interface Product {
   photo_image?: string | null;
 }
 
+/**
+ * Representa la estructura de un producto tal como se almacena en la base de datos.
+ */
 export type DbProduct = {
   id: number;
   name: string;
@@ -160,6 +202,9 @@ export type DbProduct = {
   updated_at: Date;
 }
 
+/**
+ * Representa una categoría de producto.
+ */
 export interface ProductCategory {
   id: number;
   name: string;
@@ -171,6 +216,10 @@ export interface ProductCategory {
 }
 
 // --- Tipos de Carrito ---
+/**
+ * Representa un artículo dentro del carrito de compras.
+ * Extiende la interfaz de Producto con datos específicos del carrito.
+ */
 export interface CartItem extends Product {
   cartItemId: string; 
   quantity: number;
@@ -197,6 +246,9 @@ export enum CouponScope {
 
 export type CouponStatus = 'vigente' | 'vencido' | 'utilizado';
 
+/**
+ * Representa la estructura de un cupón en la base de datos.
+ */
 export type DbCoupon = {
     id: number;
     code: string;
@@ -212,6 +264,9 @@ export type DbCoupon = {
     updated_at: Date;
 }
 
+/**
+ * Representa un cupón de descuento para uso en la aplicación.
+ */
 export interface Coupon {
   id: number;
   code: string;

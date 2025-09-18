@@ -1,5 +1,6 @@
 
 import type { DbUser, User } from '@/lib/definitions';
+import { getPublicUrlForPath } from '@/utils/file-utils';
 
 /**
  * Mapea una fila de la tabla `users` (DbUser) a un objeto `User` limpio
@@ -8,20 +9,18 @@ import type { DbUser, User } from '@/lib/definitions';
  * @returns Un objeto User con la estructura esperada por la aplicación.
  */
 export function mapDbUserToUser(row: DbUser): User {
-  // Excluimos campos que no queremos exponer directamente o que ya se han mapeado.
   const { updated_at, ...safeData } = row;
 
   return {
-    ...safeData,
     id: row.id,
-    dbId: row.id,
     uid: row.firebase_uid,
     name: row.name,
-    profilePic: row.profile_pic_url || null,
+    email: row.email,
     phone: row.phone,
     role: row.role,
+    profilePic: row.profile_pic_url ? getPublicUrlForPath(row.profile_pic_url) : undefined,
     loyalty_points: row.loyalty_points,
-    is_deleted: !!row.is_deleted, // Aseguramos que siempre sea un booleano
+    is_deleted: !!row.is_deleted,
     created_at: new Date(row.created_at).toISOString(),
   };
 }

@@ -1,3 +1,4 @@
+
 // src/mappers/productMapper.ts
 import type { DbProduct, Product, Tag } from '@/lib/definitions';
 
@@ -31,10 +32,8 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     id: row.id,
     name: row.name,
     slug: row.slug,
-    // Aseguramos que 'code' se mapee desde el nuevo nombre de columna 'sku_short'.
     code: row.sku_short,
     description: row.description,
-    // Mapeamos los nuevos campos.
     short_description: row.short_description,
     specifications: specifications,
     price: row.price ?? 0,

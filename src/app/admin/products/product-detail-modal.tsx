@@ -1,3 +1,4 @@
+
 // src/app/admin/products/product-detail-modal.tsx
 'use client';
 
@@ -61,7 +62,7 @@ const ProductDetailSkeleton = () => (
     </div>
 );
 
-const SpecificationsTable = ({ specifications, className }: { specifications: { key: string, value: string }[], className?: string }) => {
+const SpecificationsTable = ({ specifications, className }: { specifications?: { key: string, value: string }[] | null, className?: string }) => {
     const groupedSpecs = useMemo(() => {
         if (!specifications || specifications.length === 0) return new Map<string, string[]>();
         

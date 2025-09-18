@@ -1,3 +1,4 @@
+
 // src/components/QuickView.tsx
 'use client';
 
@@ -58,7 +59,7 @@ const QuickViewSkeleton = () => (
     </div>
 );
 
-const SpecificationsTable = ({ specifications }: { specifications: { key: string, value: string }[] }) => {
+const SpecificationsTable = ({ specifications }: { specifications?: { key: string, value: string }[] | null }) => {
     const groupedSpecs = useMemo(() => {
         if (!specifications || specifications.length === 0) return new Map<string, string[]>();
         

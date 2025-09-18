@@ -1,3 +1,4 @@
+
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -29,7 +30,7 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
           specs = v.specifications;
         }
     } catch(e) {
-      //
+      console.error(`Error parsing variant specifications for product ID ${dbProduct.id}, variant ${v.id}:`, e);
     }
     return { ...v, specifications: specs };
   });
@@ -44,7 +45,7 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
     is_deleted: dbProduct.is_deleted,
     category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
     image: getPublicUrlForPath(primaryImage?.src || ''),
-    images: images.map(img => ({ ...img, src: getPublicUrlForPath(img.src) })),
+    images: images.map(img => ({ ...img, id: Math.random(), src: getPublicUrlForPath(img.src) })), // Added random id for client key
     tags: tags.map(t => ({ id: t.id, name: t.name })),
     variants,
     occasions,

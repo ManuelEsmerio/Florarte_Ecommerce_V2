@@ -1,8 +1,9 @@
+
 // src/components/ProductDetail.tsx
 'use client';
 
 import { useState, useMemo } from "react";
-import { Product, ProductVariant } from "@/lib/definitions";
+import type { Product, ProductVariant } from "@/lib/definitions";
 import { Ruler, Package, Flower2, ArrowLeft, Star, Truck, RefreshCw, ShieldCheck, Heart } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import DateTimePicker from "./DateTimePicker";
@@ -33,7 +34,7 @@ const InfoCard = ({ icon, title, description }: { icon: React.ReactNode, title: 
     </Card>
 );
 
-const SpecificationsTable = ({ specifications }: { specifications: { key: string, value: string }[] }) => {
+const SpecificationsTable = ({ specifications }: { specifications?: { key: string; value: string }[] | null }) => {
     const groupedSpecs = useMemo(() => {
         if (!specifications || specifications.length === 0) return new Map<string, string[]>();
         
