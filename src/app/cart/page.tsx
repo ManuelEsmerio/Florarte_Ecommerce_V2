@@ -88,7 +88,7 @@ const ShippingDetailsModal = ({
       toast({
         title: 'Fecha requerida',
         description: 'Por favor, selecciona una fecha de entrega.',
-        variant: 'destructive',
+        variant: 'info',
       });
       return;
     }
@@ -172,8 +172,25 @@ const CartPageSkeleton = () => (
       </div>
       <Skeleton className="h-48 bg-muted rounded-lg" />
     </div>
-    <div className="lg:col-span-1">
-      <Skeleton className="h-96 bg-muted rounded-lg" />
+    <div className="lg:col-span-1 space-y-6">
+        <div className="bg-background rounded-lg shadow-sm p-6 space-y-4">
+            <Skeleton className="h-6 w-3/4" />
+            <div className="space-y-3">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+            </div>
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Separator />
+            <Skeleton className="h-6 w-1/2" />
+            <div className="space-y-2">
+                <div className="flex justify-between"><Skeleton className="h-5 w-20" /><Skeleton className="h-5 w-24" /></div>
+                <div className="flex justify-between"><Skeleton className="h-5 w-20" /><Skeleton className="h-5 w-24" /></div>
+            </div>
+            <Separator />
+            <div className="flex justify-between"><Skeleton className="h-6 w-24" /><Skeleton className="h-6 w-28" /></div>
+            <Skeleton className="h-12 w-full" />
+        </div>
     </div>
   </div>
 );
@@ -233,7 +250,7 @@ export default function CartPage() {
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
-      toast({ title: 'Ingresa un código de cupón.', variant: 'destructive' });
+      toast({ title: 'Ingresa un código de cupón.', variant: 'info' });
       return;
     }
     if (applyCoupon) {
@@ -375,7 +392,7 @@ export default function CartPage() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between"><span>Subtotal:</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span></div>
                     {discountAmount > 0 && (
-                      <div className="flex justify-between text-green-600"><span>Descuento:</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span></div>
+                      <div className="flex justify-between text-green-600"><span>Descuento ({appliedCoupon?.code}):</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span></div>
                     )}
                     <div className="flex justify-between"><span>Envío:</span><span>{shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Al ingresar la dirección"}</span></div>
                     <div className="flex justify-between font-bold text-base"><span>Total</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}</span></div>

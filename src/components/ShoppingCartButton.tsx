@@ -28,7 +28,7 @@ const CartItemSkeleton = () => (
         </div>
         <div className="flex flex-col justify-between items-end space-y-2">
             <Skeleton className="h-5 w-16" />
-            <Skeleton className="h-8 w-8 rounded-md" />
+            <Skeleton className="h-8 w-8 rounded-full" />
         </div>
     </li>
 );

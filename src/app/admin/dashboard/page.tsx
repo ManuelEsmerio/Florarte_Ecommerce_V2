@@ -83,11 +83,11 @@ const StatCardSkeleton = () => (
     <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-4 w-4" />
+            <Skeleton className="h-6 w-6 rounded-sm" />
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-1">
             <Skeleton className="h-8 w-32" />
-            <Skeleton className="h-4 w-40 mt-1" />
+            <Skeleton className="h-4 w-48" />
         </CardContent>
     </Card>
 );
@@ -318,7 +318,12 @@ export default function DashboardPage() {
                         {isLoading ? (
                             Array.from({length: 5}).map((_, i) => (
                                 <TableRow key={i}>
-                                    <TableCell><Skeleton className="h-5 w-32"/></TableCell>
+                                    <TableCell>
+                                        <div className="space-y-1">
+                                            <Skeleton className="h-5 w-32"/>
+                                            <Skeleton className="h-4 w-40"/>
+                                        </div>
+                                    </TableCell>
                                     <TableCell><Skeleton className="h-6 w-24"/></TableCell>
                                     <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto"/></TableCell>
                                 </TableRow>
