@@ -12,8 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, RefreshCcw } from 'lucide-react';
-import { cn, formatDateIntl } from '@/lib/utils';
-import { format, parseISO, getYear, addYears } from 'date-fns';
+import { cn, formatDateIntl, parseToUTCDate } from '@/lib/utils';
+import { format, addYears, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
 import { Switch } from '@/components/ui/switch';
@@ -55,18 +55,16 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
   useEffect(() => {
     if (isOpen) {
       if (isEditing && peakDate) {
-        // Para editar, parseamos la fecha como UTC para evitar problemas de zona horaria.
-        const [year, month, day] = peakDate.peak_date.split('-').map(Number);
-        const localDate = new Date(Date.UTC(year, month - 1, day));
+        const localDate = parseToUTCDate(peakDate.peak_date);
         
-        // Verificamos si hay repeticiones en años futuros.
-        const currentYear = localDate.getUTCFullYear();
-        const nextYearDate = addYears(localDate, 1);
-        const nextYearDateString = format(nextYearDate, 'yyyy-MM-dd');
-        
-        const isRecurring = allPeakDates.some(
-            p => p.name === peakDate.name && p.peak_date.startsWith(nextYearDateString.substring(0, 10))
-        );
+        let isRecurring = false;
+        if (localDate && !isNaN(localDate.getTime())) {
+            const nextYearDate = addYears(localDate, 1);
+            const nextYearDateString = format(nextYearDate, 'yyyy-MM-dd');
+            isRecurring = allPeakDates.some(
+                p => p.name === peakDate.name && p.peak_date.startsWith(nextYearDateString.substring(0, 10))
+            );
+        }
 
         form.reset({
             name: peakDate.name,

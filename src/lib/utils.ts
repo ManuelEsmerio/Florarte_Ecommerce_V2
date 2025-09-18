@@ -70,7 +70,7 @@ export function parseTimeSlotFromUI(uiValue: string | null | undefined): string 
  * @param input La fecha de entrada, puede ser string, Date o null/undefined.
  * @returns Un objeto Date en UTC o null si la entrada es inválida.
  */
-function parseToUTCDate(input: unknown): Date | null {
+export function parseToUTCDate(input: unknown): Date | null {
   if (!input) return null;
 
   // Si ya es un objeto Date válido, no se necesita hacer nada.
