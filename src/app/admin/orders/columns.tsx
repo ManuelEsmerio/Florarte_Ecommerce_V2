@@ -1,4 +1,3 @@
-
 // src/app/admin/orders/columns.tsx
 'use client';
 
@@ -580,8 +579,8 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                     <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="status" className="text-right">Estado</Label>
                         <Select
-                        defaultValue={order.status}
-                        onValueChange={(value: OrderStatus) => setNewStatus(value)}
+                            value={newStatus}
+                            onValueChange={(value: OrderStatus) => setNewStatus(value)}
                         >
                         <SelectTrigger className="col-span-3">
                             <SelectValue placeholder="Selecciona un estado" />

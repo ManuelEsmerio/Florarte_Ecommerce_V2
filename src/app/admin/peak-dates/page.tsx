@@ -184,10 +184,8 @@ export default function PeakDatesPage() {
 
   const handleToggleRestriction = useCallback(async (peakDate: PeakDate) => {
     setUpdatingRestrictionId(peakDate.id);
-    // Formatear la fecha al formato YYYY-MM-DD antes de enviarla
     const updatedData = { 
       ...peakDate,
-      peak_date: format(parseISO(peakDate.peak_date), 'yyyy-MM-dd'),
       is_coupon_restricted: !peakDate.is_coupon_restricted 
     };
     try {
