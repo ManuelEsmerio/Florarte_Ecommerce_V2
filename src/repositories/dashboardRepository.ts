@@ -21,7 +21,7 @@ export const dashboardRepository = {
                 SUM(CASE WHEN DATE_FORMAT(o.created_at, '%Y-%m') = DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m') THEN o.total ELSE 0 END) as previous_month_total
             FROM orders o
             JOIN order_statuses os ON o.order_status_id = os.id
-            WHERE o.is_deleted = 0 AND os.code = 'entregado';
+            WHERE o.is_deleted = 0 AND os.code = 'completado';
         `;
         return getMonthlyMetrics(query);
     },
@@ -62,14 +62,14 @@ export const dashboardRepository = {
     async getSalesForLastSixMonths(): Promise<{ name: string; total: number }[]> {
         const query = `
             SELECT
-                DATE_FORMAT(o.created_at, '%b') as name,
+            DATE_FORMAT(o.created_at, '%b') as name,
                 SUM(o.total) as total
             FROM orders o
             JOIN order_statuses os ON o.order_status_id = os.id
             WHERE o.created_at >= DATE_SUB(CURDATE(), INTERVAL 5 MONTH) 
-              AND o.is_deleted = 0 
-              AND os.code = 'entregado'
-            GROUP BY YEAR(o.created_at), MONTH(o.created_at), name
+            AND o.is_deleted = 0 
+            AND os.code = 'completado'
+            GROUP BY YEAR(o.created_at), MONTH(o.created_at), DATE_FORMAT(o.created_at, '%b')
             ORDER BY YEAR(o.created_at), MONTH(o.created_at);
         `;
         const [rows] = await db.query<RowDataPacket[]>(query);
