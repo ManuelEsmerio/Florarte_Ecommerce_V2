@@ -1,4 +1,3 @@
-
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -49,7 +48,7 @@ export const orderRepository = {
       LEFT JOIN users d ON o.delivery_driver_id = d.id
       LEFT JOIN coupons c ON o.coupon_id = c.id
     `;
-    const params: (string | number)[] = [];
+    const params: (string | number | string[])[] = [];
     const whereClauses: string[] = ["o.is_deleted = 0"];
 
     if (filters.search) {
@@ -86,7 +85,7 @@ export const orderRepository = {
             c.code as coupon_code,
             d.name as delivery_driver_name,
             a.recipient_name,
-            a.recipient_phone,
+            a.phone as recipient_phone,
             CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
         FROM orders o
         JOIN users u ON o.user_id = u.id

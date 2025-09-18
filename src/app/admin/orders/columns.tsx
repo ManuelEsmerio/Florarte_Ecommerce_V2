@@ -621,7 +621,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                                     </div>
                                     <div className="grid grid-cols-4 items-start gap-4">
                                         <Label htmlFor="delivery-notes" className="text-right pt-2">Notas</Label>
-                                        <Textarea 
+                                        <Textarea
                                             id="delivery-notes"
                                             value={deliveryNotes}
                                             onChange={(e) => setDeliveryNotes(e.target.value)}
