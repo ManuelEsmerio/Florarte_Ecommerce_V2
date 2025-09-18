@@ -128,6 +128,41 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
         }
     }
     
+    // 1) Helpers para el PDF
+    const STATUS_STYLES: Record<string, {bg:[number,number,number]; fg:[number,number,number]}> = {
+        'pendiente':        { bg:[107, 114, 128],  fg:[255,255,255] }, // gray-500
+        'procesando':      { bg:[251,191,36],  fg:[48,48,48]   },  // amber
+        'en_reparto':{ bg:[59,130,246],  fg:[255,255,255] }, // blue
+        'completado':      { bg:[16,185,129], fg:[255,255,255] }, // green
+        'cancelado':       { bg:[239,68,68],   fg:[255,255,255] }, // red
+    };
+    const getStatusStyle = (code: string) => STATUS_STYLES[code] ?? { bg:[107,114,128], fg:[255,255,255] }; // gris
+
+    function drawStatusBadge(doc: jsPDF, text: string, xRight: number, y: number, bg: [number,number,number], fg: [number,number,number]) {
+        doc.setFontSize(11).setFont('helvetica','bold');
+        const padX = 4, padY = 2;
+        const w = doc.getTextWidth(text) + padX*2;
+        const h = 8;
+        const x = xRight - w;
+        const r = 3;
+        doc.setFillColor(...bg);
+        (doc as any).roundedRect(x, y - h + 2, w, h, r, r, 'F');
+        doc.setTextColor(...fg);
+        doc.text(text, x + padX, y, { baseline: 'bottom' });
+        doc.setTextColor(0,0,0);
+    }
+    
+    async function toDataUrl(url: string): Promise<string> {
+        const res = await fetch(url, { mode: 'cors' });
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(blob);
+        });
+    }
+
+
     const handleDownloadPdf = async () => {
         if (!order) return;
         setIsDownloadingPdf(true);
@@ -135,110 +170,149 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             const doc = new jsPDF();
             
             // --- Title ---
-            doc.setFontSize(22).setFont('helvetica', 'bold');
-            doc.text("Detalle del Pedido", 105, 22, { align: 'center' });
+            doc.setFontSize(22).setFont('helvetica','bold');
+            doc.text('Detalle del Pedido', 105, 22, { align:'center' });
 
-            // --- Order ID and Status ---
+            // --- Order ID (izq) + Estado con badge (der) ---
             let startY = 40;
-            doc.setFontSize(11).setFont('helvetica', 'normal');
+            doc.setFontSize(11).setFont('helvetica','normal');
             doc.text(`Pedido: ORD${String(order.id).padStart(4, '0')}`, 14, startY);
-            
-            const statusText = `Estado: ${statusTranslations[order.status]}`;
-            const statusTextWidth = doc.getTextWidth(statusText) + 8;
-            doc.setFillColor(107, 219, 145);
-            doc.roundedRect(196 - statusTextWidth, startY - 4, statusTextWidth, 8, 3, 3, 'F');
-            doc.setTextColor(255, 255, 255);
-            doc.setFont('helvetica', 'bold');
-            doc.text(statusText, 191 - statusTextWidth / 2, startY, { align: 'center' });
-            doc.setTextColor(0, 0, 0);
 
-            // --- Customer and Shipping Info in a table ---
+            const statusCode = order.status;
+            const statusText = `Estado: ${statusTranslations[statusCode] ?? order.status}`;
+            const { bg, fg } = getStatusStyle(statusCode);
+            drawStatusBadge(doc, statusText, 196, startY + 6, bg, fg);
+
+            // 3) Cliente y Enviar a
             startY += 15;
-            const addressLines = (order.shippingAddress || '').split(', ');
+            const addr = (order.shippingAddress || '').split(', ').join('\n');
             doc.autoTable({
-                startY: startY,
-                body: [[
-                    { content: 'CLIENTE', styles: { fontStyle: 'bold', textColor: '#333' } },
-                    { content: 'ENVIAR A', styles: { fontStyle: 'bold', textColor: '#333' } },
-                ], [
-                    `${order.customerName}\n${order.customerEmail}`,
-                    `${order.recipientName || order.customerName}\n${order.recipientPhone || ''}\n${addressLines.join('\n')}`
-                ]],
-                theme: 'plain',
-                styles: { fontSize: 10, cellPadding: { top: 0, right: 0, bottom: 2, left: 0 } },
-                columnStyles: { 0: { cellWidth: 91 }, 1: { cellWidth: 91 } },
-                didDrawPage: (data) => { data.cursor.y += 5; } // add margin after table
+              startY,
+              body: [
+                [
+                  { content:'CLIENTE', styles:{ fontStyle:'bold', textColor:'#333' } },
+                  { content:'ENVIAR A', styles:{ fontStyle:'bold', textColor:'#333' } },
+                ],
+                [
+                  `${order.customerName}\n${order.customerEmail ?? ''}`,
+                  `${order.recipientName || order.customerName}\n${order.recipientPhone || ''}\n${addr}`
+                ]
+              ],
+              theme: 'plain',
+              styles: { fontSize:10, cellPadding:{ top:0,right:0,bottom:2,left:0 } },
+              columnStyles: { 0:{ cellWidth:70 }, 1:{ cellWidth:112 } },
+              didDrawPage: (data: any) => { data.cursor.y += 5; }
             });
             startY = (doc as any).lastAutoTable.finalY + 5;
             doc.setLineWidth(0.2).line(14, startY, 196, startY);
-            
-            // --- Delivery Details ---
+
+            // 4) Repartidor
+            if (order.deliveryDriverName) {
+                startY += 8;
+                doc.autoTable({
+                  startY,
+                  body: [
+                    [{ content:'REPARTIDOR', styles:{ fontStyle:'bold', textColor:'#333' } }],
+                    [`Nombre: ${order.deliveryDriverName}`]
+                  ],
+                  theme:'plain',
+                  styles:{ fontSize:10, cellPadding:{ top:0,right:0,bottom:2,left:0 } }
+                });
+                startY = (doc as any).lastAutoTable.finalY + 5;
+                doc.setLineWidth(0.2).line(14, startY, 196, startY);
+            }
+
+            // 5) Detalles de entrega
             startY += 8;
-            const deliveryDateTime = `${format(new Date(order.delivery_date), 'PPP', { locale: es })} - ${formatTimeSlotForUI(order.delivery_time_slot)}`;
-            const deliveryDetailsBody = [
-                [{ content: 'DETALLES DE ENTREGA', styles: { fontStyle: 'bold', textColor: '#333' } }],
+            const deliveryDateTime = `${format(new Date(order.delivery_date), 'PPP', { locale: es })} – ${formatTimeSlotForUI(order.delivery_time_slot)}`;
+            doc.autoTable({
+              startY,
+              body: [
+                [{ content:'DETALLES DE ENTREGA', styles:{ fontStyle:'bold', textColor:'#333' } }],
                 [`Fecha y Hora: ${deliveryDateTime}`],
                 [`Firma: ${order.is_anonymous ? 'Anónimo' : (order.signature || 'N/A')}`],
                 [`Dedicación: ${order.dedication || 'N/A'}`]
-            ];
-            doc.autoTable({
-                startY: startY,
-                body: deliveryDetailsBody,
-                theme: 'plain',
-                styles: { fontSize: 10, cellPadding: { top: 0, right: 0, bottom: 2, left: 0 } }
+              ],
+              theme:'plain',
+              styles:{ fontSize:10, cellPadding:{ top:0,right:0,bottom:2,left:0 } }
             });
             startY = (doc as any).lastAutoTable.finalY + 10;
 
-            // --- Items Table ---
-            const tableBody = (order.items || []).map(item => [
-                { content: `${item.product_name || 'Artículo desconocido'}\nCantidad: ${item.quantity}`, styles: { fontStyle: 'bold' } },
-                item.quantity,
-                formatCurrency(item.price),
-                formatCurrency(item.price * item.quantity),
-            ]);
+            // 6) Tabla de artículos con imagen
+            const items = (order.items || []).map(it => ({
+              ...it,
+              imageUrl: it.image
+            }));
+
+            const imagesMap = new Map<string, string>();
+            for (const it of items) {
+              if (it.imageUrl) {
+                try { imagesMap.set(it.imageUrl, await toDataUrl(it.imageUrl)); } catch { /* ignora */ }
+              }
+            }
+
             doc.autoTable({
-                startY: startY,
-                head: [['Artículo', 'Cant.', 'Precio Unit.', 'Subtotal']],
-                body: tableBody,
-                theme: 'grid',
-                headStyles: { fillColor: [241, 245, 249], textColor: 20, fontStyle: 'bold', halign: 'center' },
-                columnStyles: {
-                    0: { halign: 'left', cellWidth: 106 },
-                    1: { halign: 'center' },
-                    2: { halign: 'right' },
-                    3: { halign: 'right' },
-                },
-                didDrawCell: (data) => {
-                    if (data.column.index === 0) {
-                        doc.setFontSize(9).setFont('helvetica', 'normal');
-                    }
+              startY,
+              head: [['', 'Artículo', 'Cant.', 'Precio Unit.', 'Subtotal']],
+              body: items.map(it => [
+                { content: '', styles:{ minCellHeight: 26 } },
+                { content: `${it.product_name}\nCantidad: ${it.quantity}`, styles:{ fontStyle:'bold' } },
+                it.quantity,
+                formatCurrency(it.price),
+                formatCurrency(it.price * it.quantity),
+              ]),
+              theme:'grid',
+              headStyles:{ fillColor:[241,245,249], textColor:20, fontStyle:'bold', halign:'center' },
+              styles:{ fontSize:10, cellPadding:3 },
+              columnStyles:{
+                0:{ cellWidth: 14, halign:'center' },
+                1:{ halign:'left',  cellWidth: 92 },
+                2:{ halign:'center', cellWidth: 18 },
+                3:{ halign:'right', cellWidth: 30 },
+                4:{ halign:'right', cellWidth: 32 },
+              },
+              didDrawCell: (data:any) => {
+                if (data.section === 'body' && data.column.index === 0) {
+                  const row = items[data.row.index];
+                  const imgData = row.imageUrl ? imagesMap.get(row.imageUrl) : undefined;
+                  if (imgData) {
+                    const size = 12;
+                    const x = data.cell.x + (data.cell.width - size)/2;
+                    const y = data.cell.y + (data.cell.height - size)/2;
+                    try { doc.addImage(imgData, 'JPEG', x, y, size, size); } catch {}
+                  }
                 }
+                if (data.column.index === 1 && data.section === 'body') {
+                  doc.setFontSize(9).setFont('helvetica','normal');
+                }
+              }
             });
 
-            // --- Totals ---
+            // 7) Totales
             let totalsY = (doc as any).lastAutoTable.finalY + 10;
-            const totalsBody = [
-                ['Subtotal:', formatCurrency(order.subtotal)],
-                ['Envío:', formatCurrency(order.shipping_cost || 0)],
+            const totalsBody: any[] = [
+              ['Subtotal:', formatCurrency(order.subtotal)],
             ];
             if (order.coupon_discount && order.coupon_discount > 0) {
-                totalsBody.splice(1, 0, ['Descuento:', `-${formatCurrency(order.coupon_discount)}`]);
+              totalsBody.push(['Descuento:', `-${formatCurrency(order.coupon_discount)}`]);
             }
+            totalsBody.push(['Envío:', formatCurrency(order.shipping_cost || 0)]);
+
             doc.autoTable({
-                startY: totalsY,
-                body: totalsBody,
-                theme: 'plain',
-                styles: { fontSize: 10, cellPadding: 1 },
-                columnStyles: { 0: { halign: 'right', fontStyle: 'bold' }, 1: { halign: 'right' } },
-                tableWidth: 'wrap',
-                margin: { left: 140 }
+              startY: totalsY,
+              body: totalsBody,
+              theme: 'plain',
+              styles: { fontSize: 10, cellPadding: 1 },
+              columnStyles: { 0: { halign: 'right', fontStyle: 'bold' }, 1: { halign: 'right' } },
+              tableWidth: 'wrap',
+              margin: { left: 140 }
             });
 
             const totalsFinalY = (doc as any).lastAutoTable.finalY;
             doc.setLineWidth(0.5).line(140, totalsFinalY + 2, 196, totalsFinalY + 2);
-            doc.setFontSize(14).setFont('helvetica', 'bold');
-            doc.text('Total:', 140, totalsFinalY + 8, { align: 'right' });
-            doc.text(formatCurrency(order.total), 196, totalsFinalY + 8, { align: 'right' });
+            doc.setFontSize(14).setFont('helvetica','bold');
+            doc.text('Total:', 140, totalsFinalY + 8, { align:'right' });
+            doc.text(formatCurrency(order.total), 196, totalsFinalY + 8, { align:'right' });
 
             doc.save(`pedido_ORD${String(order.id).padStart(4, '0')}.pdf`);
             toast({ title: '¡Éxito!', description: 'El PDF del pedido se ha descargado.', variant: 'success' });
@@ -458,7 +532,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                     <Alert>
                         <AlertTitle>Confirmación de Entrega</AlertTitle>
                         <AlertDescription>
-                            Se notificará al cliente que su pedido fue entregado.
+                            Se notificará al cliente que su pedido fue completado.
                         </AlertDescription>
                     </Alert>
                 );
