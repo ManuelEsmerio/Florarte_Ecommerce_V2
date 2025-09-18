@@ -1,7 +1,7 @@
 // src/components/QuickView.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Product, ProductVariant } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
@@ -57,6 +57,44 @@ const QuickViewSkeleton = () => (
         </div>
     </div>
 );
+
+const SpecificationsTable = ({ specifications }: { specifications: { key: string, value: string }[] }) => {
+    const groupedSpecs = useMemo(() => {
+        if (!specifications || specifications.length === 0) return new Map<string, string[]>();
+        
+        return specifications.reduce((acc, spec) => {
+            const values = acc.get(spec.key) || [];
+            values.push(spec.value);
+            acc.set(spec.key, values);
+            return acc;
+        }, new Map<string, string[]>());
+    }, [specifications]);
+
+    if (groupedSpecs.size === 0) return null;
+    
+    return (
+        <div className="border rounded-lg overflow-hidden">
+            <Table>
+                <TableBody>
+                    {Array.from(groupedSpecs.entries()).map(([key, values]) => (
+                        <TableRow key={key}>
+                            <TableCell className="font-medium">{key}</TableCell>
+                            <TableCell>
+                                {values.length > 1 ? (
+                                    <ul className="list-disc pl-5">
+                                        {values.map((val, index) => <li key={index}>{val}</li>)}
+                                    </ul>
+                                ) : (
+                                    values[0]
+                                )}
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
+    );
+};
 
 const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewProps) => {
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
@@ -139,18 +177,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                             {displaySpecifications && displaySpecifications.length > 0 && (
                                                 <div>
                                                     <h3 className="font-bold text-lg mb-2">Características</h3>
-                                                    <div className="border rounded-lg overflow-hidden">
-                                                        <Table>
-                                                            <TableBody>
-                                                                {displaySpecifications.map((spec, index) => (
-                                                                    <TableRow key={index}>
-                                                                        <TableCell className="font-medium">{spec.key}</TableCell>
-                                                                        <TableCell>{spec.value}</TableCell>
-                                                                    </TableRow>
-                                                                ))}
-                                                            </TableBody>
-                                                        </Table>
-                                                    </div>
+                                                    <SpecificationsTable specifications={displaySpecifications} />
                                                 </div>
                                             )}
                                              {detailedProduct.care && (

@@ -1,7 +1,7 @@
 // src/app/admin/products/product-detail-modal.tsx
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -60,6 +60,42 @@ const ProductDetailSkeleton = () => (
         </div>
     </div>
 );
+
+const SpecificationsTable = ({ specifications, className }: { specifications: { key: string, value: string }[], className?: string }) => {
+    const groupedSpecs = useMemo(() => {
+        if (!specifications || specifications.length === 0) return new Map<string, string[]>();
+        
+        return specifications.reduce((acc, spec) => {
+            const values = acc.get(spec.key) || [];
+            values.push(spec.value);
+            acc.set(spec.key, values);
+            return acc;
+        }, new Map<string, string[]>());
+    }, [specifications]);
+
+    if (groupedSpecs.size === 0) return null;
+    
+    return (
+        <Table className={className}>
+            <TableBody>
+                {Array.from(groupedSpecs.entries()).map(([key, values]) => (
+                    <TableRow key={key}>
+                        <TableCell className="font-medium">{key}</TableCell>
+                        <TableCell>
+                            {values.length > 1 ? (
+                                <ul className="list-disc pl-5">
+                                    {values.map((val, index) => <li key={index}>{val}</li>)}
+                                </ul>
+                            ) : (
+                                values[0]
+                            )}
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    );
+};
 
 
 export function ProductDetailModal({
@@ -140,9 +176,7 @@ export function ProductDetailModal({
                         {(product.specifications && product.specifications.length > 0) && (
                             <div>
                                 <h4 className="font-semibold text-foreground mb-1">Especificaciones</h4>
-                                <Table><TableBody>
-                                    {product.specifications.map(spec => <TableRow key={spec.key}><TableCell className="font-medium">{spec.key}</TableCell><TableCell>{spec.value}</TableCell></TableRow>)}
-                                </TableBody></Table>
+                                <SpecificationsTable specifications={product.specifications} />
                             </div>
                         )}
                         
@@ -167,9 +201,7 @@ export function ProductDetailModal({
                                              {(variant.specifications && variant.specifications.length > 0) && (
                                                 <div className="mt-2 pt-2 border-t">
                                                     <h5 className="font-semibold text-xs mb-1">Especificaciones de la variante:</h5>
-                                                    <Table><TableBody>
-                                                        {variant.specifications.map(spec => <TableRow key={spec.key} className="text-xs"><TableCell className="font-medium py-1">{spec.key}</TableCell><TableCell className="py-1">{spec.value}</TableCell></TableRow>)}
-                                                    </TableBody></Table>
+                                                    <SpecificationsTable specifications={variant.specifications} className="text-xs" />
                                                 </div>
                                             )}
                                         </div>
