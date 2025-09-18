@@ -74,9 +74,20 @@ export default function OrdersPage() {
     }
   }, [apiFetch, debouncedSearchTerm, statusFilter, toast]);
 
+  const fetchDeliveryDrivers = useCallback(async () => {
+    try {
+        const res = await apiFetch(`/api/admin/users?roles=delivery`);
+        const data = await handleApiResponse(res, { data: [] });
+        setDeliveryDrivers(data.data);
+    } catch(err: any) {
+        toast({ title: 'Error al cargar repartidores', description: err.message, variant: 'destructive'});
+    }
+  }, [apiFetch, toast]);
+
   useEffect(() => {
     fetchOrders();
-  }, [fetchOrders]);
+    fetchDeliveryDrivers();
+  }, [fetchOrders, fetchDeliveryDrivers]);
 
   const handleUpdateStatus = useCallback(async (orderId: number, newStatus: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }) => {
     try {
