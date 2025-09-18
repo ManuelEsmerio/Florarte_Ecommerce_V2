@@ -76,7 +76,7 @@ function parseToUTCDate(input: unknown): Date | null {
   // Si ya es un objeto Date válido, no se necesita hacer nada.
   if (input instanceof Date && !isNaN(input.getTime())) {
     // Para asegurar consistencia, lo convertimos a UTC
-    return new Date(Date.UTC(input.getFullYear(), input.getMonth(), input.getDate()));
+    return new Date(Date.UTC(input.getUTCFullYear(), input.getUTCMonth(), input.getUTCDate()));
   };
 
   if (typeof input !== "string") return null;
@@ -122,4 +122,3 @@ export function formatDateIntl(input: unknown): string {
   // Capitalizar la primera letra del mes
   return formattedDate.replace(/(\b[a-z](?=[a-z]{2}))/g, (letter) => letter.toUpperCase());
 }
-
