@@ -4,6 +4,7 @@ import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderM
 import type { Order, OrderItem, OrderStatus } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
+import { getPublicUrlForPath } from '@/utils/file-utils';
 
 type CreateOrderParams = {
     userId: number;
@@ -60,6 +61,9 @@ export const orderService = {
     order.shippingAddress = dbOrder.shipping_address;
     order.items = mapDbOrderItemsToOrderItems(dbItems);
     order.deliveryDriverName = dbOrder.delivery_driver_name;
+    if(dbOrder.delivery_driver_profile_pic) {
+        (order as any).deliveryDriverProfilePic = getPublicUrlForPath(dbOrder.delivery_driver_profile_pic);
+    }
     order.couponCode = dbOrder.coupon_code;
     order.coupon_discount = dbOrder.coupon_discount;
     order.delivered_at = dbOrder.delivered_at;

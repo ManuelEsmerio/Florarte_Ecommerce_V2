@@ -2,14 +2,21 @@
 import mysql from 'mysql2/promise'
 import type { Pool, PoolConnection } from 'mysql2/promise';
 
-let pool: Pool | null = null;
+// Declara una variable global para el pool.
+// Esto es clave para reutilizar la misma instancia en un entorno serverless.
+declare global {
+  var pool: Pool | null;
+}
 
 function getPool(): Pool {
-  if (pool) {
-    return pool;
+  // Si el pool ya existe en el ámbito global, lo reutilizamos.
+  if (global.pool) {
+    return global.pool;
   }
   
-  pool = mysql.createPool({
+  // Si no, creamos uno nuevo y lo asignamos a la variable global.
+  console.log("Creando un nuevo pool de conexiones MySQL...");
+  global.pool = mysql.createPool({
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
@@ -19,7 +26,7 @@ function getPool(): Pool {
     queueLimit: 0,
   });
 
-  return pool;
+  return global.pool;
 }
 
 /**

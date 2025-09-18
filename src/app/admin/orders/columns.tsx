@@ -63,6 +63,7 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 import { formatTimeSlotForUI } from '@/lib/utils';
 import { Isotype } from '@/components/icons/Isotype';
 import { Alegreya_Sans } from 'next/font/google';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 declare module 'jspdf' {
   interface jsPDF {
@@ -364,14 +365,25 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                                 {order.customerPhone && <p className="text-sm text-muted-foreground"><strong>Teléfono:</strong> {order.customerPhone}</p>}
                                 <p className="text-sm text-muted-foreground"><strong>Dirección:</strong> {order.shippingAddress}</p>
                             </div>
-                             <div>
+                            <div className="bg-muted/50 p-4 rounded-lg">
                                 <h4 className="font-semibold mb-2">Detalles de Entrega</h4>
-                                 <p className="text-sm text-muted-foreground"><strong>Recibe:</strong> {order.recipientName || 'N/A'}</p>
-                                <p className="text-sm text-muted-foreground"><strong>Tel. Recibe:</strong> {order.recipientPhone || 'N/A'}</p>
-                                <p className="text-sm font-bold text-primary"><strong>Fecha:</strong> {format(parseISO(order.delivery_date), 'PPP', { locale: es })}</p>
-                                <p className="text-sm font-bold text-primary"><strong>Horario:</strong> {formatTimeSlotForUI(order.delivery_time_slot)}</p>
-                                <p className="text-sm text-muted-foreground"><strong>Dedicatoria:</strong> {order.dedication || 'N/A'}</p>
-                                <p className="text-sm text-muted-foreground"><strong>Firma:</strong> {order.is_anonymous ? 'Anónimo' : (order.signature || 'N/A')}</p>
+                                <div className="flex items-center gap-4">
+                                     <Avatar className="h-14 w-14 border">
+                                        <AvatarImage src={(order as any).deliveryDriverProfilePic} alt={order.deliveryDriverName} />
+                                        <AvatarFallback>{order.deliveryDriverName ? order.deliveryDriverName.charAt(0) : '?'}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-bold">{order.recipientName || 'N/A'}</p>
+                                        <Badge variant="outline" className={`capitalize ${statusStyles[order.status]}`}>{statusTranslations[order.status]}</Badge>
+                                    </div>
+                                </div>
+                                <div className="text-sm text-muted-foreground mt-2 space-y-1">
+                                    <p><strong>Tel. Recibe:</strong> {order.recipientPhone || 'N/A'}</p>
+                                    <p className="font-bold text-primary"><strong>Fecha:</strong> {format(parseISO(order.delivery_date), 'PPP', { locale: es })}</p>
+                                    <p className="font-bold text-primary"><strong>Horario:</strong> {formatTimeSlotForUI(order.delivery_time_slot)}</p>
+                                    <p><strong>Firma:</strong> {order.is_anonymous ? 'Anónimo' : (order.signature || 'N/A')}</p>
+                                    {order.dedication && <p><strong>Dedicatoria:</strong> {order.dedication}</p>}
+                                </div>
                             </div>
                         </div>
 

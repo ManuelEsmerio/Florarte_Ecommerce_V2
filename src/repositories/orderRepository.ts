@@ -84,6 +84,7 @@ export const orderRepository = {
             u.phone as customer_phone,
             c.code as coupon_code,
             d.name as delivery_driver_name,
+            d.profile_pic_url as delivery_driver_profile_pic,
             a.recipient_name,
             a.phone as recipient_phone,
             CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
