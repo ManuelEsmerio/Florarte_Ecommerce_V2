@@ -1,3 +1,4 @@
+
 // src/app/admin/products/page.tsx
 'use client';
 
@@ -104,7 +105,7 @@ export default function ProductsPage() {
         await apiFetch(`/api/admin/products/${productToDelete.slug}`, { 
             method: 'DELETE'
         });
-        toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.' });
+        toast({ title: '¡Producto Eliminado!', description: 'El producto ha sido eliminado correctamente.', variant: 'success' });
         await fetchAppData();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo eliminar el producto.', variant: 'destructive'});
@@ -125,7 +126,7 @@ export default function ProductsPage() {
         
         await fetchAppData();
         
-        toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.` });
+        toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.`, variant: 'success' });
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo actualizar el estado.', variant: 'destructive' });
     } finally {
@@ -159,6 +160,7 @@ export default function ProductsPage() {
         toast({
             title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
             description: `El producto "${productData.name}" se ha guardado exitosamente.`,
+            variant: 'success'
         });
         setIsFormOpen(false);
 
@@ -256,7 +258,8 @@ export default function ProductsPage() {
        await handleApiResponse(response);
        toast({
         title: '¡Acción en lote exitosa!',
-        description: `${selectedSlugs.length} productos se han actualizado.`
+        description: `${selectedSlugs.length} productos se han actualizado.`,
+        variant: 'success'
       });
       table.resetRowSelection();
       await fetchAppData();

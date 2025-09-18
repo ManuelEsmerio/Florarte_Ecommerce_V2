@@ -37,7 +37,7 @@ export default function LoginPage() {
     const result = await login(email, password);
 
     if (result.success) {
-        toast({ title: '¡Bienvenido de vuelta!' });
+        toast({ title: '¡Bienvenido de vuelta!', variant: 'success' });
         const redirectUrl = searchParams.get('redirect') || '/';
         router.push(redirectUrl);
     } else {

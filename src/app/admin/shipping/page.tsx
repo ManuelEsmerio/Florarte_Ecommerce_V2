@@ -64,7 +64,7 @@ export default function ShippingPage() {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Ocurrió un error al eliminar.');
       }
-      toast({ title: '¡Zona Eliminada!', description: 'La zona de envío ha sido eliminada.' });
+      toast({ title: '¡Zona Eliminada!', description: 'La zona de envío ha sido eliminada.', variant: 'success' });
       await fetchData();
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive'});
@@ -91,7 +91,7 @@ export default function ShippingPage() {
         throw new Error(errorData.message || 'Ocurrió un error al guardar.');
       }
       
-      toast({ title: isEditing ? '¡Zona Actualizada!' : '¡Zona Creada!', description: 'La zona de envío ha sido guardada.'});
+      toast({ title: isEditing ? '¡Zona Actualizada!' : '¡Zona Creada!', description: 'La zona de envío ha sido guardada.', variant: 'success'});
       setIsFormOpen(false);
       await fetchData();
     } catch (error: any) {

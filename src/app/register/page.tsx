@@ -60,7 +60,8 @@ export default function RegisterPage() {
         if (result.success) {
           toast({
             title: '¡Cuenta creada con éxito!',
-            description: 'Serás redirigido a la página principal.'
+            description: 'Serás redirigido a la página principal.',
+            variant: 'success'
           });
         }
 

@@ -84,6 +84,7 @@ export default function OrdersPage() {
     toast({
       title: '¡Estado Actualizado!',
       description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
+      variant: 'success'
     });
     fetchOrders();
   }, [fetchOrders, toast]);
@@ -91,14 +92,14 @@ export default function OrdersPage() {
   const handleCancelOrder = useCallback(async (orderId: number) => {
     // Implement API call to cancel order
     await new Promise(resolve => setTimeout(resolve, 500));
-    toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.' });
+    toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.', variant: 'success' });
     fetchOrders();
   }, [fetchOrders, toast]);
 
   const handleSendUpdate = useCallback(async (order: Order) => {
     setIsSendingUpdateFor(order.id);
     await new Promise(resolve => setTimeout(resolve, 1000));
-    toast({ title: 'Correo enviado (Simulación)', description: `Se ha reenviado la actualización de estado a ${order.customerEmail}` });
+    toast({ title: 'Correo enviado (Simulación)', description: `Se ha reenviado la actualización de estado a ${order.customerEmail}`, variant: 'success' });
     setIsSendingUpdateFor(null);
   }, [toast]);
   

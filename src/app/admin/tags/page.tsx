@@ -65,7 +65,7 @@ export default function TagsPage() {
      try {
       const res = await apiFetch(`/api/admin/tags/${id}`, { method: 'DELETE' });
       await handleApiResponse(res);
-      toast({ title: '¡Etiqueta Eliminada!', description: 'La etiqueta se ha eliminado correctamente.' });
+      toast({ title: '¡Etiqueta Eliminada!', description: 'La etiqueta se ha eliminado correctamente.', variant: 'success' });
       await fetchData();
     } catch (error: any) {
       toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
@@ -87,7 +87,7 @@ export default function TagsPage() {
             body: JSON.stringify(data) 
         });
         await handleApiResponse(res);
-        toast({ title: isEditing ? '¡Etiqueta Actualizada!' : '¡Etiqueta Creada!', description: 'La etiqueta ha sido guardada.'});
+        toast({ title: isEditing ? '¡Etiqueta Actualizada!' : '¡Etiqueta Creada!', description: 'La etiqueta ha sido guardada.', variant: 'success'});
         setIsFormOpen(false);
         await fetchData();
     } catch (error: any) {

@@ -65,7 +65,7 @@ export default function OccasionsPage() {
      try {
       const res = await apiFetch(`/api/admin/occasions/${id}`, { method: 'DELETE' });
       await handleApiResponse(res);
-      toast({ title: '¡Ocasión Eliminada!', description: 'La ocasión se ha eliminado correctamente.' });
+      toast({ title: '¡Ocasión Eliminada!', description: 'La ocasión se ha eliminado correctamente.', variant: 'success' });
       await fetchData();
     } catch (error: any) {
       toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
@@ -93,7 +93,7 @@ export default function OccasionsPage() {
             body: formData 
         });
         await handleApiResponse(res);
-        toast({ title: isEditing ? '¡Ocasión Actualizada!' : '¡Ocasión Creada!', description: 'La ocasión ha sido guardada.'});
+        toast({ title: isEditing ? '¡Ocasión Actualizada!' : '¡Ocasión Creada!', description: 'La ocasión ha sido guardada.', variant: 'success'});
         setIsFormOpen(false);
         await fetchData();
     } catch (error: any) {

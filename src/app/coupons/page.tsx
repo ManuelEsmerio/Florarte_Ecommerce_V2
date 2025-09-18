@@ -98,6 +98,7 @@ export default function CouponsPage() {
     toast({
       title: '¡Copiado!',
       description: 'El código del cupón se ha copiado al portapapeles.',
+      variant: 'success'
     });
     setTimeout(() => setCopiedCode(null), 2000);
   };

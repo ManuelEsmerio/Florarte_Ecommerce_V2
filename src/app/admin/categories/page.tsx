@@ -142,7 +142,7 @@ export default function CategoriesPage() {
     try {
       const res = await apiFetch(`/api/admin/categories/${id}`, { method: 'DELETE' });
       await handleApiResponse(res);
-      toast({ title: '¡Categoría Eliminada!', description: 'La categoría se ha eliminado correctamente.' });
+      toast({ title: '¡Categoría Eliminada!', description: 'La categoría se ha eliminado correctamente.', variant: 'success' });
       await fetchAppData();
     } catch (error: any) {
       toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
@@ -167,7 +167,7 @@ export default function CategoriesPage() {
     try {
       const res = await apiFetch(url, { method, body: formData });
       await handleApiResponse(res);
-      toast({ title: isEditing ? '¡Categoría Actualizada!' : '¡Categoría Creada!', description: 'La categoría ha sido guardada.' });
+      toast({ title: isEditing ? '¡Categoría Actualizada!' : '¡Categoría Creada!', description: 'La categoría ha sido guardada.', variant: 'success' });
       setIsFormOpen(false);
       await fetchAppData();
     } catch (error: any) {

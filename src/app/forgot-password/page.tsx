@@ -46,6 +46,7 @@ export default function ForgotPasswordPage() {
             toast({
                 title: 'Solicitud Recibida',
                 description: data.message,
+                variant: 'success'
             });
             setEmail('');
         } else {

@@ -326,7 +326,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             doc.text(`${formatCurrency(order.total)}`, 196, totalsY, { align: 'right' });
 
             doc.save(`pedido_ORD${String(order.id).padStart(4, '0')}.pdf`);
-            toast({ title: '¡Éxito!', description: 'El PDF del pedido se ha descargado.' });
+            toast({ title: '¡Éxito!', description: 'El PDF del pedido se ha descargado.', variant: 'success' });
         } catch (err) {
             console.error(err);
             toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive'});

@@ -55,6 +55,7 @@ function ResetPasswordForm() {
                 toast({
                     title: '¡Éxito!',
                     description: data.message,
+                    variant: 'success'
                 });
                 router.push('/login');
             } else {

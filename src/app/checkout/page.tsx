@@ -93,7 +93,7 @@ const CheckoutPageContent = () => {
 
   const handleFinalSubmit = async (data: CheckoutFormValues) => {
     if(!form.formState.isValid) {
-        toast({ title: 'Faltan datos', description: 'Por favor completa todos los pasos requeridos.', variant: 'destructive'});
+        toast({ title: 'Faltan datos', description: 'Por favor completa todos los pasos requeridos.', variant: 'info'});
         return;
     }
     

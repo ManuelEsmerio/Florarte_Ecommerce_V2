@@ -77,7 +77,7 @@ export default function CouponsPage() {
   const handleSendCoupon = useCallback(async (coupon: Coupon) => {
     setIsSendingCouponId(coupon.id);
     await new Promise(resolve => setTimeout(resolve, 1000));
-    toast({ title: '¡Éxito! (Simulación)', description: `Correo de cupón enviado.` });
+    toast({ title: '¡Éxito! (Simulación)', description: `Correo de cupón enviado.`, variant: 'success' });
     setIsSendingCouponId(null);
   }, [toast]);
   
@@ -129,7 +129,7 @@ export default function CouponsPage() {
     try {
         const res = await apiFetch(`/api/admin/coupons/${id}`, { method: 'DELETE' });
         await handleApiResponse(res);
-        toast({ title: '¡Cupón Eliminado!', description: 'El cupón ha sido eliminado correctamente.' });
+        toast({ title: '¡Cupón Eliminado!', description: 'El cupón ha sido eliminado correctamente.', variant: 'success' });
         fetchData(); // Recargar datos
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
@@ -199,7 +199,7 @@ export default function CouponsPage() {
             body: JSON.stringify({ ids: selectedIds }),
         });
         const data = await handleApiResponse(res);
-        toast({ title: '¡Cupones Eliminados!', description: data.message });
+        toast({ title: '¡Cupones Eliminados!', description: data.message, variant: 'success' });
         table.resetRowSelection();
         fetchData();
     } catch (error: any) {
@@ -225,6 +225,7 @@ export default function CouponsPage() {
         toast({
           title: isEditing ? '¡Cupón Actualizado!' : '¡Cupón Creado!',
           description: `El cupón ${couponData.code} ha sido guardado.`,
+          variant: 'success'
         });
         setIsFormOpen(false);
         setSelectedCoupon(null);

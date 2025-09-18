@@ -96,7 +96,7 @@ export default function CustomersPage() {
             const errorData = await response.json();
             throw new Error(errorData.message);
         }
-        toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente.' });
+        toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente.', variant: 'success' });
         fetchUsers();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo eliminar el usuario.', variant: 'destructive'});
@@ -110,7 +110,8 @@ export default function CustomersPage() {
     await new Promise(resolve => setTimeout(resolve, 1000));
     toast({
         title: '¡Enlace Enviado! (Simulación)',
-        description: `Se ha enviado un correo para restablecer la contraseña a ${user.email}.`
+        description: `Se ha enviado un correo para restablecer la contraseña a ${user.email}.`,
+        variant: 'success'
     });
     setIsSendingCredentialsFor(null);
   }
@@ -167,7 +168,7 @@ export default function CustomersPage() {
         throw new Error(result.message);
       }
 
-      toast({ title: '¡Usuarios Eliminados!', description: result.message });
+      toast({ title: '¡Usuarios Eliminados!', description: result.message, variant: 'success' });
       table.resetRowSelection();
       
       fetchUsers();
@@ -203,6 +204,7 @@ export default function CustomersPage() {
         toast({
           title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
           description: `El usuario ${userData.name} ha sido guardado.`,
+          variant: 'success'
         });
         
         setIsFormOpen(false);
