@@ -11,14 +11,47 @@ import type { PeakDate } from '@/lib/definitions';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { formatDateIntl } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
 
 type ColumnsProps = {
   onEdit: (peakDate: PeakDate) => void;
   onDelete: (id: number) => void;
+  onToggleRestriction: (peakDate: PeakDate) => void;
   isDeletingId: number | null;
+  updatingRestrictionId: number | null;
 };
 
-export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): ColumnDef<PeakDate>[] => [
+const RestrictionToggle = ({
+  peakDate,
+  onToggleRestriction,
+  isUpdating
+}: {
+  peakDate: PeakDate;
+  onToggleRestriction: (peakDate: PeakDate) => void;
+  isUpdating: boolean;
+}) => {
+
+  const handleToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    onToggleRestriction(peakDate);
+  };
+  
+  return (
+    <div className="relative flex items-center justify-center">
+        {isUpdating && <Loader2 className="absolute h-4 w-4 animate-spin" />}
+        <Switch
+            checked={peakDate.is_coupon_restricted}
+            onCheckedChange={() => onToggleRestriction(peakDate)}
+            disabled={isUpdating}
+            className={isUpdating ? 'opacity-50' : ''}
+            aria-label={`Restringir cupones para ${peakDate.name}`}
+        />
+    </div>
+  );
+};
+
+
+export const columns = ({ onEdit, onDelete, onToggleRestriction, isDeletingId, updatingRestrictionId }: ColumnsProps): ColumnDef<PeakDate>[] => [
   {
     accessorKey: 'name',
     header: ({ column }) => (
@@ -40,16 +73,13 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     accessorKey: 'is_coupon_restricted',
     header: 'Cupones Restringidos',
     cell: ({ row }) => {
-      const isRestricted = row.getValue('is_coupon_restricted') as boolean;
+      const peakDate = row.original;
       return (
-        <Badge variant={isRestricted ? 'destructive' : 'secondary'}>
-          {isRestricted ? (
-            <XCircle className="mr-2 h-4 w-4" />
-          ) : (
-            <CheckCircle className="mr-2 h-4 w-4" />
-          )}
-          {isRestricted ? 'Sí' : 'No'}
-        </Badge>
+        <RestrictionToggle
+          peakDate={peakDate}
+          onToggleRestriction={onToggleRestriction}
+          isUpdating={updatingRestrictionId === peakDate.id}
+        />
       );
     },
   },

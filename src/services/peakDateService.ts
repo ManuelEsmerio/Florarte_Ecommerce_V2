@@ -64,17 +64,12 @@ export const peakDateService = {
    * La lógica de repetición anual ha sido removida de la actualización.
    */
   async updatePeakDate(id: number, data: any, editorId: number): Promise<PeakDate> {
-    const validatedData = peakDateSchema.parse(data);
+    const validatedData = peakDateSchema.partial().parse(data);
     const originalPeakDate = await peakDateRepository.findById(id);
     if (!originalPeakDate) throw new Error('Fecha pico no encontrada');
-
-    // La actualización ahora solo afecta al registro individual.
+    
     await dbWithAudit(editorId, conn =>
-      peakDateRepository.update(conn, id, {
-          name: validatedData.name,
-          peak_date: validatedData.peak_date,
-          is_coupon_restricted: validatedData.is_coupon_restricted
-      })
+      peakDateRepository.update(conn, id, validatedData)
     );
     
     const updatedPeakDate = await peakDateRepository.findById(id);

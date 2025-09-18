@@ -54,33 +54,25 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
 
   useEffect(() => {
     if (isOpen) {
-      if (isEditing && peakDate) {
-        const localDate = parseToUTCDate(peakDate.peak_date);
-        
-        let isRecurring = false;
-        if (localDate && !isNaN(localDate.getTime())) {
-            const nextYearDate = addYears(localDate, 1);
-            const nextYearDateString = format(nextYearDate, 'yyyy-MM-dd');
-            isRecurring = allPeakDates.some(
-                p => p.name === peakDate.name && p.peak_date.startsWith(nextYearDateString.substring(0, 10))
-            );
+        if (isEditing && peakDate) {
+            const localDate = parseToUTCDate(peakDate.peak_date);
+            if(localDate && !isNaN(localDate.getTime())) {
+                const nextYearDate = addYears(localDate, 1);
+                const nextYearDateString = format(nextYearDate, 'yyyy-MM-dd');
+                const isRecurring = allPeakDates.some(p => p.name === peakDate.name && p.peak_date.startsWith(nextYearDateString.substring(0, 10)));
+                
+                form.reset({
+                    name: peakDate.name,
+                    peak_date: localDate,
+                    is_coupon_restricted: peakDate.is_coupon_restricted,
+                    repeat_annually: isRecurring,
+                });
+            } else {
+                 form.reset({ name: peakDate.name, peak_date: null, is_coupon_restricted: peakDate.is_coupon_restricted, repeat_annually: false });
+            }
+        } else {
+            form.reset({ name: '', peak_date: null, is_coupon_restricted: false, repeat_annually: false });
         }
-
-        form.reset({
-            name: peakDate.name,
-            peak_date: localDate,
-            is_coupon_restricted: peakDate.is_coupon_restricted,
-            repeat_annually: isRecurring,
-        });
-      } else {
-        // Para crear, reseteamos a valores por defecto.
-        form.reset({
-          name: '',
-          peak_date: null,
-          is_coupon_restricted: false,
-          repeat_annually: false,
-        });
-      }
     }
   }, [peakDate, allPeakDates, isOpen, form, isEditing]);
 
@@ -149,7 +141,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
                             setIsCalendarOpen(false);
                           }}
                           initialFocus
-                          month={field.value ?? new Date()}
+                          month={field.value || new Date()}
                           locale={es}
                         />
                       </PopoverContent>

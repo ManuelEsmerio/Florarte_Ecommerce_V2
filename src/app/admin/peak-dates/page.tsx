@@ -1,3 +1,4 @@
+
 // src/app/admin/peak-dates/page.tsx
 
 'use client';
@@ -82,6 +83,7 @@ export default function PeakDatesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
+  const [updatingRestrictionId, setUpdatingRestrictionId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedPeakDate, setSelectedPeakDate] = useState<PeakDate | null>(null);
   const fetchInitiated = useRef(false);
@@ -180,7 +182,31 @@ export default function PeakDatesPage() {
     }
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId, handleEdit, handleDelete]);
+  const handleToggleRestriction = useCallback(async (peakDate: PeakDate) => {
+    setUpdatingRestrictionId(peakDate.id);
+    const updatedData = { ...peakDate, is_coupon_restricted: !peakDate.is_coupon_restricted };
+    try {
+        const res = await apiFetch(`/api/admin/peak-dates/${peakDate.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedData)
+        });
+        await handleApiResponse(res);
+        toast({ title: '¡Actualizado!', description: `La restricción de cupones para ${peakDate.name} ha sido cambiada.`, variant: 'success' });
+        // Actualizar el estado local para reflejar el cambio inmediatamente
+        setAllPeakDates(prev => prev.map(p => p.id === peakDate.id ? { ...p, is_coupon_restricted: !p.is_coupon_restricted } : p));
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } finally {
+        setUpdatingRestrictionId(null);
+    }
+  }, [apiFetch, toast]);
+
+  const tableColumns = useMemo(
+      () => columns({ onEdit: handleEdit, onDelete: handleDelete, onToggleRestriction: handleToggleRestriction, isDeletingId, updatingRestrictionId }), 
+      [isDeletingId, updatingRestrictionId, handleToggleRestriction]
+  );
+
 
   const table = useReactTable({
     data: filteredPeakDates,
