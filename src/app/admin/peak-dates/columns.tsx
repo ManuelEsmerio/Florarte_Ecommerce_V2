@@ -10,7 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { PeakDate } from '@/lib/definitions';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 type ColumnsProps = {
@@ -37,25 +37,18 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
       if (!dateValue || typeof dateValue !== 'string') {
         return '-';
       }
-      // La fecha viene como 'YYYY-MM-DD'. Para evitar problemas de zona horaria
-      // que pueden causar que se muestre el día anterior, la dividimos y
-      // creamos un nuevo objeto Date en UTC.
-      const parts = dateValue.split('-');
-      if (parts.length !== 3) {
-        return <div className="font-mono">{dateValue}</div>;
-      }
-      const year = parseInt(parts[0]);
-      const month = parseInt(parts[1]);
-      const day = parseInt(parts[2]);
-
-      const date = new Date(Date.UTC(year, month - 1, day));
       
+      // Corregir el problema de la zona horaria.
+      // Reemplazar los guiones con diagonales le dice a new Date() que lo trate como una fecha local
+      // en lugar de UTC, evitando el problema del día anterior.
+      const localDate = new Date(dateValue.replace(/-/g, '/'));
+
       // Verificamos si la fecha resultante es válida antes de formatear
-      if (isNaN(date.getTime())) {
+      if (isNaN(localDate.getTime())) {
           return <div className="font-mono text-destructive">Fecha inválida</div>;
       }
 
-      return format(date, 'PPP', { locale: es });
+      return format(localDate, 'PPP', { locale: es });
     },
   },
   {
