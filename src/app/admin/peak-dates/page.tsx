@@ -1,4 +1,3 @@
-
 // src/app/admin/peak-dates/page.tsx
 
 'use client';
@@ -18,7 +17,7 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 import { DateRange } from 'react-day-picker';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
+import { cn, parseToUTCDate } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -118,7 +117,8 @@ export default function PeakDatesPage() {
     let filteredData = allPeakDates;
     if (dateRange?.from) {
         filteredData = filteredData.filter(peakDate => {
-            const date = parseISO(peakDate.peak_date);
+            const date = parseToUTCDate(peakDate.peak_date);
+            if (!date) return false;
             const from = dateRange.from!;
             const to = dateRange.to ?? from;
             return date >= from && date <= to;
@@ -184,7 +184,12 @@ export default function PeakDatesPage() {
 
   const handleToggleRestriction = useCallback(async (peakDate: PeakDate) => {
     setUpdatingRestrictionId(peakDate.id);
-    const updatedData = { ...peakDate, is_coupon_restricted: !peakDate.is_coupon_restricted };
+    // Formatear la fecha al formato YYYY-MM-DD antes de enviarla
+    const updatedData = { 
+      ...peakDate,
+      peak_date: format(parseISO(peakDate.peak_date), 'yyyy-MM-dd'),
+      is_coupon_restricted: !peakDate.is_coupon_restricted 
+    };
     try {
         const res = await apiFetch(`/api/admin/peak-dates/${peakDate.id}`, {
             method: 'PUT',
