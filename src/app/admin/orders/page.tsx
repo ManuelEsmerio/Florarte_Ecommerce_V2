@@ -1,4 +1,3 @@
-
 // src/app/admin/orders/page.tsx
 'use client';
 

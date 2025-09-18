@@ -7,9 +7,9 @@ const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url'];
 
 export const userRepository = {
 
-  async findAllForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string }): Promise<DbUser[]> {
+  async findAllForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string, roles: string[] }): Promise<DbUser[]> {
     let sql = 'SELECT * FROM users';
-    const params: (string | number)[] = [];
+    const params: (string | number | string[])[] = [];
 
     const conditions: string[] = [];
     if (filters.status === 'active') {
@@ -21,6 +21,11 @@ export const userRepository = {
     if (filters.searchTerm) {
         conditions.push('(name LIKE ? OR email LIKE ?)');
         params.push(`%${filters.searchTerm}%`, `%${filters.searchTerm}%`);
+    }
+
+    if (filters.roles.length > 0) {
+        conditions.push('role IN (?)');
+        params.push(filters.roles);
     }
     
     if (conditions.length > 0) {

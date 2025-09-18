@@ -1,4 +1,3 @@
-
 // src/app/admin/orders/columns.tsx
 'use client';
 
@@ -470,6 +469,14 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     const possibleNextStatuses = availableTransitions[order.status] || [];
     const isSendingUpdate = isSendingUpdateFor === order.id;
 
+    useEffect(() => {
+        if (isEditOpen) {
+            setNewStatus(order.status);
+            setDeliveryDriverId(order.delivery_driver_id?.toString() || undefined);
+            setDeliveryNotes(order.delivery_notes || '');
+        }
+    }, [isEditOpen, order]);
+
     const handleStatusUpdate = async () => {
         setIsSaving(true);
         const payload: { deliveryDriverId?: number; deliveryNotes?: string } = {};
@@ -489,43 +496,43 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     };
 
     const handleSendUpdate = () => {
-    onSendUpdate(order);
+        onSendUpdate(order);
     };
     
     const getStatusAlert = (status: OrderStatus) => {
-    switch(status) {
-        case 'procesando':
-            return (
-                <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Atención</AlertTitle>
-                    <AlertDescription>
-                        Valida que el pago se refleje correctamente. Al guardar, se notificará al cliente que su pedido está en preparación.
-                    </AlertDescription>
-                </Alert>
-            );
-        case 'en_reparto':
-            return (
-                    <Alert>
-                    <DeliveryTruckIcon className="h-4 w-4" />
-                    <AlertTitle>Notificación de Envío</AlertTitle>
-                    <AlertDescription>
-                        Se notificará al cliente que su pedido ha salido a ruta. Asigna un repartidor para el seguimiento.
-                    </AlertDescription>
-                </Alert>
-            )
-        case 'entregado':
+        switch(status) {
+            case 'procesando':
+                return (
+                    <Alert variant="destructive">
+                        <AlertTriangle className="h-4 w-4" />
+                        <AlertTitle>Atención</AlertTitle>
+                        <AlertDescription>
+                            Valida que el pago se refleje correctamente. Al guardar, se notificará al cliente que su pedido está en preparación.
+                        </AlertDescription>
+                    </Alert>
+                );
+            case 'en_reparto':
                 return (
                     <Alert>
-                    <AlertTitle>Confirmación de Entrega</AlertTitle>
-                    <AlertDescription>
-                        Se notificará al cliente que su pedido fue entregado.
-                    </AlertDescription>
-                </Alert>
-            )
-        default:
-            return null;
-    }
+                        <DeliveryTruckIcon className="h-4 w-4" />
+                        <AlertTitle>Notificación de Envío</AlertTitle>
+                        <AlertDescription>
+                            Se notificará al cliente que su pedido ha salido a ruta. Asigna un repartidor para el seguimiento.
+                        </AlertDescription>
+                    </Alert>
+                );
+            case 'entregado':
+                return (
+                    <Alert>
+                        <AlertTitle>Confirmación de Entrega</AlertTitle>
+                        <AlertDescription>
+                            Se notificará al cliente que su pedido fue entregado.
+                        </AlertDescription>
+                    </Alert>
+                );
+            default:
+                return null;
+        }
     }
     
     const isSaveDisabled = isSaving || (newStatus === 'en_reparto' && !deliveryDriverId) || (newStatus === order.status);
@@ -542,14 +549,14 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
             <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                 <OrderDetailsDialog 
-                orderId={order.id}
-                trigger={
-                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }}>
-                        Ver Detalles
-                    </DropdownMenuItem>
-                }
+                    orderId={order.id}
+                    trigger={
+                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }}>
+                            Ver Detalles
+                        </DropdownMenuItem>
+                    }
                 />
-                <Dialog open={isEditOpen} onOpenChange={(open) => { setIsEditOpen(open); if(!open) setNewStatus(order.status)}}>
+                <Dialog open={isEditOpen} onOpenChange={(open) => setIsEditOpen(open)}>
                     <DialogTrigger asChild>
                     <DropdownMenuItem 
                         onSelect={(e) => { e.preventDefault(); setIsEditOpen(true); }}
@@ -559,108 +566,107 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                         Editar Estado
                     </DropdownMenuItem>
                     </DialogTrigger>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                    <DialogTitle className="font-headline text-2xl">
-                        Editar Pedido: ORD${String(order.id).padStart(4, '0')}
-                    </DialogTitle>
-                    <DialogDescription>
-                        Selecciona el nuevo estado para el pedido.
-                    </DialogDescription>
-                    </DialogHeader>
-                    <div className='space-y-4 py-4'>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="id-pedido" className="text-right">ID Pedido</Label>
-                        <Input id="id-pedido" value={`ORD${String(order.id).padStart(4, '0')}`} disabled className="col-span-3" />
-                    </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="cliente" className="text-right">Cliente</Label>
-                        <Input id="cliente" value={order.customerName} disabled className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="status" className="text-right">Estado</Label>
-                        <Select
-                            value={newStatus}
-                            onValueChange={(value: OrderStatus) => setNewStatus(value)}
-                        >
-                        <SelectTrigger className="col-span-3">
-                            <SelectValue placeholder="Selecciona un estado" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={order.status} disabled>{statusTranslations[order.status]} (Actual)</SelectItem>
-                            {possibleNextStatuses.map(status => (
-                            <SelectItem key={status} value={status}>{statusTranslations[status]}</SelectItem>
-                            ))}
-                        </SelectContent>
-                        </Select>
-                    </div>
-                        {newStatus === 'en_reparto' && (
-                        <>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="driver" className="text-right">Repartidor</Label>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle className="font-headline text-2xl">
+                                Editar Pedido: ORD${String(order.id).padStart(4, '0')}
+                            </DialogTitle>
+                            <DialogDescription>
+                                Selecciona el nuevo estado para el pedido.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className='space-y-4 py-4'>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="id-pedido" className="text-right">ID Pedido</Label>
+                                <Input id="id-pedido" value={`ORD${String(order.id).padStart(4, '0')}`} disabled className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="cliente" className="text-right">Cliente</Label>
+                                <Input id="cliente" value={order.customerName} disabled className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="status" className="text-right">Estado</Label>
                                 <Select
-                                value={deliveryDriverId}
-                                onValueChange={setDeliveryDriverId}
-                                name="driver"
-                            >
-                                <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Asignar repartidor" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {deliveryDrivers.map(driver => (
-                                        <SelectItem key={driver.id} value={String(driver.id)}>{driver.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                                    value={newStatus}
+                                    onValueChange={(value: OrderStatus) => setNewStatus(value)}
+                                >
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Selecciona un estado" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={order.status} disabled>{statusTranslations[order.status]} (Actual)</SelectItem>
+                                        {possibleNextStatuses.map(status => (
+                                        <SelectItem key={status} value={status}>{statusTranslations[status]}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            {newStatus === 'en_reparto' && (
+                                <>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="driver" className="text-right">Repartidor</Label>
+                                        <Select
+                                            value={deliveryDriverId}
+                                            onValueChange={setDeliveryDriverId}
+                                        >
+                                            <SelectTrigger className="col-span-3">
+                                                <SelectValue placeholder="Asignar repartidor" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {deliveryDrivers.map(driver => (
+                                                    <SelectItem key={driver.id} value={String(driver.id)}>{driver.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="grid grid-cols-4 items-start gap-4">
+                                        <Label htmlFor="delivery-notes" className="text-right pt-2">Notas</Label>
+                                        <Textarea 
+                                            id="delivery-notes"
+                                            value={deliveryNotes}
+                                            onChange={(e) => setDeliveryNotes(e.target.value)}
+                                            placeholder="Ej: Se entregó por paquetería externa, guía #12345"
+                                            className="col-span-3"
+                                        />
+                                    </div>
+                                </>
+                            )}
+                            <div className="mt-2">
+                                {getStatusAlert(newStatus)}
+                            </div>
                         </div>
-                        <div className="grid grid-cols-4 items-start gap-4">
-                            <Label htmlFor="delivery-notes" className="text-right pt-2">Notas</Label>
-                            <Textarea 
-                                id="delivery-notes"
-                                value={deliveryNotes}
-                                onChange={(e) => setDeliveryNotes(e.target.value)}
-                                placeholder="Ej: Se entregó por paquetería externa, guía #12345"
-                                className="col-span-3"
-                            />
-                        </div>
-                        </>
-                    )}
-                    <div className="mt-2">
-                        {getStatusAlert(newStatus)}
-                    </div>
-                    </div>
-                    <DialogFooter className="flex-col sm:flex-row sm:justify-between w-full space-y-2 sm:space-y-0">
-                        {isActionable && (
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                            <Button variant="destructive" type="button" className="w-full sm:w-auto">Cancelar Pedido</Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>¿Confirmar cancelación?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    {cancelMessage}
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Volver</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => { onCancelOrder(order.id); setIsEditOpen(false); }} className="bg-destructive hover:bg-destructive/90">
-                                    Sí, cancelar pedido
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
-                        )}
-                        <div className='flex gap-2 w-full sm:w-auto justify-end'>
-                            <DialogClose asChild>
-                            <Button type="button" variant="secondary" disabled={isSaving} className="flex-1 sm:flex-initial">
-                                Cerrar
-                            </Button>
-                            </DialogClose>
-                            <Button type="button" onClick={handleStatusUpdate} loading={isSaving} disabled={isSaveDisabled} className="flex-1 sm:flex-initial">Guardar</Button>
-                        </div>
-                    </DialogFooter>
-                </DialogContent>
+                        <DialogFooter className="flex-col sm:flex-row sm:justify-between w-full space-y-2 sm:space-y-0">
+                            {isActionable && (
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                <Button variant="destructive" type="button" className="w-full sm:w-auto">Cancelar Pedido</Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Confirmar cancelación?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        {cancelMessage}
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Volver</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => { onCancelOrder(order.id); setIsEditOpen(false); }} className="bg-destructive hover:bg-destructive/90">
+                                        Sí, cancelar pedido
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                            )}
+                            <div className='flex gap-2 w-full sm:w-auto justify-end'>
+                                <DialogClose asChild>
+                                <Button type="button" variant="secondary" disabled={isSaving} className="flex-1 sm:flex-initial">
+                                    Cerrar
+                                </Button>
+                                </DialogClose>
+                                <Button type="button" onClick={handleStatusUpdate} loading={isSaving} disabled={isSaveDisabled} className="flex-1 sm:flex-initial">Guardar</Button>
+                            </div>
+                        </DialogFooter>
+                    </DialogContent>
                 </Dialog>
                 <DropdownMenuItem onSelect={handleSendUpdate} disabled={isSendingUpdate}>
                     {isSendingUpdate ? (
