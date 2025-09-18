@@ -128,40 +128,90 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
         }
     }
     
-    // 1) Helpers para el PDF
+    // --- PDF Helper Functions ---
     const STATUS_STYLES: Record<string, {bg:[number,number,number]; fg:[number,number,number]}> = {
-        'pendiente':        { bg:[107, 114, 128],  fg:[255,255,255] }, // gray-500
-        'procesando':      { bg:[251,191,36],  fg:[48,48,48]   },  // amber
-        'en_reparto':{ bg:[59,130,246],  fg:[255,255,255] }, // blue
-        'completado':      { bg:[16,185,129], fg:[255,255,255] }, // green
-        'cancelado':       { bg:[239,68,68],   fg:[255,255,255] }, // red
+      'pendiente':        { bg:[107, 114, 128],  fg:[255,255,255] }, // gray-500
+      'procesando':      { bg:[251,191,36],  fg:[48,48,48]   },  // amber
+      'en_reparto':{ bg:[59,130,246],  fg:[255,255,255] }, // blue
+      'completado':      { bg:[16,185,129], fg:[255,255,255] }, // green
+      'cancelado':       { bg:[239,68,68],   fg:[255,255,255] }, // red
     };
-    const getStatusStyle = (code: string) => STATUS_STYLES[code] ?? { bg:[107,114,128], fg:[255,255,255] }; // gris
+    const getStatusStyle = (code: string) => STATUS_STYLES[code] ?? { bg:[107,114,128], fg:[255,255,255] };
 
     function drawStatusBadge(doc: jsPDF, text: string, xRight: number, y: number, bg: [number,number,number], fg: [number,number,number]) {
-        doc.setFontSize(11).setFont('helvetica','bold');
-        const padX = 4, padY = 2;
-        const w = doc.getTextWidth(text) + padX*2;
-        const h = 8;
-        const x = xRight - w;
-        const r = 3;
-        doc.setFillColor(...bg);
-        (doc as any).roundedRect(x, y - h + 2, w, h, r, r, 'F');
-        doc.setTextColor(...fg);
-        doc.text(text, x + padX, y, { baseline: 'bottom' });
-        doc.setTextColor(0,0,0);
+      doc.setFontSize(11).setFont('helvetica','bold');
+      const padX = 4, padY = 2;
+      const w = doc.getTextWidth(text) + padX*2;
+      const h = 8;
+      const x = xRight - w;
+      const r = 3;
+      doc.setFillColor(...bg);
+      (doc as any).roundedRect(x, y - h + 2, w, h, r, r, 'F');
+      doc.setTextColor(...fg);
+      doc.text(text, x + padX, y, { baseline: 'bottom' });
+      doc.setTextColor(0,0,0);
     }
     
-    async function toDataUrl(url: string): Promise<string> {
-        const res = await fetch(url, { mode: 'cors' });
-        const blob = await res.blob();
-        return await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.readAsDataURL(blob);
-        });
+    const imgCache = new Map<string, string>();
+
+    function blobToDataURL(blob: Blob): Promise<string> {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(blob);
+      });
     }
 
+    async function fetchToDataURL(url: string): Promise<string> {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) throw new Error('fetch failed');
+      const blob = await res.blob();
+      return blobToDataURL(blob);
+    }
+
+    async function htmlImageToDataURL(url: string): Promise<string> {
+      const img = new (window as any).Image();
+      img.crossOrigin = 'anonymous';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.src = url;
+
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('img onerror'));
+      });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+
+      const isWebp = /\.webp($|\?)/i.test(url);
+      const mime = isWebp ? 'image/png' : 'image/png';
+      return canvas.toDataURL(mime, 0.92);
+    }
+    
+    async function loadDataURLForPDF(url?: string): Promise<string | null> {
+      if (!url) return null;
+      if (imgCache.has(url)) return imgCache.get(url)!;
+      if (url.startsWith('data:image/')) {
+        imgCache.set(url, url);
+        return url;
+      }
+      const attempts: Array<() => Promise<string>> = [
+        () => fetchToDataURL(url),
+        () => htmlImageToDataURL(url),
+      ];
+      for (const attempt of attempts) {
+        try {
+          const dataURL = await attempt();
+          imgCache.set(url, dataURL);
+          return dataURL;
+        } catch { /* next attempt */ }
+      }
+      return null;
+    }
 
     const handleDownloadPdf = async () => {
         if (!order) return;
@@ -169,6 +219,14 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
         try {
             const doc = new jsPDF();
             
+            // --- Preload all images ---
+            const allUrls = new Set<string>();
+            for (const it of order.items || []) {
+              if (it.image) allUrls.add(it.image);
+              if ((it as any).allow_photo && it.customPhotoUrl) allUrls.add(it.customPhotoUrl);
+            }
+            await Promise.all(Array.from(allUrls).map(u => loadDataURLForPDF(u)));
+
             // --- Title ---
             doc.setFontSize(22).setFont('helvetica','bold');
             doc.text('Detalle del Pedido', 105, 22, { align:'center' });
@@ -183,21 +241,18 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             const { bg, fg } = getStatusStyle(statusCode);
             drawStatusBadge(doc, statusText, 196, startY + 6, bg, fg);
 
-            // 3) Cliente y Enviar a
+            // --- Cliente y Enviar a ---
             startY += 15;
             const addr = (order.shippingAddress || '').split(', ').join('\n');
             doc.autoTable({
               startY,
-              body: [
-                [
+              body: [[
                   { content:'CLIENTE', styles:{ fontStyle:'bold', textColor:'#333' } },
                   { content:'ENVIAR A', styles:{ fontStyle:'bold', textColor:'#333' } },
-                ],
-                [
+              ], [
                   `${order.customerName}\n${order.customerEmail ?? ''}`,
                   `${order.recipientName || order.customerName}\n${order.recipientPhone || ''}\n${addr}`
-                ]
-              ],
+              ]],
               theme: 'plain',
               styles: { fontSize:10, cellPadding:{ top:0,right:0,bottom:2,left:0 } },
               columnStyles: { 0:{ cellWidth:70 }, 1:{ cellWidth:112 } },
@@ -206,7 +261,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
             startY = (doc as any).lastAutoTable.finalY + 5;
             doc.setLineWidth(0.2).line(14, startY, 196, startY);
 
-            // 4) Repartidor
+            // --- Repartidor ---
             if (order.deliveryDriverName) {
                 startY += 8;
                 doc.autoTable({
@@ -222,7 +277,7 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                 doc.setLineWidth(0.2).line(14, startY, 196, startY);
             }
 
-            // 5) Detalles de entrega
+            // --- Detalles de entrega ---
             startY += 8;
             const deliveryDateTime = `${format(new Date(order.delivery_date), 'PPP', { locale: es })} – ${formatTimeSlotForUI(order.delivery_time_slot)}`;
             doc.autoTable({
@@ -237,75 +292,84 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
               styles:{ fontSize:10, cellPadding:{ top:0,right:0,bottom:2,left:0 } }
             });
             startY = (doc as any).lastAutoTable.finalY + 10;
-
-            // 6) Tabla de artículos con imagen
-            const items = (order.items || []).map(it => ({
-              ...it,
-              imageUrl: it.image
-            }));
-
-            const imagesMap = new Map<string, string>();
-            for (const it of items) {
-              if (it.imageUrl) {
-                try { imagesMap.set(it.imageUrl, await toDataUrl(it.imageUrl)); } catch { /* ignora */ }
-              }
-            }
-
+            
+            // --- Tabla de artículos ---
             doc.autoTable({
               startY,
-              head: [['', 'Artículo', 'Cant.', 'Precio Unit.', 'Subtotal']],
-              body: items.map(it => [
-                { content: '', styles:{ minCellHeight: 26 } },
-                { content: `${it.product_name}\nCantidad: ${it.quantity}`, styles:{ fontStyle:'bold' } },
+              head: [['', '', 'Artículo', 'Cant.', 'Precio Unit.', 'Subtotal']],
+              body: (order.items || []).map(it => [
+                '',
+                '',
+                `${it.product_name || 'Artículo'}\n${it.customPhotoUrl ? 'Foto personalizada: Sí' : ''}`,
                 it.quantity,
                 formatCurrency(it.price),
                 formatCurrency(it.price * it.quantity),
               ]),
               theme:'grid',
               headStyles:{ fillColor:[241,245,249], textColor:20, fontStyle:'bold', halign:'center' },
-              styles:{ fontSize:10, cellPadding:3 },
+              styles:{ fontSize:10, cellPadding:3, minCellHeight: 20 },
               columnStyles:{
-                0:{ cellWidth: 14, halign:'center' },
-                1:{ halign:'left',  cellWidth: 92 },
-                2:{ halign:'center', cellWidth: 18 },
-                3:{ halign:'right', cellWidth: 30 },
-                4:{ halign:'right', cellWidth: 32 },
+                0:{ cellWidth: 14, halign:'center' }, 1:{ cellWidth: 14, halign:'center' },
+                2:{ cellWidth: 78, halign:'left'  }, 3:{ cellWidth: 18, halign:'center'},
+                4:{ cellWidth: 30, halign:'right' }, 5:{ cellWidth: 32, halign:'right' },
               },
               didDrawCell: (data:any) => {
-                if (data.section === 'body' && data.column.index === 0) {
-                  const row = items[data.row.index];
-                  const imgData = row.imageUrl ? imagesMap.get(row.imageUrl) : undefined;
-                  if (imgData) {
-                    const size = 12;
-                    const x = data.cell.x + (data.cell.width - size)/2;
-                    const y = data.cell.y + (data.cell.height - size)/2;
-                    try { doc.addImage(imgData, 'JPEG', x, y, size, size); } catch {}
+                if (data.section !== 'body') return;
+
+                const item = (order.items || [])[data.row.index];
+                const drawThumb = (url: string | undefined, x: number, y: number, size = 12) => {
+                  const dataURL = url ? imgCache.get(url) : null;
+                  if (!dataURL) {
+                    doc.setFillColor(230, 232, 235);
+                    doc.rect(x, y, size, size, 'F');
+                    return;
+                  }
+                  try { doc.addImage(dataURL, 'PNG', x, y, size, size); } catch { doc.setFillColor(230, 232, 235); doc.rect(x, y, size, size, 'F'); }
+                };
+
+                const size = 12;
+                if (data.column.index === 0) {
+                  const x = data.cell.x + (data.cell.width - size) / 2;
+                  const y = data.cell.y + (data.cell.height - size) / 2;
+                  drawThumb(item.image, x, y, size);
+                }
+
+                if (data.column.index === 1) {
+                  const x = data.cell.x + (data.cell.width - size) / 2;
+                  const y = data.cell.y + (data.cell.height - size) / 2;
+                  if (item.customPhotoUrl) {
+                    drawThumb(item.customPhotoUrl, x, y, size);
+                    const bx = x + size - 8, by = y - 2, bw = 10, bh = 5, r = 2;
+                    doc.setFillColor(16, 185, 129);
+                    (doc as any).roundedRect(bx, by, bw, bh, r, r, 'F');
+                    doc.setTextColor(255,255,255);
+                    doc.setFontSize(7).setFont('helvetica','bold');
+                    doc.text('FOTO', bx + bw/2, by + bh - 1.2, { align:'center', baseline: 'bottom' });
+                    doc.setTextColor(0,0,0);
+                  } else {
+                    doc.setFillColor(245, 246, 248);
+                    doc.rect(x, y, size, size, 'F');
                   }
                 }
-                if (data.column.index === 1 && data.section === 'body') {
+                
+                if (data.column.index === 2) {
                   doc.setFontSize(9).setFont('helvetica','normal');
                 }
               }
             });
 
-            // 7) Totales
+            // --- Totales ---
             let totalsY = (doc as any).lastAutoTable.finalY + 10;
-            const totalsBody: any[] = [
-              ['Subtotal:', formatCurrency(order.subtotal)],
-            ];
+            const totalsBody: any[] = [['Subtotal:', formatCurrency(order.subtotal)]];
             if (order.coupon_discount && order.coupon_discount > 0) {
               totalsBody.push(['Descuento:', `-${formatCurrency(order.coupon_discount)}`]);
             }
             totalsBody.push(['Envío:', formatCurrency(order.shipping_cost || 0)]);
 
             doc.autoTable({
-              startY: totalsY,
-              body: totalsBody,
-              theme: 'plain',
-              styles: { fontSize: 10, cellPadding: 1 },
+              startY: totalsY, body: totalsBody, theme: 'plain', styles: { fontSize: 10, cellPadding: 1 },
               columnStyles: { 0: { halign: 'right', fontStyle: 'bold' }, 1: { halign: 'right' } },
-              tableWidth: 'wrap',
-              margin: { left: 140 }
+              tableWidth: 'wrap', margin: { left: 140 }
             });
 
             const totalsFinalY = (doc as any).lastAutoTable.finalY;
