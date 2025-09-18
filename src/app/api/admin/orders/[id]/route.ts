@@ -39,3 +39,49 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     return errorHandler(error);
   }
 }
+
+/**
+ * PUT /api/admin/orders/[id]
+ * Actualiza el estado de un pedido.
+ */
+export async function PUT(req: NextRequest, { params }: RouteParams) {
+    try {
+        const session: UserSession | null = await getDecodedToken(req);
+        if (!session?.dbId) {
+            return errorHandler(new Error('Acceso denegado.'), 401);
+        }
+        const user = await userService.getUserById(session.dbId);
+        if (user?.role !== 'admin') {
+            return errorHandler(new Error('Acceso prohibido.'), 403);
+        }
+
+        const orderId = parseInt(params.id, 10);
+        const body = await req.json();
+
+        // Validar que el estado sea uno de los permitidos
+        const validStatuses = ['procesando', 'en_reparto', 'entregado', 'cancelado'];
+        if (!body.status || !validStatuses.includes(body.status)) {
+            return errorHandler(new Error('Estado no válido.'), 400);
+        }
+
+        const payload = {
+            deliveryDriverId: body.deliveryDriverId || null,
+            deliveryNotes: body.deliveryNotes || null,
+        };
+
+        const success = await orderService.updateOrderStatus(orderId, body.status, payload, session.dbId);
+
+        if (!success) {
+            throw new Error('No se pudo actualizar el estado del pedido.');
+        }
+
+        return successResponse({ message: 'Estado del pedido actualizado correctamente.' });
+
+    } catch (error) {
+        if (error instanceof ZodError) {
+            return errorHandler(error, 400);
+        }
+        console.error(`[API_ADMIN_ORDER_UPDATE_ERROR] ID: ${params.id}`, error);
+        return errorHandler(error);
+    }
+}

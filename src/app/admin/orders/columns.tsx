@@ -476,22 +476,21 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     const isSendingUpdate = isSendingUpdateFor === order.id;
 
     const handleStatusUpdate = async () => {
-    setIsSaving(true);
-    const payload: { deliveryDriverId?: number; deliveryNotes?: string } = {};
+        setIsSaving(true);
+        const payload: { deliveryDriverId?: number; deliveryNotes?: string } = {};
 
-    if (newStatus === 'en_reparto') {
-        if (deliveryDriverId === 'other') {
-        payload.deliveryNotes = deliveryNotes;
-        payload.deliveryDriverId = undefined; 
-        } else if (deliveryDriverId) {
-        payload.deliveryDriverId = Number(deliveryDriverId);
-        payload.deliveryNotes = undefined; 
+        if (newStatus === 'en_reparto') {
+            if (deliveryDriverId) {
+                payload.deliveryDriverId = Number(deliveryDriverId);
+            }
+            if (deliveryNotes) {
+                payload.deliveryNotes = deliveryNotes;
+            }
         }
-    }
     
-    await onUpdateStatus(order.id, newStatus, payload);
-    setIsSaving(false);
-    setIsEditOpen(false);
+        await onUpdateStatus(order.id, newStatus, payload);
+        setIsSaving(false);
+        setIsEditOpen(false);
     };
 
     const handleSendUpdate = () => {
@@ -499,10 +498,6 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     };
     
     const getStatusAlert = (status: OrderStatus) => {
-    if (status === 'en_reparto' && deliveryDriverId === 'other') {
-        return null;
-    }
-
     switch(status) {
         case 'procesando':
             return (
@@ -620,22 +615,19 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                                     {deliveryDrivers.map(driver => (
                                         <SelectItem key={driver.id} value={String(driver.id)}>{driver.name}</SelectItem>
                                     ))}
-                                    <SelectItem value="other">Otro</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
-                        {deliveryDriverId === 'other' && (
-                                <div className="grid grid-cols-4 items-start gap-4">
-                                <Label htmlFor="delivery-notes" className="text-right pt-2">Notas</Label>
-                                <Textarea 
-                                    id="delivery-notes"
-                                    value={deliveryNotes}
-                                    onChange={(e) => setDeliveryNotes(e.target.value)}
-                                    placeholder="Ej: Se entregó por paquetería externa, guía #12345"
-                                    className="col-span-3"
-                                />
-                                </div>
-                        )}
+                        <div className="grid grid-cols-4 items-start gap-4">
+                            <Label htmlFor="delivery-notes" className="text-right pt-2">Notas</Label>
+                            <Textarea 
+                                id="delivery-notes"
+                                value={deliveryNotes}
+                                onChange={(e) => setDeliveryNotes(e.target.value)}
+                                placeholder="Ej: Se entregó por paquetería externa, guía #12345"
+                                className="col-span-3"
+                            />
+                        </div>
                         </>
                     )}
                     <div className="mt-2">

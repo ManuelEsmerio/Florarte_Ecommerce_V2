@@ -79,22 +79,32 @@ export default function OrdersPage() {
   }, [fetchOrders]);
 
   const handleUpdateStatus = useCallback(async (orderId: number, newStatus: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }) => {
-    // Implement API call to update status
-    await new Promise(resolve => setTimeout(resolve, 500));
-    toast({
-      title: '¡Estado Actualizado!',
-      description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
-      variant: 'success'
-    });
-    fetchOrders();
-  }, [fetchOrders, toast]);
+    try {
+      const response = await apiFetch(`/api/admin/orders/${orderId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus, ...payload }),
+      });
+      await handleApiResponse(response);
+      toast({
+        title: '¡Estado Actualizado!',
+        description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
+        variant: 'success'
+      });
+      fetchOrders();
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    }
+  }, [fetchOrders, toast, apiFetch]);
 
   const handleCancelOrder = useCallback(async (orderId: number) => {
-    // Implement API call to cancel order
-    await new Promise(resolve => setTimeout(resolve, 500));
-    toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.', variant: 'success' });
-    fetchOrders();
-  }, [fetchOrders, toast]);
+    try {
+        await handleUpdateStatus(orderId, 'cancelado', {});
+        toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.', variant: 'success' });
+    } catch (error) {
+        // The error toast is already shown in handleUpdateStatus
+    }
+  }, [handleUpdateStatus, toast]);
 
   const handleSendUpdate = useCallback(async (order: Order) => {
     setIsSendingUpdateFor(order.id);
