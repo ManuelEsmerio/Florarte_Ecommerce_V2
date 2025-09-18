@@ -369,8 +369,8 @@ const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trigger: Re
                                 <h4 className="font-semibold mb-2">Detalles de Entrega</h4>
                                  <p className="text-sm text-muted-foreground"><strong>Recibe:</strong> {order.recipientName || 'N/A'}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Tel. Recibe:</strong> {order.recipientPhone || 'N/A'}</p>
-                                <p className="text-sm text-muted-foreground"><strong>Fecha:</strong> {format(parseISO(order.delivery_date), 'PPP', { locale: es })}</p>
-                                <p className="text-sm text-muted-foreground"><strong>Horario:</strong> {formatTimeSlotForUI(order.delivery_time_slot)}</p>
+                                <p className="text-sm font-bold text-primary"><strong>Fecha:</strong> {format(parseISO(order.delivery_date), 'PPP', { locale: es })}</p>
+                                <p className="text-sm font-bold text-primary"><strong>Horario:</strong> {formatTimeSlotForUI(order.delivery_time_slot)}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Dedicatoria:</strong> {order.dedication || 'N/A'}</p>
                                 <p className="text-sm text-muted-foreground"><strong>Firma:</strong> {order.is_anonymous ? 'Anónimo' : (order.signature || 'N/A')}</p>
                             </div>

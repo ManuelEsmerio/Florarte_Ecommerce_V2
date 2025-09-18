@@ -410,6 +410,7 @@ export type Order = {
     updated_at: string;
     items?: OrderItem[];
     shippingAddress?: string; // Constructed from addresses table
+    couponCode?: string;
     delivery_driver_id?: number;
     deliveryDriverName?: string;
     delivery_notes?: string;
