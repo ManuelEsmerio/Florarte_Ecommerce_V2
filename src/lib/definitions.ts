@@ -1,4 +1,3 @@
-
 // src/lib/definitions.ts
 
 /**
@@ -70,7 +69,7 @@ export type AddressType =
 export interface Address {
   id: number;
   user_id?: number;
-  address_type: AddressType;
+  address_name: string;
   recipientName: string;
   phone: string;
   streetName: string;
@@ -80,6 +79,7 @@ export interface Address {
   city: string;
   state: string;
   postalCode: string;
+  addressType: AddressType;
   reference_notes?: string;
 }
 

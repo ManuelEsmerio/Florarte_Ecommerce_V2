@@ -24,9 +24,14 @@ type CreateOrderParams = {
     deliveryNotes?: string;
 }
 
+/**
+ * Servicio para gestionar la lógica de negocio de los pedidos.
+ */
 export const orderService = {
   /**
-   * Obtiene todos los pedidos para el panel de administración.
+   * Obtiene todos los pedidos para el panel de administración, aplicando filtros si es necesario.
+   * @param filters - Opciones de filtrado como término de búsqueda y estado.
+   * @returns Una promesa que resuelve a un array de objetos Order.
    */
   async getAllOrdersForAdmin(filters: { search: string, status: string[] }): Promise<Order[]> {
     const dbOrders = await orderRepository.findAllForAdmin(filters);
@@ -47,7 +52,10 @@ export const orderService = {
   },
   
   /**
-   * Obtiene los detalles completos de un pedido.
+   * Obtiene los detalles completos de un pedido específico por su ID.
+   * Enriquece el objeto del pedido con sus artículos, dirección de envío, etc.
+   * @param orderId - El ID del pedido a obtener.
+   * @returns Una promesa que resuelve a un objeto Order completo, o null si no se encuentra.
    */
   async getOrderDetails(orderId: number): Promise<Order | null> {
     const dbOrder = await orderRepository.findDetailsById(orderId);
@@ -76,6 +84,12 @@ export const orderService = {
   
   /**
    * Actualiza el estado de un pedido y/o asigna un repartidor.
+   * La operación se envuelve en una transacción auditada.
+   * @param orderId - El ID del pedido a actualizar.
+   * @param statusId - El nuevo ID del estado del pedido.
+   * @param payload - Un objeto que puede contener el ID del repartidor y notas de entrega.
+   * @param editorId - El ID del administrador que realiza la edición.
+   * @returns Una promesa que resuelve a `true` si la actualización fue exitosa.
    */
   async updateOrderStatus(orderId: number, statusId: number, payload: { deliveryDriverId?: number, deliveryNotes?: string }, editorId: number): Promise<boolean> {
     return dbWithAudit(editorId, (conn: PoolConnection) => {
@@ -87,7 +101,10 @@ export const orderService = {
   },
 
   /**
-   * Crea una orden completa usando el SP de prueba (pago simulado).
+   * Crea una orden completa usando un Stored Procedure de prueba que simula un pago.
+   * No requiere detalles de pago reales.
+   * @param params - Los datos necesarios para crear la orden.
+   * @returns Una promesa que resuelve al ID de la nueva orden.
    */
   async createFullOrderTest(params: CreateOrderParams) {
     const { 
@@ -124,7 +141,9 @@ export const orderService = {
   },
 
   /**
-   * Crea una orden completa usando el SP real (con detalles de pago).
+   * Crea una orden completa usando un Stored Procedure real, incluyendo detalles de pago.
+   * @param params - Los datos necesarios para crear la orden, incluyendo información del pago.
+   * @returns Una promesa que resuelve al ID de la nueva orden.
    */
   async createFullOrderReal(params: CreateOrderParams) {
     const { 
