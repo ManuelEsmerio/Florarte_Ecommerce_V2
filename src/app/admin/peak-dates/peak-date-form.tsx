@@ -48,26 +48,19 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
       repeat_annually: false,
     },
   });
+  
+  const isEditing = !!peakDate;
 
   useEffect(() => {
     if (isOpen) {
         if (peakDate) {
             const localDate = parseISO(peakDate.peak_date);
-            
-            // Check if there's a recurring event for the next year
-            const nextYearDate = new Date(localDate);
-            nextYearDate.setFullYear(nextYearDate.getFullYear() + 1);
-            const nextYearDateString = format(nextYearDate, 'yyyy-MM-dd');
-            
-            const isRecurring = allPeakDates.some(
-                p => p.name === peakDate.name && p.peak_date.startsWith(nextYearDateString.substring(0, 10))
-            );
 
             form.reset({
                 name: peakDate.name,
                 peak_date: localDate,
                 is_coupon_restricted: peakDate.is_coupon_restricted,
-                repeat_annually: isRecurring,
+                repeat_annually: false, // Don't show this in edit mode
             });
         } else {
             form.reset({
@@ -171,25 +164,27 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
                 </FormItem>
               )}
             />
-
-            <FormField
-              control={form.control}
-              name="repeat_annually"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-lg border p-3 shadow-sm">
-                   <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <div className="space-y-0.5">
-                    <FormLabel className="flex items-center gap-2">Repetir anualmente por 5 años <RefreshCcw className='w-4 h-4 text-muted-foreground'/></FormLabel>
-                    <FormMessage />
-                  </div>
-                </FormItem>
-              )}
-            />
+            
+            {!isEditing && (
+              <FormField
+                control={form.control}
+                name="repeat_annually"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-lg border p-3 shadow-sm">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <div className="space-y-0.5">
+                      <FormLabel className="flex items-center gap-2">Repetir anualmente por 5 años <RefreshCcw className='w-4 h-4 text-muted-foreground'/></FormLabel>
+                      <FormMessage />
+                    </div>
+                  </FormItem>
+                )}
+              />
+            )}
             
             <DialogFooter className="pt-4 sticky bottom-0 bg-background py-3 -mx-2 px-2">
               <DialogClose asChild>

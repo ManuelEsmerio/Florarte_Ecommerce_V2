@@ -61,50 +61,21 @@ export const peakDateService = {
   
   /**
    * Actualiza una fecha pico existente.
+   * La lógica de repetición anual ha sido removida de la actualización.
    */
   async updatePeakDate(id: number, data: any, editorId: number): Promise<PeakDate> {
     const validatedData = peakDateSchema.parse(data);
     const originalPeakDate = await peakDateRepository.findById(id);
     if (!originalPeakDate) throw new Error('Fecha pico no encontrada');
 
-    // Actualizar la fecha principal
+    // La actualización ahora solo afecta al registro individual.
     await dbWithAudit(editorId, conn =>
-      peakDateRepository.update(conn, id, validatedData)
+      peakDateRepository.update(conn, id, {
+          name: validatedData.name,
+          peak_date: validatedData.peak_date,
+          is_coupon_restricted: validatedData.is_coupon_restricted
+      })
     );
-
-    const baseDate = new Date(validatedData.peak_date.replace(/-/g, '/'));
-    const baseYear = getYear(baseDate);
-
-    // Si se activó "repetir"
-    if (validatedData.repeat_annually) {
-        const datesToCreate = [];
-        for (let i = 1; i < 5; i++) {
-            const nextDate = addYears(baseDate, i);
-            datesToCreate.push({
-                ...validatedData,
-                peak_date: nextDate.toISOString().split('T')[0],
-            });
-        }
-        await dbWithAudit(editorId, async (conn) => {
-            for (const dateData of datesToCreate) {
-                await peakDateRepository.createOrUpdateByNameAndYear(conn, dateData);
-            }
-        });
-    } else {
-    // Si se desactivó "repetir", eliminar futuras
-        const existingRecurrent = await peakDateRepository.findByName(validatedData.name);
-        const idsToDelete = existingRecurrent
-            .filter(p => getYear(new Date(p.peak_date.replace(/-/g, '/'))) > baseYear)
-            .map(p => p.id);
-
-        if (idsToDelete.length > 0) {
-            await dbWithAudit(editorId, async (conn) => {
-                for (const idToDelete of idsToDelete) {
-                    await peakDateRepository.delete(conn, idToDelete);
-                }
-            });
-        }
-    }
     
     const updatedPeakDate = await peakDateRepository.findById(id);
     if(!updatedPeakDate) throw new Error('No se pudo actualizar el registro.');
