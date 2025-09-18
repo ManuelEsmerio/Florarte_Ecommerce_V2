@@ -78,17 +78,12 @@ const availableTransitions: { [key in OrderStatus]?: OrderStatus[] } = {
 };
 
 
-const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
-  switch (status) {
-    case 'entregado':
-      return 'success';
-    case 'en_reparto':
-      return 'default';
-    case 'cancelado':
-      return 'destructive';
-    default:
-      return 'secondary';
-  }
+const statusStyles: { [key in OrderStatus]: string } = {
+  pendiente: 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-800/50 dark:text-gray-300 dark:border-gray-700',
+  entregado: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800',
+  en_reparto: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800',
+  procesando: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-800',
+  cancelado: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-800',
 };
 
 const statusTranslations: { [key in OrderStatus]: string } = {
@@ -744,7 +739,10 @@ export const columns = ({ onUpdateStatus, onCancelOrder, deliveryDrivers, onSend
     cell: ({ row }) => {
       const status = row.getValue('status') as OrderStatus;
       return (
-        <Badge variant={getStatusVariant(status)} className="capitalize">
+        <Badge
+          variant="outline"
+          className={`capitalize ${statusStyles[status]}`}
+        >
           {statusTranslations[status]}
         </Badge>
       );
