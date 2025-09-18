@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
 import { Switch } from '@/components/ui/switch';
@@ -52,7 +52,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
   useEffect(() => {
     if (isOpen) {
         if (peakDate) {
-            const localDate = new Date(peakDate.peak_date.replace(/-/g, '/'));
+            const localDate = parseISO(peakDate.peak_date);
             
             // Check if there's a recurring event for the next year
             const nextYearDate = new Date(localDate);
