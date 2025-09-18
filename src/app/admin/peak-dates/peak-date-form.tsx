@@ -13,8 +13,8 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, RefreshCcw } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
+import { cn, formatDateIntl } from '@/lib/utils';
+import { format, parseISO, getYear, addYears } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
 import { Switch } from '@/components/ui/switch';
@@ -50,32 +50,43 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
     },
   });
   
-  const { watch } = form;
+  const { watch, setValue } = form;
   const isEditing = !!peakDate;
 
   useEffect(() => {
     if (isOpen) {
-        if (peakDate) {
-            // Corrige el problema de zona horaria al parsear la fecha
-            const [year, month, day] = peakDate.peak_date.split('-').map(Number);
-            const localDate = new Date(year, month - 1, day);
-            
-            form.reset({
-                name: peakDate.name,
-                peak_date: localDate,
-                is_coupon_restricted: peakDate.is_coupon_restricted,
-                repeat_annually: false, // No se muestra en modo edición
-            });
-        } else {
-            form.reset({
-              name: '',
-              peak_date: null,
-              is_coupon_restricted: false,
-              repeat_annually: false,
-            });
-        }
+      if (isEditing && peakDate) {
+        // Para editar, parseamos la fecha como UTC para evitar problemas de zona horaria.
+        const [year, month, day] = peakDate.peak_date.split('-').map(Number);
+        const localDate = new Date(Date.UTC(year, month - 1, day));
+        
+        // Verificamos si hay repeticiones en años futuros.
+        const currentYear = localDate.getUTCFullYear();
+        const nextYearDate = addYears(localDate, 1);
+        const nextYearDateString = format(nextYearDate, 'yyyy-MM-dd');
+        
+        const isRecurring = allPeakDates.some(
+            p => p.name === peakDate.name && p.peak_date.startsWith(nextYearDateString.substring(0, 10))
+        );
+
+        form.reset({
+            name: peakDate.name,
+            peak_date: localDate,
+            is_coupon_restricted: peakDate.is_coupon_restricted,
+            repeat_annually: isRecurring,
+        });
+      } else {
+        // Para crear, reseteamos a valores por defecto.
+        form.reset({
+          name: '',
+          peak_date: null,
+          is_coupon_restricted: false,
+          repeat_annually: false,
+        });
+      }
     }
-  }, [peakDate, allPeakDates, isOpen, form]);
+  }, [peakDate, allPeakDates, isOpen, form, isEditing]);
+
 
   const onSubmit = (data: PeakDateFormValues) => {
     if (!data.peak_date) {
@@ -125,10 +136,10 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
                             )}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value && field.value instanceof Date && !isNaN(field.value.getTime()) ? (
-                                format(field.value, "PPP", { locale: es })
+                            {field.value ? (
+                                formatDateIntl(field.value)
                             ) : (
-                            <span>Selecciona una fecha</span>
+                                <span>Selecciona una fecha</span>
                             )}
                         </Button>
                       </PopoverTrigger>

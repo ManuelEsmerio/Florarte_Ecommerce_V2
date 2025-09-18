@@ -10,8 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { PeakDate } from '@/lib/definitions';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { format, parseISO } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { formatDateIntl } from '@/lib/utils';
 
 type ColumnsProps = {
   onEdit: (peakDate: PeakDate) => void;
@@ -33,22 +32,8 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     accessorKey: 'peak_date',
     header: 'Fecha',
     cell: ({ row }) => {
-      const dateValue = row.getValue('peak_date');
-      if (!dateValue || typeof dateValue !== 'string') {
-        return '-';
-      }
-      
-      // Corregir el problema de la zona horaria.
-      // Reemplazar los guiones con diagonales le dice a new Date() que lo trate como una fecha local
-      // en lugar de UTC, evitando el problema del día anterior.
-      const localDate = new Date(dateValue.replace(/-/g, '/'));
-
-      // Verificamos si la fecha resultante es válida antes de formatear
-      if (isNaN(localDate.getTime())) {
-          return <div className="font-mono text-destructive">Fecha inválida</div>;
-      }
-
-      return format(localDate, 'PPP', { locale: es });
+      const dateValue = row.getValue('peak_date') as string;
+      return formatDateIntl(dateValue) || '-';
     },
   },
   {
