@@ -1,3 +1,4 @@
+
 // src/services/occasionService.ts
 import { occasionRepository } from '@/repositories/occasionRepository';
 import type { Occasion } from '@/lib/definitions';
@@ -39,7 +40,7 @@ export const occasionService = {
         // We need an ID to save the image, so we'll create the record first, then update it.
     }
 
-    const dataToCreate = {
+    const dataToCreate: Omit<Occasion, 'id' | 'image_url'> & { image_url: string | null } = {
         name: validatedData.name,
         slug,
         description: validatedData.description,
@@ -83,7 +84,7 @@ export const occasionService = {
         imageUrl = await saveOccasionImage(imageFile, id);
     }
     
-    const dataToUpdate = {
+    const dataToUpdate: Partial<Omit<Occasion, 'id'>> & { image_url: string | null } = {
         name: validatedData.name,
         slug,
         description: validatedData.description,

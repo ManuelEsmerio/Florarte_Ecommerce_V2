@@ -1,3 +1,4 @@
+
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
@@ -14,7 +15,7 @@ export const categoryService = {
     const dbCategories = await categoryRepository.findAll();
     return dbCategories.map(c => ({
         ...c,
-        image_url: getPublicUrlForPath(c.image_url)
+        image_url: c.image_url ? getPublicUrlForPath(c.image_url) : 'https://placehold.co/400x300.png',
     }));
   },
 
@@ -25,7 +26,7 @@ export const categoryService = {
     const dbCategories = await categoryRepository.findAll();
     return dbCategories.map(c => ({
         ...c,
-        image_url: getPublicUrlForPath(c.image_url)
+        image_url: c.image_url ? getPublicUrlForPath(c.image_url) : 'https://placehold.co/400x300.png',
     }));
   },
   
