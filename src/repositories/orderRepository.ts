@@ -86,7 +86,7 @@ export const orderRepository = {
             d.name as delivery_driver_name,
             d.profile_pic_url as delivery_driver_profile_pic,
             a.recipient_name,
-            a.phone as recipient_phone,
+            a.recipient_phone,
             CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
         FROM orders o
         JOIN users u ON o.user_id = u.id

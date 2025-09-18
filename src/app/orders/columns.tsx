@@ -64,7 +64,7 @@ const statusTranslations: { [key in OrderStatus]: string } = {
     'pendiente': 'Pendiente',
     'procesando': 'En Proceso',
     'en_reparto': 'En Reparto',
-    'entregado': 'Entregado',
+    'entregado': 'Completado',
     'cancelado': 'Cancelado',
 }
 

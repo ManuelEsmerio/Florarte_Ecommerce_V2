@@ -101,7 +101,7 @@ export default function OrdersPage() {
     'pendiente': 'Pendiente',
     'procesando': 'En Proceso',
     'en_reparto': 'En Reparto',
-    'entregado': 'Entregado',
+    'entregado': 'Completado',
     'cancelado': 'Cancelado',
 }
 
