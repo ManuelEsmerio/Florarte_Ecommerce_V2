@@ -39,7 +39,7 @@ const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.Res
 
 const statusStyles: { [key in OrderStatus]: string } = {
   pendiente: 'bg-gray-500 text-gray-50',
-  entregado: 'bg-green-100 text-green-800 border-green-200',
+  completado: 'bg-green-100 text-green-800 border-green-200',
   en_reparto: 'bg-blue-100 text-blue-800 border-blue-200',
   procesando: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   cancelado: 'bg-red-100 text-red-800 border-red-200',
@@ -49,7 +49,7 @@ const statusTranslations: { [key in OrderStatus]: string } = {
   pendiente: 'Pendiente',
   procesando: 'En Proceso',
   en_reparto: 'En Reparto',
-  entregado: 'Completado',
+  completado: 'Completado',
   cancelado: 'Cancelado',
 };
 

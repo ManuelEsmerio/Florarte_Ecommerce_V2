@@ -70,7 +70,7 @@ export type AddressType =
 export interface Address {
   id: number;
   user_id?: number;
-  alias: string;
+  address_type: AddressType;
   recipientName: string;
   phone: string;
   streetName: string;
@@ -80,7 +80,6 @@ export interface Address {
   city: string;
   state: string;
   postalCode: string;
-  addressType: AddressType;
   reference_notes?: string;
 }
 
@@ -371,7 +370,7 @@ export interface DashboardStats {
 }
 
 // --- Tipos de Pedido ---
-export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'entregado' | 'cancelado';
+export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'completado' | 'cancelado';
 
 export type OrderItem = {
     id?: number;

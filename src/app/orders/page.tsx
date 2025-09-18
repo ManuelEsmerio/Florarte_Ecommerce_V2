@@ -96,12 +96,12 @@ export default function OrdersPage() {
     },
   });
 
-  const statusOptions: OrderStatus[] = ['pendiente', 'procesando', 'en_reparto', 'entregado', 'cancelado'];
+  const statusOptions: OrderStatus[] = ['pendiente', 'procesando', 'en_reparto', 'completado', 'cancelado'];
   const statusTranslations: { [key in OrderStatus]: string } = {
     'pendiente': 'Pendiente',
     'procesando': 'En Proceso',
     'en_reparto': 'En Reparto',
-    'entregado': 'Completado',
+    'completado': 'Completado',
     'cancelado': 'Cancelado',
 }
 

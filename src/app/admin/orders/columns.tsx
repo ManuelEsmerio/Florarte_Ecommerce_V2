@@ -74,13 +74,13 @@ declare module 'jspdf' {
 const availableTransitions: { [key in OrderStatus]?: OrderStatus[] } = {
   pendiente: ['procesando', 'cancelado'],
   procesando: ['en_reparto', 'cancelado'],
-  en_reparto: ['entregado'],
+  en_reparto: ['completado'],
 };
 
 
 const statusStyles: { [key in OrderStatus]: string } = {
   pendiente: 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-800/50 dark:text-gray-300 dark:border-gray-700',
-  entregado: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800',
+  completado: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800',
   en_reparto: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800',
   procesando: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-800',
   cancelado: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-800',
@@ -90,9 +90,9 @@ const statusTranslations: { [key in OrderStatus]: string } = {
   pendiente: 'Pendiente',
   procesando: 'En Proceso',
   en_reparto: 'En Reparto',
-  entregado: 'Completado',
+  completado: 'Completado',
   cancelado: 'Cancelado',
-}
+};
 
 const formatCurrency = (amount: number | null | undefined) => {
     if (amount === null || amount === undefined) return 'N/A';
@@ -477,7 +477,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const { canCancel, message: cancelMessage } = getCancellationInfo(order);
-    const isActionable = order.status !== 'entregado' && order.status !== 'cancelado';
+    const isActionable = order.status !== 'completado' && order.status !== 'cancelado';
     const possibleNextStatuses = availableTransitions[order.status] || [];
     const isSendingUpdate = isSendingUpdateFor === order.id;
 
@@ -533,7 +533,7 @@ const OrderActionsCell = ({ row, onUpdateStatus, onCancelOrder, deliveryDrivers,
                         </AlertDescription>
                     </Alert>
                 );
-            case 'entregado':
+            case 'completado':
                 return (
                     <Alert>
                         <AlertTitle>Confirmación de Entrega</AlertTitle>

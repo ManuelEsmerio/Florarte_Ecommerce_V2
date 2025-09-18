@@ -61,7 +61,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         const body = await req.json();
 
         // Validar que el código de estado sea uno de los permitidos
-        const validStatusCodes: OrderStatus[] = ['procesando', 'en_reparto', 'entregado', 'cancelado'];
+        const validStatusCodes: OrderStatus[] = ['procesando', 'en_reparto', 'completado', 'cancelado'];
         if (!body.status || !validStatusCodes.includes(body.status)) {
             return errorHandler(new Error('Código de estado no válido.'), 400);
         }

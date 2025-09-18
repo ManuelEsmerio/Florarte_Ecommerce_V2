@@ -40,7 +40,7 @@ import { formatTimeSlotForUI } from '@/lib/utils';
 
 const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
   switch (status) {
-    case 'entregado':
+    case 'completado':
       return 'success';
     case 'en_reparto':
       return 'default';
@@ -54,7 +54,7 @@ const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'sec
 
 const statusIcons: { [key in OrderStatus]: React.ReactNode } = {
     'pendiente': <Clock className="mr-2 h-4 w-4" />,
-    'entregado': <CheckCircle className="mr-2 h-4 w-4" />,
+    'completado': <CheckCircle className="mr-2 h-4 w-4" />,
     'en_reparto': <Truck className="mr-2 h-4 w-4" />,
     'procesando': <Package className="mr-2 h-4 w-4" />,
     'cancelado': <XCircle className="mr-2 h-4 w-4" />,
@@ -64,7 +64,7 @@ const statusTranslations: { [key in OrderStatus]: string } = {
     'pendiente': 'Pendiente',
     'procesando': 'En Proceso',
     'en_reparto': 'En Reparto',
-    'entregado': 'Completado',
+    'completado': 'Completado',
     'cancelado': 'Cancelado',
 }
 
@@ -277,7 +277,7 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
                         </div>
                         <DialogFooter className="sm:justify-between gap-2 flex-col sm:flex-row">
                             <div className='flex gap-2'>
-                                {row.status === 'entregado' && !row.testimonial && (
+                                {row.status === 'completado' && !row.testimonial && (
                                     <Button variant="outline" onClick={() => setView('review')}>
                                         <Star className="mr-2 h-4 w-4" />
                                         Dejar una Reseña
@@ -401,7 +401,7 @@ export const columns: ColumnDef<Order>[] = [
     header: 'Reseña',
     cell: ({ row }) => {
       const order = row.original;
-      if (order.status !== 'entregado') {
+      if (order.status !== 'completado') {
           return <span className="text-xs text-muted-foreground">No disponible</span>;
       }
 

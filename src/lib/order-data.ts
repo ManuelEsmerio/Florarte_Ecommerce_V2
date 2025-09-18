@@ -2,7 +2,7 @@
 import type { Testimonial } from './definitions';
 import { allProducts } from './product-data';
 
-export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'entregado' | 'cancelado';
+export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'completado' | 'cancelado';
 
 export type OrderItem = {
     id?: number;
