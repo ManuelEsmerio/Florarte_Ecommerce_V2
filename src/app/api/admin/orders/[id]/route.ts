@@ -6,6 +6,8 @@ import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { orderService } from '@/services/orderService';
 import { ZodError } from 'zod';
+import db from '@/lib/db';
+import type { RowDataPacket } from 'mysql2/promise';
 
 interface RouteParams {
   params: { id: string };
@@ -58,18 +60,26 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         const orderId = parseInt(params.id, 10);
         const body = await req.json();
 
-        // Validar que el estado sea uno de los permitidos
-        const validStatuses = ['procesando', 'en_reparto', 'entregado', 'cancelado'];
-        if (!body.status || !validStatuses.includes(body.status)) {
-            return errorHandler(new Error('Estado no válido.'), 400);
+        // Validar que el código de estado sea uno de los permitidos
+        const validStatusCodes: OrderStatus[] = ['procesando', 'en_reparto', 'entregado', 'cancelado'];
+        if (!body.status || !validStatusCodes.includes(body.status)) {
+            return errorHandler(new Error('Código de estado no válido.'), 400);
         }
+        
+        // Obtener el ID numérico del estado
+        const [statusRows] = await db.query<RowDataPacket[]>('SELECT id FROM order_statuses WHERE code = ?', [body.status]);
+        if (statusRows.length === 0) {
+            return errorHandler(new Error(`El estado "${body.status}" no existe.`), 400);
+        }
+        const statusId = statusRows[0].id;
+
 
         const payload = {
             deliveryDriverId: body.deliveryDriverId || null,
             deliveryNotes: body.deliveryNotes || null,
         };
 
-        const success = await orderService.updateOrderStatus(orderId, body.status, payload, session.dbId);
+        const success = await orderService.updateOrderStatus(orderId, statusId, payload, session.dbId);
 
         if (!success) {
             throw new Error('No se pudo actualizar el estado del pedido.');

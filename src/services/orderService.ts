@@ -1,3 +1,4 @@
+
 // src/services/orderService.ts
 import { orderRepository } from '@/repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
@@ -73,11 +74,11 @@ export const orderService = {
   /**
    * Actualiza el estado de un pedido y/o asigna un repartidor.
    */
-  async updateOrderStatus(orderId: number, status: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }, editorId: number): Promise<boolean> {
+  async updateOrderStatus(orderId: number, statusId: number, payload: { deliveryDriverId?: number, deliveryNotes?: string }, editorId: number): Promise<boolean> {
     return dbWithAudit(editorId, (conn: PoolConnection) => {
         return conn.query<ResultSetHeader>(
-            'UPDATE orders SET status = ?, delivery_driver_id = ?, delivery_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-            [status, payload.deliveryDriverId, payload.deliveryNotes, orderId]
+            'UPDATE orders SET order_status_id = ?, delivery_driver_id = ?, delivery_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+            [statusId, payload.deliveryDriverId, payload.deliveryNotes, orderId]
         ).then(([result]) => result.affectedRows > 0);
     });
   },
