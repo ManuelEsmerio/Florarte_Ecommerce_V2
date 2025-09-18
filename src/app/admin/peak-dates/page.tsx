@@ -1,3 +1,4 @@
+// src/app/admin/peak-dates/page.tsx
 
 'use client';
 
@@ -149,9 +150,16 @@ export default function PeakDatesPage() {
     }
   };
   
-  const handleSave = async (data: Omit<PeakDate, 'id'>, id?: number) => {
+  const handleSave = async (data: any, id?: number) => {
     setIsSaving(true);
     const isEditing = !!id;
+    
+    // Convert date object to YYYY-MM-DD string
+    const finalData = {
+        ...data,
+        peak_date: format(data.peak_date, 'yyyy-MM-dd'),
+    }
+
     const url = isEditing ? `/api/admin/peak-dates/${id}` : '/api/admin/peak-dates';
     const method = isEditing ? 'PUT' : 'POST';
     
@@ -159,7 +167,7 @@ export default function PeakDatesPage() {
         const res = await apiFetch(url, { 
             method,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data) 
+            body: JSON.stringify(finalData) 
         });
         await handleApiResponse(res);
         toast({ title: isEditing ? '¡Fecha Pico Actualizada!' : '¡Fecha Pico Creada!', description: 'El registro ha sido guardado.'});
@@ -172,7 +180,7 @@ export default function PeakDatesPage() {
     }
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId, handleEdit, handleDelete]);
 
   const table = useReactTable({
     data: filteredPeakDates,
@@ -215,6 +223,7 @@ export default function PeakDatesPage() {
         onOpenChange={setIsFormOpen}
         onSave={handleSave}
         peakDate={selectedPeakDate}
+        allPeakDates={allPeakDates}
         isSaving={isSaving}
       />
       <DataTable 

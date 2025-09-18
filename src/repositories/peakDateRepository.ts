@@ -17,6 +17,11 @@ export const peakDateRepository = {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM peak_days WHERE id = ?', [id]);
     return (rows[0] as DbPeakDate) || null;
   },
+
+  async findByName(name: string): Promise<DbPeakDate[]> {
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM peak_days WHERE name = ? AND is_deleted = 0', [name]);
+    return rows as DbPeakDate[];
+  },
   
   async create(connection: PoolConnection, data: Omit<DbPeakDate, 'id'>): Promise<number> {
     const sql = 'INSERT INTO peak_days (name, peak_date, is_coupon_restricted) VALUES (?, ?, ?)';
@@ -30,6 +35,31 @@ export const peakDateRepository = {
     const sql = `UPDATE peak_days SET ${fields} WHERE id = ?`;
     const [result] = await connection.query<ResultSetHeader>(sql, [...values, id]);
     return result.affectedRows > 0;
+  },
+
+  async createOrUpdateByNameAndYear(connection: PoolConnection, data: Omit<DbPeakDate, 'id'>): Promise<void> {
+    const sql = `
+      INSERT INTO peak_days (name, peak_date, is_coupon_restricted)
+      VALUES (?, ?, ?)
+      ON DUPLICATE KEY UPDATE
+      is_coupon_restricted = VALUES(is_coupon_restricted),
+      is_deleted = 0,
+      deleted_at = NULL;
+    `;
+    // ON DUPLICATE KEY UPDATE requires a unique index on (name, YEAR(peak_date)) or similar.
+    // A simpler approach for now might be a SELECT then INSERT/UPDATE.
+    
+    const year = new Date(data.peak_date).getFullYear();
+    const [existing] = await connection.query<RowDataPacket[]>(
+        'SELECT * FROM peak_days WHERE name = ? AND YEAR(peak_date) = ?',
+        [data.name, year]
+    );
+
+    if (existing.length > 0) {
+        await this.update(connection, existing[0].id, data);
+    } else {
+        await this.create(connection, data);
+    }
   },
   
   async delete(connection: PoolConnection, id: number): Promise<boolean> {

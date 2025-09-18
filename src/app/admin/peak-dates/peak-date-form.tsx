@@ -1,4 +1,4 @@
-
+// src/app/admin/peak-dates/peak-date-form.tsx
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -11,17 +11,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { PeakDate } from '@/lib/definitions';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const peakDateSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
   peak_date: z.date({ required_error: 'La fecha es requerida.' }).nullable(),
   is_coupon_restricted: z.boolean().default(false),
+  repeat_annually: z.boolean().default(false),
 });
 
 type PeakDateFormValues = z.infer<typeof peakDateSchema>;
@@ -29,12 +31,13 @@ type PeakDateFormValues = z.infer<typeof peakDateSchema>;
 interface PeakDateFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (data: Omit<PeakDate, 'id'>, id?: number) => void;
+  onSave: (data: PeakDateFormValues, id?: number) => void;
   peakDate: PeakDate | null;
+  allPeakDates: PeakDate[];
   isSaving: boolean;
 }
 
-export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving }: PeakDateFormProps) {
+export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDates, isSaving }: PeakDateFormProps) {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const form = useForm<PeakDateFormValues>({
     resolver: zodResolver(peakDateSchema),
@@ -42,39 +45,47 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
       name: '',
       peak_date: null,
       is_coupon_restricted: false,
+      repeat_annually: false,
     },
   });
 
   useEffect(() => {
     if (isOpen) {
         if (peakDate) {
-            // Cuando se edita, la fecha de la BD (string 'YYYY-MM-DD') se interpreta como local para evitar desfases
             const localDate = new Date(peakDate.peak_date.replace(/-/g, '/'));
+            
+            // Check if there's a recurring event for the next year
+            const nextYearDate = new Date(localDate);
+            nextYearDate.setFullYear(nextYearDate.getFullYear() + 1);
+            const nextYearDateString = format(nextYearDate, 'yyyy-MM-dd');
+            
+            const isRecurring = allPeakDates.some(
+                p => p.name === peakDate.name && p.peak_date.startsWith(nextYearDateString.substring(0, 10))
+            );
+
             form.reset({
                 name: peakDate.name,
                 peak_date: localDate,
                 is_coupon_restricted: peakDate.is_coupon_restricted,
+                repeat_annually: isRecurring,
             });
         } else {
             form.reset({
               name: '',
               peak_date: null,
               is_coupon_restricted: false,
+              repeat_annually: false,
             });
         }
     }
-  }, [peakDate, isOpen, form]);
+  }, [peakDate, allPeakDates, isOpen, form]);
 
   const onSubmit = (data: PeakDateFormValues) => {
     if (!data.peak_date) {
         form.setError('peak_date', { type: 'custom', message: 'La fecha es requerida.' });
         return;
     }
-    const dataToSend = {
-      ...data,
-      peak_date: format(data.peak_date, 'yyyy-MM-dd'),
-    }
-    onSave(dataToSend as any, peakDate?.id);
+    onSave(data, peakDate?.id);
   };
   
   return (
@@ -157,6 +168,25 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, isSaving 
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="repeat_annually"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-lg border p-3 shadow-sm">
+                   <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <div className="space-y-0.5">
+                    <FormLabel className="flex items-center gap-2">Repetir anualmente por 5 años <RefreshCcw className='w-4 h-4 text-muted-foreground'/></FormLabel>
+                    <FormMessage />
+                  </div>
                 </FormItem>
               )}
             />
