@@ -1,7 +1,8 @@
+
 // src/app/admin/peak-dates/peak-date-form.tsx
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -49,18 +50,21 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
     },
   });
   
+  const { watch } = form;
   const isEditing = !!peakDate;
 
   useEffect(() => {
     if (isOpen) {
         if (peakDate) {
-            const localDate = parseISO(peakDate.peak_date);
-
+            // Corrige el problema de zona horaria al parsear la fecha
+            const [year, month, day] = peakDate.peak_date.split('-').map(Number);
+            const localDate = new Date(year, month - 1, day);
+            
             form.reset({
                 name: peakDate.name,
                 peak_date: localDate,
                 is_coupon_restricted: peakDate.is_coupon_restricted,
-                repeat_annually: false, // Don't show this in edit mode
+                repeat_annually: false, // No se muestra en modo edición
             });
         } else {
             form.reset({
@@ -137,6 +141,7 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
                             setIsCalendarOpen(false);
                           }}
                           initialFocus
+                          month={field.value ?? new Date()}
                           locale={es}
                         />
                       </PopoverContent>

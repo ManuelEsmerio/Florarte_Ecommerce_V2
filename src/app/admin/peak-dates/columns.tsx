@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -38,7 +39,7 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
       }
       // La fecha viene como 'YYYY-MM-DD'. Para evitar problemas de zona horaria
       // que pueden causar que se muestre el día anterior, la dividimos y
-      // creamos un nuevo objeto Date con los componentes explícitos.
+      // creamos un nuevo objeto Date en UTC.
       const parts = dateValue.split('-');
       if (parts.length !== 3) {
         return <div className="font-mono">{dateValue}</div>;
@@ -47,7 +48,7 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
       const month = parseInt(parts[1]);
       const day = parseInt(parts[2]);
 
-      const date = new Date(year, month - 1, day);
+      const date = new Date(Date.UTC(year, month - 1, day));
       
       // Verificamos si la fecha resultante es válida antes de formatear
       if (isNaN(date.getTime())) {
