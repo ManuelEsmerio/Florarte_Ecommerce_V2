@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Badge } from '@/components/ui/badge';
-import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, ImageIcon, Camera, PlusCircle } from 'lucide-react';
+import { Check, ChevronsUpDown, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, ImageIcon, Camera, PlusCircle, Copy } from 'lucide-react';
 import { DndContext, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -150,13 +150,50 @@ function Step2_PriceAndMedia({ imageObjects, setImageObjects, isSaving }: { imag
 }
 
 function Step3_Details() {
-    const { control, watch } = useFormContext<ProductFormValues>();
+    const { control, watch, getValues, setValue } = useFormContext<ProductFormValues>();
+    const { toast } = useToast();
     const allowPhoto = watch('allow_photo');
     const hasVariants = watch('has_variants');
 
+    const copySpecsToAllVariants = () => {
+        const variants = getValues('variants');
+        if (!variants || variants.length === 0) {
+            toast({ title: "Sin Variantes", description: "No hay variantes a las que copiar las especificaciones.", variant: "info" });
+            return;
+        }
+        const sourceSpecs = variants[0].specifications;
+        if (!sourceSpecs || sourceSpecs.length === 0) {
+            toast({ title: "Sin Especificaciones", description: "La primera variante no tiene especificaciones para copiar.", variant: "info" });
+            return;
+        }
+
+        const updatedVariants = variants.map(variant => ({
+            ...variant,
+            specifications: JSON.parse(JSON.stringify(sourceSpecs)) // Deep copy
+        }));
+        
+        setValue('variants', updatedVariants, { shouldDirty: true });
+
+        toast({ title: "¡Copiado!", description: "Las especificaciones de la primera variante se han copiado a todas las demás." });
+    };
+
     return (
          <div className="space-y-4">
-            {!hasVariants && <SpecificationsField name="specifications" label="Especificaciones del Producto" />}
+            {hasVariants ? (
+                <div className="p-4 border rounded-lg space-y-4 bg-muted/50">
+                    <div className="flex items-center justify-between">
+                        <FormLabel>Especificaciones de Variantes</FormLabel>
+                         <Button type="button" variant="outline" size="sm" onClick={copySpecsToAllVariants}>
+                            <Copy className="mr-2 h-4 w-4" />
+                            Copiar especificaciones a todas
+                        </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Las especificaciones deben definirse para cada variante individualmente en la sección "Precio y Variantes". Usa este botón para copiar las de la primera variante al resto.</p>
+                </div>
+            ) : (
+                <SpecificationsField name="specifications" label="Especificaciones del Producto" />
+            )}
+
             <FormField control={control} name="care" render={({ field }) => (<FormItem><FormLabel>Cuidados del Producto</FormLabel><FormControl><Textarea placeholder="Ej: Mantener en agua fresca..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             
             <div className="p-4 border rounded-lg space-y-4">
@@ -482,7 +519,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         const fieldErrorOrder: (keyof ProductFormValues)[] = [
             'name', 'short_description', 'description', 'category_id', 'occasion_ids', 'tag_ids',
             'price', 'sale_price', 'stock', 'variants', 'has_variants',
-            'care', 'allow_photo', 'photo_price', 'specifications'
+            'specifications', 'care', 'allow_photo', 'photo_price'
         ];
         
         for (const field of fieldErrorOrder) {
