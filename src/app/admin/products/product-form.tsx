@@ -24,6 +24,7 @@ import { Stepper } from '@/components/ui/stepper';
 import type { Product, ProductCategory, Occasion, ProductVariant, Tag } from '@/lib/definitions';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 
 const variantSchema = z.object({
@@ -150,47 +151,13 @@ function Step2_PriceAndMedia({ imageObjects, setImageObjects, isSaving }: { imag
 }
 
 function Step3_Details() {
-    const { control, watch, getValues, setValue } = useFormContext<ProductFormValues>();
-    const { toast } = useToast();
+    const { control, watch } = useFormContext<ProductFormValues>();
     const allowPhoto = watch('allow_photo');
     const hasVariants = watch('has_variants');
 
-    const copySpecsToAllVariants = () => {
-        const variants = getValues('variants');
-        if (!variants || variants.length === 0) {
-            toast({ title: "Sin Variantes", description: "No hay variantes a las que copiar las especificaciones.", variant: "info" });
-            return;
-        }
-        const sourceSpecs = variants[0].specifications;
-        if (!sourceSpecs || sourceSpecs.length === 0) {
-            toast({ title: "Sin Especificaciones", description: "La primera variante no tiene especificaciones para copiar.", variant: "info" });
-            return;
-        }
-
-        const updatedVariants = variants.map(variant => ({
-            ...variant,
-            specifications: JSON.parse(JSON.stringify(sourceSpecs)) // Deep copy
-        }));
-        
-        setValue('variants', updatedVariants, { shouldDirty: true });
-
-        toast({ title: "¡Copiado!", description: "Las especificaciones de la primera variante se han copiado a todas las demás." });
-    };
-
     return (
          <div className="space-y-4">
-            {hasVariants ? (
-                <div className="p-4 border rounded-lg space-y-4 bg-muted/50">
-                    <div className="flex items-center justify-between">
-                        <FormLabel>Especificaciones de Variantes</FormLabel>
-                         <Button type="button" variant="outline" size="sm" onClick={copySpecsToAllVariants}>
-                            <Copy className="mr-2 h-4 w-4" />
-                            Copiar especificaciones a todas
-                        </Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">Las especificaciones deben definirse para cada variante individualmente en la sección "Precio y Variantes". Usa este botón para copiar las de la primera variante al resto.</p>
-                </div>
-            ) : (
+            {!hasVariants && (
                 <SpecificationsField name="specifications" label="Especificaciones del Producto" />
             )}
 
@@ -271,11 +238,59 @@ function SpecificationsField({ name, label }: { name: any, label: string }) {
 }
 
 function VariantsField() {
-    const { control } = useFormContext<ProductFormValues>();
+    const { control, getValues, setValue } = useFormContext<ProductFormValues>();
     const { fields, append, remove } = useFieldArray({ control, name: "variants" });
+    const { toast } = useToast();
+
+    const copySpecsToAllVariants = () => {
+        const variants = getValues('variants');
+        if (!variants || variants.length < 2) {
+            toast({ title: "Acción no requerida", description: "Necesitas al menos dos variantes para copiar especificaciones.", variant: "info" });
+            return;
+        }
+        const sourceSpecs = variants[0].specifications;
+        if (!sourceSpecs || sourceSpecs.length === 0) {
+            toast({ title: "Sin Especificaciones", description: "La primera variante no tiene especificaciones para copiar.", variant: "info" });
+            return;
+        }
+
+        const updatedVariants = variants.map((variant, index) =>
+            index === 0 ? variant : { ...variant, specifications: JSON.parse(JSON.stringify(sourceSpecs)) }
+        );
+        
+        setValue('variants', updatedVariants, { shouldDirty: true });
+
+        toast({ title: "¡Copiado!", description: "Las especificaciones de la primera variante se han copiado a todas las demás." });
+    };
 
     return (
         <div className="space-y-4 mt-4">
+             {fields.length > 1 && (
+                <div className="p-4 border rounded-lg space-y-2 bg-muted/50">
+                    <div className="flex items-center justify-between">
+                        <FormLabel>Copiado Rápido</FormLabel>
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button type="button" variant="outline" size="sm"><Copy className="mr-2 h-4 w-4" />Copiar especificaciones a todas</Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Confirmar acción?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Esto sobrescribirá las especificaciones de todas las variantes (excepto la primera) con las de la primera variante. Esta acción no se puede deshacer.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={copySpecsToAllVariants}>Sí, copiar</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Usa este botón para copiar las especificaciones de la primera variante a todas las demás.</p>
+                </div>
+             )}
+
             {fields.map((variant, index) => (
                 <div key={variant.id} className="p-4 border rounded-md bg-muted/50">
                     <div className="flex justify-between items-center mb-4">
@@ -607,3 +622,4 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
+
