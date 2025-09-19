@@ -40,6 +40,7 @@ export default function ProductsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isCopyMode, setIsCopyMode] = useState(false);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
   const [rowSelection, setRowSelection] = useState({})
@@ -83,14 +84,23 @@ export default function ProductsPage() {
   
   const handleAddProduct = () => {
     setSelectedProduct(null);
+    setIsCopyMode(false);
     setIsFormOpen(true);
   };
 
   const handleEditProduct = (productRow: ProductRow) => {
     const productToEdit = products.find(p => p.id === productRow.id) || null;
     setSelectedProduct(productToEdit);
+    setIsCopyMode(false);
     setIsFormOpen(true);
   };
+  
+  const handleCopyProduct = (productRow: ProductRow) => {
+    const productToCopy = products.find(p => p.id === productRow.id) || null;
+    setSelectedProduct(productToCopy);
+    setIsCopyMode(true);
+    setIsFormOpen(true);
+  }
 
   const handleViewDetails = (product: Product) => {
     setSelectedProduct(product);
@@ -143,7 +153,7 @@ export default function ProductsPage() {
         formData.append('images', file);
     });
 
-    const isEditing = !!productData.id;
+    const isEditing = !!productData.id && !isCopyMode;
     const url = isEditing ? `/api/admin/products/${productData.slug}` : '/api/admin/products';
     const method = isEditing ? 'PUT' : 'POST';
 
@@ -169,10 +179,11 @@ export default function ProductsPage() {
     } finally {
         setIsSaving(false);
     }
-  }, [apiFetch, toast, fetchAppData]);
+  }, [apiFetch, toast, fetchAppData, isCopyMode]);
 
   const tableColumns = useMemo(() => columns({
     onEdit: handleEditProduct,
+    onCopy: handleCopyProduct,
     onDelete: handleDeleteProduct,
     onToggleStatus: handleToggleStatus,
     onViewDetails: handleViewDetails,
@@ -304,6 +315,7 @@ export default function ProductsPage() {
         onOpenChange={setIsFormOpen}
         onSave={handleSaveProduct}
         product={selectedProduct}
+        isCopyMode={isCopyMode}
         categories={categories}
         occasions={occasions}
         tags={tags}

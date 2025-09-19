@@ -1,3 +1,4 @@
+
 // src/app/admin/products/product-form.tsx
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -72,7 +73,7 @@ const productFormSchema = z.object({
         if (data.stock === undefined || data.stock === null || data.stock < 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
         }
-        if (!data.has_variants && (!data.specifications || data.specifications.length === 0)) {
+        if (!data.specifications || data.specifications.length === 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Las especificaciones son requeridas si el producto no tiene variantes.", path: ["specifications"] });
         }
     }
@@ -441,15 +442,16 @@ interface ProductFormProps {
   onOpenChange: (isOpen: boolean) => void;
   onSave: (data: ProductFormValues, images: File[]) => void;
   product: Product | null;
+  isCopyMode: boolean;
   categories: ProductCategory[];
   occasions: Occasion[];
   tags: Tag[];
   isSaving: boolean;
 }
 
-export function ProductForm({ isOpen, onOpenChange, onSave, product, categories, occasions, tags, isSaving }: ProductFormProps) {
+export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode, categories, occasions, tags, isSaving }: ProductFormProps) {
     const [imageObjects, setImageObjects] = useState<ImageObject[]>([]);
-    const isEditing = !!product;
+    const isEditing = !!product && !isCopyMode;
     const { toast } = useToast();
   
     const form = useForm<ProductFormValues>({
@@ -477,29 +479,42 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
   
     useEffect(() => {
       if (isOpen) {
+        const productToLoad = product;
         const defaultValues: Partial<ProductFormValues> = {
-          id: product?.id,
-          name: product?.name || '',
-          slug: product?.slug,
-          code: product?.code || '',
-          description: product?.description || '',
-          short_description: product?.short_description || '',
-          specifications: product?.specifications || [],
-          category_id: product?.category.id,
-          occasion_ids: product?.occasions?.map(o => o.id) || [],
-          tag_ids: product?.tags?.map(t => t.id) || [],
-          has_variants: !!product?.has_variants,
-          price: product?.has_variants ? undefined : product?.price,
-          sale_price: product?.has_variants ? null : (product?.sale_price || null),
-          stock: product?.has_variants ? undefined : product?.stock,
-          variants: product?.has_variants ? product.variants?.map(v => ({...v, sale_price: v.sale_price || null, specifications: v.specifications || []})) : [],
-          care: product?.care || '',
-          allow_photo: product?.allow_photo || false,
-          photo_price: product?.photo_price || undefined,
+          id: productToLoad?.id,
+          name: productToLoad?.name || '',
+          slug: productToLoad?.slug,
+          code: productToLoad?.code || '',
+          description: productToLoad?.description || '',
+          short_description: productToLoad?.short_description || '',
+          specifications: productToLoad?.specifications || [],
+          category_id: productToLoad?.category.id,
+          occasion_ids: productToLoad?.occasions?.map(o => o.id) || [],
+          tag_ids: productToLoad?.tags?.map(t => t.id) || [],
+          has_variants: !!productToLoad?.has_variants,
+          price: productToLoad?.has_variants ? undefined : productToLoad?.price,
+          sale_price: productToLoad?.has_variants ? null : (productToLoad?.sale_price || null),
+          stock: productToLoad?.has_variants ? undefined : productToLoad?.stock,
+          variants: productToLoad?.has_variants ? productToLoad.variants?.map(v => ({...v, sale_price: v.sale_price || null, specifications: v.specifications || []})) : [],
+          care: productToLoad?.care || '',
+          allow_photo: productToLoad?.allow_photo || false,
+          photo_price: productToLoad?.photo_price || undefined,
         };
+
+        if (isCopyMode && productToLoad) {
+            defaultValues.id = undefined;
+            defaultValues.slug = undefined;
+            defaultValues.code = '';
+            defaultValues.name = `${productToLoad.name} (Copia)`;
+            if(defaultValues.variants) {
+                defaultValues.variants = defaultValues.variants.map(v => ({...v, id: undefined, code: ''}));
+            }
+        }
+
         reset(defaultValues);
-        if (product?.images) {
-            const existingImages = product.images.map(img => ({
+        
+        if (productToLoad?.images) {
+            const existingImages = productToLoad.images.map(img => ({
               id: String(img.id || img.src),
               file: undefined,
               preview: img.src,
@@ -510,7 +525,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
             setImageObjects([]);
         }
       }
-    }, [product, isOpen, reset]);
+    }, [product, isOpen, reset, isCopyMode]);
   
     const onSubmit = (data: ProductFormValues) => {
         const imageFiles = imageObjects.filter(img => img.isNew && img.file).map(imgObj => imgObj.file!);
@@ -558,10 +573,10 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         <DialogContent className="max-w-3xl flex flex-col p-0 max-h-[90vh]">
           <DialogHeader className="p-6 pb-0 flex-shrink-0">
             <DialogTitle className="font-headline text-2xl">
-              {product ? "Editar Producto" : "Crear Producto"}
+              {isEditing ? "Editar Producto" : "Crear Producto"}
             </DialogTitle>
             <DialogDescription>
-              {product ? "Modifica los detalles del producto." : "Completa los pasos para crear un nuevo producto."}
+              {isEditing ? "Modifica los detalles del producto." : "Completa los pasos para crear un nuevo producto."}
             </DialogDescription>
           </DialogHeader>
           <FormProvider {...form}>
@@ -596,7 +611,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
                                                 }
                                             })();
                                         } else {
-                                          if (isEditing) {
+                                          if (isEditing || isCopyMode) {
                                               stepperProps.nextStep();
                                           } else {
                                               const currentStepFields = steps[stepperProps.activeStep].fields as (keyof ProductFormValues)[];
@@ -622,4 +637,3 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
     </Dialog>
     );
   }
-

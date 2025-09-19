@@ -3,7 +3,7 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown, Eye, Loader2 } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Eye, Loader2, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -55,6 +55,7 @@ const getStatusVariant = (status: ProductStatus): 'success' | 'destructive' | 's
 
 type ProductColumnsProps = {
   onEdit: (product: Product) => void;
+  onCopy: (product: Product) => void;
   onDelete: (slug: string) => void;
   onToggleStatus: (product: Product) => void;
   onViewDetails: (product: Product) => void;
@@ -132,6 +133,7 @@ const ToggleStatusCell = ({ product, onToggleStatus, isUpdating }: { product: Pr
 
 export const columns = ({
   onEdit,
+  onCopy,
   onDelete,
   onToggleStatus,
   onViewDetails,
@@ -329,6 +331,10 @@ export const columns = ({
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onEdit(product)}>
                 Editar
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onCopy(product)}>
+                <Copy className="mr-2 h-4 w-4" />
+                Copiar
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <AlertDialog>
