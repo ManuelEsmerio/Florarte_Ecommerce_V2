@@ -1,7 +1,5 @@
 // src/app/admin/products/product-form.tsx
 
-'use client';
-
 import React, { useEffect, useState, useMemo } from 'react';
 import { useForm, FormProvider, useFormContext, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -73,8 +71,8 @@ const productFormSchema = z.object({
         if (data.stock === undefined || data.stock === null || data.stock < 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
         }
-        if (!data.has_variants && (data.specifications === undefined || data.specifications === null)) {
-            // No hacer nada, es opcional si no hay variantes
+        if (!data.has_variants && (!data.specifications || data.specifications.length === 0)) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Las especificaciones son requeridas si el producto no tiene variantes.", path: ["specifications"] });
         }
     }
     if (data.allow_photo && (data.photo_price === undefined || data.photo_price <= 0)) {
@@ -489,7 +487,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, categories,
         
         for (const field of fieldErrorOrder) {
             if (formErrors[field]) {
-                const stepIndex = steps.findIndex(step => step.fields.includes(field));
+                const stepIndex = steps.findIndex(step => step.fields.includes(field as any));
                 if (stepIndex !== -1) {
                     toast({
                         title: "Campo inválido",

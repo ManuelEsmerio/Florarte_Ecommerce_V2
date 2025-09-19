@@ -1,4 +1,3 @@
-
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -166,7 +165,7 @@ export const productService = {
         p_photo_price: toNullableNumber(productData.photo_price),
         p_care: productData.care,
         p_short_description: productData.short_description,
-        p_specifications: safeJsonStringify(productData.specifications), // Especificaciones del producto principal
+        p_specifications: productData.has_variants ? null : safeJsonStringify(productData.specifications), // Especificaciones del producto principal
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_image_urls_csv: imageUrls.join(','),
@@ -244,7 +243,7 @@ export const productService = {
         p_photo_price: toNullableNumber(productData.photo_price),
         p_care: productData.care,
         p_short_description: productData.short_description,
-        p_specifications: safeJsonStringify(productData.specifications), // Especificaciones del producto principal.
+        p_specifications: productData.has_variants ? null : safeJsonStringify(productData.specifications), // Especificaciones del producto principal.
         p_tag_ids_csv: productData.tag_ids?.join(',') || null,
         p_occasion_ids_csv: productData.occasion_ids?.join(',') || null,
         p_replace_images: 1, 
