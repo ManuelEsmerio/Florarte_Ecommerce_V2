@@ -3,7 +3,7 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, ArrowUpDown, Eye, Loader2, Copy } from 'lucide-react';
+import { MoreHorizontal, ArrowUpDown, Eye, Loader2, Copy, PenSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -330,6 +330,7 @@ export const columns = ({
                 Ver Detalle
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onEdit(product)}>
+                <PenSquare className="mr-2 h-4 w-4" />
                 Editar
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onCopy(product)}>
