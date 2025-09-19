@@ -1,157 +1,116 @@
-
 // src/services/file.service.ts
 'use server';
 
-import { storage as adminStorage } from '@/lib/firebase-admin';
+import { v4 as uuidv4 } from 'uuid';
 import sharp from 'sharp';
+import fs from 'fs/promises';
+import path from 'path';
 
 /**
- * Saves a base64 encoded image to Firebase Storage as a public WebP file.
- * @param base64Data The base64 data URI (e.g., "data:image/png;base64,iVBORw0KGgo...")
- * @param userId The ID of the user to create a unique folder.
- * @returns The storage path of the saved image.
+ * Asegura que un directorio exista, creándolo si es necesario.
+ * @param dirPath La ruta del directorio a verificar/crear.
  */
-export async function saveProfilePicture(base64Data: string, userId: number): Promise<string> {
-    const match = base64Data.match(/^data:(image\/[a-z]+);base64,(.*)$/);
-    if (!match) {
-        throw new Error('Invalid base64 image data');
-    }
-
-    const base64Image = match[2];
-    const imageBuffer = Buffer.from(base64Image, 'base64');
-
-    const webpBuffer = await sharp(imageBuffer)
-        .webp({ quality: 80 })
-        .toBuffer();
-
-    const bucket = adminStorage.bucket();
-    const filePath = `users/${userId}/profile.webp`;
-    const file = bucket.file(filePath);
-
-    await file.save(webpBuffer, {
-        metadata: {
-            contentType: 'image/webp',
-            cacheControl: 'public, max-age=300',
-        },
-        public: true,
-    });
-
-    return filePath;
+async function ensureDirectoryExists(dirPath: string) {
+  try {
+    await fs.access(dirPath);
+  } catch (error) {
+    // Si el directorio no existe, lo creamos recursivamente.
+    await fs.mkdir(dirPath, { recursive: true });
+  }
 }
 
 /**
- * Saves an uploaded product image file to Firebase Storage.
- * @param file The file object from FormData.
- * @param filename A unique name for the file (e.g., product-slug-timestamp).
- * @returns The storage path of the saved WebP image.
+ * Procesa y guarda un archivo de imagen en el sistema de archivos local.
+ * Convierte la imagen a formato .webp, la comprime y la guarda en la ruta especificada.
+ *
+ * @param file El archivo de imagen (File) a procesar.
+ * @param entityType El tipo de entidad (ej. 'products', 'categories').
+ * @param entityId El ID de la entidad para crear una carpeta específica.
+ * @returns La ruta relativa del archivo guardado (desde /public).
  */
-export async function saveProductImage(file: File, filename: string): Promise<string> {
-    const imageBuffer = Buffer.from(await file.arrayBuffer());
+async function saveImageLocally(file: File, entityType: 'products' | 'categories' | 'occasions' | 'profiles', entityId: string | number): Promise<string> {
+  const imageBuffer = Buffer.from(await file.arrayBuffer());
 
-    const webpBuffer = await sharp(imageBuffer)
-        .webp({ quality: 80 })
-        .toBuffer();
+  // Procesa la imagen con Sharp: convierte a webp y comprime.
+  const webpBuffer = await sharp(imageBuffer)
+    .webp({ quality: 80 })
+    .toBuffer();
 
-    const bucket = adminStorage.bucket();
-    const filePath = `products/${filename}.webp`;
-    const fileRef = bucket.file(filePath);
+  // Define la ruta de guardado.
+  const uniqueFilename = `${uuidv4()}.webp`;
+  const publicDir = path.join(process.cwd(), 'public', 'images', entityType, String(entityId));
+  const filePath = path.join(publicDir, uniqueFilename);
+  
+  // Asegura que el directorio de destino exista.
+  await ensureDirectoryExists(publicDir);
 
-    await fileRef.save(webpBuffer, {
-        metadata: {
-            contentType: 'image/webp',
-            cacheControl: 'public, max-age=3600',
-        },
-        public: true,
-    });
+  // Guarda el archivo procesado.
+  await fs.writeFile(filePath, webpBuffer);
 
-    return filePath;
+  // Devuelve la ruta relativa para ser almacenada en la base de datos.
+  return `images/${entityType}/${entityId}/${uniqueFilename}`;
 }
 
 /**
- * Saves an uploaded category image file to Firebase Storage.
- * @param file The file object from FormData.
- * @param categoryId The ID of the category.
- * @returns The storage path of the saved WebP image.
+ * Guarda la imagen de perfil de un usuario.
+ */
+export async function saveProfilePicture(file: File, userId: number): Promise<string> {
+  return saveImageLocally(file, 'profiles', userId);
+}
+
+/**
+ * Guarda la imagen de un producto.
+ */
+export async function saveProductImage(file: File, productId: number): Promise<string> {
+  return saveImageLocally(file, 'products', productId);
+}
+
+/**
+ * Guarda la imagen de una categoría.
  */
 export async function saveCategoryImage(file: File, categoryId: number): Promise<string> {
-    const imageBuffer = Buffer.from(await file.arrayBuffer());
-
-    const webpBuffer = await sharp(imageBuffer)
-        .webp({ quality: 80 })
-        .toBuffer();
-
-    const bucket = adminStorage.bucket();
-    // Use a timestamp to ensure the URL changes and avoids caching issues
-    const filePath = `categories/${categoryId}/image_${Date.now()}.webp`;
-    const fileRef = bucket.file(filePath);
-
-    await fileRef.save(webpBuffer, {
-        metadata: {
-            contentType: 'image/webp',
-            cacheControl: 'public, max-age=3600',
-        },
-        public: true,
-    });
-
-    return filePath;
+  return saveImageLocally(file, 'categories', categoryId);
 }
 
-
 /**
- * Saves an uploaded occasion image file to Firebase Storage.
- * @param file The file object from FormData.
- * @param occasionId The ID of the occasion.
- * @returns The storage path of the saved WebP image.
+ * Guarda la imagen de una ocasión.
  */
 export async function saveOccasionImage(file: File, occasionId: number): Promise<string> {
-    const imageBuffer = Buffer.from(await file.arrayBuffer());
-
-    const webpBuffer = await sharp(imageBuffer)
-        .webp({ quality: 80 })
-        .toBuffer();
-
-    const bucket = adminStorage.bucket();
-    // Use a timestamp to ensure the URL changes and avoids caching issues
-    const filePath = `occasions/${occasionId}/image_${Date.now()}.webp`;
-    const fileRef = bucket.file(filePath);
-
-    await fileRef.save(webpBuffer, {
-        metadata: {
-            contentType: 'image/webp',
-            cacheControl: 'public, max-age=3600',
-        },
-        public: true,
-    });
-
-    return filePath;
+  return saveImageLocally(file, 'occasions', occasionId);
 }
 
 /**
- * Saves a custom photo for a cart item.
- * @param file The image file.
- * @param sessionId The user's session ID.
- * @param productId The product ID it's associated with.
- * @returns The public URL of the saved image.
+ * Guarda la foto personalizada de un artículo del carrito.
  */
 export async function saveCartPhoto(file: File, sessionId: string, productId: number): Promise<string> {
-    const imageBuffer = Buffer.from(await file.arrayBuffer());
-
-    const webpBuffer = await sharp(imageBuffer)
+    const webpBuffer = await sharp(Buffer.from(await file.arrayBuffer()))
         .webp({ quality: 75 })
         .toBuffer();
+    
+    const uniqueFilename = `photo-${productId}-${Date.now()}.webp`;
+    const publicDir = path.join(process.cwd(), 'public', 'images', 'carts', sessionId);
+    const filePath = path.join(publicDir, uniqueFilename);
 
-    const bucket = adminStorage.bucket();
-    const filename = `photo-${productId}-${Date.now()}.webp`;
-    const filePath = `carts/${sessionId}/${filename}`;
-    const fileRef = bucket.file(filePath);
+    await ensureDirectoryExists(publicDir);
+    await fs.writeFile(filePath, webpBuffer);
 
-    await fileRef.save(webpBuffer, {
-        metadata: {
-            contentType: 'image/webp',
-            cacheControl: 'public, max-age=86400', // Cache for 1 day
-        },
-        public: true,
-    });
+    // Para fotos de carrito, devolvemos la URL pública directamente, ya que es temporal.
+    return `/images/carts/${sessionId}/${uniqueFilename}`;
+}
 
-    return fileRef.publicUrl();
+/**
+ * Elimina un archivo del sistema de archivos público.
+ * @param relativePath La ruta relativa desde /public (ej. 'images/products/1/file.webp').
+ */
+export async function deleteLocalFile(relativePath: string): Promise<void> {
+    if (!relativePath) return;
+    try {
+        const fullPath = path.join(process.cwd(), 'public', relativePath);
+        await fs.unlink(fullPath);
+    } catch (error: any) {
+        // Ignoramos el error si el archivo no existe (puede haber sido borrado antes).
+        if (error.code !== 'ENOENT') {
+            console.error(`Error al eliminar el archivo local ${relativePath}:`, error);
+        }
+    }
 }

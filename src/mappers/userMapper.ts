@@ -1,4 +1,4 @@
-
+// src/mappers/userMapper.ts
 import type { DbUser, User } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 

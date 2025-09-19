@@ -1,4 +1,3 @@
-
 // src/mappers/productMapper.ts
 import type { DbProduct, Product, Tag } from '@/lib/definitions';
 
@@ -16,15 +15,13 @@ import type { DbProduct, Product, Tag } from '@/lib/definitions';
 export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' | 'image' | 'images'> {
   let specifications = null;
   try {
-      // El campo specifications puede ser una cadena JSON o nulo.
       if (row.specifications && typeof row.specifications === 'string') {
           specifications = JSON.parse(row.specifications);
-      } else if (row.specifications) { // Si ya es un objeto (como puede venir de algunas consultas)
+      } else if (row.specifications) {
           specifications = row.specifications;
       }
   } catch (e) {
       console.error(`Error parsing specifications JSON for product ID ${row.id}:`, e);
-      // Si el JSON es inválido, guardamos el texto crudo para posible depuración.
       specifications = [{ key: "error", value: "Especificaciones inválidas" }];
   }
   
@@ -46,7 +43,6 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     allow_photo: !!row.allow_photo,
     photo_price: row.photo_price ?? undefined,
     
-    // Propiedades de relación, se llenarán en el servicio.
     tags: [],
     variants: [],
     occasions: [],

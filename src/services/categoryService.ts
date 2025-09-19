@@ -1,9 +1,8 @@
-
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
-import { saveCategoryImage } from './file.service';
+import { saveCategoryImage, deleteLocalFile } from './file.service';
 import { dbWithAudit } from '@/lib/db';
 
 export const categoryService = {
@@ -15,7 +14,7 @@ export const categoryService = {
     const dbCategories = await categoryRepository.findAll();
     return dbCategories.map(c => ({
         ...c,
-        image_url: c.image_url ? getPublicUrlForPath(c.image_url) : 'https://placehold.co/400x300.png',
+        image_url: c.image_url ? getPublicUrlForPath(c.image_url) : '/assets/placeholder.webp',
     }));
   },
 
@@ -26,7 +25,7 @@ export const categoryService = {
     const dbCategories = await categoryRepository.findAll();
     return dbCategories.map(c => ({
         ...c,
-        image_url: c.image_url ? getPublicUrlForPath(c.image_url) : 'https://placehold.co/400x300.png',
+        image_url: c.image_url ? getPublicUrlForPath(c.image_url) : '/assets/placeholder.webp',
     }));
   },
   
@@ -38,16 +37,13 @@ export const categoryService = {
     const existing = await categoryRepository.findByName(data.name);
     if(existing) throw new Error('Ya existe una categoría con este nombre.');
     
-    let imageUrl: string | null = data.image_url || null;
-
     const newId = await dbWithAudit(creatorId, async conn => {
-      // El SP ahora se llama desde aquí
       const [results] = await conn.query('CALL sp_Category_Create(?, ?, ?, ?, ?, @new_id)', [
         data.parent_id || null,
         data.name,
-        null, // slug_opt, se genera en el SP
+        null,
         data.description,
-        null // Se inserta null primero para la URL de la imagen
+        null 
       ]);
       const [[{ p_out_id }]] = await conn.query('SELECT @new_id as p_out_id');
       return p_out_id as number;
@@ -58,9 +54,9 @@ export const categoryService = {
     }
 
     if (imageFile) {
-        imageUrl = await saveCategoryImage(imageFile, newId);
+        const imagePath = await saveCategoryImage(imageFile, newId);
         await dbWithAudit(creatorId, conn => 
-            conn.query('UPDATE categories SET image_url = ? WHERE id = ?', [imageUrl, newId])
+            conn.query('UPDATE categories SET image_url = ? WHERE id = ?', [imagePath, newId])
         );
     }
     
@@ -77,26 +73,22 @@ export const categoryService = {
     const existing = await categoryRepository.findById(id);
     if(!existing) throw new Error('Categoría no encontrada.');
     
-    let imageUrl = existing.image_url; // Default to existing
+    let imageUrl = existing.image_url;
      if (imageFile) {
+        if (existing.image_url) {
+            await deleteLocalFile(existing.image_url);
+        }
         imageUrl = await saveCategoryImage(imageFile, id);
     }
-    
-    const dataToUpdate = {
-        name: data.name,
-        description: data.description,
-        image_url: imageUrl,
-        parent_id: data.parent_id || null
-    };
     
     await dbWithAudit(editorId, async conn => {
       await conn.query('CALL sp_Category_Update(?, ?, ?, ?, ?, ?)', [
         id,
         data.parent_id || null,
         data.name,
-        '', // slug_opt, se regenera desde el nombre
+        '',
         data.description,
-        imageUrl, // Pasamos la URL procesada
+        imageUrl,
       ]);
     });
     
@@ -115,9 +107,15 @@ export const categoryService = {
     
     const hasSubcategories = await categoryRepository.hasSubcategories(id);
     if(hasSubcategories) throw new Error('No se puede eliminar la categoría porque tiene subcategorías asociadas.');
+    
+    const existing = await categoryRepository.findById(id);
 
     await dbWithAudit(deleterId, conn => 
         categoryRepository.delete(conn, id)
     );
+
+    if (existing?.image_url) {
+        await deleteLocalFile(existing.image_url);
+    }
   }
 };
