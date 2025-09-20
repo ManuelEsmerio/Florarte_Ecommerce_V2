@@ -131,7 +131,7 @@ export const productRepository = {
    */
   async findOccasionsByProductId(productId: number): Promise<Occasion[]> {
     const sql = `
-      SELECT o.id, o.name, o.slug, o.description
+      SELECT o.id, o.name, o.slug, o.description, o.image_url
       FROM occasions o
       INNER JOIN product_occasions po ON o.id = po.occasion_id
       WHERE po.product_id = ? AND po.is_deleted = 0
@@ -184,66 +184,60 @@ export const productRepository = {
    /**
    * Crea un nuevo producto y sus relaciones usando el SP sp_Product_CreateFull.
    */
-  async createFull(connection: PoolConnection, params: any): Promise<{ productId: number, code: string, slug: string }> {
-      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_product_id, @p_out_code, @p_out_slug)';
-      const [result] = await connection.query<RowDataPacket[][]>(sql, [
+  async createFull(connection: PoolConnection, params: any): Promise<{ id: number, code: string, slug: string }> {
+      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_id, @o_code, @o_slug)';
+      await connection.query(sql, [
           params.p_name,
-          params.p_slug_opt,
+          params.p_slug,
+          params.p_code,
           params.p_description,
+          params.p_short_description,
+          params.p_care,
+          params.p_category_id,
+          params.p_has_variants,
+          params.p_allow_photo,
           params.p_price,
           params.p_sale_price,
           params.p_stock,
-          params.p_has_variants,
           params.p_status,
-          params.p_category_id,
-          params.p_allow_photo,
-          params.p_photo_price,
-          params.p_care,
-          params.p_short_description,
           params.p_specifications,
-          params.p_tag_ids_csv,
-          params.p_occasion_ids_csv,
-          params.p_image_urls_csv,
-          params.p_image_alts_csv,
-          params.p_variants_csv
+          params.p_tag_ids,
+          params.p_occasion_ids,
+          params.p_images,
+          params.p_variants
       ]);
-      const [[outParams]] = await connection.query('SELECT @p_out_product_id as productId, @p_out_code as code, @p_out_slug as slug');
-      return outParams as { productId: number, code: string, slug: string };
+      const [[outParams]] = await connection.query('SELECT @o_id AS id, @o_code AS code, @o_slug AS slug');
+      return outParams as { id: number, code: string, slug: string };
   },
 
   /**
    * Actualiza un producto existente y sus relaciones usando el SP sp_Product_UpdateFull.
    */
   async updateFull(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
-    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_code, @p_out_slug)';
+    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_code, @o_slug)';
     await connection.query(sql, [
-      params.p_product_id,
-      params.p_name,
-      params.p_slug_opt,
-      params.p_description,
-      params.p_price,
-      params.p_sale_price,
-      params.p_stock,
-      params.p_has_variants,
-      params.p_status,
-      params.p_category_id,
-      params.p_allow_photo,
-      params.p_photo_price,
-      params.p_care,
-      params.p_short_description,
-      params.p_specifications,
-      params.p_tag_ids_csv,
-      params.p_occasion_ids_csv,
-      params.p_replace_images,
-      params.p_image_urls_csv,
-      params.p_image_alts_csv,
-      params.p_replace_tags,
-      params.p_replace_occasions,
-      params.p_variants_csv,
-      params.p_variant_ids_to_delete_csv
+        params.p_id,
+        params.p_name,
+        params.p_slug,
+        params.p_code,
+        params.p_description,
+        params.p_short_description,
+        params.p_care,
+        params.p_category_id,
+        params.p_has_variants,
+        params.p_allow_photo,
+        params.p_price,
+        params.p_sale_price,
+        params.p_stock,
+        params.p_status,
+        params.p_specifications,
+        params.p_tag_ids,
+        params.p_occasion_ids,
+        params.p_images,
+        params.p_variants
     ]);
-    const [[result]] = await connection.query('SELECT @p_out_code as code, @p_out_slug as slug');
-    return result as { code: string, slug: string };
+    const [[outParams]] = await connection.query('SELECT @o_code AS code, @o_slug AS slug');
+    return outParams as { code: string, slug: string };
   },
   
   /**
