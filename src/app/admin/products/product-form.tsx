@@ -154,7 +154,7 @@ function Step3_Details() {
 
     return (
          <div className="space-y-4">
-            {!hasVariants && <SpecificationsField name="specifications" label="Especificaciones del Producto" />}
+            <SpecificationsField name="specifications" label="Especificaciones del Producto" />
             
             <FormField control={control} name="care" render={({ field }) => (<FormItem><FormLabel>Cuidados del Producto</FormLabel><FormControl><Textarea placeholder="Ej: Mantener en agua fresca..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             

@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, DollarSign, ShoppingCart, BarChart3, ArrowRight, Package, TrendingUp, TrendingDown, Minus, UserPlus, PackageSearch, Ticket } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, ArrowRight, Package, TrendingUp, TrendingDown, Minus, UserPlus, PackageSearch, Ticket } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import {
   Table,
@@ -25,20 +25,9 @@ import { es } from 'date-fns/locale';
 import type { Activity, DashboardStats, RecentOrder } from '@/lib/definitions';
 import { getDashboardStats } from '@/lib/actions/dashboard.actions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AreaChart, BarChart, XAxis, YAxis, CartesianGrid, Area, Tooltip, Bar, Legend, Rectangle } from 'recharts';
 
-
-// Lazy load chart components to improve initial page load performance
-const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false, loading: () => <Skeleton className="h-[350px] w-full" /> });
-const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false, loading: () => <Skeleton className="h-[350px] w-full" /> });
-const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
-const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
-const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
-const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false });
-const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
-const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false });
-const Rectangle = dynamic(() => import('recharts').then(mod => mod.Rectangle), { ssr: false });
-const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
-const Legend = dynamic(() => import('recharts').then(mod => mod.Legend), { ssr: false });
+const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false, loading: () => <Skeleton className="h-[350px] w-full" /> });
 
 const statusStyles: { [key in OrderStatus]: string } = {
   pendiente: 'bg-gray-500 text-gray-50',
