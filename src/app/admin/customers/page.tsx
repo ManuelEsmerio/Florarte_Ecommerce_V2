@@ -97,7 +97,7 @@ export default function CustomersPage() {
             throw new Error(errorData.message);
         }
         toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente.', variant: 'success' });
-        fetchUsers();
+        await fetchUsers();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo eliminar el usuario.', variant: 'destructive'});
     } finally {
@@ -171,7 +171,7 @@ export default function CustomersPage() {
       toast({ title: '¡Usuarios Eliminados!', description: result.message, variant: 'success' });
       table.resetRowSelection();
       
-      fetchUsers();
+      await fetchUsers();
 
     } catch (error: any) {
       toast({ title: 'Error en la eliminación masiva', description: error.message, variant: 'destructive' });
@@ -209,7 +209,7 @@ export default function CustomersPage() {
         
         setIsFormOpen(false);
         setSelectedUser(null);
-        fetchUsers();
+        await fetchUsers();
 
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo guardar el usuario.', variant: 'destructive'});

@@ -130,7 +130,7 @@ export default function CouponsPage() {
         const res = await apiFetch(`/api/admin/coupons/${id}`, { method: 'DELETE' });
         await handleApiResponse(res);
         toast({ title: '¡Cupón Eliminado!', description: 'El cupón ha sido eliminado correctamente.', variant: 'success' });
-        fetchData(); // Recargar datos
+        await fetchData(); // Recargar datos
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
     } finally {
@@ -201,7 +201,7 @@ export default function CouponsPage() {
         const data = await handleApiResponse(res);
         toast({ title: '¡Cupones Eliminados!', description: data.message, variant: 'success' });
         table.resetRowSelection();
-        fetchData();
+        await fetchData();
     } catch (error: any) {
          toast({ title: 'Error en la eliminación masiva', description: error.message, variant: 'destructive' });
     } finally {
@@ -229,7 +229,7 @@ export default function CouponsPage() {
         });
         setIsFormOpen(false);
         setSelectedCoupon(null);
-        fetchData();
+        await fetchData();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
     } finally {

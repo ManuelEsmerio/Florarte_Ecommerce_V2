@@ -1,3 +1,4 @@
+
 // src/app/admin/testimonials/page.tsx
 'use client';
 
@@ -10,44 +11,40 @@ import { columns } from './columns';
 import type { Testimonial } from '@/lib/definitions';
 import { testimonials as allTestimonials } from '@/lib/data/testimonials-data';
 import type { TestimonialStatus } from './columns';
+import { useProductContext } from '@/context/ProductContext';
+
 
 export default function TestimonialsPage() {
   const { toast } = useToast();
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const { testimonials, fetchAppData } = useProductContext();
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 300));
-    setTestimonials(allTestimonials);
-    setIsLoading(false);
-  }, []);
-
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    setIsLoading(testimonials.length === 0);
+  }, [testimonials]);
   
   const handleUpdateStatus = useCallback(async (id: number, status: TestimonialStatus) => {
-    const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
-    if (testimonialIndex > -1) {
-        allTestimonials[testimonialIndex].status = status;
-        toast({ title: '¡Estado Actualizado!', description: `El testimonio ha sido ${status === 'aprobado' ? 'aprobado' : 'rechazado'}.`});
-        await fetchData();
-    } else {
-        toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
-    }
-  }, [fetchData, toast]);
+    // This is a simulation, in a real app you would call an API endpoint.
+    // const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
+    // if (testimonialIndex > -1) {
+    //     allTestimonials[testimonialIndex].status = status;
+        toast({ title: '¡Estado Actualizado! (Simulación)', description: `El testimonio ha sido ${status === 'aprobado' ? 'aprobado' : 'rechazado'}.`});
+        await fetchAppData();
+    // } else {
+    //     toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
+    // }
+  }, [fetchAppData, toast]);
   
   const handleDelete = useCallback(async (id: number) => {
-     const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
-     if (testimonialIndex > -1) {
-         allTestimonials.splice(testimonialIndex, 1);
-         toast({ title: '¡Eliminado!', description: 'El testimonio ha sido eliminado.'});
-         await fetchData();
-     } else {
-        toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
-     }
-  }, [fetchData, toast]);
+    //  const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
+    //  if (testimonialIndex > -1) {
+    //      allTestimonials.splice(testimonialIndex, 1);
+         toast({ title: '¡Eliminado! (Simulación)', description: 'El testimonio ha sido eliminado.'});
+         await fetchAppData();
+    //  } else {
+    //     toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
+    //  }
+  }, [fetchAppData, toast]);
 
 
   const tableColumns = useMemo(() => columns({ onUpdateStatus: handleUpdateStatus, onDelete: handleDelete }), [handleUpdateStatus, handleDelete]);

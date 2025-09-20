@@ -1,3 +1,4 @@
+
 // src/app/admin/peak-dates/page.tsx
 
 'use client';
@@ -196,14 +197,13 @@ export default function PeakDatesPage() {
         });
         await handleApiResponse(res);
         toast({ title: '¡Actualizado!', description: `La restricción de cupones para ${peakDate.name} ha sido cambiada.`, variant: 'success' });
-        // Actualizar el estado local para reflejar el cambio inmediatamente
-        setAllPeakDates(prev => prev.map(p => p.id === peakDate.id ? { ...p, is_coupon_restricted: !p.is_coupon_restricted } : p));
+        await fetchData();
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
         setUpdatingRestrictionId(null);
     }
-  }, [apiFetch, toast]);
+  }, [apiFetch, toast, fetchData]);
 
   const tableColumns = useMemo(
       () => columns({ onEdit: handleEdit, onDelete: handleDelete, onToggleRestriction: handleToggleRestriction, isDeletingId, updatingRestrictionId }), 
