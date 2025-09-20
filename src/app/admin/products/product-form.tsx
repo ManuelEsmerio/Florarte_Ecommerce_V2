@@ -72,9 +72,6 @@ const productFormSchema = z.object({
         if (data.stock === undefined || data.stock === null || data.stock < 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
         }
-        if (!data.specifications || data.specifications.length === 0) {
-            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Las especificaciones son requeridas si el producto no tiene variantes.", path: ["specifications"] });
-        }
     }
     if (data.allow_photo && (data.photo_price === undefined || data.photo_price <= 0)) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El precio de la foto debe ser mayor a 0.", path: ["photo_price"] });
@@ -157,7 +154,7 @@ function Step3_Details() {
 
     return (
          <div className="space-y-4">
-            <SpecificationsField name="specifications" label="Especificaciones del Producto" />
+            {!hasVariants && <SpecificationsField name="specifications" label="Especificaciones del Producto" />}
             
             <FormField control={control} name="care" render={({ field }) => (<FormItem><FormLabel>Cuidados del Producto</FormLabel><FormControl><Textarea placeholder="Ej: Mantener en agua fresca..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             
