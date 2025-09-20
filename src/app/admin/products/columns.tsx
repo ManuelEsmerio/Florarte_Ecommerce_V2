@@ -173,7 +173,7 @@ export const columns = ({
       if (product.isVariant) return null;
       return (
         <Image
-          src={product.image || 'https://placehold.co/40x40.png'}
+          src={product.image || '/placehold.webp'}
           alt={product.name}
           width={40}
           height={40}
@@ -329,7 +329,7 @@ export const columns = ({
                 <Eye className="mr-2 h-4 w-4" />
                 Ver Detalle
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onEdit(product)}>
+              <DropdownMenuItem onSelect={() => onEdit(product)} className="flex items-center">
                 <PenSquare className="mr-2 h-4 w-4" />
                 Editar
               </DropdownMenuItem>

@@ -22,7 +22,7 @@ function passThroughTimeSlot(timeSlot: string | null | undefined): string {
 export function mapDbCartItemToCartItem(dbItem: any): CartItem {
   const imageUrl = dbItem.product_image 
     ? getPublicUrlForPath(dbItem.product_image) 
-    : 'https://placehold.co/100x100.png'; // Fallback image
+    : '/placehold.webp'; // Fallback image
 
   let productName = dbItem.product_name;
   if(dbItem.variant_name){

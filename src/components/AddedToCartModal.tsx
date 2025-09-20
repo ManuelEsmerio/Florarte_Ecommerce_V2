@@ -124,7 +124,7 @@ export function AddedToCartModal({
                       >
                         <CardContent className="p-0 flex-grow flex flex-col">
                            <div className="relative" onClick={() => handleOpenQuickView(complement)}>
-                                <Image src={complement.image || 'https://placehold.co/150x150.png'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square cursor-pointer"/>
+                                <Image src={complement.image || '/placehold.webp'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square cursor-pointer"/>
                                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Eye className="h-6 w-6 text-white"/>
                                 </div>

@@ -75,7 +75,7 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
                             )}
                         >
                         <Image
-                            src={image.src || 'https://placehold.co/100x100.png'}
+                            src={image.src || '/placehold.webp'}
                             alt={image.alt}
                             fill
                             className="object-cover"
@@ -103,7 +103,7 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
                                 )}
                             >
                             <Image
-                                src={image.src || 'https://placehold.co/100x100.png'}
+                                src={image.src || '/placehold.webp'}
                                 alt={image.alt}
                                 fill
                                 className="object-cover"
@@ -126,7 +126,7 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
                 <Card className="overflow-hidden rounded-lg">
                   <CardContent className="flex aspect-square items-center justify-center p-0">
                     <Image
-                      src={image.src || 'https://placehold.co/600x600.png'}
+                      src={image.src || '/placehold.webp'}
                       alt={image.alt}
                       width={600}
                       height={600}

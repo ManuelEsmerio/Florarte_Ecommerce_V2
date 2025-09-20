@@ -83,7 +83,7 @@ export default function SuggestedComplements() {
                     <CardContent className="p-0 flex-grow flex flex-col">
                       <div className="relative cursor-pointer" onClick={(e) => handleOpenQuickView(e, complement)}>
                         <Image
-                          src={complement.image || 'https://placehold.co/150x150.png'}
+                          src={complement.image || '/placehold.webp'}
                           alt={complement.name}
                           width={150}
                           height={150}

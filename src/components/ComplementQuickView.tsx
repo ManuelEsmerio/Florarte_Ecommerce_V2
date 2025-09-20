@@ -1,3 +1,4 @@
+
 // src/components/ComplementQuickView.tsx
 'use client';
 
@@ -62,7 +63,7 @@ export function ComplementQuickView({
                     <CarouselItem key={image?.id || index}>
                          <div className="relative aspect-square w-full overflow-hidden rounded-lg">
                             <Image
-                                src={image.src || 'https://placehold.co/200x200.png'}
+                                src={image.src || '/placehold.webp'}
                                 alt={image.alt}
                                 fill
                                 className="object-cover"

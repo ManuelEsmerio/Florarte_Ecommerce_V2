@@ -25,7 +25,7 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
       const name = row.original.name;
       return (
         <Image
-          src={imageUrl || 'https://placehold.co/40x40.png'}
+          src={imageUrl || '/placehold.webp'}
           alt={name}
           width={40}
           height={40}
