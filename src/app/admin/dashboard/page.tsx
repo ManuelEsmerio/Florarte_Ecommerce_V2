@@ -16,26 +16,29 @@ import {
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import type { Order, OrderStatus } from '@/lib/definitions';
+import type { Order, OrderStatus, CategoryProductCount } from '@/lib/definitions';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Activity, DashboardStats, RecentOrder } from '@/lib/definitions';
 import { getDashboardStats } from '@/lib/actions/dashboard.actions';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 // Lazy load chart components to improve initial page load performance
-const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false });
-const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false });
+const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false, loading: () => <Skeleton className="h-[350px] w-full" /> });
+const BarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false, loading: () => <Skeleton className="h-[350px] w-full" /> });
 const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
 const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
+const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
 const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false });
 const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
 const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false });
 const Rectangle = dynamic(() => import('recharts').then(mod => mod.Rectangle), { ssr: false });
 const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
+const Legend = dynamic(() => import('recharts').then(mod => mod.Legend), { ssr: false });
 
 const statusStyles: { [key in OrderStatus]: string } = {
   pendiente: 'bg-gray-500 text-gray-50',
@@ -96,6 +99,7 @@ const StatCardSkeleton = () => (
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [categoryChartFilter, setCategoryChartFilter] = useState<'main' | 'sub'>('main');
   const { apiFetch } = useAuth();
 
   const fetchStats = useCallback(async () => {
@@ -164,6 +168,13 @@ export default function DashboardPage() {
     if (change < 0) return "text-red-500";
     return "text-muted-foreground";
   }
+  
+  const filteredCategoryData = useMemo(() => {
+    if (!stats?.categoryProductCounts) return [];
+    return stats.categoryProductCounts.filter(cat => {
+      return categoryChartFilter === 'main' ? !cat.isSubcategory : cat.isSubcategory;
+    });
+  }, [stats?.categoryProductCounts, categoryChartFilter]);
   
 
   const statCards = [
@@ -288,64 +299,102 @@ export default function DashboardPage() {
                 </CardContent>
             </Card>
         </div>
-        
-        <div className="animate-fade-in-up" style={{ animationDelay: '900ms' }}>
-          <Card>
-            <CardHeader>
-                <div className='flex justify-between items-center'>
-                    <div>
-                        <CardTitle>Pedidos Recientes</CardTitle>
-                        <CardDescription>Los últimos 5 pedidos procesados en la tienda.</CardDescription>
+
+        <div className="grid gap-6 md:grid-cols-2">
+            <Card className="animate-fade-in-up" style={{ animationDelay: '900ms' }}>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>Productos por Categoría</CardTitle>
+                            <CardDescription>Distribución de productos en el catálogo.</CardDescription>
+                        </div>
+                        <Select value={categoryChartFilter} onValueChange={(value) => setCategoryChartFilter(value as 'main' | 'sub')}>
+                            <SelectTrigger className="w-[180px]">
+                                <SelectValue placeholder="Filtrar vista" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="main">Principales</SelectItem>
+                                <SelectItem value="sub">Subcategorías</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
-                    <Button asChild>
-                       <Link href="/admin/orders">
-                            Ver todos
-                            <ArrowRight className="ml-2 h-4 w-4" />
-                       </Link>
-                    </Button>
-                </div>
-            </CardHeader>
-            <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                        <TableHead className="uppercase text-muted-foreground">Cliente</TableHead>
-                        <TableHead className="uppercase text-muted-foreground">Estado</TableHead>
-                        <TableHead className="text-right uppercase text-muted-foreground">Total</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                </CardHeader>
+                <CardContent>
+                     <ResponsiveContainer width="100%" height={350}>
                         {isLoading ? (
-                            Array.from({length: 5}).map((_, i) => (
-                                <TableRow key={i}>
-                                    <TableCell>
-                                        <div className="space-y-1">
-                                            <Skeleton className="h-5 w-32"/>
-                                            <Skeleton className="h-4 w-40"/>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell><Skeleton className="h-6 w-24"/></TableCell>
-                                    <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto"/></TableCell>
-                                </TableRow>
-                            ))
+                            <Skeleton className="w-full h-full" />
                         ) : (
-                            stats?.recentOrders.map((order, index) => (
-                            <TableRow key={order.id} className="animate-fade-in-up" style={{ animationDelay: `${index * 100}ms`}}>
-                                <TableCell>
-                                <div className="font-medium">{order.customer_name}</div>
-                                <div className="text-sm text-muted-foreground">ORD{String(order.id).padStart(4, '0')}</div>
-                                </TableCell>
-                                <TableCell>
-                                    <Badge variant="outline" className={`capitalize ${statusStyles[order.status]}`}>{statusTranslations[order.status]}</Badge>
-                                </TableCell>
-                                <TableCell className="text-right">{formatCurrency(order.total)}</TableCell>
-                            </TableRow>
-                            ))
+                            <BarChart data={filteredCategoryData}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} interval={0} angle={-30} textAnchor="end" height={80} />
+                                <YAxis allowDecimals={false} />
+                                <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} />
+                                <Legend />
+                                <Bar dataKey="productCount" name="Productos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                            </BarChart>
                         )}
-                    </TableBody>
-                </Table>
-            </CardContent>
-          </Card>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+            
+            <div className="animate-fade-in-up" style={{ animationDelay: '1050ms' }}>
+              <Card>
+                <CardHeader>
+                    <div className='flex justify-between items-center'>
+                        <div>
+                            <CardTitle>Pedidos Recientes</CardTitle>
+                            <CardDescription>Los últimos 5 pedidos procesados.</CardDescription>
+                        </div>
+                        <Button asChild>
+                           <Link href="/admin/orders">
+                                Ver todos
+                                <ArrowRight className="ml-2 h-4 w-4" />
+                           </Link>
+                        </Button>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                            <TableHead className="uppercase text-muted-foreground">Cliente</TableHead>
+                            <TableHead className="uppercase text-muted-foreground">Estado</TableHead>
+                            <TableHead className="text-right uppercase text-muted-foreground">Total</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {isLoading || !stats?.recentOrders ? (
+                                Array.from({length: 5}).map((_, i) => (
+                                    <TableRow key={i}>
+                                        <TableCell>
+                                            <div className="space-y-1">
+                                                <Skeleton className="h-5 w-32"/>
+                                                <Skeleton className="h-4 w-40"/>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell><Skeleton className="h-6 w-24"/></TableCell>
+                                        <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto"/></TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                stats.recentOrders.map((order, index) => (
+                                <TableRow key={order.id} className="animate-fade-in-up" style={{ animationDelay: `${index * 100}ms`}}>
+                                    <TableCell>
+                                    <div className="font-medium">{order.customer_name}</div>
+                                    <div className="text-sm text-muted-foreground">ORD{String(order.id).padStart(4, '0')}</div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="outline" className={`capitalize ${statusStyles[order.status]}`}>{statusTranslations[order.status]}</Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right">{formatCurrency(order.total)}</TableCell>
+                                </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+              </Card>
+            </div>
         </div>
     </div>
   );

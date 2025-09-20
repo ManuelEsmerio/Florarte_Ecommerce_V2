@@ -358,13 +358,19 @@ export interface RecentOrder {
   status: OrderStatus;
 }
 
+export type CategoryProductCount = {
+    name: string;
+    productCount: number;
+    isSubcategory: boolean;
+};
+
 export interface DashboardStats {
   totalSales: { current: number; change: number };
   newCustomers: { current: number; change: number };
   orders: { current: number; change: number };
   usedCoupons: { current: number; change: number };
   salesData: { name: string; total: number }[];
-  categorySales: { name: string; sales: number }[];
+  categoryProductCounts: CategoryProductCount[];
   recentOrders: RecentOrder[];
   recentActivity: Activity[];
 }

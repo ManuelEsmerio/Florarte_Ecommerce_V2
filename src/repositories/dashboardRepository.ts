@@ -123,5 +123,25 @@ export const dashboardRepository = {
         `;
         const [rows] = await db.query<RowDataPacket[]>(query, [limit, limit, limit]);
         return rows;
+    },
+    
+    async getProductCountByCategory(): Promise<{ name: string; productCount: number, isSubcategory: boolean }[]> {
+        const query = `
+            SELECT 
+                c.name,
+                COUNT(p.id) as productCount,
+                (c.parent_id IS NOT NULL) as isSubcategory
+            FROM categories c
+            LEFT JOIN products p ON c.id = p.category_id AND p.is_deleted = 0
+            WHERE c.is_deleted = 0
+            GROUP BY c.id
+            ORDER BY isSubcategory, c.name;
+        `;
+        const [rows] = await db.query<RowDataPacket[]>(query);
+        return rows.map(row => ({
+            name: row.name,
+            productCount: Number(row.productCount),
+            isSubcategory: !!row.isSubcategory,
+        }));
     }
 };

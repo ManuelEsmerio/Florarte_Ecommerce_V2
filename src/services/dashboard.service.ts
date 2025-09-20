@@ -18,7 +18,8 @@ export const dashboardService = {
             couponMetrics,
             salesData,
             recentOrdersData,
-            recentActivityData
+            recentActivityData,
+            categoryProductCountsData,
         ] = await Promise.all([
             dashboardRepository.getSalesMetrics(),
             dashboardRepository.getNewCustomersMetrics(),
@@ -26,7 +27,8 @@ export const dashboardService = {
             dashboardRepository.getCouponUsageMetrics(),
             dashboardRepository.getSalesForLastSixMonths(),
             dashboardRepository.getRecentOrders(5),
-            dashboardRepository.getRecentActivities(5)
+            dashboardRepository.getRecentActivities(5),
+            dashboardRepository.getProductCountByCategory(),
         ]);
 
         const recentOrders: RecentOrder[] = recentOrdersData.map(order => ({
@@ -61,7 +63,7 @@ export const dashboardService = {
                 change: calculateChange(couponMetrics.current_month, couponMetrics.previous_month),
             },
             salesData: salesData,
-            categorySales: [], // This can be implemented later
+            categoryProductCounts: categoryProductCountsData,
             recentOrders: recentOrders,
             recentActivity: recentActivity,
         };
