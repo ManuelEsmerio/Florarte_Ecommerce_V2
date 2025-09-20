@@ -47,31 +47,42 @@ export const categoryRepository = {
     return (rows[0] as DbCategory) || null;
   },
   
-  async create(connection: PoolConnection, data: any): Promise<number> {
-    const sql = 'CALL sp_Category_Create(?, ?, ?, ?, ?, ?, @new_id)';
+  async create(connection: PoolConnection, data: any): Promise<{ id: number; slug: string; prefix: string; }> {
+    const sql = 'CALL sp_Category_Create(?, ?, ?, ?, ?, ?, ?, @o_id, @o_slug, @o_prefix, @o_result, @o_message)';
     await connection.query(sql, [
-        data.parent_id, 
-        data.name, 
-        null, // slug_opt, se genera en el SP
+        data.name,
+        null, // slug_opt
+        null, // prefix
         data.description, 
+        data.parent_id || null,
         data.image_url,
         data.show_on_home ? 1 : 0
     ]);
-    const [[{ new_id }]] = await connection.query('SELECT @new_id as new_id');
-    return new_id as number;
+    const [[outParams]] = await connection.query('SELECT @o_id as id, @o_slug as slug, @o_prefix as prefix, @o_result as result, @o_message as message');
+    if ((outParams as any).result <= 0) {
+        throw new Error((outParams as any).message);
+    }
+    return outParams as { id: number; slug: string; prefix: string; };
   },
   
   async update(connection: PoolConnection, id: number, data: any): Promise<boolean> {
-    const sql = 'CALL sp_Category_Update(?, ?, ?, ?, ?, ?, ?)';
+    const sql = 'CALL sp_Category_Update(?, ?, ?, ?, ?, ?, ?, ?, @o_slug, @o_result, @o_message)';
     const [result] = await connection.query<ResultSetHeader>(sql, [
       id,
-      data.parent_id,
       data.name,
       '', // slug_opt, se regenera desde el nombre
+      null, // prefix
       data.description,
+      data.parent_id,
       data.image_url,
       data.show_on_home ? 1 : 0
     ]);
+    return result.affectedRows > 0;
+  },
+
+  async toggleShowOnHome(connection: PoolConnection, id: number, showOnHome: boolean): Promise<boolean> {
+    const sql = 'CALL sp_Category_ToggleShowOnHome(?, ?, @o_result, @o_message)';
+    const [result] = await connection.query<ResultSetHeader>(sql, [id, showOnHome ? 1 : 0]);
     return result.affectedRows > 0;
   },
   

@@ -39,17 +39,16 @@ export const categoryService = {
     const existing = await categoryRepository.findByName(data.name);
     if(existing) throw new Error('Ya existe una categoría con este nombre.');
     
-    const newId = await dbWithAudit(creatorId, async conn => {
-      const [results] = await conn.query('CALL sp_Category_Create(?, ?, ?, ?, ?, ?, @new_id)', [
-        data.parent_id || null,
-        data.name,
-        null,
-        data.description,
-        null,
-        data.show_on_home ? 1 : 0,
-      ]);
-      const [[{ p_out_id }]] = await conn.query('SELECT @new_id as p_out_id');
-      return p_out_id as number;
+    const createParams = {
+        name: data.name,
+        description: data.description,
+        parent_id: data.parent_id || null,
+        image_url: null, // Se actualizará después si hay imagen
+        show_on_home: data.show_on_home,
+    };
+
+    const { id: newId } = await dbWithAudit(creatorId, async conn => {
+      return categoryRepository.create(conn, createParams);
     });
 
     if (!newId) {
@@ -83,17 +82,17 @@ export const categoryService = {
         }
         imageUrl = await saveCategoryImage(imageFile, id);
     }
+
+    const updateParams = {
+        name: data.name,
+        description: data.description,
+        parent_id: data.parent_id || null,
+        image_url: imageUrl,
+        show_on_home: data.show_on_home,
+    };
     
     await dbWithAudit(editorId, async conn => {
-      await conn.query('CALL sp_Category_Update(?, ?, ?, ?, ?, ?, ?)', [
-        id,
-        data.parent_id || null,
-        data.name,
-        '',
-        data.description,
-        imageUrl,
-        data.show_on_home ? 1 : 0,
-      ]);
+        await categoryRepository.update(conn, id, updateParams);
     });
     
     const updatedCategory = await categoryRepository.findById(id);
@@ -102,6 +101,12 @@ export const categoryService = {
     return {...updatedCategory, image_url: getPublicUrlForPath(updatedCategory.image_url), show_on_home: !!updatedCategory.show_on_home};
   },
   
+  async toggleCategoryShowOnHome(categoryId: number, showOnHome: boolean, editorId: number): Promise<void> {
+    await dbWithAudit(editorId, conn => 
+      categoryRepository.toggleShowOnHome(conn, categoryId, showOnHome)
+    );
+  },
+
   /**
    * Elimina una categoría.
    */

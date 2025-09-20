@@ -179,24 +179,22 @@ export default function CategoriesPage() {
   
   const handleToggleShowOnHome = useCallback(async (category: ProductCategory) => {
     setUpdatingVisibilityId(category.id);
-    const updatedData = { ...category, show_on_home: !category.show_on_home };
-    
-    // Convert to FormData to match the expected format on the API route
-    const formData = new FormData();
-    formData.append('categoryData', JSON.stringify(updatedData));
+    const newShowOnHome = !category.show_on_home;
 
     try {
-      const res = await apiFetch(`/api/admin/categories/${category.id}`, {
+      // Usar el endpoint optimizado para el toggle
+      const res = await apiFetch(`/api/admin/categories/${category.id}/toggle-visibility`, {
         method: 'PUT',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ show_on_home: newShowOnHome }),
       });
       await handleApiResponse(res);
       toast({
         title: 'Visibilidad Actualizada',
-        description: `La categoría "${category.name}" ahora ${updatedData.show_on_home ? 'se mostrará' : 'no se mostrará'} en la página de inicio.`,
+        description: `La categoría "${category.name}" ahora ${newShowOnHome ? 'se mostrará' : 'no se mostrará'} en la página de inicio.`,
         variant: 'success'
       });
-      await fetchAppData();
+      await fetchAppData(); // Recargar datos para que la UI se actualice
     } catch (error: any) {
       toast({ title: 'Error al actualizar', description: error.message, variant: 'destructive' });
     } finally {
