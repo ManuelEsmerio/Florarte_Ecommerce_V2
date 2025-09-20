@@ -1,11 +1,10 @@
-
 // src/services/occasionService.ts
 import { occasionRepository } from '@/repositories/occasionRepository';
 import type { Occasion } from '@/lib/definitions';
 import slugify from 'slugify';
 import { z } from 'zod';
 import { dbWithAudit } from '@/lib/db';
-import { saveOccasionImage } from './file.service';
+import { saveOccasionImage, deleteLocalFile } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 
 const occasionSchema = z.object({
@@ -84,6 +83,7 @@ export const occasionService = {
     
     let imageUrl = existing.image_url;
     if (imageFile) {
+        if(imageUrl) await deleteLocalFile(imageUrl);
         imageUrl = await saveOccasionImage(imageFile, id);
     }
     
@@ -108,11 +108,17 @@ export const occasionService = {
    * Elimina una ocasión.
    */
   async deleteOccasion(id: number, deleterId: number): Promise<void> {
+    const existing = await occasionRepository.findById(id);
+
     const hasProducts = await occasionRepository.hasProducts(id);
     if(hasProducts) throw new Error('No se puede eliminar la ocasión porque tiene productos asociados.');
     
     await dbWithAudit(deleterId, conn =>
       occasionRepository.delete(conn, id)
     );
+
+    if (existing?.image_url) {
+      await deleteLocalFile(existing.image_url);
+    }
   }
 };
