@@ -17,7 +17,11 @@ import {
 export function Categories() {
   const { categories, isLoading } = useProductContext();
 
-  const mainCategories = categories.filter(c => !c.parent_id && c.slug !== 'complementos');
+  const mainCategories = categories.filter(c => c.show_on_home && !c.parent_id && c.slug !== 'complementos');
+
+  if (!isLoading && mainCategories.length === 0) {
+    return null;
+  }
 
   return (
     <section className="bg-secondary py-12">
@@ -45,7 +49,7 @@ export function Categories() {
                     <Link href={`/categories/${category.slug}`} passHref className="group relative block h-full">
                     <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
                         <Image
-                            src={category.image_url || 'https://placehold.co/381x381.png'}
+                            src={category.image_url || '/placehold.webp'}
                             alt={`Colección de ${category.name}`}
                             fill
                             className="object-cover w-full h-full rounded-xl"

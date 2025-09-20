@@ -1,3 +1,4 @@
+
 // src/components/Occasions.tsx
 'use client';
 
@@ -24,6 +25,12 @@ const OccasionSkeleton = () => (
 
 export function Occasions() {
   const { occasions, isLoading } = useProductContext();
+  
+  const homeOccasions = occasions.filter(o => o.show_on_home);
+
+  if (!isLoading && homeOccasions.length === 0) {
+    return null;
+  }
 
   return (
     <section className="bg-background py-16">
@@ -43,12 +50,12 @@ export function Occasions() {
                 Array.from({ length: 5 }).map((_, i) => <OccasionSkeleton key={i} />)
             ) : (
                 <>
-                {occasions.map((occasion) => (
+                {homeOccasions.map((occasion) => (
                 <CarouselItem key={occasion.id} className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
                     <Link href={`/products/all?occasion=${occasion.slug}`} passHref className="group relative block h-full">
                     <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
                         <Image
-                        src={occasion.image_url || 'https://placehold.co/381/476.png'}
+                        src={occasion.image_url || '/placehold.webp'}
                         alt={`Flores para ${occasion.name}`}
                         fill
                         className="object-cover w-full h-full rounded-xl"
