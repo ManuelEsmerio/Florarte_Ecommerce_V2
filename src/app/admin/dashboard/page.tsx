@@ -172,9 +172,9 @@ export default function DashboardPage() {
   const filteredCategoryData = useMemo(() => {
     if (!stats?.categoryProductCounts) return [];
     return stats.categoryProductCounts.filter(cat => {
-      return categoryChartFilter === 'main' ? !cat.isSubcategory : cat.isSubcategory;
+        return categoryChartFilter === 'main' ? !cat.isSubcategory : cat.isSubcategory;
     });
-  }, [stats?.categoryProductCounts, categoryChartFilter]);
+}, [stats?.categoryProductCounts, categoryChartFilter]);
   
 
   const statCards = [
