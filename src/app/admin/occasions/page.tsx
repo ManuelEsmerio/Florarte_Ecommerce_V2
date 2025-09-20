@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -22,6 +21,7 @@ export default function OccasionsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
+  const [updatingVisibilityId, setUpdatingVisibilityId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion | null>(null);
   const fetchInitiated = useRef(false);
@@ -103,7 +103,33 @@ export default function OccasionsPage() {
     }
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId]);
+  const handleToggleShowOnHome = useCallback(async (occasion: Occasion) => {
+    setUpdatingVisibilityId(occasion.id);
+    const updatedData = { ...occasion, show_on_home: !occasion.show_on_home };
+    
+    const formData = new FormData();
+    formData.append('occasionData', JSON.stringify(updatedData));
+
+    try {
+      const res = await apiFetch(`/api/admin/occasions/${occasion.id}`, {
+        method: 'PUT',
+        body: formData,
+      });
+      await handleApiResponse(res);
+      toast({
+        title: 'Visibilidad Actualizada',
+        description: `La ocasión "${occasion.name}" ahora ${updatedData.show_on_home ? 'se mostrará' : 'no se mostrará'} en la página de inicio.`,
+        variant: 'success'
+      });
+      await fetchData();
+    } catch (error: any) {
+      toast({ title: 'Error al actualizar', description: error.message, variant: 'destructive' });
+    } finally {
+      setUpdatingVisibilityId(null);
+    }
+  }, [apiFetch, fetchData, toast]);
+
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, onToggleShowOnHome: handleToggleShowOnHome, isDeletingId, updatingVisibilityId }), [isDeletingId, handleToggleShowOnHome, updatingVisibilityId]);
 
   const table = useReactTable({
     data: occasions,

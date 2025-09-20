@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
@@ -13,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { ProductCategory } from '@/lib/definitions';
 import Image from 'next/image';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 
 const categorySchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
@@ -20,6 +20,7 @@ const categorySchema = z.object({
   description: z.string().min(10, 'La descripción es muy corta.'),
   image_url: z.string().optional(),
   parent_id: z.coerce.number().optional().nullable(),
+  show_on_home: z.boolean().default(false),
 });
 
 type CategoryFormValues = z.infer<typeof categorySchema>;
@@ -36,6 +37,9 @@ interface CategoryFormProps {
 export function CategoryForm({ isOpen, onOpenChange, onSave, category, allCategories, isSaving }: CategoryFormProps) {
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
+    defaultValues: {
+      show_on_home: false,
+    }
   });
   
   const { watch, setValue } = form;
@@ -54,10 +58,11 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, allCatego
                 description: category.description,
                 image_url: category.image_url,
                 parent_id: category.parent_id,
+                show_on_home: category.show_on_home,
             });
             setImagePreview(category.image_url);
         } else {
-            form.reset({ name: '', prefix: '', description: '', image_url: '', parent_id: null });
+            form.reset({ name: '', prefix: '', description: '', image_url: '', parent_id: null, show_on_home: false });
             setImagePreview(null);
         }
         setImageFile(null);
@@ -180,6 +185,26 @@ export function CategoryForm({ isOpen, onOpenChange, onSave, category, allCatego
               </FormControl>
               <FormMessage />
             </div>
+             <FormField
+              control={form.control}
+              name="show_on_home"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                  <div className="space-y-0.5">
+                    <FormLabel>Mostrar en Home</FormLabel>
+                    <FormDescription className="text-xs">
+                      Activa para mostrar esta categoría en la página principal.
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
             <DialogFooter className="pt-4 sticky bottom-0 bg-background py-3 -mx-2 px-2">
               <DialogClose asChild>
                 <Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button>

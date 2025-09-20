@@ -10,6 +10,7 @@ import { getPublicUrlForPath } from '@/utils/file-utils';
 const occasionSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
   description: z.string().min(10, 'La descripción debe tener al menos 10 caracteres.'),
+  show_on_home: z.boolean().default(false),
 });
 
 export const occasionService = {
@@ -21,6 +22,7 @@ export const occasionService = {
     return dbOccasions.map(o => ({
         ...o,
         image_url: getPublicUrlForPath(o.image_url) || '/placehold.webp',
+        show_on_home: !!o.show_on_home,
     }));
   },
   
@@ -44,6 +46,7 @@ export const occasionService = {
         slug,
         description: validatedData.description,
         image_url: null,
+        show_on_home: validatedData.show_on_home,
     };
 
     const newId = await dbWithAudit(creatorId, conn =>
@@ -60,7 +63,7 @@ export const occasionService = {
     const newOccasion = await occasionRepository.findById(newId);
     if(!newOccasion) throw new Error('No se pudo crear la ocasión.');
 
-    return {...newOccasion, image_url: getPublicUrlForPath(newOccasion.image_url)};
+    return {...newOccasion, image_url: getPublicUrlForPath(newOccasion.image_url), show_on_home: !!newOccasion.show_on_home};
   },
   
   /**
@@ -83,11 +86,12 @@ export const occasionService = {
         imageUrl = await saveOccasionImage(imageFile, id);
     }
     
-    const dataToUpdate: Partial<Omit<Occasion, 'id'>> & { image_url: string | null } = {
+    const dataToUpdate: Partial<Omit<Occasion, 'id'>> & { image_url?: string | null } = {
         name: validatedData.name,
         slug,
         description: validatedData.description,
         image_url: imageUrl,
+        show_on_home: validatedData.show_on_home,
     };
     
     await dbWithAudit(editorId, conn =>
@@ -96,7 +100,7 @@ export const occasionService = {
     const updatedOccasion = await occasionRepository.findById(id);
     if(!updatedOccasion) throw new Error('No se pudo actualizar la ocasión.');
 
-    return {...updatedOccasion, image_url: getPublicUrlForPath(updatedOccasion.image_url)};
+    return {...updatedOccasion, image_url: getPublicUrlForPath(updatedOccasion.image_url), show_on_home: !!updatedOccasion.show_on_home};
   },
   
   /**

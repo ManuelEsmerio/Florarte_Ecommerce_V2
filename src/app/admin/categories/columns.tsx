@@ -1,4 +1,3 @@
-
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -10,15 +9,42 @@ import type { ProductCategory } from '@/lib/definitions';
 import React from 'react';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 
 type ColumnsProps = {
   onEdit: (category: ProductCategory) => void;
   onDelete: (id: number) => Promise<void>;
+  onToggleShowOnHome: (category: ProductCategory) => void;
   allCategories: ProductCategory[];
   isDeletingId: number | null;
+  updatingVisibilityId: number | null;
 };
 
-export const columns = ({ onEdit, onDelete, allCategories, isDeletingId }: ColumnsProps): ColumnDef<ProductCategory>[] => [
+const ShowOnHomeToggle = ({
+  category,
+  onToggle,
+  isUpdating
+}: {
+  category: ProductCategory;
+  onToggle: (category: ProductCategory) => void;
+  isUpdating: boolean;
+}) => {
+  return (
+    <div className="relative flex items-center justify-center">
+        {isUpdating && <Loader2 className="absolute h-4 w-4 animate-spin" />}
+        <Switch
+            checked={category.show_on_home}
+            onCheckedChange={() => onToggle(category)}
+            disabled={isUpdating}
+            className={isUpdating ? 'opacity-50' : ''}
+            aria-label={`Mostrar ${category.name} en la página de inicio`}
+        />
+    </div>
+  );
+};
+
+
+export const columns = ({ onEdit, onDelete, onToggleShowOnHome, allCategories, isDeletingId, updatingVisibilityId }: ColumnsProps): ColumnDef<ProductCategory>[] => [
   {
     accessorKey: 'image_url',
     header: 'Imagen',
@@ -74,15 +100,24 @@ export const columns = ({ onEdit, onDelete, allCategories, isDeletingId }: Colum
       return parentId === Number(value);
     },
   },
-  {
-    accessorKey: 'prefix',
-    header: 'Prefijo',
-    cell: ({ row }) => <div className="font-mono uppercase">{row.getValue('prefix')}</div>,
-  },
    {
     accessorKey: 'description',
     header: 'Descripción',
     cell: ({ row }) => <div className="truncate max-w-xs">{row.getValue('description')}</div>,
+  },
+  {
+    accessorKey: 'show_on_home',
+    header: 'Mostrar en Home',
+    cell: ({ row }) => {
+        const category = row.original;
+        return (
+            <ShowOnHomeToggle
+                category={category}
+                onToggle={onToggleShowOnHome}
+                isUpdating={updatingVisibilityId === category.id}
+            />
+        )
+    }
   },
   {
     id: 'actions',

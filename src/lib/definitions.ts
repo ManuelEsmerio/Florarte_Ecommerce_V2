@@ -111,6 +111,7 @@ export interface Occasion {
   slug: string;
   description: string;
   image_url: string;
+  show_on_home: boolean;
 }
 
 /**
@@ -212,6 +213,7 @@ export interface ProductCategory {
   description: string;
   image_url: string;
   parent_id?: number | null;
+  show_on_home: boolean;
 }
 
 // --- Tipos de Carrito ---

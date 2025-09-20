@@ -1,4 +1,3 @@
-
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -9,14 +8,40 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Occasion } from '@/lib/definitions';
 import React from 'react';
 import Image from 'next/image';
+import { Switch } from '@/components/ui/switch';
 
 type ColumnsProps = {
   onEdit: (occasion: Occasion) => void;
   onDelete: (id: number) => void;
+  onToggleShowOnHome: (occasion: Occasion) => void;
   isDeletingId: number | null;
+  updatingVisibilityId: number | null;
 };
 
-export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): ColumnDef<Occasion>[] => [
+const ShowOnHomeToggle = ({
+  occasion,
+  onToggle,
+  isUpdating
+}: {
+  occasion: Occasion;
+  onToggle: (occasion: Occasion) => void;
+  isUpdating: boolean;
+}) => {
+  return (
+    <div className="relative flex items-center justify-center">
+        {isUpdating && <Loader2 className="absolute h-4 w-4 animate-spin" />}
+        <Switch
+            checked={occasion.show_on_home}
+            onCheckedChange={() => onToggle(occasion)}
+            disabled={isUpdating}
+            className={isUpdating ? 'opacity-50' : ''}
+            aria-label={`Mostrar ${occasion.name} en la página de inicio`}
+        />
+    </div>
+  );
+};
+
+export const columns = ({ onEdit, onDelete, onToggleShowOnHome, isDeletingId, updatingVisibilityId }: ColumnsProps): ColumnDef<Occasion>[] => [
     {
     accessorKey: 'image_url',
     header: 'Imagen',
@@ -53,6 +78,20 @@ export const columns = ({ onEdit, onDelete, isDeletingId }: ColumnsProps): Colum
     accessorKey: 'description',
     header: 'Descripción',
     cell: ({ row }) => <div className="truncate max-w-xs">{row.getValue('description')}</div>,
+  },
+  {
+    accessorKey: 'show_on_home',
+    header: 'Mostrar en Home',
+    cell: ({ row }) => {
+      const occasion = row.original;
+      return (
+        <ShowOnHomeToggle
+          occasion={occasion}
+          onToggle={onToggleShowOnHome}
+          isUpdating={updatingVisibilityId === occasion.id}
+        />
+      );
+    },
   },
   {
     id: 'actions',

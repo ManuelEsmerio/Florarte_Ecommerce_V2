@@ -1,4 +1,3 @@
-
 // src/services/categoryService.ts
 import { categoryRepository } from '@/repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
@@ -16,6 +15,7 @@ export const categoryService = {
     return dbCategories.map(c => ({
         ...c,
         image_url: c.image_url ? getPublicUrlForPath(c.image_url) : '/placehold.webp',
+        show_on_home: !!c.show_on_home,
     }));
   },
 
@@ -27,6 +27,7 @@ export const categoryService = {
     return dbCategories.map(c => ({
         ...c,
         image_url: c.image_url ? getPublicUrlForPath(c.image_url) : '/placehold.webp',
+        show_on_home: !!c.show_on_home,
     }));
   },
   
@@ -39,12 +40,13 @@ export const categoryService = {
     if(existing) throw new Error('Ya existe una categoría con este nombre.');
     
     const newId = await dbWithAudit(creatorId, async conn => {
-      const [results] = await conn.query('CALL sp_Category_Create(?, ?, ?, ?, ?, @new_id)', [
+      const [results] = await conn.query('CALL sp_Category_Create(?, ?, ?, ?, ?, ?, @new_id)', [
         data.parent_id || null,
         data.name,
         null,
         data.description,
-        null 
+        null,
+        data.show_on_home ? 1 : 0,
       ]);
       const [[{ p_out_id }]] = await conn.query('SELECT @new_id as p_out_id');
       return p_out_id as number;
@@ -64,7 +66,7 @@ export const categoryService = {
     const newCategory = await categoryRepository.findById(newId);
     if(!newCategory) throw new Error('No se pudo obtener la categoría recién creada.');
 
-    return {...newCategory, image_url: getPublicUrlForPath(newCategory.image_url)};
+    return {...newCategory, image_url: getPublicUrlForPath(newCategory.image_url), show_on_home: !!newCategory.show_on_home};
   },
   
   /**
@@ -83,20 +85,21 @@ export const categoryService = {
     }
     
     await dbWithAudit(editorId, async conn => {
-      await conn.query('CALL sp_Category_Update(?, ?, ?, ?, ?, ?)', [
+      await conn.query('CALL sp_Category_Update(?, ?, ?, ?, ?, ?, ?)', [
         id,
         data.parent_id || null,
         data.name,
         '',
         data.description,
         imageUrl,
+        data.show_on_home ? 1 : 0,
       ]);
     });
     
     const updatedCategory = await categoryRepository.findById(id);
     if(!updatedCategory) throw new Error('No se pudo actualizar la categoría.');
 
-    return {...updatedCategory, image_url: getPublicUrlForPath(updatedCategory.image_url)};
+    return {...updatedCategory, image_url: getPublicUrlForPath(updatedCategory.image_url), show_on_home: !!updatedCategory.show_on_home};
   },
   
   /**

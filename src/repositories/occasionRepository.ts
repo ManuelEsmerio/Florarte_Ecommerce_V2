@@ -1,4 +1,3 @@
-
 // src/repositories/occasionRepository.ts
 import db from '@/lib/db';
 import type { Occasion } from '@/lib/definitions';
@@ -11,7 +10,7 @@ export const occasionRepository = {
    */
   async findAll(): Promise<Occasion[]> {
     const sql = `
-      SELECT id, name, slug, description, image_url
+      SELECT id, name, slug, description, image_url, show_on_home
       FROM occasions
       WHERE is_deleted = 0
       ORDER BY name ASC;
@@ -31,8 +30,8 @@ export const occasionRepository = {
   },
   
   async create(connection: PoolConnection, data: Omit<Occasion, 'id'>): Promise<number> {
-    const sql = 'INSERT INTO occasions (name, slug, description, image_url) VALUES (?, ?, ?, ?)';
-    const [result] = await connection.query<ResultSetHeader>(sql, [data.name, data.slug, data.description, data.image_url]);
+    const sql = 'INSERT INTO occasions (name, slug, description, image_url, show_on_home) VALUES (?, ?, ?, ?, ?)';
+    const [result] = await connection.query<ResultSetHeader>(sql, [data.name, data.slug, data.description, data.image_url, data.show_on_home ? 1 : 0]);
     return result.insertId;
   },
   

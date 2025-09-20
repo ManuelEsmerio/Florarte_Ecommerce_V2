@@ -9,7 +9,7 @@ export const categoryRepository = {
    */
   async findMainCategories(): Promise<DbCategory[]> {
     const sql = `
-      SELECT id, name, slug, prefix, description, image_url, parent_id 
+      SELECT id, name, slug, prefix, description, image_url, parent_id, show_on_home 
       FROM categories 
       WHERE parent_id IS NULL AND is_deleted = 0
       ORDER BY FIELD(slug, 'arreglos', 'plantas', 'paquetes'), id
@@ -23,7 +23,7 @@ export const categoryRepository = {
    */
   async findAll(): Promise<DbCategory[]> {
     const sql = `
-      SELECT id, name, slug, prefix, description, image_url, parent_id 
+      SELECT id, name, slug, prefix, description, image_url, parent_id, show_on_home
       FROM categories
       WHERE is_deleted = 0
       ORDER BY parent_id, id;
@@ -48,27 +48,29 @@ export const categoryRepository = {
   },
   
   async create(connection: PoolConnection, data: any): Promise<number> {
-    const sql = 'CALL sp_Category_Create(?, ?, ?, ?, ?, @new_id)';
+    const sql = 'CALL sp_Category_Create(?, ?, ?, ?, ?, ?, @new_id)';
     await connection.query(sql, [
         data.parent_id, 
         data.name, 
         null, // slug_opt, se genera en el SP
         data.description, 
-        data.image_url
+        data.image_url,
+        data.show_on_home ? 1 : 0
     ]);
     const [[{ new_id }]] = await connection.query('SELECT @new_id as new_id');
     return new_id as number;
   },
   
   async update(connection: PoolConnection, id: number, data: any): Promise<boolean> {
-    const sql = 'CALL sp_Category_Update(?, ?, ?, ?, ?, ?)';
+    const sql = 'CALL sp_Category_Update(?, ?, ?, ?, ?, ?, ?)';
     const [result] = await connection.query<ResultSetHeader>(sql, [
       id,
       data.parent_id,
       data.name,
       '', // slug_opt, se regenera desde el nombre
       data.description,
-      data.image_url
+      data.image_url,
+      data.show_on_home ? 1 : 0
     ]);
     return result.affectedRows > 0;
   },

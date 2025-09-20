@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -81,6 +80,7 @@ export default function CategoriesPage() {
   const { categories, isLoading, fetchAppData } = useProductContext();
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
+  const [updatingVisibilityId, setUpdatingVisibilityId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory | null>(null);
 
@@ -176,8 +176,45 @@ export default function CategoriesPage() {
       setIsSaving(false);
     }
   };
+  
+  const handleToggleShowOnHome = useCallback(async (category: ProductCategory) => {
+    setUpdatingVisibilityId(category.id);
+    const updatedData = { ...category, show_on_home: !category.show_on_home };
+    
+    // Convert to FormData to match the expected format on the API route
+    const formData = new FormData();
+    formData.append('categoryData', JSON.stringify(updatedData));
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, allCategories: categories, isDeletingId }), [handleDelete, categories, isDeletingId]);
+    try {
+      const res = await apiFetch(`/api/admin/categories/${category.id}`, {
+        method: 'PUT',
+        body: formData,
+      });
+      await handleApiResponse(res);
+      toast({
+        title: 'Visibilidad Actualizada',
+        description: `La categoría "${category.name}" ahora ${updatedData.show_on_home ? 'se mostrará' : 'no se mostrará'} en la página de inicio.`,
+        variant: 'success'
+      });
+      await fetchAppData();
+    } catch (error: any) {
+      toast({ title: 'Error al actualizar', description: error.message, variant: 'destructive' });
+    } finally {
+      setUpdatingVisibilityId(null);
+    }
+  }, [apiFetch, fetchAppData, toast]);
+
+  const tableColumns = useMemo(
+    () => columns({ 
+        onEdit: handleEdit, 
+        onDelete: handleDelete, 
+        onToggleShowOnHome: handleToggleShowOnHome,
+        allCategories: categories, 
+        isDeletingId, 
+        updatingVisibilityId 
+    }), 
+    [handleDelete, categories, isDeletingId, handleToggleShowOnHome, updatingVisibilityId]
+  );
 
   const table = useReactTable({
     data: sortedCategories,

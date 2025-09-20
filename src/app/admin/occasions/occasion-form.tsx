@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
@@ -12,12 +11,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { Occasion } from '@/lib/definitions';
 import Image from 'next/image';
+import { Switch } from '@/components/ui/switch';
 
 const occasionSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
   slug: z.string().optional(),
   description: z.string().min(10, 'La descripción es muy corta.'),
   image_url: z.string().optional(),
+  show_on_home: z.boolean().default(false),
 });
 
 type OccasionFormValues = z.infer<typeof occasionSchema>;
@@ -37,6 +38,9 @@ const generateSlug = (name: string) => {
 export function OccasionForm({ isOpen, onOpenChange, onSave, occasion, isSaving }: OccasionFormProps) {
   const form = useForm<OccasionFormValues>({
     resolver: zodResolver(occasionSchema),
+    defaultValues: {
+        show_on_home: false,
+    }
   });
   
   const { watch, setValue } = form;
@@ -62,10 +66,11 @@ export function OccasionForm({ isOpen, onOpenChange, onSave, occasion, isSaving 
                 slug: occasion.slug,
                 description: occasion.description,
                 image_url: occasion.image_url,
+                show_on_home: occasion.show_on_home,
             });
             setImagePreview(occasion.image_url);
         } else {
-            form.reset({ name: '', slug: '', description: '', image_url: '' });
+            form.reset({ name: '', slug: '', description: '', image_url: '', show_on_home: false });
             setImagePreview(null);
         }
         setImageFile(null);
@@ -159,6 +164,24 @@ export function OccasionForm({ isOpen, onOpenChange, onSave, occasion, isSaving 
               </FormControl>
               <FormMessage />
             </div>
+            <FormField
+              control={form.control}
+              name="show_on_home"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                  <div className="space-y-0.5">
+                    <FormLabel>Mostrar en Home</FormLabel>
+                    <FormMessage />
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
             <DialogFooter className="pt-4 sticky bottom-0 bg-background py-3 -mx-2 px-2">
               <DialogClose asChild>
                 <Button type="button" variant="secondary" disabled={isSaving}>Cancelar</Button>
