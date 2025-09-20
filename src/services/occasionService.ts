@@ -1,4 +1,3 @@
-
 // src/services/occasionService.ts
 import { occasionRepository } from '@/repositories/occasionRepository';
 import type { Occasion } from '@/lib/definitions';
@@ -21,7 +20,7 @@ export const occasionService = {
     const dbOccasions = await occasionRepository.findAll();
     return dbOccasions.map(o => ({
         ...o,
-        image_url: o.image_url ? getPublicUrlForPath(o.image_url) : '/placehold.webp',
+        image_url: getPublicUrlForPath(o.image_url) || '/placehold.webp',
     }));
   },
   
