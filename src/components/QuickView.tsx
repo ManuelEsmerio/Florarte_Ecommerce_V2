@@ -59,7 +59,7 @@ const QuickViewSkeleton = () => (
     </div>
 );
 
-const SpecificationsTable = ({ specifications }: { specifications?: { key: string, value: string }[] | null }) => {
+const SpecificationsTable = ({ specifications, className }: { specifications?: { key: string, value: string }[] | null, className?: string }) => {
     const groupedSpecs = useMemo(() => {
         if (!specifications || specifications.length === 0) return new Map<string, string[]>();
         
@@ -75,7 +75,7 @@ const SpecificationsTable = ({ specifications }: { specifications?: { key: strin
     
     return (
         <div className="border rounded-lg overflow-hidden">
-            <Table>
+            <Table className={className}>
                 <TableBody>
                     {Array.from(groupedSpecs.entries()).map(([key, values]) => (
                         <TableRow key={key}>
@@ -173,9 +173,14 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                                 <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
                                                     <h4 className="font-bold text-primary mb-1">Detalles de la opción: {selectedVariant.name}</h4>
                                                     <p className="text-sm text-primary/90">{selectedVariant.description}</p>
+                                                    {selectedVariant.specifications && selectedVariant.specifications.length > 0 && (
+                                                        <div className="mt-4">
+                                                            <SpecificationsTable specifications={selectedVariant.specifications} className="bg-transparent" />
+                                                        </div>
+                                                    )}
                                                 </div>
                                             )}
-                                            {displaySpecifications && displaySpecifications.length > 0 && (
+                                            {displaySpecifications && displaySpecifications.length > 0 && !selectedVariant?.description && (
                                                 <div>
                                                     <h3 className="font-bold text-lg mb-2">Características</h3>
                                                     <SpecificationsTable specifications={displaySpecifications} />
