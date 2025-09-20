@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, Edit, ShieldCheck, Truck, Flower2, Gift, Camera, ImageUp, Link as LinkIcon, Loader2, Share2, X, RefreshCw, Star, Heart } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Edit, ShieldCheck, Truck, Flower2, Gift, Camera, ImageUp, Link as LinkIcon, Loader2, Share2, X, RefreshCw, Star, Heart, AlertCircle, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -32,6 +32,7 @@ import { FacebookIcon } from './icons/facebook-icon';
 import { WhatsAppIcon } from './icons/whatsapp-icon';
 import { Label } from './ui/label';
 import { Separator } from './ui/separator';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 interface DateTimePickerProps {
   product: Product;
@@ -80,6 +81,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     if (product.has_variants) return selectedVariant ? (selectedVariant.sale_price ?? selectedVariant.price) : null;
     return product.sale_price ?? product.price;
   }, [product, selectedVariant]);
+  
+  const isOutOfStock = currentPrice === null || (displayStock !== null && displayStock <= 0);
 
   useEffect(() => {
     const effectiveDate = globalDeliveryDate || (editCartItemId ? cart?.find(item => item.cartItemId === editCartItemId)?.deliveryDate : undefined);
@@ -233,8 +236,14 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             </DropdownMenu>
         </div>
         <div className="flex items-baseline gap-4 pt-2">
-            <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)} <span className="text-lg font-normal text-muted-foreground">MXN</span></p>
-            {displaySalePrice && finalPrice < originalPrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
+            {!isOutOfStock ? (
+                <>
+                <p className="text-4xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(finalPrice)} <span className="text-lg font-normal text-muted-foreground">MXN</span></p>
+                {displaySalePrice && finalPrice < originalPrice && (<p className="text-2xl font-semibold text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>)}
+                </>
+            ) : (
+                <p className="text-2xl font-semibold text-destructive">Agotado</p>
+            )}
         </div>
       </div>
       <div className="space-y-6 pt-6">
@@ -273,7 +282,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
             )}
           </div>
         )}
-        {globalDeliveryDate ? (
+        {!isOutOfStock && (globalDeliveryDate ? (
             <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg border border-primary/20">
                 <div>
                     <Label className="text-base font-semibold text-primary">Fecha de envío seleccionada:</Label>
@@ -300,18 +309,38 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
           </Popover>
           <p className="text-center text-xs text-muted-foreground mt-2 px-4">Podrás elegir el <strong>horario de entrega</strong> en el siguiente paso.</p>
         </div>
-        )}
+        ))}
       </div>
       <div className="mt-8">
-        <Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>
-          {editCartItemId ? 'Actualizar Producto' : 'Agregar al Carrito'}
-        </Button>
-        <div className="mt-6 text-center text-sm text-muted-foreground">
-             <p className="flex items-center justify-center gap-2">
-                <Gift className="w-4 h-4" />
-                Incluye tarjeta para dedicatoria gratis.
-            </p>
-        </div>
+        {isOutOfStock ? (
+            <div className='space-y-4'>
+                 <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>Producto no disponible</AlertTitle>
+                  <AlertDescription>
+                    Este producto se encuentra agotado por el momento.
+                  </AlertDescription>
+                </Alert>
+                <Button size="lg" className="w-full text-lg" asChild>
+                    <Link href={`/categories/${product.category.slug}`}>
+                        <ShoppingBag className="mr-2 h-5 w-5"/>
+                        Ver más productos
+                    </Link>
+                </Button>
+            </div>
+        ) : (
+          <>
+            <Button onClick={handleAction} size="lg" className="w-full text-lg" loading={isAddingToCart}>
+              {editCartItemId ? 'Actualizar Producto' : 'Agregar al Carrito'}
+            </Button>
+            <div className="mt-6 text-center text-sm text-muted-foreground">
+                <p className="flex items-center justify-center gap-2">
+                    <Gift className="w-4 h-4" />
+                    Incluye tarjeta para dedicatoria gratis.
+                </p>
+            </div>
+          </>
+        )}
         </div>
       {lastAddedProduct && <AddedToCartModal isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedProduct} />}
     </>
