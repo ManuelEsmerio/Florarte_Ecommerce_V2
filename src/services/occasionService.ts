@@ -1,3 +1,4 @@
+
 // src/services/occasionService.ts
 import { occasionRepository } from '@/repositories/occasionRepository';
 import type { Occasion } from '@/lib/definitions';
