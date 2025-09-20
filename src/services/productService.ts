@@ -135,7 +135,7 @@ export const productService = {
     const imageAlts = files.map(file => productData.name);
     
     // --- CONSTRUCCIÓN DE `variants_csv` PARA CREAR ---
-    // Formato por variante: "name|price|sale|stock|short_desc|desc|specifications_json"
+    // Formato por variante: "name|price|sale|stock|short_desc|specifications_json"
     // Las variantes se separan por ";"
     // CLAVE: Los valores nulos o indefinidos se convierten en cadenas vacías ('').
     const variantsCsv = (productData.variants || [])
@@ -145,7 +145,6 @@ export const productService = {
         toNullableNumber(v.sale_price) ?? '', // Se convierte en '' si es null
         toNullableNumber(v.stock) ?? '',
         nullify(v.short_description) ?? '',
-        nullify(v.description) ?? '',
         safeJsonStringify(v.specifications) ?? '' // Convierte las especificaciones a JSON seguro
       ].join('|')).join(';');
 
@@ -210,7 +209,7 @@ export const productService = {
         .map(ev => ev.id);
 
     // --- CONSTRUCCIÓN DE `variants_csv` PARA ACTUALIZACIÓN ---
-    // Formato: "id|name|price|sale|stock|short_desc|desc|specifications_json"
+    // Formato: "id|name|price|sale|stock|short_desc|specifications_json"
     // Si el ID es 0 o nulo, el SP creará una nueva variante. Si tiene ID, la actualizará.
     const variantsCsv = submittedVariants
       .map((v: any) => {
@@ -222,7 +221,6 @@ export const productService = {
               salePrice === null ? '' : String(salePrice),
               toNullableNumber(v.stock) ?? '',
               nullify(v.short_description) ?? '',
-              nullify(v.description) ?? '',
               safeJsonStringify(v.specifications) ?? ''
           ].join('|');
       }).join(';');
