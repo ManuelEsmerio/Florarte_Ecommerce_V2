@@ -1,4 +1,3 @@
-
 // src/services/productService.ts
 import { productRepository } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -24,10 +23,10 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
   const variants = variantsData.map(v => {
     let specs = null;
     try {
-        if(typeof v.specifications === 'string'){
-          specs = JSON.parse(v.specifications);
-        } else if (v.specifications) {
-          specs = v.specifications;
+        if (typeof v.specifications === 'string') {
+            specs = JSON.parse(v.specifications);
+        } else if (v.specifications) { // It might already be an object
+            specs = v.specifications;
         }
     } catch(e) {
       console.error(`Error parsing variant specifications for product ID ${dbProduct.id}, variant ${v.id}:`, e);
