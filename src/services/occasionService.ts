@@ -20,7 +20,7 @@ export const occasionService = {
     const dbOccasions = await occasionRepository.findAll();
     return dbOccasions.map(o => ({
         ...o,
-        image_url: o.image_url ? getPublicUrlForPath(o.image_url) : 'https://placehold.co/400x500.png',
+        image_url: o.image_url ? getPublicUrlForPath(o.image_url) : 'https://placehold.co/400/500.png',
     }));
   },
   
