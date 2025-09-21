@@ -159,7 +159,7 @@ export const productService = {
         p_price: productData.has_variants ? null : (productData.price ?? null),
         p_sale_price: productData.has_variants ? null : (productData.sale_price ?? null),
         p_stock: productData.has_variants ? null : (productData.stock ?? null),
-        p_status: productData.status || 'publicado',
+        p_status: 'publicado',
         p_specifications: JSON.stringify(productData.specifications || null),
         p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
         p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
@@ -252,5 +252,3 @@ export const productService = {
     return deletedCount;
   },
 };
-
-    
