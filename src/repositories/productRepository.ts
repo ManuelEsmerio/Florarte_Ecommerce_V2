@@ -131,7 +131,7 @@ export const productRepository = {
    */
   async findOccasionsByProductId(productId: number): Promise<Occasion[]> {
     const sql = `
-      SELECT o.id, o.name, o.slug, o.description, o.image_url
+      SELECT o.id, o.name, o.slug, o.description, o.image_url, o.show_on_home
       FROM occasions o
       INNER JOIN product_occasions po ON o.id = po.occasion_id
       WHERE po.product_id = ? AND po.is_deleted = 0
@@ -185,28 +185,31 @@ export const productRepository = {
    * Crea un nuevo producto y sus relaciones usando el SP sp_Product_CreateFull.
    */
   async createFull(connection: PoolConnection, params: any): Promise<{ id: number, code: string, slug: string }> {
-      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_id, @o_code, @o_slug)';
+      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_code, @o_slug, @o_result, @o_message)';
       await connection.query(sql, [
           params.p_name,
-          params.p_slug,
-          params.p_code,
+          params.p_slug_opt,
+          params.p_code_opt,
           params.p_description,
           params.p_short_description,
           params.p_care,
           params.p_category_id,
-          params.p_has_variants,
           params.p_allow_photo,
+          params.p_photo_price,
           params.p_price,
           params.p_sale_price,
           params.p_stock,
           params.p_status,
           params.p_specifications,
-          params.p_tag_ids,
-          params.p_occasion_ids,
-          params.p_images,
-          params.p_variants
+          params.p_tag_ids_json,
+          params.p_occasion_ids_json,
+          params.p_images_json,
+          params.p_variants_json
       ]);
-      const [[outParams]] = await connection.query('SELECT @o_id AS id, @o_code AS code, @o_slug AS slug');
+      const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_product_id AS id, @o_code AS code, @o_slug AS slug, @o_result as result, @o_message as message');
+      if ((outParams as any).result <= 0) {
+        throw new Error((outParams as any).message);
+      }
       return outParams as { id: number, code: string, slug: string };
   },
 
@@ -214,29 +217,32 @@ export const productRepository = {
    * Actualiza un producto existente y sus relaciones usando el SP sp_Product_UpdateFull.
    */
   async updateFull(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
-    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_code, @o_slug)';
+    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_code, @o_slug, @o_result, @o_message)';
     await connection.query(sql, [
-        params.p_id,
+        params.p_product_id,
         params.p_name,
-        params.p_slug,
-        params.p_code,
+        params.p_slug_opt,
+        params.p_code_opt,
         params.p_description,
         params.p_short_description,
         params.p_care,
         params.p_category_id,
-        params.p_has_variants,
         params.p_allow_photo,
+        params.p_photo_price,
         params.p_price,
         params.p_sale_price,
         params.p_stock,
         params.p_status,
         params.p_specifications,
-        params.p_tag_ids,
-        params.p_occasion_ids,
-        params.p_images,
-        params.p_variants
+        params.p_tag_ids_json,
+        params.p_occasion_ids_json,
+        params.p_images_json,
+        params.p_variants_json
     ]);
-    const [[outParams]] = await connection.query('SELECT @o_code AS code, @o_slug AS slug');
+    const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_code AS code, @o_slug AS slug, @o_result as result, @o_message as message');
+    if ((outParams as any).result <= 0) {
+        throw new Error((outParams as any).message);
+    }
     return outParams as { code: string, slug: string };
   },
   
@@ -282,3 +288,5 @@ export const productRepository = {
     return result.affectedRows;
   },
 };
+
+    

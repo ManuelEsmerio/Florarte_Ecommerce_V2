@@ -42,7 +42,7 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
   return {
     ...mappedProduct,
     is_deleted: dbProduct.is_deleted,
-    category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '' },
+    category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '', show_on_home: false },
     image: getPublicUrlForPath(primaryImage?.src || ''),
     images: images.map(img => ({ ...img, id: Math.random(), src: getPublicUrlForPath(img.src) })), // Added random id for client key
     tags: tags.map(t => ({ id: t.id, name: t.name })),
@@ -66,12 +66,19 @@ export const productService = {
 
     const categories = dbCategories.map(c => ({
         ...c,
-        image_url: getPublicUrlForPath(c.image_url)
+        image_url: getPublicUrlForPath(c.image_url) || '',
+        show_on_home: !!c.show_on_home,
+    }));
+    
+    const occasions = dbOccasions.map(o => ({
+        ...o,
+        image_url: getPublicUrlForPath(o.image_url) || '',
+        show_on_home: !!o.show_on_home,
     }));
 
     const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
 
-    return { products, categories, occasions: dbOccasions, tags: dbTags };
+    return { products, categories, occasions, tags: dbTags };
   },
 
   /**
@@ -91,23 +98,23 @@ export const productService = {
 
     const spParams = {
         p_name: productData.name,
-        p_slug: productData.slug || '',
-        p_code: productData.code || '',
+        p_slug_opt: productData.slug || '',
+        p_code_opt: productData.code || '',
         p_description: productData.description || null,
         p_short_description: productData.short_description || null,
         p_care: productData.care || null,
         p_category_id: productData.category_id,
-        p_has_variants: productData.has_variants ? 1 : 0,
         p_allow_photo: productData.allow_photo ? 1 : 0,
-        p_price: productData.price ?? null,
-        p_sale_price: productData.sale_price ?? null,
-        p_stock: productData.stock ?? null,
+        p_photo_price: productData.photo_price ?? null,
+        p_price: productData.has_variants ? null : (productData.price ?? null),
+        p_sale_price: productData.has_variants ? null : (productData.sale_price ?? null),
+        p_stock: productData.has_variants ? null : (productData.stock ?? null),
         p_status: productData.status || 'publicado',
         p_specifications: JSON.stringify(productData.specifications || null),
-        p_tag_ids: JSON.stringify(productData.tag_ids || []),
-        p_occasion_ids: JSON.stringify(productData.occasion_ids || []),
-        p_images: JSON.stringify(imagesForDb),
-        p_variants: JSON.stringify(productData.variants || [])
+        p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
+        p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
+        p_images_json: JSON.stringify(imagesForDb),
+        p_variants_json: productData.has_variants ? JSON.stringify(productData.variants || []) : JSON.stringify([])
     };
     
     await dbWithAudit(creatorId, async (conn: PoolConnection) => {
@@ -139,25 +146,25 @@ export const productService = {
     }));
     
     const spParams = {
-        p_id: productData.id,
+        p_product_id: productData.id,
         p_name: productData.name,
-        p_slug: productData.slug || '',
-        p_code: productData.code || '',
+        p_slug_opt: productData.slug || '',
+        p_code_opt: productData.code || '',
         p_description: productData.description || null,
         p_short_description: productData.short_description || null,
         p_care: productData.care || null,
         p_category_id: productData.category_id,
-        p_has_variants: productData.has_variants ? 1 : 0,
         p_allow_photo: productData.allow_photo ? 1 : 0,
-        p_price: productData.price ?? null,
-        p_sale_price: productData.sale_price ?? null,
-        p_stock: productData.stock ?? null,
+        p_photo_price: productData.photo_price ?? null,
+        p_price: productData.has_variants ? null : (productData.price ?? null),
+        p_sale_price: productData.has_variants ? null : (productData.sale_price ?? null),
+        p_stock: productData.has_variants ? null : (productData.stock ?? null),
         p_status: productData.status || 'publicado',
         p_specifications: JSON.stringify(productData.specifications || null),
-        p_tag_ids: JSON.stringify(productData.tag_ids || []),
-        p_occasion_ids: JSON.stringify(productData.occasion_ids || []),
-        p_images: JSON.stringify(combinedImages),
-        p_variants: JSON.stringify(productData.variants || [])
+        p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
+        p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
+        p_images_json: JSON.stringify(combinedImages),
+        p_variants_json: productData.has_variants ? JSON.stringify(productData.variants || []) : JSON.stringify([])
     };
     
     await dbWithAudit(editorId, async conn => {
@@ -245,3 +252,5 @@ export const productService = {
     return deletedCount;
   },
 };
+
+    
