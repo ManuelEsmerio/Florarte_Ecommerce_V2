@@ -4,7 +4,6 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Users, DollarSign, ShoppingCart, ArrowRight, Package, TrendingUp, TrendingDown, Minus, UserPlus, PackageSearch, Ticket } from 'lucide-react';
-import dynamic from 'next/dynamic';
 import {
   Table,
   TableBody,
@@ -25,9 +24,8 @@ import { es } from 'date-fns/locale';
 import type { Activity, DashboardStats, RecentOrder } from '@/lib/definitions';
 import { getDashboardStats } from '@/lib/actions/dashboard.actions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AreaChart, BarChart, XAxis, YAxis, CartesianGrid, Area, Tooltip, Bar, Legend, Rectangle } from 'recharts';
+import { ResponsiveContainer, AreaChart, BarChart, XAxis, YAxis, CartesianGrid, Area, Tooltip, Bar, Legend, Rectangle } from 'recharts';
 
-const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false, loading: () => <Skeleton className="h-[350px] w-full" /> });
 
 const statusStyles: { [key in OrderStatus]: string } = {
   pendiente: 'bg-gray-500 text-gray-50',
