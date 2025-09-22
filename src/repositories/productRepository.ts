@@ -188,7 +188,7 @@ export const productRepository = {
   async upsertFull(connection: PoolConnection, params: any): Promise<{ id: number, code: string, slug: string }> {
       const sql = 'CALL sp_Product_UpsertFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_sku_short, @o_slug, @o_result, @o_message)';
       await connection.query(sql, [
-          params.p_product_id, // NULL o 0 para crear
+          params.p_product_id,
           params.p_name,
           params.p_slug_opt,
           params.p_sku_seed,
