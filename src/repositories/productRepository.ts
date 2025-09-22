@@ -219,7 +219,7 @@ export const productRepository = {
    * Actualiza un producto existente y sus relaciones usando el SP sp_Product_UpdateFull.
    */
   async updateFull(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
-    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_code, @o_slug, @o_result, @o_message)';
+    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_code, @o_slug, @o_result, @o_message)';
     await connection.query(sql, [
         params.p_product_id,
         params.p_name,
@@ -234,6 +234,7 @@ export const productRepository = {
         params.p_price,
         params.p_sale_price,
         params.p_stock,
+        params.p_has_variants,
         params.p_status,
         params.p_specifications,
         params.p_tag_ids_json,
