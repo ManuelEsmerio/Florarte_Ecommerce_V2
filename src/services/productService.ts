@@ -57,7 +57,8 @@ const buildUpsertParams = (productData: any, imagesForDb: any[]) => {
         p_product_id: productData.id || 0,
         p_name: productData.name,
         p_slug_opt: productData.slug || null,
-        p_sku_seed: productData.code || null,
+        p_sku_short_prefix: null, // Campo para compatibilidad, no se usa
+        p_sku_long_prefix: null, // Campo para compatibilidad, no se usa
         p_description: productData.description || null,
         p_short_description: productData.short_description || null,
         p_care_instructions: productData.care || null,
@@ -69,11 +70,11 @@ const buildUpsertParams = (productData: any, imagesForDb: any[]) => {
         p_stock: hasVariants ? null : (productData.stock ?? 0),
         p_has_variants: hasVariants ? 1 : 0,
         p_status: productData.status || 'publicado',
-        p_specifications: productData.specifications ? JSON.stringify(productData.specifications) : '[]',
+        p_specifications: productData.specifications ? JSON.stringify(productData.specifications) : JSON.stringify([]),
         p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
         p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
         p_images_json: JSON.stringify(imagesForDb),
-        p_variants_json: hasVariants ? JSON.stringify(productData.variants || []) : '[]'
+        p_variants_json: hasVariants ? JSON.stringify(productData.variants || []) : JSON.stringify([])
     };
 }
 
@@ -127,6 +128,10 @@ export const productService = {
       return productRepository.upsertFull(conn, spParams);
     });
     
+     if (result.result <= 0) {
+      throw new Error(result.message);
+    }
+    
     return result;
   },
 
@@ -147,16 +152,20 @@ export const productService = {
     }));
 
     const combinedImages = [...(productData.existingImages || []), ...newImagesForDb].map((img, index) => ({
-        src: img.src,
+        src: img.src.startsWith('/') ? img.src.substring(1) : img.src,
         alt: img.alt || productData.name,
         is_primary: index === 0
     }));
     
-    const spParams = buildUpsertParams(productData, combinedImages);
+    const spParams = buildUpsertParams({ ...productData, id: existingProduct.id }, combinedImages);
     
     const result = await dbWithAudit(editorId, async conn => {
         return productRepository.upsertFull(conn, spParams);
     });
+
+     if (result.result <= 0) {
+      throw new Error(result.message);
+    }
 
     return result;
   },
