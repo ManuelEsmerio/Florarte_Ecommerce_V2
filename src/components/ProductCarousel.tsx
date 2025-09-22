@@ -28,9 +28,7 @@ const ProductCarousel = ({ title, subtitle, products, isLoading, cardVariant = '
     setIsQuickViewOpen(true);
   };
   
-  const loading = isLoading === undefined ? products.length === 0 : isLoading;
-
-  if (!loading && products.length === 0) {
+  if (!isLoading && products.length === 0) {
     return null; // Don't render the section if there are no products
   }
 
@@ -46,7 +44,7 @@ const ProductCarousel = ({ title, subtitle, products, isLoading, cardVariant = '
             </p>
         </div>
         <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-8">
-          {loading ? (
+          {isLoading ? (
             Array.from({ length: 4 }).map((_, index) => (
               <ProductCardSkeleton key={index} />
             ))
