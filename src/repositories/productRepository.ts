@@ -183,17 +183,18 @@ export const productRepository = {
   },
 
    /**
-   * Crea un nuevo producto y sus relaciones usando el SP sp_Product_CreateFull.
+   * Crea o actualiza un producto y sus relaciones usando el SP sp_Product_UpsertFull.
    */
-  async createFull(connection: PoolConnection, params: any): Promise<{ id: number, code: string, slug: string }> {
-      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_code, @o_slug, @o_result, @o_message)';
+  async upsertFull(connection: PoolConnection, params: any): Promise<{ id: number, code: string, slug: string }> {
+      const sql = 'CALL sp_Product_UpsertFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_sku_short, @o_slug, @o_result, @o_message)';
       await connection.query(sql, [
+          params.p_product_id, // NULL o 0 para crear
           params.p_name,
           params.p_slug_opt,
-          params.p_code_opt,
+          params.p_sku_seed,
           params.p_description,
           params.p_short_description,
-          params.p_care,
+          params.p_care_instructions,
           params.p_category_id,
           params.p_allow_photo,
           params.p_photo_price,
@@ -208,45 +209,11 @@ export const productRepository = {
           params.p_images_json,
           params.p_variants_json
       ]);
-      const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_product_id AS id, @o_code AS code, @o_slug AS slug, @o_result as result, @o_message as message');
+      const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_product_id AS id, @o_sku_short AS code, @o_slug AS slug, @o_result as result, @o_message as message');
       if ((outParams as any).result <= 0) {
-        throw new Error((outParams as any).message || 'Error en el procedimiento almacenado al crear el producto.');
+        throw new Error((outParams as any).message || 'Error en el procedimiento almacenado sp_Product_UpsertFull.');
       }
       return outParams as { id: number, code: string, slug: string };
-  },
-
-  /**
-   * Actualiza un producto existente y sus relaciones usando el SP sp_Product_UpdateFull.
-   */
-  async updateFull(connection: PoolConnection, params: any): Promise<{ code: string, slug: string }> {
-    const sql = 'CALL sp_Product_UpdateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_code, @o_slug, @o_result, @o_message)';
-    await connection.query(sql, [
-        params.p_product_id,
-        params.p_name,
-        params.p_slug_opt,
-        params.p_code_opt,
-        params.p_description,
-        params.p_short_description,
-        params.p_care,
-        params.p_category_id,
-        params.p_allow_photo,
-        params.p_photo_price,
-        params.p_price,
-        params.p_sale_price,
-        params.p_stock,
-        params.p_has_variants,
-        params.p_status,
-        params.p_specifications,
-        params.p_tag_ids_json,
-        params.p_occasion_ids_json,
-        params.p_images_json,
-        params.p_variants_json
-    ]);
-    const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_code AS code, @o_slug AS slug, @o_result as result, @o_message as message');
-    if ((outParams as any).result <= 0) {
-        throw new Error((outParams as any).message || 'Error en el procedimiento almacenado al actualizar el producto.');
-    }
-    return outParams as { code: string, slug: string };
   },
   
   /**
