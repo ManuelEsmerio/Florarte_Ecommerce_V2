@@ -32,6 +32,10 @@ import {
   Tags,
   CalendarClock,
   Gem,
+  FileImage,
+  FileUp,
+  FileDown,
+  LineChart,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -95,6 +99,10 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/admin/tags', label: 'Etiquetas', icon: Tags },
     { href: '/admin/peak-dates', label: 'Fechas Pico', icon: CalendarClock },
     { href: '/admin/loyalty', label: 'Historial de Puntos', icon: Gem },
+    { href: '/admin/ads', label: 'Anuncios', icon: FileImage },
+    { href: '/admin/import', label: 'Importar', icon: FileUp },
+    { href: '/admin/export', label: 'Exportar', icon: FileDown },
+    { href: '/admin/reports', label: 'Reportes', icon: LineChart },
   ];
 
   const allAdminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
