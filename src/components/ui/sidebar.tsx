@@ -5,6 +5,8 @@ import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { VariantProps, cva } from "class-variance-authority"
 import { PanelLeft } from "lucide-react"
+import * as Collapsible from "@radix-ui/react-collapsible"
+
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
@@ -437,6 +439,51 @@ const SidebarMenuButton = React.forwardRef<
 )
 SidebarMenuButton.displayName = "SidebarMenuButton"
 
+// Submenu components
+const SidebarSubMenu = React.forwardRef<
+    React.ElementRef<typeof Collapsible.Root>,
+    React.ComponentProps<typeof Collapsible.Root>
+>(({ ...props }, ref) => {
+    return <Collapsible.Root ref={ref} {...props} />;
+});
+SidebarSubMenu.displayName = "SidebarSubMenu";
+
+const SidebarSubMenuTrigger = React.forwardRef<
+    React.ElementRef<typeof SidebarMenuButton>,
+    React.ComponentProps<typeof SidebarMenuButton>
+>(({ children, className, ...props }, ref) => {
+    const { state } = useSidebar();
+    return (
+        <Collapsible.Trigger asChild>
+            <SidebarMenuButton ref={ref} className={cn("group-data-[state=collapsed]:[>*:last-child]:hidden", className)} {...props}>
+                {children}
+            </SidebarMenuButton>
+        </Collapsible.Trigger>
+    );
+});
+SidebarSubMenuTrigger.displayName = "SidebarSubMenuTrigger";
+
+const SidebarSubMenuContent = React.forwardRef<
+    React.ElementRef<typeof Collapsible.Content>,
+    React.ComponentProps<typeof Collapsible.Content>
+>(({ children, className, ...props }, ref) => {
+    return (
+        <Collapsible.Content
+            ref={ref}
+            className={cn(
+                "overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down group-data-[state=collapsed]:hidden",
+                className
+            )}
+            {...props}
+        >
+            <SidebarMenu className="ml-4 border-l border-sidebar-border pl-2 my-1">
+                {children}
+            </SidebarMenu>
+        </Collapsible.Content>
+    );
+});
+SidebarSubMenuContent.displayName = "SidebarSubMenuContent";
+
 
 export {
   Sidebar,
@@ -449,5 +496,8 @@ export {
   SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
+  SidebarSubMenu,
+  SidebarSubMenuTrigger,
+  SidebarSubMenuContent,
   useSidebar,
 }

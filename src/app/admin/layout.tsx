@@ -39,6 +39,7 @@ import {
   FileUp,
   FileDown,
   LineChart,
+  ChevronDown,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -101,14 +102,14 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   
   const advancedMenuItems = [
       { 
-        label: 'Importar', 
-        icon: FileUp, 
+        label: 'Avanzado', 
+        icon: Settings, 
         subItems: [
-            { href: '/admin/import', label: 'Carga Masiva' }
+            { href: '/admin/import', label: 'Importar', icon: FileUp },
+            { href: '/admin/export', label: 'Exportar', icon: FileDown },
+            { href: '/admin/reports', label: 'Reportes', icon: LineChart },
         ]
       },
-      { href: '/admin/export', label: 'Exportar', icon: FileDown },
-      { href: '/admin/reports', label: 'Reportes', icon: LineChart },
   ]
 
   const allAdminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
@@ -181,32 +182,25 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                   ))}
                    <SidebarSeparator />
                    {advancedMenuItems.map((item) => 
-                     item.subItems ? (
-                        <SidebarSubMenu key={item.label}>
-                            <SidebarSubMenuTrigger className="h-12 justify-start group-data-[state=collapsed]:justify-center">
-                                <item.icon className="h-5 w-5" />
-                                <span className="text-base group-data-[state=collapsed]:hidden">{item.label}</span>
-                            </SidebarSubMenuTrigger>
-                            <SidebarSubMenuContent>
-                                {item.subItems.map(subItem => (
-                                    <SidebarMenuItem key={subItem.href}>
-                                         <SidebarMenuButton asChild className="h-10">
-                                            <Link href={subItem.href}>{subItem.label}</Link>
-                                         </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                ))}
-                            </SidebarSubMenuContent>
-                        </SidebarSubMenu>
-                     ) : (
-                        <SidebarMenuItem key={item.label}>
-                            <SidebarMenuButton asChild tooltip={item.label} className="h-12 justify-start group-data-[state=collapsed]:justify-center">
-                                <Link href={item.href!} className="link-underline">
-                                    <item.icon className="h-5 w-5" />
-                                    <span className="text-base group-data-[state=collapsed]:hidden">{item.label}</span>
-                                </Link>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                     )
+                     <SidebarSubMenu key={item.label} >
+                        <SidebarSubMenuTrigger className="h-12 justify-start group-data-[state=collapsed]:justify-center" tooltip={item.label}>
+                            <item.icon className="h-5 w-5" />
+                            <span className="text-base group-data-[state=collapsed]:hidden">{item.label}</span>
+                            <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=collapsed]:hidden group-data-[state=open]:rotate-180" />
+                        </SidebarSubMenuTrigger>
+                        <SidebarSubMenuContent>
+                            {item.subItems.map(subItem => (
+                                <SidebarMenuItem key={subItem.href}>
+                                     <SidebarMenuButton asChild className="h-10">
+                                        <Link href={subItem.href}>
+                                            <subItem.icon className="mr-2 h-4 w-4" />
+                                            {subItem.label}
+                                        </Link>
+                                     </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            ))}
+                        </SidebarSubMenuContent>
+                    </SidebarSubMenu>
                    )}
                 </SidebarMenu>
               </SidebarContent>
