@@ -186,7 +186,7 @@ export const productRepository = {
    * Crea un nuevo producto y sus relaciones usando el SP sp_Product_CreateFull.
    */
   async createFull(connection: PoolConnection, params: any): Promise<{ id: number, code: string, slug: string }> {
-      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_code, @o_slug, @o_result, @o_message)';
+      const sql = 'CALL sp_Product_CreateFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_code, @o_slug, @o_result, @o_message)';
       await connection.query(sql, [
           params.p_name,
           params.p_slug_opt,
@@ -200,6 +200,7 @@ export const productRepository = {
           params.p_price,
           params.p_sale_price,
           params.p_stock,
+          params.p_has_variants,
           params.p_status,
           params.p_specifications,
           params.p_tag_ids_json,
