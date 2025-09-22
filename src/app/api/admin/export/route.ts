@@ -32,7 +32,8 @@ function convertToCSV(data: any[]): string {
     if (data.length === 0) return '';
     
     const headers = Object.keys(data[0]);
-    const csvRows = [headers.join(',')];
+    // Añadir el BOM (Byte Order Mark) para que Excel reconozca UTF-8
+    const csvRows = ['\uFEFF' + headers.join(',')];
 
     for (const row of data) {
         const values = headers.map(header => {
