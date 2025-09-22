@@ -180,7 +180,7 @@ export const productService = {
     return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },
 
-  async findRelatedProducts(categoryId: number, excludeProductId: number, limit: number = 4): Promise<Product[]> {
+  async findRelatedProducts(categoryId: number, excludeProductId: number, limit: number = 6): Promise<Product[]> {
     const dbProducts = await productRepository.findRelated(categoryId, excludeProductId, limit);
     return Promise.all(dbProducts.map(p => enrichProduct(p)));
   },

@@ -65,7 +65,7 @@ export const productRepository = {
   /**
    * Obtiene productos relacionados de la misma categoría, excluyendo el actual.
    */
-  async findRelated(categoryId: number, excludeProductId: number, limit: number = 4): Promise<DbProduct[]> {
+  async findRelated(categoryId: number, excludeProductId: number, limit: number = 6): Promise<DbProduct[]> {
     const sql = `
         SELECT * 
         FROM products 
@@ -73,6 +73,7 @@ export const productRepository = {
         AND id != ? 
         AND status = 'publicado' 
         AND is_deleted = 0
+        ORDER BY RAND()
         LIMIT ?;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [categoryId, excludeProductId, limit]);
