@@ -193,7 +193,7 @@ export const productRepository = {
    * Crea o actualiza un producto y sus relaciones usando el SP sp_Product_UpsertFull.
    */
   async upsertFull(connection: PoolConnection, params: any): Promise<UpsertResult> {
-      const sql = 'CALL sp_Product_UpsertFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_sku_short, @o_slug, @o_result, @o_message)';
+      const sql = 'CALL sp_Product_UpsertFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_sku_short, @o_slug, @o_result, @o_message)';
       await connection.query(sql, [
           params.p_product_id,
           params.p_name,
