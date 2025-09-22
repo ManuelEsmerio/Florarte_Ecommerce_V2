@@ -1,5 +1,5 @@
 // src/services/productService.ts
-import { productRepository } from '@/repositories/productRepository';
+import { productRepository, type UpsertResult } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
 import { occasionRepository } from '@/repositories/occasionRepository';
 import { tagRepository } from '@/repositories/tagRepository';
@@ -109,7 +109,7 @@ export const productService = {
   /**
    * Crea un nuevo producto, sube sus imágenes y guarda las relaciones.
    */
-  async createProduct(productData: any, files: File[], creatorId: number) {
+  async createProduct(productData: any, files: File[], creatorId: number): Promise<UpsertResult> {
     
     const imageUrls = await Promise.all(
       files.map((file, index) => saveProductImage(file, `${productData.name}-${Date.now()}-${index}`))
@@ -123,17 +123,21 @@ export const productService = {
 
     const spParams = buildUpsertParams({ ...productData, id: 0 }, imagesForDb);
     
-    await dbWithAudit(creatorId, async (conn: PoolConnection) => {
-      await productRepository.upsertFull(conn, spParams);
+    const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
+      return productRepository.upsertFull(conn, spParams);
     });
+
+    if (result.result <= 0) {
+      throw new Error(result.message || "Error al crear el producto.");
+    }
     
-    return this.getAdminProductList();
+    return result;
   },
 
   /**
    * Actualiza un producto existente.
    */
-  async updateProduct(slug: string, productData: any, files: File[], editorId: number) {
+  async updateProduct(slug: string, productData: any, files: File[], editorId: number): Promise<UpsertResult> {
     const existingProduct = await productRepository.findBySlug(slug);
     if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
     
@@ -154,11 +158,15 @@ export const productService = {
     
     const spParams = buildUpsertParams(productData, combinedImages);
     
-    await dbWithAudit(editorId, async conn => {
-        await productRepository.upsertFull(conn, spParams);
+    const result = await dbWithAudit(editorId, async conn => {
+        return productRepository.upsertFull(conn, spParams);
     });
 
-    return this.getAdminProductList();
+    if (result.result <= 0) {
+        throw new Error(result.message || "Error al actualizar el producto.");
+    }
+
+    return result;
   },
 
   async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {

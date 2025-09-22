@@ -67,9 +67,19 @@ export async function POST(req: NextRequest) {
         
         const productData = JSON.parse(productDataString);
         
-        const newProductData = await productService.createProduct(productData, images, session.dbId);
+        const upsertResult = await productService.createProduct(productData, images, session.dbId);
 
-        return successResponse(newProductData, 201);
+        return successResponse({
+          product: {
+            id: upsertResult.id,
+            slug: upsertResult.slug,
+            code: upsertResult.code,
+          },
+          dbResult: {
+            result: upsertResult.result,
+            message: upsertResult.message,
+          }
+        }, 201);
 
     } catch (error) {
         if (error instanceof ZodError) {

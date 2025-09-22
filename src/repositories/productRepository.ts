@@ -7,6 +7,13 @@ import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/prom
 type TagRow = { id: number; name: string } & RowDataPacket;
 type ImageRow = { src: string; alt: string; is_primary: boolean } & RowDataPacket;
 
+export interface UpsertResult {
+  id: number;
+  code: string;
+  slug: string;
+  result: number;
+  message: string;
+}
 
 export const productRepository = {
   /**
@@ -185,7 +192,7 @@ export const productRepository = {
    /**
    * Crea o actualiza un producto y sus relaciones usando el SP sp_Product_UpsertFull.
    */
-  async upsertFull(connection: PoolConnection, params: any): Promise<{ id: number, code: string, slug: string }> {
+  async upsertFull(connection: PoolConnection, params: any): Promise<UpsertResult> {
       const sql = 'CALL sp_Product_UpsertFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_sku_short, @o_slug, @o_result, @o_message)';
       await connection.query(sql, [
           params.p_product_id,
@@ -210,10 +217,14 @@ export const productRepository = {
           params.p_variants_json
       ]);
       const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_product_id AS id, @o_sku_short AS code, @o_slug AS slug, @o_result as result, @o_message as message');
-      if ((outParams as any).result <= 0) {
-        throw new Error((outParams as any).message || 'Error en el procedimiento almacenado sp_Product_UpsertFull.');
-      }
-      return outParams as { id: number, code: string, slug: string };
+      
+      return {
+        id: outParams.id,
+        code: outParams.code,
+        slug: outParams.slug,
+        result: outParams.result,
+        message: outParams.message,
+      };
   },
   
   /**

@@ -80,9 +80,19 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
 
     const productData = JSON.parse(productDataString);
     
-    const updatedProducts = await productService.updateProduct(slug, productData, images, session.dbId);
+    const upsertResult = await productService.updateProduct(slug, productData, images, session.dbId);
 
-    return successResponse(updatedProducts);
+    return successResponse({
+      product: {
+        id: upsertResult.id,
+        slug: upsertResult.slug,
+        code: upsertResult.code,
+      },
+      dbResult: {
+        result: upsertResult.result,
+        message: upsertResult.message,
+      }
+    });
   } catch (error) {
     if (error instanceof ZodError) {
       return errorHandler(error, 400);
