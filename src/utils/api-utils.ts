@@ -40,7 +40,7 @@ export function successResponse(data: any, status: number = 200, res: NextRespon
  */
 export function errorHandler(error: any, status: number = 500) {
   let errorMessage = "Ocurrió un error inesperado.";
-  if (error instanceof Error && error.message && error.message !== 'null') {
+  if (error instanceof Error && error.message && error.message.trim() !== '' && error.message !== 'null') {
       errorMessage = error.message;
   }
   
