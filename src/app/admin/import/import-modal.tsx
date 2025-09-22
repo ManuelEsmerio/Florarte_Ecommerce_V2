@@ -16,7 +16,9 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 
 const importSchema = z.object({
   dataType: z.string().min(1, 'Debes seleccionar un tipo de dato.'),
-  file: z.instanceof(File).refine(file => file.size > 0, 'Debes seleccionar un archivo CSV.'),
+  file: z.any()
+    .refine(file => file?.size > 0, 'Debes seleccionar un archivo CSV.')
+    .refine(file => file instanceof File, 'El valor debe ser un archivo.'),
 });
 
 type ImportFormValues = z.infer<typeof importSchema>;
@@ -45,6 +47,9 @@ export function ImportModal({ isOpen, onOpenChange }: ImportModalProps) {
 
   const form = useForm<ImportFormValues>({
     resolver: zodResolver(importSchema),
+    defaultValues: {
+      file: null,
+    }
   });
 
   const { control, handleSubmit, setValue, watch, reset } = form;
@@ -70,7 +75,7 @@ export function ImportModal({ isOpen, onOpenChange }: ImportModalProps) {
   }, [setValue]);
 
   const handleRemoveFile = () => {
-    setValue('file', new File([], ''), { shouldValidate: true });
+    setValue('file', null, { shouldValidate: true });
   };
   
   const handleClose = () => {
