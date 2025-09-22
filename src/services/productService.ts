@@ -52,27 +52,28 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
 }
 
 const buildUpsertParams = (productData: any, imagesForDb: any[]) => {
+    const hasVariants = !!productData.has_variants;
     return {
         p_product_id: productData.id || 0,
         p_name: productData.name,
         p_slug_opt: productData.slug || null,
-        p_sku_seed: productData.code || null, // Se usa como base para el SKU
+        p_sku_seed: productData.code || null,
         p_description: productData.description || null,
         p_short_description: productData.short_description || null,
         p_care_instructions: productData.care || null,
         p_category_id: productData.category_id,
         p_allow_photo: productData.allow_photo ? 1 : 0,
         p_photo_price: productData.photo_price || 0,
-        p_price: productData.has_variants ? null : productData.price,
-        p_sale_price: productData.has_variants ? null : (productData.sale_price || null),
-        p_stock: productData.has_variants ? null : productData.stock,
-        p_has_variants: productData.has_variants ? 1 : 0,
+        p_price: hasVariants ? null : (productData.price ?? 0),
+        p_sale_price: hasVariants ? null : (productData.sale_price || null),
+        p_stock: hasVariants ? null : (productData.stock ?? 0),
+        p_has_variants: hasVariants ? 1 : 0,
         p_status: productData.status || 'publicado',
         p_specifications: productData.specifications && productData.specifications.length > 0 ? JSON.stringify(productData.specifications) : null,
         p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
         p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
         p_images_json: JSON.stringify(imagesForDb),
-        p_variants_json: productData.has_variants ? JSON.stringify(productData.variants || []) : '[]'
+        p_variants_json: hasVariants ? JSON.stringify(productData.variants || []) : '[]'
     };
 }
 
