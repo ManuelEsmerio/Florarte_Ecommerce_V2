@@ -18,7 +18,6 @@ const importSchema = z.object({
   dataType: z.string().min(1, 'Debes seleccionar un tipo de dato.'),
   file: z.any()
     .refine(file => file?.size > 0, 'Debes seleccionar un archivo CSV.')
-    .refine(file => file instanceof File, 'El valor debe ser un archivo.'),
 });
 
 type ImportFormValues = z.infer<typeof importSchema>;
