@@ -33,7 +33,7 @@ export const orderRepository = {
   /**
    * Obtiene todos los pedidos para el panel de administración.
    */
-  async findAllForAdmin(filters: { search: string, status: string[] }): Promise<any[]> {
+  async findAllForAdmin(filters: { search: string, status: string[], from?: string, to?: string }): Promise<any[]> {
     let sql = `
       SELECT 
         o.id, o.delivery_date, o.total, o.subtotal, o.shipping_cost, o.coupon_discount,
@@ -41,7 +41,8 @@ export const orderRepository = {
         u.name as customerName, u.email as customerEmail,
         d.name as deliveryDriverName,
         c.code as coupon_code,
-        o.delivery_time_slot
+        o.delivery_time_slot,
+        o.created_at
       FROM orders o
       JOIN users u ON o.user_id = u.id
       JOIN order_statuses os ON o.order_status_id = os.id
@@ -59,6 +60,15 @@ export const orderRepository = {
     if (filters.status.length > 0 && filters.status[0] !== '') {
        whereClauses.push('os.code IN (?)');
        params.push(filters.status);
+    }
+
+    if (filters.from) {
+        whereClauses.push('o.created_at >= ?');
+        params.push(filters.from);
+    }
+    if (filters.to) {
+        whereClauses.push('o.created_at <= ?');
+        params.push(filters.to);
     }
     
     if (whereClauses.length > 0) {

@@ -13,7 +13,7 @@ export const userService = {
   /**
    * Obtiene todos los usuarios para el panel de administración, aplicando filtros.
    */
-  async getAllUsersForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string, roles: string[] }): Promise<User[]> {
+  async getAllUsersForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string, roles: string[], from?: string, to?: string }): Promise<User[]> {
     const dbUsers = await userRepository.findAllForAdmin(filters);
     const users = dbUsers.map(mapDbUserToUser);
     return users;

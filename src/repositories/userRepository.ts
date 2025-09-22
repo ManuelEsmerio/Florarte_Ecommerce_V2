@@ -7,7 +7,7 @@ const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url'];
 
 export const userRepository = {
 
-  async findAllForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string, roles: string[] }): Promise<DbUser[]> {
+  async findAllForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string, roles: string[], from?: string, to?: string }): Promise<DbUser[]> {
     let sql = 'SELECT * FROM users';
     const params: (string | number | string[])[] = [];
 
@@ -28,6 +28,15 @@ export const userRepository = {
         params.push(filters.roles);
     }
     
+    if (filters.from) {
+        conditions.push('created_at >= ?');
+        params.push(filters.from);
+    }
+    if (filters.to) {
+        conditions.push('created_at <= ?');
+        params.push(filters.to);
+    }
+
     if (conditions.length > 0) {
         sql += ` WHERE ${conditions.join(' AND ')}`;
     }

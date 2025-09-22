@@ -33,7 +33,7 @@ export const orderService = {
    * @param filters - Opciones de filtrado como término de búsqueda y estado.
    * @returns Una promesa que resuelve a un array de objetos Order.
    */
-  async getAllOrdersForAdmin(filters: { search: string, status: string[] }): Promise<Order[]> {
+  async getAllOrdersForAdmin(filters: { search: string, status: string[], from?: string, to?: string }): Promise<Order[]> {
     const dbOrders = await orderRepository.findAllForAdmin(filters);
     return dbOrders.map(row => ({
       id: row.id,
