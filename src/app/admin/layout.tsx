@@ -1,4 +1,4 @@
-
+// src/app/admin/layout.tsx
 
 'use client';
 
@@ -13,6 +13,9 @@ import {
   SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
+  SidebarSubMenu,
+  SidebarSubMenuContent,
+  SidebarSubMenuTrigger,
 } from '@/components/ui/sidebar';
 import {
   Users,
@@ -50,16 +53,10 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useTheme } from 'next-themes';
-import { cn } from '@/lib/utils';
 import { ThemeCustomizer } from './ThemeCustomizer';
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { Alegreya, Alegreya_Sans } from 'next/font/google';
 
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
@@ -100,10 +97,19 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     { href: '/admin/peak-dates', label: 'Fechas Pico', icon: CalendarClock },
     { href: '/admin/loyalty', label: 'Historial de Puntos', icon: Gem },
     { href: '/admin/ads', label: 'Anuncios', icon: FileImage },
-    { href: '/admin/import', label: 'Importar', icon: FileUp },
-    { href: '/admin/export', label: 'Exportar', icon: FileDown },
-    { href: '/admin/reports', label: 'Reportes', icon: LineChart },
   ];
+  
+  const advancedMenuItems = [
+      { 
+        label: 'Importar', 
+        icon: FileUp, 
+        subItems: [
+            { href: '/admin/import', label: 'Carga Masiva' }
+        ]
+      },
+      { href: '/admin/export', label: 'Exportar', icon: FileDown },
+      { href: '/admin/reports', label: 'Reportes', icon: LineChart },
+  ]
 
   const allAdminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
   
@@ -173,6 +179,35 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   ))}
+                   <SidebarSeparator />
+                   {advancedMenuItems.map((item) => 
+                     item.subItems ? (
+                        <SidebarSubMenu key={item.label}>
+                            <SidebarSubMenuTrigger className="h-12 justify-start group-data-[state=collapsed]:justify-center">
+                                <item.icon className="h-5 w-5" />
+                                <span className="text-base group-data-[state=collapsed]:hidden">{item.label}</span>
+                            </SidebarSubMenuTrigger>
+                            <SidebarSubMenuContent>
+                                {item.subItems.map(subItem => (
+                                    <SidebarMenuItem key={subItem.href}>
+                                         <SidebarMenuButton asChild className="h-10">
+                                            <Link href={subItem.href}>{subItem.label}</Link>
+                                         </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                ))}
+                            </SidebarSubMenuContent>
+                        </SidebarSubMenu>
+                     ) : (
+                        <SidebarMenuItem key={item.label}>
+                            <SidebarMenuButton asChild tooltip={item.label} className="h-12 justify-start group-data-[state=collapsed]:justify-center">
+                                <Link href={item.href!} className="link-underline">
+                                    <item.icon className="h-5 w-5" />
+                                    <span className="text-base group-data-[state=collapsed]:hidden">{item.label}</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                     )
+                   )}
                 </SidebarMenu>
               </SidebarContent>
               <SidebarFooter>
