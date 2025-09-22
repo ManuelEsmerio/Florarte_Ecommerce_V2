@@ -1,4 +1,3 @@
-
 // src/app/admin/testimonials/page.tsx
 'use client';
 
@@ -9,19 +8,18 @@ import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowMode
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { columns } from './columns';
 import type { Testimonial } from '@/lib/definitions';
-import { testimonials as allTestimonials } from '@/lib/data/testimonials-data';
 import type { TestimonialStatus } from './columns';
 import { useProductContext } from '@/context/ProductContext';
 
 
 export default function TestimonialsPage() {
   const { toast } = useToast();
-  const { testimonials, fetchAppData } = useProductContext();
+  const { testimonials, fetchAppData, isLoading: isContextLoading } = useProductContext();
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    setIsLoading(testimonials.length === 0);
-  }, [testimonials]);
+    setIsLoading(isContextLoading);
+  }, [isContextLoading]);
   
   const handleUpdateStatus = useCallback(async (id: number, status: TestimonialStatus) => {
     // This is a simulation, in a real app you would call an API endpoint.

@@ -38,6 +38,7 @@ export default function LoyaltyHistoryPage() {
   }, [apiFetch, toast]);
 
   useEffect(() => {
+    // This check ensures we only fetch once on component mount
     if (!fetchInitiated.current) {
         fetchInitiated.current = true;
         fetchData();

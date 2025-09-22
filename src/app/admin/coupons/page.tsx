@@ -52,7 +52,7 @@ import { useProductContext } from '@/context/ProductContext';
 export default function CouponsPage() {
   const { toast } = useToast();
   const { apiFetch } = useAuth();
-  const { products, categories } = useProductContext();
+  const { products, categories, fetchAppData } = useProductContext();
 
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [customers, setCustomers] = useState<User[]>([]);

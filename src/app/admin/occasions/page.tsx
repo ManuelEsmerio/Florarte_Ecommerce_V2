@@ -12,43 +12,28 @@ import { columns } from './columns';
 import { OccasionForm } from './occasion-form';
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useProductContext } from '@/context/ProductContext';
 
 
 export default function OccasionsPage() {
   const { toast } = useToast();
   const { apiFetch } = useAuth();
-  const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const { occasions, fetchAppData, isLoading: isContextLoading } = useProductContext();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
   const [updatingVisibilityId, setUpdatingVisibilityId] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion | null>(null);
-  const fetchInitiated = useRef(false);
 
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-        const res = await apiFetch('/api/admin/occasions');
-        const data = await handleApiResponse(res, []);
-        setOccasions(data);
-    } catch(err: any) {
-        toast({ title: 'Error', description: err.message, variant: 'destructive'});
-    } finally {
-        setIsLoading(false);
-    }
-  }, [apiFetch, toast]);
-
   useEffect(() => {
-    if (!fetchInitiated.current) {
-        fetchInitiated.current = true;
-        fetchData();
-    }
-  }, [fetchData]);
+    setIsLoading(isContextLoading);
+  }, [isContextLoading]);
+
 
   const handleAdd = () => {
     setSelectedOccasion(null);
@@ -66,7 +51,7 @@ export default function OccasionsPage() {
       const res = await apiFetch(`/api/admin/occasions/${id}`, { method: 'DELETE' });
       await handleApiResponse(res);
       toast({ title: '¡Ocasión Eliminada!', description: 'La ocasión se ha eliminado correctamente.', variant: 'success' });
-      await fetchData();
+      await fetchAppData();
     } catch (error: any) {
       toast({ title: 'Error al eliminar', description: error.message, variant: 'destructive' });
     } finally {
@@ -95,7 +80,7 @@ export default function OccasionsPage() {
         await handleApiResponse(res);
         toast({ title: isEditing ? '¡Ocasión Actualizada!' : '¡Ocasión Creada!', description: 'La ocasión ha sido guardada.', variant: 'success'});
         setIsFormOpen(false);
-        await fetchData();
+        await fetchAppData();
     } catch (error: any) {
         toast({ title: 'Error al guardar', description: error.message, variant: 'destructive' });
     } finally {
@@ -121,13 +106,13 @@ export default function OccasionsPage() {
         description: `La ocasión "${occasion.name}" ahora ${updatedData.show_on_home ? 'se mostrará' : 'no se mostrará'} en la página de inicio.`,
         variant: 'success'
       });
-      await fetchData();
+      await fetchAppData();
     } catch (error: any) {
       toast({ title: 'Error al actualizar', description: error.message, variant: 'destructive' });
     } finally {
       setUpdatingVisibilityId(null);
     }
-  }, [apiFetch, fetchData, toast]);
+  }, [apiFetch, fetchAppData, toast]);
 
   const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, onToggleShowOnHome: handleToggleShowOnHome, isDeletingId, updatingVisibilityId }), [isDeletingId, handleToggleShowOnHome, updatingVisibilityId]);
 

@@ -42,7 +42,8 @@ import { useDebounce } from '@/hooks/use-debounce';
 export default function OrdersPage() {
   const { apiFetch } = useAuth();
   const { toast } = useToast();
-  const [orders, setOrders] = useState<Order[]>([]);
+  const { orders, fetchAppData, isLoading: isContextLoading } = useProductContext();
+
   const [deliveryDrivers, setDeliveryDrivers] = useState<DeliveryUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -56,22 +57,10 @@ export default function OrdersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  
-  const fetchOrders = useCallback(async () => {
-    setIsLoading(true);
-    try {
-        const params = new URLSearchParams();
-        params.append('search', debouncedSearchTerm);
-        params.append('status', statusFilter.join(','));
-        const res = await apiFetch(`/api/admin/orders?${params.toString()}`);
-        const data = await handleApiResponse(res, []);
-        setOrders(data);
-    } catch(err: any) {
-        toast({ title: 'Error al cargar pedidos', description: err.message, variant: 'destructive'});
-    } finally {
-        setIsLoading(false);
-    }
-  }, [apiFetch, debouncedSearchTerm, statusFilter, toast]);
+
+  useEffect(() => {
+    setIsLoading(isContextLoading);
+  }, [isContextLoading]);
 
   const fetchDeliveryDrivers = useCallback(async () => {
     try {
@@ -84,9 +73,8 @@ export default function OrdersPage() {
   }, [apiFetch, toast]);
 
   useEffect(() => {
-    fetchOrders();
     fetchDeliveryDrivers();
-  }, [fetchOrders, fetchDeliveryDrivers]);
+  }, [fetchDeliveryDrivers]);
 
   const handleUpdateStatus = useCallback(async (orderId: number, newStatus: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }) => {
     try {
@@ -101,11 +89,11 @@ export default function OrdersPage() {
         description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
         variant: 'success'
       });
-      fetchOrders();
+      fetchAppData();
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     }
-  }, [fetchOrders, toast, apiFetch]);
+  }, [fetchAppData, toast, apiFetch]);
 
   const handleCancelOrder = useCallback(async (orderId: number) => {
     try {

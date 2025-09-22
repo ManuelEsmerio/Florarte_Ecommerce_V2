@@ -92,20 +92,22 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   
   useEffect(() => {
     const isAdminRoute = pathname.startsWith('/admin');
+    
     // We wait for auth to be resolved before fetching data.
     if (!authLoading && (!fetchInitiated.current || lastPathIsAdmin.current !== isAdminRoute)) {
-      if(isAdminRoute) {
-          fetchInitiated.current = true;
-          lastPathIsAdmin.current = isAdminRoute;
-          fetchAppData();
-      } else {
-          // for public routes, we don't need to re-fetch on every navigation
-           if(!fetchInitiated.current) {
-              fetchInitiated.current = true;
-              lastPathIsAdmin.current = isAdminRoute;
-              fetchAppData();
-           }
-      }
+        // For admin routes, fetch data on every navigation that crosses the admin boundary
+        if(isAdminRoute) {
+            fetchInitiated.current = true;
+            lastPathIsAdmin.current = isAdminRoute;
+            fetchAppData();
+        } else {
+            // For public routes, we only fetch once per session
+             if(!fetchInitiated.current) {
+                fetchInitiated.current = true;
+                lastPathIsAdmin.current = isAdminRoute;
+                fetchAppData();
+             }
+        }
     }
   }, [pathname, fetchAppData, authLoading]);
 

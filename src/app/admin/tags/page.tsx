@@ -19,7 +19,7 @@ import { useProductContext } from '@/context/ProductContext';
 export default function TagsPage() {
   const { toast } = useToast();
   const { apiFetch } = useAuth();
-  const { tags, setTags, fetchAppData } = useProductContext();
+  const { tags, fetchAppData, isLoading: isContextLoading } = useProductContext();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<number | null>(null);
@@ -27,9 +27,8 @@ export default function TagsPage() {
   const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
   
   useEffect(() => {
-    // We get tags from the context, so just handle loading state
-    setIsLoading(tags.length === 0);
-  }, [tags]);
+    setIsLoading(isContextLoading);
+  }, [isContextLoading]);
 
 
   const handleAdd = () => {
