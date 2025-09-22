@@ -39,7 +39,11 @@ export function successResponse(data: any, status: number = 200, res: NextRespon
  * @returns Un objeto NextResponse.
  */
 export function errorHandler(error: any, status: number = 500) {
-  const errorMessage = error instanceof Error ? error.message : "Ocurrió un error inesperado.";
+  let errorMessage = "Ocurrió un error inesperado.";
+  if (error instanceof Error && error.message && error.message !== 'null') {
+      errorMessage = error.message;
+  }
+  
   const errorCode = error.code || null; // Captura el código de error si existe
 
   console.error(`[API Error]: ${errorMessage}`, { status, code: errorCode, errorObj: error });

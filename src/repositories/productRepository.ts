@@ -209,7 +209,7 @@ export const productRepository = {
       ]);
       const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_product_id AS id, @o_code AS code, @o_slug AS slug, @o_result as result, @o_message as message');
       if ((outParams as any).result <= 0) {
-        throw new Error((outParams as any).message);
+        throw new Error((outParams as any).message || 'Error en el procedimiento almacenado al crear el producto.');
       }
       return outParams as { id: number, code: string, slug: string };
   },
@@ -242,7 +242,7 @@ export const productRepository = {
     ]);
     const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_code AS code, @o_slug AS slug, @o_result as result, @o_message as message');
     if ((outParams as any).result <= 0) {
-        throw new Error((outParams as any).message);
+        throw new Error((outParams as any).message || 'Error en el procedimiento almacenado al actualizar el producto.');
     }
     return outParams as { code: string, slug: string };
   },
