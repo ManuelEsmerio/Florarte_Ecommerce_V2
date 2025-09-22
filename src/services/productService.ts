@@ -69,7 +69,7 @@ const buildUpsertParams = (productData: any, imagesForDb: any[]) => {
         p_stock: hasVariants ? null : (productData.stock ?? 0),
         p_has_variants: hasVariants ? 1 : 0,
         p_status: productData.status || 'publicado',
-        p_specifications: productData.specifications && productData.specifications.length > 0 ? JSON.stringify(productData.specifications) : null,
+        p_specifications: productData.specifications ? JSON.stringify(productData.specifications) : '[]',
         p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
         p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
         p_images_json: JSON.stringify(imagesForDb),
@@ -126,10 +126,6 @@ export const productService = {
     const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
       return productRepository.upsertFull(conn, spParams);
     });
-
-    if (result.result <= 0) {
-      throw new Error(result.message || "Error al crear el producto.");
-    }
     
     return result;
   },
@@ -161,10 +157,6 @@ export const productService = {
     const result = await dbWithAudit(editorId, async conn => {
         return productRepository.upsertFull(conn, spParams);
     });
-
-    if (result.result <= 0) {
-        throw new Error(result.message || "Error al actualizar el producto.");
-    }
 
     return result;
   },
