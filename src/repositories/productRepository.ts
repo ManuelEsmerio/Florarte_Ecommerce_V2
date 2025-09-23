@@ -1,3 +1,4 @@
+
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
@@ -124,7 +125,7 @@ export const productRepository = {
    * Encuentra las imágenes de una variante de producto.
    */
   async findImagesByVariantId(variantId: number): Promise<ImageRow[]> {
-    const sql = `SELECT id, image_url as src, alt_text as alt, is_primary FROM product_variant_images WHERE variant_id = ? AND is_deleted = 0 ORDER BY display_order ASC, id ASC`;
+    const sql = `SELECT id, image_url as src, alt_text as alt, is_primary FROM product_variant_images WHERE variant_id = ? AND is_deleted = 0 ORDER BY display_order ASC, is_primary DESC, id ASC`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [variantId]);
     return rows as ImageRow[];
   },

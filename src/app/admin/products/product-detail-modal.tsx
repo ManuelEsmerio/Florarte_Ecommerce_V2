@@ -105,9 +105,25 @@ export function ProductDetailModal({
   product,
 }: ProductDetailModalProps) {
 
-  // The modal now receives the full product object directly.
-  // No need to fetch again.
   const isLoading = !product;
+
+  const imagesToShow = useMemo(() => {
+    if (!product) return [];
+    
+    // Si hay imágenes principales, úsalas.
+    if (product.images && product.images.length > 0) {
+      return product.images;
+    }
+    
+    // Si no, busca la primera variante con imágenes y úsalas como fallback.
+    const firstVariantWithImages = product.variants?.find(v => v.images && v.images.length > 0);
+    if (firstVariantWithImages) {
+      return firstVariantWithImages.images!;
+    }
+    
+    // Si no hay ninguna imagen, usa la imagen de placeholder del producto principal.
+    return [{ src: product.image, alt: product.name, is_primary: true }];
+  }, [product]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -125,7 +141,7 @@ export function ProductDetailModal({
                     <div className="space-y-4">
                         <Carousel className="w-full">
                             <CarouselContent>
-                                {(product.images && product.images.length > 0 ? product.images : [{src: product.image, alt: product.name, is_primary: true}]).map((image, index) => (
+                                {imagesToShow.map((image, index) => (
                                 <CarouselItem key={image?.id || index}>
                                     <div className="aspect-square relative rounded-lg overflow-hidden">
                                     <Image

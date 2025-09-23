@@ -1,3 +1,4 @@
+
 // src/services/productService.ts
 import { productRepository, type UpsertResult } from '@/repositories/productRepository';
 import { categoryRepository } from '@/repositories/categoryRepository';
@@ -32,20 +33,31 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
       console.error(`Error parsing variant specifications for product ID ${dbProduct.id}, variant ${v.id}:`, e);
     }
     const variantImages = await productRepository.findImagesByVariantId(v.id);
-    return { ...v, specifications: specs, images: variantImages.map(img => ({...img, src: getPublicUrlForPath(img.src)})) };
+    return { ...v, specifications: specs, images: variantImages.map(img => ({...img, id: Math.random(), src: getPublicUrlForPath(img.src)})) };
   }));
 
 
   const mappedProduct = mapDbProductToProduct(dbProduct);
-  const primaryImage = images.find(img => img.is_primary) || images[0] || null;
+  
+  let productImages = images.map(img => ({ ...img, id: Math.random(), src: getPublicUrlForPath(img.src) }));
+  
+  // Fallback logic: If no main images, use images from the first variant that has them.
+  if (productImages.length === 0 && variants.length > 0) {
+      const firstVariantWithImages = variants.find(v => v.images && v.images.length > 0);
+      if (firstVariantWithImages) {
+          productImages = firstVariantWithImages.images!;
+      }
+  }
+
+  const primaryImage = productImages.find(img => img.is_primary) || productImages[0] || null;
   const category = categories.find(c => c.id === dbProduct.category_id);
 
   return {
     ...mappedProduct,
     is_deleted: dbProduct.is_deleted,
     category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '', show_on_home: false },
-    image: getPublicUrlForPath(primaryImage?.src || ''),
-    images: images.map(img => ({ ...img, id: Math.random(), src: getPublicUrlForPath(img.src) })), // Added random id for client key
+    image: primaryImage?.src || '/placehold.webp',
+    images: productImages,
     tags: tags.map(t => ({ id: t.id, name: t.name })),
     variants,
     occasions,
