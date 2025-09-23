@@ -1,4 +1,3 @@
-
 // src/app/admin/products/product-form.tsx
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -75,11 +74,11 @@ const productFormSchema = z.object({
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Debes agregar al menos una variante.", path: ["variants"] });
         }
     } else {
-        if (data.price === undefined || data.price === null || data.price <= 0) {
-            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El precio es requerido.", path: ["price"] });
+        if (data.price === undefined || data.price === null || isNaN(data.price) || data.price <= 0) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El precio es requerido y debe ser mayor a 0.", path: ["price"] });
         }
-        if (data.stock === undefined || data.stock === null || data.stock < 0) {
-            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido.", path: ["stock"] });
+        if (data.stock === undefined || data.stock === null || isNaN(data.stock) || data.stock < 0) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "El stock es requerido y no puede ser negativo.", path: ["stock"] });
         }
     }
     if (data.allow_photo && (data.photo_price === undefined || data.photo_price <= 0)) {
@@ -146,9 +145,12 @@ function Step1_Info({ categories, occasions, tags }: { categories: ProductCatego
 }
 
 function Step2_PriceAndMedia() {
+    const { watch } = useFormContext<ProductFormValues>();
+    const hasVariants = watch('has_variants');
     return (
         <div className="space-y-6">
             <PriceFields />
+            {!hasVariants && <MediaFields watch={watch} isSaving={false} />}
         </div>
     );
 }
@@ -173,7 +175,7 @@ function Step3_Details() {
                     <FormField control={control} name="photo_price" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Precio de la foto <span className="text-destructive">*</span></FormLabel>
-                            <FormControl><Input type="number" placeholder="50.00" value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? null : parseFloat(e.target.value))} /></FormControl>
+                            <FormControl><Input type="number" placeholder="50.00" value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? 0 : parseFloat(e.target.value))} /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -200,11 +202,10 @@ function PriceFields() {
             ) : (
                 <div className="mt-4 space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <FormField control={control} name="price" render={({ field }) => (<FormItem><FormLabel>Precio <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" placeholder="850.00" value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? null : parseFloat(e.target.value))}/></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name="price" render={({ field }) => (<FormItem><FormLabel>Precio <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" placeholder="850.00" value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? 0 : parseFloat(e.target.value))}/></FormControl><FormMessage /></FormItem>)} />
                         <FormField control={control} name="sale_price" render={({ field }) => (<FormItem><FormLabel>Precio de Oferta</FormLabel><FormControl><Input type="number" placeholder="750.00" value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? null : parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField control={control} name="stock" render={({ field }) => (<FormItem><FormLabel>Existencia (Stock) <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" placeholder="20" value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? null : parseInt(e.target.value, 10))}/></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name="stock" render={({ field }) => (<FormItem><FormLabel>Existencia (Stock) <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" placeholder="20" value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? 0 : parseInt(e.target.value, 10))}/></FormControl><FormMessage /></FormItem>)} />
                     </div>
-                    <MediaFields isSaving={false} />
                 </div>
             )}
         </div>
@@ -238,7 +239,7 @@ function SpecificationsField({ name, label }: { name: any, label: string }) {
 }
 
 function VariantsField() {
-    const { control, getValues, setValue } = useFormContext<ProductFormValues>();
+    const { control, getValues, setValue, watch } = useFormContext<ProductFormValues>();
     const { fields, append, remove } = useFieldArray({ control, name: "variants" });
     const { toast } = useToast();
 
@@ -300,14 +301,14 @@ function VariantsField() {
                      <div className="flex-grow space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                            <FormField control={control} name={`variants.${index}.name`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre Variante <span className="text-destructive">*</span></FormLabel><FormControl><Input {...field} placeholder="Ej: 50 Rosas" /></FormControl><FormMessage /></FormItem>)} />
-                           <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? 0 : parseInt(e.target.value, 10))} /></FormControl><FormMessage /></FormItem>)} />
-                           <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? 0 : parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.stock`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Stock <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} onChange={e => field.onChange(e.target.value === '' ? 0 : parseInt(e.target.value, 10))} /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} onChange={e => field.onChange(e.target.value === '' ? 0 : parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio de Oferta</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? null : parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel className="text-xs">SKU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Se genera al guardar" disabled /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.short_description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Desc. Corta (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Descripción breve de la variante" /></FormControl><FormMessage /></FormItem>)} />
                         </div>
                         <div className="mt-4">
-                            <MediaFields variantIndex={index} isSaving={false} />
+                            <MediaFields watch={watch} isSaving={false} variantIndex={index} />
                         </div>
                         <div className="mt-4">
                             <SpecificationsField name={`variants.${index}.specifications`} label="Especificaciones de la Variante" />
@@ -320,8 +321,8 @@ function VariantsField() {
     );
 }
 
-function MediaFields({ isSaving, variantIndex }: { isSaving: boolean, variantIndex?: number }) {
-    const { control, setValue, getValues } = useFormContext<ProductFormValues>();
+function MediaFields({ watch, isSaving, variantIndex }: { watch: Function, isSaving: boolean, variantIndex?: number }) {
+    const { setValue } = useFormContext<ProductFormValues>();
     const isVariantField = typeof variantIndex === 'number';
 
     const currentImages = watch(isVariantField ? `variants.${variantIndex}.images` : 'main_images' as any) || [];
@@ -424,7 +425,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
       defaultValues: {
         name: '', code: '', description: '', short_description: '', specifications: [],
         category_id: 0, occasion_ids: [], tag_ids: [], has_variants: false,
-        price: undefined, stock: undefined, sale_price: undefined, variants: [], care: '',
+        price: 0, stock: 0, sale_price: undefined, variants: [], care: '',
         allow_photo: false, photo_price: 0, main_images: [],
       }
     });
@@ -449,9 +450,9 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                     occasion_ids: productToLoad.occasions?.map(o => o.id) || [],
                     tag_ids: productToLoad.tags?.map(t => t.id) || [],
                     has_variants: productToLoad.has_variants,
-                    price: productToLoad.price || undefined,
+                    price: productToLoad.price || 0,
                     sale_price: productToLoad.sale_price || undefined,
-                    stock: productToLoad.stock ?? undefined,
+                    stock: productToLoad.stock ?? 0,
                     variants: productToLoad.variants?.map(v => ({
                         ...v,
                         sale_price: v.sale_price || undefined,
@@ -477,7 +478,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                 defaultValues = {
                     name: '', slug: '', code: '', description: '', short_description: '', specifications: [],
                     category_id: 0, occasion_ids: [], tag_ids: [], has_variants: false,
-                    price: undefined, stock: undefined, sale_price: undefined, variants: [], care: '',
+                    price: 0, stock: 0, sale_price: undefined, variants: [], care: '',
                     allow_photo: false, photo_price: 0, main_images: [],
                 };
             }
