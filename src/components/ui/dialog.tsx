@@ -33,12 +33,12 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideCloseButton?: boolean }
->(({ className, children, hideCloseButton = false, ...props }, ref) => {
+>(({ className, children, hideCloseButton = false, onInteractOutside, ...props }, ref) => {
   const contentRef = React.useRef<HTMLDivElement>(null)
   
   React.useImperativeHandle(ref, () => contentRef.current!);
 
-  const handleInteractOutside = (e: Event) => {
+  const handleDefaultInteractOutside = (e: Event) => {
       e.preventDefault();
       if (contentRef.current) {
           contentRef.current.classList.remove('animate-shake');
@@ -62,7 +62,7 @@ const DialogContent = React.forwardRef<
             return;
           }
         }}
-        onInteractOutside={hideCloseButton ? handleInteractOutside : (e) => e.preventDefault()}
+        onInteractOutside={onInteractOutside || (hideCloseButton ? handleDefaultInteractOutside : (e) => e.preventDefault())}
         className={cn(
           "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-top-2 sm:rounded-lg",
           className
