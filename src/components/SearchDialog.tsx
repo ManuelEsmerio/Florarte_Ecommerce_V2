@@ -23,6 +23,7 @@ import QuickView from './QuickView';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipProvider, TooltipContent, TooltipTrigger } from './ui/tooltip';
+import { Skeleton } from './ui/skeleton';
 
 // Creamos un tipo para los resultados de búsqueda que pueden ser productos o variantes
 type SearchResult = Product & {
@@ -30,6 +31,20 @@ type SearchResult = Product & {
   variantName?: string;
   variantId?: number;
 };
+
+const SearchResultItemSkeleton = () => (
+    <div className="flex items-center gap-4 p-2">
+      <Skeleton className="h-16 w-16 rounded-md flex-shrink-0" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+      </div>
+      <div className="flex items-center gap-1">
+        <Skeleton className="h-8 w-8 rounded-full" />
+        <Skeleton className="h-8 w-8 rounded-full" />
+      </div>
+    </div>
+  );
 
 export function SearchDialog() {
   const { products: contextProducts, isLoading: isContextLoading, fetchAppData } = useProductContext();
@@ -68,18 +83,19 @@ export function SearchDialog() {
     const processingId = item.isVariant ? `${item.id}-${item.variantId}` : `${item.id}`;
     setProcessingProductId(processingId);
 
+    const productInContext = contextProducts.find(p => p.id === item.id);
+    if (!productInContext) return;
+
     if (isProductInCart(item.id, item.variantId)) {
-        // La funcionalidad de remover por variante específica necesitaría una lógica más compleja.
-        // Por ahora, si es una variante, abrimos QuickView para que el usuario gestione desde ahí.
         if (item.isVariant) {
-            handleQuickView(contextProducts.find(p => p.id === item.id)!);
+            handleQuickView(productInContext);
         } else if (removeFromCartByProductId) {
             await removeFromCartByProductId(item.id);
             toast({ title: 'Producto eliminado', description: `${item.name} ha sido eliminado de tu carrito.`});
         }
     } else {
         if (item.has_variants) {
-          handleQuickView(contextProducts.find(p => p.id === item.id)!);
+          handleQuickView(productInContext);
         } else if (addToCart) {
            await addToCart({ product: item, quantity: 1 });
         }
@@ -99,9 +115,8 @@ export function SearchDialog() {
     
     return contextProducts.flatMap(p => {
         if (p.has_variants && p.variants && p.variants.length > 0) {
-            // Si tiene variantes, devolvemos un array de variantes, no el producto padre
             return p.variants.map(v => ({
-                ...p, // Heredamos datos del padre
+                ...p,
                 id: p.id,
                 variantId: v.id,
                 isVariant: true,
@@ -111,12 +126,10 @@ export function SearchDialog() {
                 sale_price: v.sale_price,
                 code: v.code || 'N/A',
                 stock: v.stock,
-                // Usar imagen de la variante, con fallback a la del producto
                 image: v.images?.[0]?.src || p.image || '/placehold.webp',
                 images: v.images,
             }));
         }
-        // Si no tiene variantes, devolvemos el producto tal cual
         return { ...p, isVariant: false };
     });
   }, [contextProducts, isContextLoading]);
@@ -143,7 +156,11 @@ export function SearchDialog() {
   }, [searchableItems]);
 
   useEffect(() => {
-    filterProducts(debouncedSearchTerm);
+    setIsSearching(true);
+    const handler = setTimeout(() => {
+        filterProducts(debouncedSearchTerm);
+    }, 300);
+    return () => clearTimeout(handler);
   }, [debouncedSearchTerm, filterProducts]);
   
   const renderPrice = (item: SearchResult) => {
@@ -189,7 +206,13 @@ export function SearchDialog() {
             </div>
           </div>
           <div className="mt-4 max-h-[60vh] overflow-y-auto">
-            {results.length > 0 ? (
+            {isSearching ? (
+                 <div className="space-y-2">
+                    <SearchResultItemSkeleton />
+                    <SearchResultItemSkeleton />
+                    <SearchResultItemSkeleton />
+                 </div>
+            ) : results.length > 0 ? (
               <div className="space-y-2">
                 <TooltipProvider>
                 {results.map((item) => {
