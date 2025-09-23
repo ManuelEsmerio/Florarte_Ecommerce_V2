@@ -69,18 +69,29 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         }
     }
 
-    // Handle full form update with FormData
     const formData = await req.formData();
     const productDataString = formData.get('productData') as string;
-    const images = formData.getAll('images') as File[];
-
+    
     if (!productDataString) {
       return errorHandler(new Error('No se proporcionaron datos del producto.'), 400);
     }
-
+    
     const productData = JSON.parse(productDataString);
     
-    const upsertResult = await productService.updateProduct(slug, productData, images, session.dbId);
+    // Capturar todas las imágenes y asociarlas a sus variantes
+    const imageFiles: { main: File[], variants: { index: number, files: File[] }[] } = {
+        main: formData.getAll('images') as File[],
+        variants: []
+    };
+
+    productData.variants?.forEach((variant: any, index: number) => {
+        const variantImages = formData.getAll(`variant_${index}_images`) as File[];
+        if (variantImages.length > 0) {
+            imageFiles.variants.push({ index, files: variantImages });
+        }
+    });
+    
+    const upsertResult = await productService.updateProduct(slug, productData, imageFiles, session.dbId);
 
     return successResponse({
       product: {
@@ -93,6 +104,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         message: upsertResult.message,
       }
     });
+
   } catch (error) {
     if (error instanceof ZodError) {
       return errorHandler(error, 400);

@@ -1,4 +1,3 @@
-
 // src/app/admin/products/page.tsx
 'use client';
 
@@ -6,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Product, ProductCategory, ProductStatus, Tag, ProductVariant } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import { columns, type ProductRow } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { ProductTableToolbar } from '@/components/admin/products/product-table-toolbar';
@@ -18,7 +17,6 @@ import { ProductForm } from './product-form';
 import { useAuth } from '@/context/AuthContext';
 import { useProductContext } from '@/context/ProductContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 
 export default function ProductsPage() {
@@ -144,13 +142,23 @@ export default function ProductsPage() {
     }
   }, [apiFetch, toast, fetchAppData]);
 
-  const handleSaveProduct = useCallback(async (productData: any, imageFiles: File[]) => {
+  const handleSaveProduct = useCallback(async (productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }) => {
     setIsSaving(true);
     
     const formData = new FormData();
     formData.append('productData', JSON.stringify(productData));
-    imageFiles.forEach(file => {
+    
+    // Adjuntar imágenes principales
+    imageFiles.main.forEach(file => {
         formData.append('images', file);
+    });
+
+    // Adjuntar imágenes de variantes
+    imageFiles.variants.forEach(variantImages => {
+        variantImages.files.forEach(file => {
+            // El nombre del archivo indica a qué variante pertenece
+            formData.append(`variant_${variantImages.index}_images`, file);
+        });
     });
 
     const isEditing = !!productData.id && !isCopyMode;
@@ -163,23 +171,24 @@ export default function ProductsPage() {
             body: formData,
         });
         
-        await handleApiResponse(response);
-
-        await fetchAppData();
+        const result = await handleApiResponse(response);
 
         toast({
             title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
-            description: `El producto "${productData.name}" se ha guardado exitosamente.`,
+            description: result.message || `El producto "${productData.name}" se ha guardado exitosamente.`,
             variant: 'success'
         });
+        
         setIsFormOpen(false);
+        await fetchAppData();
 
     } catch (error: any) {
-        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        toast({ title: 'Error al Guardar', description: error.message, variant: 'destructive' });
     } finally {
         setIsSaving(false);
     }
   }, [apiFetch, toast, fetchAppData, isCopyMode]);
+
 
   const tableColumns = useMemo(() => columns({
     onEdit: handleEditProduct,

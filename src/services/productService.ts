@@ -51,14 +51,26 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
   };
 }
 
-const buildUpsertParams = (productData: any, imagesForDb: any[]) => {
+const buildUpsertParams = (productData: any, mainImagesForDb: any[], variantImagesForDb: { index: number, images: any[] }[]) => {
     const hasVariants = !!productData.has_variants;
+
+    const variantsWithImages = productData.variants.map((variant: any, index: number) => {
+        const variantImgData = variantImagesForDb.find(v => v.index === index);
+        const existingImages = variant.existingImages || [];
+        const newImages = variantImgData?.images || [];
+        return {
+            ...variant,
+            images: [...existingImages, ...newImages]
+        };
+    });
+
     return {
         p_product_id: productData.id || 0,
         p_name: productData.name,
         p_slug_opt: productData.slug || null,
-        p_sku_short_prefix: productData.code || null,
-        p_sku_long_prefix: null, // Legacy, not used
+        p_sku_seed: productData.code || null,
+        p_sku_short_prefix: null, // Legacy, not used
+        p_sku_long_prefix: null,  // Legacy, not used
         p_description: productData.description || null,
         p_short_description: productData.short_description || null,
         p_care_instructions: productData.care || null,
@@ -70,11 +82,11 @@ const buildUpsertParams = (productData: any, imagesForDb: any[]) => {
         p_stock: hasVariants ? null : (productData.stock || 0),
         p_has_variants: hasVariants ? 1 : 0,
         p_status: productData.status || 'publicado',
-        p_specifications: productData.specifications ? JSON.stringify(productData.specifications) : JSON.stringify([]),
+        p_specifications: JSON.stringify(productData.specifications || []),
         p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
         p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
-        p_images_json: JSON.stringify(imagesForDb),
-        p_variants_json: hasVariants ? JSON.stringify(productData.variants || []) : JSON.stringify([])
+        p_images_json: JSON.stringify(mainImagesForDb),
+        p_variants_json: hasVariants ? JSON.stringify(variantsWithImages) : JSON.stringify([])
     };
 }
 
@@ -110,19 +122,26 @@ export const productService = {
   /**
    * Crea un nuevo producto, sube sus imágenes y guarda las relaciones.
    */
-  async createProduct(productData: any, files: File[], creatorId: number): Promise<UpsertResult> {
+  async createProduct(productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, creatorId: number): Promise<UpsertResult> {
     
-    const imageUrls = await Promise.all(
-      files.map((file, index) => saveProductImage(file, `${productData.name}-${Date.now()}-${index}`))
+    const mainImageUrls = await Promise.all(
+      imageFiles.main.map((file, index) => saveProductImage(file, `new-${Date.now()}-${index}`))
     );
-
-    const imagesForDb = imageUrls.map((url, index) => ({
-      src: url,
-      alt: productData.name,
-      is_primary: index === 0
+    const mainImagesForDb = mainImageUrls.map((url, index) => ({
+      src: url, alt: productData.name, is_primary: index === 0
     }));
 
-    const spParams = buildUpsertParams({ ...productData, id: 0 }, imagesForDb);
+    const variantImagesForDb = await Promise.all(
+        imageFiles.variants.map(async v => ({
+            index: v.index,
+            images: await Promise.all(v.files.map(async (file, imgIndex) => {
+                const url = await saveProductImage(file, `new-var-${v.index}-${Date.now()}-${imgIndex}`);
+                return { src: url, alt: productData.variants[v.index].name, is_primary: imgIndex === 0 };
+            }))
+        }))
+    );
+
+    const spParams = buildUpsertParams({ ...productData, id: 0 }, mainImagesForDb, variantImagesForDb);
     
     const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
       return productRepository.upsertFull(conn, spParams);
@@ -138,26 +157,28 @@ export const productService = {
   /**
    * Actualiza un producto existente.
    */
-  async updateProduct(slug: string, productData: any, files: File[], editorId: number): Promise<UpsertResult> {
+  async updateProduct(slug: string, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<UpsertResult> {
     const existingProduct = await productRepository.findBySlug(slug);
     if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
     
-    const newImageUrls = await Promise.all(
-      files.map((file, index) => saveProductImage(file, `${slug}-${Date.now()}-${index}`))
+    const mainImageUrls = await Promise.all(
+        imageFiles.main.map((file, index) => saveProductImage(file, `${slug}-main-${Date.now()}-${index}`))
     );
+    const mainImagesForDb = [...(productData.existingImages || []), ...mainImageUrls.map((url, index) => ({
+      src: url, alt: productData.name
+    }))].map((img, index) => ({ ...img, src: img.src.startsWith('/') ? img.src.substring(1) : img.src, is_primary: index === 0 }));
 
-    const newImagesForDb = newImageUrls.map((url, index) => ({
-      src: url,
-      alt: productData.name
-    }));
-
-    const combinedImages = [...(productData.existingImages || []), ...newImagesForDb].map((img, index) => ({
-        src: img.src.startsWith('/') ? img.src.substring(1) : img.src,
-        alt: img.alt || productData.name,
-        is_primary: index === 0
-    }));
+    const variantImagesForDb = await Promise.all(
+        imageFiles.variants.map(async v => ({
+            index: v.index,
+            images: await Promise.all(v.files.map(async (file, imgIndex) => {
+                const url = await saveProductImage(file, `${slug}-var-${v.index}-${Date.now()}-${imgIndex}`);
+                return { src: url, alt: productData.variants[v.index].name, is_primary: imgIndex === 0 };
+            }))
+        }))
+    );
     
-    const spParams = buildUpsertParams({ ...productData, id: existingProduct.id }, combinedImages);
+    const spParams = buildUpsertParams({ ...productData, id: existingProduct.id }, mainImagesForDb, variantImagesForDb);
     
     const result = await dbWithAudit(editorId, async conn => {
         return productRepository.upsertFull(conn, spParams);
