@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Loader2, PlusCircle, Eye, ShoppingBag, CircleMinus } from 'lucide-react';
-import { Product } from '@/lib/definitions';
+import { Product, ProductVariant } from '@/lib/definitions';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from './ui/badge';
@@ -24,18 +24,24 @@ import { useCart } from '@/context/CartContext';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipProvider, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
+// Creamos un tipo para los resultados de búsqueda que pueden ser productos o variantes
+type SearchResult = Product & {
+  isVariant?: boolean;
+  variantName?: string;
+  variantId?: number;
+};
+
 export function SearchDialog() {
   const { products: contextProducts, isLoading: isContextLoading, fetchAppData } = useProductContext();
   const { cart, addToCart, removeFromCartByProductId, isAddingToCart } = useCart();
   const { toast } = useToast();
-  const [allProducts, setAllProducts] = useState<Product[]>(contextProducts);
   const [isOpen, setIsOpen] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [results, setResults] = useState<Product[]>([]);
+  const [results, setResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [processingProductId, setProcessingProductId] = useState<number | null>(null);
+  const [processingProductId, setProcessingProductId] = useState<string | null>(null);
   
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
@@ -43,8 +49,7 @@ export function SearchDialog() {
     if (isOpen && !isContextLoading && contextProducts.length === 0) {
       fetchAppData();
     }
-    setAllProducts(contextProducts);
-  }, [isOpen, contextProducts, isContextLoading, fetchAppData]);
+  }, [isOpen, contextProducts.length, isContextLoading, fetchAppData]);
 
 
   useEffect(() => {
@@ -59,26 +64,62 @@ export function SearchDialog() {
     setIsQuickViewOpen(true);
   };
   
-  const handleCartAction = async (product: Product) => {
-    setProcessingProductId(product.id);
-    if (isProductInCart(product.id)) {
-        if (removeFromCartByProductId) {
-            await removeFromCartByProductId(product.id);
-            toast({ title: 'Producto eliminado', description: `${product.name} ha sido eliminado de tu carrito.`});
+  const handleCartAction = async (item: SearchResult) => {
+    const processingId = item.isVariant ? `${item.id}-${item.variantId}` : `${item.id}`;
+    setProcessingProductId(processingId);
+
+    if (isProductInCart(item.id, item.variantId)) {
+        // La funcionalidad de remover por variante específica necesitaría una lógica más compleja.
+        // Por ahora, si es una variante, abrimos QuickView para que el usuario gestione desde ahí.
+        if (item.isVariant) {
+            handleQuickView(contextProducts.find(p => p.id === item.id)!);
+        } else if (removeFromCartByProductId) {
+            await removeFromCartByProductId(item.id);
+            toast({ title: 'Producto eliminado', description: `${item.name} ha sido eliminado de tu carrito.`});
         }
     } else {
-        if (product.has_variants) {
-          handleQuickView(product);
+        if (item.has_variants) {
+          handleQuickView(contextProducts.find(p => p.id === item.id)!);
         } else if (addToCart) {
-           await addToCart({ product, quantity: 1 });
+           await addToCart({ product: item, quantity: 1 });
         }
     }
     setProcessingProductId(null);
   };
 
-  const isProductInCart = (productId: number) => {
-    return cart.some(item => item.id === productId);
+  const isProductInCart = (productId: number, variantId?: number) => {
+    return cart.some(item => 
+        item.id === productId && 
+        (variantId ? item.variants?.some(v => v.id === variantId) : true)
+    );
   };
+  
+  const searchableItems = useMemo((): SearchResult[] => {
+    if (isContextLoading) return [];
+    
+    return contextProducts.flatMap(p => {
+        if (p.has_variants && p.variants && p.variants.length > 0) {
+            // Si tiene variantes, devolvemos un array de variantes, no el producto padre
+            return p.variants.map(v => ({
+                ...p, // Heredamos datos del padre
+                id: p.id,
+                variantId: v.id,
+                isVariant: true,
+                name: `${p.name} (${v.name})`,
+                variantName: v.name,
+                price: v.price,
+                sale_price: v.sale_price,
+                code: v.code || 'N/A',
+                stock: v.stock,
+                // Usar imagen de la variante, con fallback a la del producto
+                image: v.images?.[0]?.src || p.image || '/placehold.webp',
+                images: v.images,
+            }));
+        }
+        // Si no tiene variantes, devolvemos el producto tal cual
+        return { ...p, isVariant: false };
+    });
+  }, [contextProducts, isContextLoading]);
 
   const filterProducts = useCallback((term: string) => {
     if (term.length < 2) {
@@ -89,45 +130,37 @@ export function SearchDialog() {
     setIsSearching(true);
     const lowercasedTerm = term.toLowerCase();
 
-    const filtered = allProducts.filter(p => {
-        const nameMatch = p.name.toLowerCase().includes(lowercasedTerm);
-        const codeMatch = p.code.toLowerCase().includes(lowercasedTerm);
-        const tagMatch = p.tags?.some(tag => tag.name.toLowerCase().includes(lowercasedTerm));
-        const variantMatch = p.variants?.some(v => v.name.toLowerCase().includes(lowercasedTerm) || v.code?.toLowerCase().includes(lowercasedTerm));
+    const filtered = searchableItems.filter(item => {
+        const nameMatch = item.name.toLowerCase().includes(lowercasedTerm);
+        const codeMatch = item.code.toLowerCase().includes(lowercasedTerm);
+        const tagMatch = item.tags?.some(tag => tag.name.toLowerCase().includes(lowercasedTerm));
         
-        return nameMatch || codeMatch || tagMatch || variantMatch;
+        return nameMatch || codeMatch || tagMatch;
     });
 
     setResults(filtered);
     setIsSearching(false);
-  }, [allProducts]);
+  }, [searchableItems]);
 
   useEffect(() => {
     filterProducts(debouncedSearchTerm);
   }, [debouncedSearchTerm, filterProducts]);
   
-  const renderPrice = (product: Product) => {
-    if (product.has_variants && product.variants && product.variants.length > 0) {
-      const prices = product.variants.map(v => v.sale_price ?? v.price);
-      const minPrice = Math.min(...prices);
-      return (
-        <p className="font-bold text-base text-primary">
-            Desde {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(minPrice)}
-        </p>
-      );
-    }
-    
-    if (product.sale_price) {
+  const renderPrice = (item: SearchResult) => {
+    const priceToShow = item.sale_price ?? item.price;
+    const originalPrice = item.price;
+
+    if (item.sale_price && item.sale_price < item.price) {
       return (
         <div className='flex items-baseline gap-2'>
-          <p className="font-bold text-base text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.sale_price)}</p>
-          <p className="text-sm text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
+          <p className="font-bold text-base text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow)}</p>
+          <p className="text-sm text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(originalPrice)}</p>
         </div>
       );
     }
 
     return (
-      <p className="font-bold text-base text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(product.price)}</p>
+      <p className="font-bold text-base text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow)}</p>
     );
   };
 
@@ -159,37 +192,41 @@ export function SearchDialog() {
             {results.length > 0 ? (
               <div className="space-y-2">
                 <TooltipProvider>
-                {results.map((product) => {
-                  const inCart = isProductInCart(product.id);
-                  const isProcessing = processingProductId === product.id;
-                  const imageUrl = product.image || '/placehold.webp';
+                {results.map((item) => {
+                  const fullProduct = contextProducts.find(p => p.id === item.id);
+                  if (!fullProduct) return null;
+
+                  const inCart = isProductInCart(item.id, item.variantId);
+                  const processingId = item.isVariant ? `${item.id}-${item.variantId}` : `${item.id}`;
+                  const isProcessing = processingProductId === processingId;
+                  
                   return (
                     <div
-                      key={product.slug}
+                      key={item.isVariant ? `${item.slug}-${item.variantId}` : item.slug}
                       className="flex items-center gap-4 p-2 rounded-lg hover:bg-secondary transition-colors group"
                     >
-                      <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)} className="flex-shrink-0">
+                      <Link href={`/products/${item.slug}`} onClick={() => setIsOpen(false)} className="flex-shrink-0">
                         <Image
-                          src={imageUrl}
-                          alt={product.name}
+                          src={item.image || '/placehold.webp'}
+                          alt={item.name}
                           width={64}
                           height={64}
                           className="rounded-md object-cover"
                         />
                       </Link>
                       <div className="flex-1 min-w-0">
-                        <Link href={`/products/${product.slug}`} onClick={() => setIsOpen(false)}>
-                          <p className="font-semibold truncate">{product.name}</p>
-                          <p className="text-xs text-muted-foreground font-mono group-hover:text-secondary-foreground/80">{product.code}</p>
+                        <Link href={`/products/${item.slug}`} onClick={() => setIsOpen(false)}>
+                          <p className="font-semibold truncate">{item.name}</p>
+                          <p className="text-xs text-muted-foreground font-mono group-hover:text-secondary-foreground/80">{item.code}</p>
                         </Link>
                         <div className="group-hover:text-primary transition-colors">
-                           {renderPrice(product)}
+                           {renderPrice(item)}
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
                           <Tooltip>
                               <TooltipTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleQuickView(product)}>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleQuickView(fullProduct)}>
                                       <Eye className="h-4 w-4" />
                                   </Button>
                               </TooltipTrigger>
@@ -197,7 +234,7 @@ export function SearchDialog() {
                           </Tooltip>
                           <Tooltip>
                               <TooltipTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleCartAction(product)} disabled={isProcessing}>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleCartAction(item)} disabled={isProcessing}>
                                       {isProcessing ? <Loader2 className="h-4 w-4 animate-spin"/> : (inCart ? <CircleMinus className="h-4 w-4" /> : <PlusCircle className="h-4 w-4" />)}
                                   </Button>
                               </TooltipTrigger>
