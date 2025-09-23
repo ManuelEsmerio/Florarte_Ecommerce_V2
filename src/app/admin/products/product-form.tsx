@@ -30,7 +30,8 @@ import MultiSelect from '@/components/MultiSelect';
 const imageSchema = z.object({
   id: z.string(),
   file: z.instanceof(File).optional(),
-  preview: z.string(),
+  src: z.string(),
+  alt: z.string().optional(),
   isNew: z.boolean(),
 });
 
@@ -59,6 +60,8 @@ const productFormSchema = z.object({
   occasion_ids: z.array(z.number()).optional().default([]),
   tag_ids: z.array(z.number()).optional().default([]),
   
+  main_images: z.array(imageSchema).optional().default([]),
+
   has_variants: z.boolean().default(false),
   price: z.coerce.number().optional(),
   sale_price: z.coerce.number().optional().nullable(),
@@ -155,7 +158,7 @@ function Step2_PriceAndMedia() {
     return (
         <div className="space-y-6">
             <PriceFields />
-            {!hasVariants && <MediaFields watch={watch} isSaving={false} />}
+            {!hasVariants && <MediaFields isSaving={false} />}
         </div>
     );
 }
@@ -244,7 +247,7 @@ function SpecificationsField({ name, label }: { name: any, label: string }) {
 }
 
 function VariantsField() {
-    const { control, getValues, setValue, watch } = useFormContext<ProductFormValues>();
+    const { control, getValues, setValue } = useFormContext<ProductFormValues>();
     const { fields, append, remove } = useFieldArray({ control, name: "variants" });
     const { toast } = useToast();
 
@@ -313,7 +316,7 @@ function VariantsField() {
                            <FormField control={control} name={`variants.${index}.short_description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Desc. Corta (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Descripción breve de la variante" /></FormControl><FormMessage /></FormItem>)} />
                         </div>
                         <div className="mt-4">
-                            <MediaFields watch={watch} isSaving={false} variantIndex={index} />
+                            <MediaFields isSaving={false} variantIndex={index} />
                         </div>
                         <div className="mt-4">
                             <SpecificationsField name={`variants.${index}.specifications`} label="Especificaciones de la Variante" />
@@ -326,23 +329,20 @@ function VariantsField() {
     );
 }
 
-function MediaFields({ watch, isSaving, variantIndex }: { watch: Function, isSaving: boolean, variantIndex?: number }) {
-    const { setValue } = useFormContext<ProductFormValues>();
+function MediaFields({ isSaving, variantIndex }: { isSaving: boolean, variantIndex?: number }) {
+    const { setValue, watch } = useFormContext<ProductFormValues>();
     const isVariantField = typeof variantIndex === 'number';
 
-    const currentImages = watch(isVariantField ? `variants.${variantIndex}.images` : 'main_images' as any) || [];
+    const fieldName = isVariantField ? `variants.${variantIndex}.images` : 'main_images';
+    const currentImages = watch(fieldName as any) || [];
     
     const setImages = (newImages: ImageObject[]) => {
-        if(isVariantField) {
-            setValue(`variants.${variantIndex}.images`, newImages);
-        } else {
-            setValue('main_images' as any, newImages);
-        }
+        setValue(fieldName as any, newImages);
     };
 
     const handleFiles = (files: File[]) => {
         const newImageObjects = files.map(file => ({
-            id: `${file.name}-${Date.now()}`, file, preview: URL.createObjectURL(file), isNew: true,
+            id: `${file.name}-${Date.now()}`, file, src: URL.createObjectURL(file), alt: file.name, isNew: true,
         }));
         setImages([...currentImages, ...newImageObjects]);
     };
@@ -373,12 +373,9 @@ function MediaFields({ watch, isSaving, variantIndex }: { watch: Function, isSav
 
     return (
         <div className="space-y-4">
-            <FormLabel>Multimedia</FormLabel>
-            {!isVariantField && <FormDescription className="text-xs">Estas son las imágenes principales de tu producto.</FormDescription>}
-            <label onDragOver={e => e.preventDefault()} onDrop={handleFileDrop} className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
-                <div className="flex flex-col items-center justify-center pt-5 pb-6"><UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" /><p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click para subir</span> o arrastra y suelta</p><p className="text-xs text-muted-foreground">PNG, JPG o WEBP</p></div>
-                <Input id={`dropzone-file-${isVariantField ? variantIndex : 'main'}`} type="file" className="hidden" multiple onChange={handleFileSelect} accept="image/png, image/jpeg, image/webp" disabled={isSaving} />
-            </label>
+            <FormLabel>{isVariantField ? 'Imágenes de la Variante' : 'Imágenes Principales'}</FormLabel>
+            <FormDescription className="text-xs">{isVariantField ? 'Sube las imágenes específicas para esta variante.' : 'Estas son las imágenes principales de tu producto.'}</FormDescription>
+            <label onDragOver={e => e.preventDefault()} onDrop={handleFileDrop} className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted transition-colors"><div className="flex flex-col items-center justify-center pt-5 pb-6"><UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" /><p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click para subir</span> o arrastra y suelta</p><p className="text-xs text-muted-foreground">PNG, JPG o WEBP</p></div><input id={`dropzone-file-${isVariantField ? variantIndex : 'main'}`} type="file" className="hidden" multiple onChange={handleFileSelect} accept="image/png, image/jpeg, image/webp" disabled={isSaving} /></label>
              {currentImages.length > 0 && (
                  <DndContext sensors={sensors} onDragEnd={handleImageDragEnd}>
                     <SortableContext items={currentImages.map((img: ImageObject) => img.id)}>
@@ -401,7 +398,7 @@ function SortableImageItem({ imageObj, index, onRemove }: { imageObj: ImageObjec
     return (
         <div ref={setNodeRef} style={style} className="relative group aspect-square">
             <button type="button" {...attributes} {...listeners} className="absolute inset-0 bg-transparent cursor-grab touch-none p-2 flex items-start justify-start text-white"><GripVertical /></button>
-            <Image src={imageObj.preview} alt={`preview ${index}`} fill className="object-cover rounded-md -z-10" />
+            <Image src={imageObj.src} alt={imageObj.alt || `preview ${index}`} fill className="object-cover rounded-md -z-10" />
             <Button type="button" variant="destructive" size="icon" onClick={() => onRemove(imageObj.id)} className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100"><X className="h-4 w-4" /></Button>
             {index === 0 && <Badge className="absolute bottom-1 left-1">Principal</Badge>}
         </div>
@@ -462,12 +459,12 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                         ...v,
                         sale_price: v.sale_price || undefined,
                         specifications: v.specifications || [],
-                        images: v.images?.map(img => ({ id: String(img.id || img.src), preview: img.src, isNew: false })) || [],
+                        images: v.images?.map(img => ({ id: String(img.id || img.src), src: img.src, alt: img.alt, isNew: false })) || [],
                     })) || [],
                     care: productToLoad.care || '',
                     allow_photo: productToLoad.allow_photo || false,
                     photo_price: productToLoad.photo_price || 0,
-                    main_images: productToLoad.images?.map(img => ({ id: String(img.id || img.src), preview: img.src, isNew: false })) || [],
+                    main_images: productToLoad.images?.map(img => ({ id: String(img.id || img.src), src: img.src, alt: img.alt, isNew: false })) || [],
                 };
 
                 if (isCopyMode) {
@@ -503,11 +500,11 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
         };
         
         const finalData = { ...data };
-        finalData.existingImages = data.main_images.filter(img => !img.isNew).map(img => ({ src: img.preview, alt: data.name }));
+        finalData.existingImages = data.main_images.filter(img => !img.isNew).map(img => ({ src: img.src, alt: img.alt || data.name }));
         if(finalData.variants) {
             finalData.variants = finalData.variants.map(v => ({
                 ...v,
-                existingImages: v.images?.filter(img => !img.isNew).map(img => ({ src: img.preview, alt: v.name })) || []
+                existingImages: v.images?.filter(img => !img.isNew).map(img => ({ src: img.src, alt: img.alt || v.name })) || []
             }));
         }
 

@@ -5,7 +5,7 @@ import { errorHandler } from '@/utils/api-utils';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
 type TagRow = { id: number; name: string } & RowDataPacket;
-type ImageRow = { src: string; alt: string; is_primary: boolean } & RowDataPacket;
+type ImageRow = { id: number; src: string; alt: string; is_primary: boolean } & RowDataPacket;
 
 export interface UpsertResult {
   id: number;
@@ -115,11 +115,20 @@ export const productRepository = {
    * Encuentra las imágenes de un producto.
    */
   async findImagesByProductId(productId: number): Promise<ImageRow[]> {
-    const sql = `SELECT image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id = ? AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
+    const sql = `SELECT id, image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id = ? AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
     return rows as ImageRow[];
   },
   
+  /**
+   * Encuentra las imágenes de una variante de producto.
+   */
+  async findImagesByVariantId(variantId: number): Promise<ImageRow[]> {
+    const sql = `SELECT id, image_url as src, alt_text as alt, is_primary FROM product_variant_images WHERE variant_id = ? AND is_deleted = 0 ORDER BY display_order ASC, id ASC`;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [variantId]);
+    return rows as ImageRow[];
+  },
+
   /**
    * Encuentra las etiquetas de un producto.
    */

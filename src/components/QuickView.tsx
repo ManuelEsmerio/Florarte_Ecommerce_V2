@@ -1,4 +1,3 @@
-
 // src/components/QuickView.tsx
 'use client';
 
@@ -134,6 +133,17 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
     
     const displaySpecifications = selectedVariant?.specifications || detailedProduct?.specifications;
 
+    const imagesToShow = useMemo(() => {
+        if (!detailedProduct) return [];
+        // Si hay una variante seleccionada y tiene imágenes, usar esas
+        if (selectedVariant && selectedVariant.images && selectedVariant.images.length > 0) {
+            return selectedVariant.images;
+        }
+        // Si no, usar las imágenes del producto principal
+        return detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name }];
+    }, [detailedProduct, selectedVariant]);
+
+
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 sm:p-0">
@@ -147,7 +157,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                          <div className="text-center py-10">No se pudo cargar la información del producto.</div>
                     ) : (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-                           <ProductImageCarousel images={detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name }]} />
+                           <ProductImageCarousel images={imagesToShow} />
                             <div className="space-y-6">
                                 <DateTimePicker 
                                     product={detailedProduct}

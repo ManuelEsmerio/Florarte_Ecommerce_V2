@@ -20,7 +20,7 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
     categoryRepository.findAll(),
   ]);
   
-  const variants = variantsData.map(v => {
+  const variants = await Promise.all(variantsData.map(async (v) => {
     let specs = null;
     try {
         if (typeof v.specifications === 'string') {
@@ -31,8 +31,9 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
     } catch(e) {
       console.error(`Error parsing variant specifications for product ID ${dbProduct.id}, variant ${v.id}:`, e);
     }
-    return { ...v, specifications: specs };
-  });
+    const variantImages = await productRepository.findImagesByVariantId(v.id);
+    return { ...v, specifications: specs, images: variantImages.map(img => ({...img, src: getPublicUrlForPath(img.src)})) };
+  }));
 
 
   const mappedProduct = mapDbProductToProduct(dbProduct);
@@ -54,23 +55,25 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
 const buildUpsertParams = (productData: any, mainImagesForDb: any[], variantImagesForDb: { index: number, images: any[] }[]) => {
     const hasVariants = !!productData.has_variants;
 
-    const variantsWithImages = productData.variants.map((variant: any, index: number) => {
+    const variantsWithImages = productData.variants?.map((variant: any, index: number) => {
         const variantImgData = variantImagesForDb.find(v => v.index === index);
-        const existingImages = variant.existingImages || [];
-        const newImages = variantImgData?.images || [];
+        const existingImages = variant.existingImages?.map((img:any) => ({...img, image_url: img.src, alt_text: img.alt})) || [];
+        const newImages = variantImgData?.images?.map((img:any) => ({...img, image_url: img.src, alt_text: img.alt})) || [];
+        
         return {
             ...variant,
             images: [...existingImages, ...newImages]
         };
-    });
+    }) || [];
+
+    const mainImagesData = mainImagesForDb.map(img => ({...img, image_url: img.src, alt_text: img.alt}));
 
     return {
         p_product_id: productData.id || 0,
         p_name: productData.name,
         p_slug_opt: productData.slug || null,
-        p_sku_seed: productData.code || null,
-        p_sku_short_prefix: null, // Legacy, not used
-        p_sku_long_prefix: null,  // Legacy, not used
+        p_sku_short_prefix: null,
+        p_sku_long_prefix: null,
         p_description: productData.description || null,
         p_short_description: productData.short_description || null,
         p_care_instructions: productData.care || null,
@@ -85,7 +88,7 @@ const buildUpsertParams = (productData: any, mainImagesForDb: any[], variantImag
         p_specifications: JSON.stringify(productData.specifications || []),
         p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
         p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
-        p_images_json: JSON.stringify(mainImagesForDb),
+        p_images_json: JSON.stringify(mainImagesData),
         p_variants_json: hasVariants ? JSON.stringify(variantsWithImages) : JSON.stringify([])
     };
 }
@@ -166,7 +169,7 @@ export const productService = {
     );
     const mainImagesForDb = [...(productData.existingImages || []), ...mainImageUrls.map((url, index) => ({
       src: url, alt: productData.name
-    }))].map((img, index) => ({ ...img, src: img.src.startsWith('/') ? img.src.substring(1) : img.src, is_primary: index === 0 }));
+    }))].map((img, index) => ({ ...img, src: img.src.startsWith('images/') ? img.src : img.src.substring(1), is_primary: index === 0 }));
 
     const variantImagesForDb = await Promise.all(
         imageFiles.variants.map(async v => ({

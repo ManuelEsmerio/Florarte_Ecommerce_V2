@@ -1,4 +1,3 @@
-
 // src/components/ProductDetail.tsx
 'use client';
 
@@ -87,6 +86,15 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
 
     const displaySpecifications = selectedVariant?.specifications || product.specifications;
 
+    const imagesToShow = useMemo(() => {
+        // Si hay una variante seleccionada y tiene imágenes, usar esas
+        if (selectedVariant && selectedVariant.images && selectedVariant.images.length > 0) {
+            return selectedVariant.images;
+        }
+        // Si no, usar las imágenes del producto principal
+        return product.images || [{ src: product.image, alt: product.name }];
+    }, [product, selectedVariant]);
+
     return (
         <div className="container mx-auto px-4 py-12">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
@@ -100,7 +108,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                     >
                         <ArrowLeft className="h-6 w-6" />
                     </Button>
-                    <ProductImageCarousel images={product.images || [{ src: product.image, alt: product.name, hint: '' }]} />
+                    <ProductImageCarousel images={imagesToShow} />
                 </div>
 
                 <div className="w-full">
