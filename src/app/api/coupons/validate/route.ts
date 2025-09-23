@@ -32,11 +32,13 @@ export async function POST(req: NextRequest) {
 
     const updatedCart = await cartService.getCartContents({ userId, sessionId });
     
-    const dbCoupon = await couponService.getAllCoupons({search: couponCode, status: ['vigente'], page: 1, limit: 1});
+    // Asumimos que si la aplicación fue exitosa, el cupón es válido.
+    // El SP ya hizo la validación. Lo buscamos para devolver sus detalles.
+    const dbCoupon = await couponService.findValidCouponByCode(couponCode, deliveryDate);
 
     return successResponse({
         cart: updatedCart,
-        coupon: dbCoupon.coupons.length > 0 ? dbCoupon.coupons[0] : null
+        coupon: dbCoupon
     });
 
   } catch (error) {

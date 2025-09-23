@@ -3,6 +3,7 @@ import { couponRepository } from '@/repositories/couponRepository';
 import { mapDbCouponToCoupon } from '@/mappers/couponMapper';
 import type { Coupon } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
+import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 
 type GetAllParams = {
   search: string;
@@ -49,6 +50,19 @@ export const couponService = {
     if(coupon.scope === 'users') coupon.details.users = await couponRepository.findRelatedUsers(id);
     if(coupon.scope === 'products') coupon.details.products = await couponRepository.findRelatedProducts(id);
     if(coupon.scope === 'categories') coupon.details.categories = await couponRepository.findRelatedCategories(id);
+
+    return coupon;
+  },
+
+  async findValidCouponByCode(code: string, deliveryDate: string | null): Promise<Coupon | null> {
+    const dbCoupon = await couponRepository.findByCode(code);
+    if (!dbCoupon) return null;
+    
+    // Aquí puedes añadir validaciones adicionales si es necesario, 
+    // como comprobar la fecha pico aquí también.
+    // Por ahora, asumimos que si el SP lo aceptó, es válido.
+    const coupon = mapDbCouponToCoupon(dbCoupon);
+    if (coupon.status !== 'vigente') return null;
 
     return coupon;
   },
