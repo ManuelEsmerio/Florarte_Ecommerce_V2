@@ -194,7 +194,8 @@ export const productRepository = {
    */
   async upsertFull(connection: PoolConnection, params: any): Promise<UpsertResult> {
       const sql = 'CALL sp_Product_UpsertFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_sku_short, @o_slug, @o_result, @o_message)';
-      await connection.query(sql, [
+      
+      const queryParams = [
           params.p_product_id,
           params.p_name,
           params.p_slug_opt,
@@ -216,8 +217,11 @@ export const productRepository = {
           params.p_occasion_ids_json,
           params.p_images_json,
           params.p_variants_json
-      ]);
-      const [[outParams]] = await db.query<RowDataPacket[]>('SELECT @o_product_id AS id, @o_sku_short AS code, @o_slug AS slug, @o_result as result, @o_message as message');
+      ];
+
+      await connection.query(sql, queryParams);
+      
+      const [[outParams]] = await connection.query<RowDataPacket[]>('SELECT @o_product_id AS id, @o_sku_short AS code, @o_slug AS slug, @o_result as result, @o_message as message');
       
       return {
         id: outParams.id,
