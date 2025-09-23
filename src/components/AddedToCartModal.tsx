@@ -51,7 +51,7 @@ export function AddedToCartModal({
         if (isOpen && product) {
             setIsLoadingComplements(true);
             try {
-                const res = await fetch(`/api/products/${product.id}/complements`);
+                const res = await fetch(`/api/products/${product.slug}/complements`);
                 const data = await handleApiResponse(res);
                 setComplementProducts(data.complements || []);
             } catch (error) {
