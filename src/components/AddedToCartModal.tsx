@@ -1,4 +1,3 @@
-
 // src/components/AddedToCartModal.tsx
 'use client';
 
@@ -18,11 +17,12 @@ import { useRouter } from 'next/navigation';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { Card, CardContent } from './ui/card';
 import Link from 'next/link';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { ComplementQuickView } from './ComplementQuickView';
 import { useProductContext } from '@/context/ProductContext';
 import { cn } from '@/lib/utils';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 
 interface AddedToCartModalProps {
@@ -37,22 +37,34 @@ export function AddedToCartModal({
   product,
 }: AddedToCartModalProps) {
   const { cart, toggleComplement, isTogglingComplement } = useCart();
-  const { products: allProducts, categories, isLoading: isContextLoading } = useProductContext();
+  const { isLoading: isContextLoading } = useProductContext();
   const router = useRouter();
+  
+  const [complementProducts, setComplementProducts] = useState<Product[]>([]);
+  const [isLoadingComplements, setIsLoadingComplements] = useState(false);
   const [isAllComplementsModalOpen, setIsAllComplementsModalOpen] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [activeComplement, setActiveComplement] = useState<Product | null>(null);
 
-  const complementProducts = useMemo(() => {
-    if (isContextLoading || !allProducts.length || !categories.length) return [];
-    
-    const complementParentCategory = categories.find(c => c.slug === 'complementos');
-    if (!complementParentCategory) return [];
+  useEffect(() => {
+    const fetchComplements = async () => {
+        if (isOpen && product) {
+            setIsLoadingComplements(true);
+            try {
+                const res = await fetch(`/api/products/${product.id}/complements`);
+                const data = await handleApiResponse(res);
+                setComplementProducts(data.complements || []);
+            } catch (error) {
+                console.error("Failed to fetch complements:", error);
+                setComplementProducts([]);
+            } finally {
+                setIsLoadingComplements(false);
+            }
+        }
+    };
+    fetchComplements();
+  }, [isOpen, product]);
 
-    return allProducts
-      .filter(p => p.category.parent_id === complementParentCategory.id)
-      .slice(0, 7);
-  }, [allProducts, categories, isContextLoading]);
 
   const handleGoToCart = () => {
     onOpenChange(false);
@@ -81,6 +93,17 @@ export function AddedToCartModal({
       item.parentCartItemId?.toString() === product.cartItemId
     );
   };
+  
+  // Determina la imagen a mostrar
+  const imageToShow = useMemo(() => {
+    if (product.variants && product.variants.length > 0 && product.variants[0].images && product.variants[0].images.length > 0) {
+      return product.variants[0].images[0].src;
+    }
+    if (product.images && product.images.length > 0) {
+      return product.images[0].src;
+    }
+    return product.image || '/placehold.webp';
+  }, [product]);
 
   return (
     <>
@@ -98,7 +121,7 @@ export function AddedToCartModal({
           <div className="py-4 space-y-6">
             <div className="flex items-center gap-4 border-b pb-4">
               <Image
-                src={product.image}
+                src={imageToShow}
                 alt={product.name}
                 width={80}
                 height={80}
