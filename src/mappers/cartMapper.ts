@@ -1,4 +1,3 @@
-
 // src/mappers/cartMapper.ts
 import type { CartItem } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
@@ -20,9 +19,12 @@ function passThroughTimeSlot(timeSlot: string | null | undefined): string {
  * @returns Un objeto CartItem para usar en el frontend.
  */
 export function mapDbCartItemToCartItem(dbItem: any): CartItem {
-  const imageUrl = dbItem.product_image 
-    ? getPublicUrlForPath(dbItem.product_image) 
-    : '/placehold.webp'; // Fallback image
+  // Prioriza la imagen de la variante, si no, usa la del producto, y si no, un placeholder.
+  const imageUrl = dbItem.variant_image 
+    ? getPublicUrlForPath(dbItem.variant_image)
+    : dbItem.product_image
+    ? getPublicUrlForPath(dbItem.product_image)
+    : '/placehold.webp';
 
   let productName = dbItem.product_name;
   if(dbItem.variant_name){
@@ -48,6 +50,7 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
       prefix: '',
       description: '',
       image_url: '',
+      show_on_home: false,
     },
     image: imageUrl,
     quantity: parseInt(dbItem.quantity, 10),

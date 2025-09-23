@@ -47,6 +47,7 @@ export const cartRepository = {
           p.name AS product_name, p.slug as product_slug, p.sku_short as product_sku_short,
           img.image_url AS product_image,
           v.name AS variant_name, v.sku_short as variant_code,
+          v_img.image_url as variant_image,
           cat.name as category_name, cat.slug as category_slug,
           ci.is_complement, ci.parent_cart_item_id
       FROM cart_items_stage ci
@@ -54,6 +55,7 @@ export const cartRepository = {
       JOIN categories cat ON p.category_id = cat.id
       LEFT JOIN product_variants v ON v.id = ci.variant_id
       LEFT JOIN product_images img ON img.product_id = p.id AND img.is_primary = 1
+      LEFT JOIN product_variant_images v_img ON v_img.variant_id = v.id AND v_img.is_primary = 1
       WHERE ${whereClause} AND ci.is_deleted = 0;
     `;
     
