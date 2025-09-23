@@ -40,22 +40,27 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
   
   let productImages = images.map(img => ({ ...img, id: Math.random(), src: getPublicUrlForPath(img.src) }));
   
-  // Fallback logic: If no main images, use images from the first variant that has them.
+  let primaryImageSrc = '';
+  // Fallback logic: If no main images, use the primary image from the first variant that has them.
   if (productImages.length === 0 && variants.length > 0) {
       const firstVariantWithImages = variants.find(v => v.images && v.images.length > 0);
-      if (firstVariantWithImages) {
-          productImages = firstVariantWithImages.images!;
+      if (firstVariantWithImages?.images) {
+          productImages = firstVariantWithImages.images;
+          const primaryVariantImage = firstVariantWithImages.images.find(img => img.is_primary) || firstVariantWithImages.images[0];
+          if(primaryVariantImage) primaryImageSrc = primaryVariantImage.src;
       }
+  } else {
+      const primaryProductImage = productImages.find(img => img.is_primary) || productImages[0] || null;
+      if (primaryProductImage) primaryImageSrc = primaryProductImage.src;
   }
 
-  const primaryImage = productImages.find(img => img.is_primary) || productImages[0] || null;
   const category = categories.find(c => c.id === dbProduct.category_id);
 
   return {
     ...mappedProduct,
     is_deleted: dbProduct.is_deleted,
     category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '', show_on_home: false },
-    image: primaryImage?.src || '/placehold.webp',
+    image: primaryImageSrc || '/placehold.webp',
     images: productImages,
     tags: tags.map(t => ({ id: t.id, name: t.name })),
     variants,
@@ -68,8 +73,8 @@ const buildUpsertParams = (productData: any, mainImagesForDb: any[], variantImag
 
     const variantsWithImages = productData.variants?.map((variant: any, index: number) => {
         const variantImgData = variantImagesForDb.find(v => v.index === index);
-        const existingImages = variant.existingImages?.map((img:any) => ({...img, image_url: img.src, alt_text: img.alt})) || [];
-        const newImages = variantImgData?.images?.map((img:any) => ({...img, image_url: img.src, alt_text: img.alt})) || [];
+        const existingImages = variant.images?.filter((img:any) => !img.isNew).map((img:any) => ({ image_url: img.src, alt_text: img.alt, is_primary: img.is_primary })) || [];
+        const newImages = variantImgData?.images?.map((img:any) => ({ image_url: img.src, alt_text: img.alt, is_primary: img.is_primary })) || [];
         
         return {
             ...variant,
@@ -178,9 +183,10 @@ export const productService = {
     const mainImageUrls = await Promise.all(
         imageFiles.main.map((file, index) => saveProductImage(file, `${slug}-main-${Date.now()}-${index}`))
     );
-    const mainImagesForDb = [...(productData.existingImages || []), ...mainImageUrls.map((url, index) => ({
+    const mainImagesForDb = [...(productData.main_images?.filter((img:any) => !img.isNew) || []), ...mainImageUrls.map((url, index) => ({
       src: url, alt: productData.name
-    }))].map((img, index) => ({ ...img, src: img.src.startsWith('images/') ? img.src : img.src.substring(1), is_primary: index === 0 }));
+    }))].map((img, index) => ({ ...img, is_primary: index === 0 }));
+    
 
     const variantImagesForDb = await Promise.all(
         imageFiles.variants.map(async v => ({

@@ -131,20 +131,6 @@ export function SearchDialog() {
     );
   };
 
-  const getProductImage = (product: Product): string => {
-    if (product.image && product.image !== '/placehold.webp') {
-      return product.image;
-    }
-    if (product.images && product.images.length > 0) {
-      return product.images[0].src;
-    }
-    if (product.variants && product.variants.length > 0 && product.variants[0].images && product.variants[0].images.length > 0) {
-      return product.variants[0].images[0].src;
-    }
-    return '/placehold.webp'; // Fallback
-  };
-
-
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -176,7 +162,7 @@ export function SearchDialog() {
                 {results.map((product) => {
                   const inCart = isProductInCart(product.id);
                   const isProcessing = processingProductId === product.id;
-                  const imageUrl = getProductImage(product);
+                  const imageUrl = product.image || '/placehold.webp';
                   return (
                     <div
                       key={product.slug}
