@@ -198,8 +198,8 @@ export const productRepository = {
           params.p_product_id,
           params.p_name,
           params.p_slug_opt,
-          params.p_sku_short_prefix, // para compatibilidad, puede ser NULL
-          params.p_sku_long_prefix, // para compatibilidad, puede ser NULL
+          params.p_sku_short_prefix,
+          params.p_sku_long_prefix,
           params.p_description,
           params.p_short_description,
           params.p_care_instructions,

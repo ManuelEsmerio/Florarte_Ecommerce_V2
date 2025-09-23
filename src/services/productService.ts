@@ -57,8 +57,8 @@ const buildUpsertParams = (productData: any, imagesForDb: any[]) => {
         p_product_id: productData.id || 0,
         p_name: productData.name,
         p_slug_opt: productData.slug || null,
-        p_sku_short_prefix: null, // Campo para compatibilidad, no se usa
-        p_sku_long_prefix: null, // Campo para compatibilidad, no se usa
+        p_sku_short_prefix: null, 
+        p_sku_long_prefix: null,
         p_description: productData.description || null,
         p_short_description: productData.short_description || null,
         p_care_instructions: productData.care || null,
