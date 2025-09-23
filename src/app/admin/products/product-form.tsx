@@ -558,7 +558,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                 <Stepper initialStep={0} steps={steps}>
                     {(stepperProps) => (
                     <>
-                        <div className="px-6 pt-4 border-b flex-shrink-0">
+                        <div className="px-6 pt-4 pb-4 border-b flex-shrink-0">
                             <Stepper.Navigation />
                         </div>
                         <div className="flex-grow overflow-y-auto p-6 min-h-0">

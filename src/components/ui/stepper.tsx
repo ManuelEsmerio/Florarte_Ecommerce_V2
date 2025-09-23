@@ -80,7 +80,7 @@ const Navigation = () => {
                 )}
               </span>
               <span className={cn(
-                "ml-4 hidden font-medium md:inline-flex transition-colors duration-300",
+                "ml-4 mb-4 hidden font-medium md:inline-flex transition-colors duration-300",
                 index <= activeStep ? "text-primary" : "text-muted-foreground"
               )}>
                 {step.label}
