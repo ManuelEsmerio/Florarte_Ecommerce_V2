@@ -145,17 +145,29 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     setUpdatingItemId(cartItemId);
+
+    // Optimistic UI update
+    const originalCart = cart;
+    setCart(prevCart => prevCart.filter(item => item.cartItemId !== cartItemId));
+
     try {
-      await handleApiResponse(await apiFetch(`/api/cart/remove/${cartItemId}`, {
+      const res = await apiFetch(`/api/cart/remove/${cartItemId}`, {
         method: 'DELETE',
-      }));
-      fetchCart();
+      });
+      // The response contains the new cart state, which we can use to sync.
+      const result = await handleApiResponse(res);
+      setCart(result.items || []);
+      setSubtotal(result.subtotal || 0);
+
     } catch (error: any) {
+      // Revert if API call fails
+      setCart(originalCart);
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
         setUpdatingItemId(null);
     }
-  }, [toast, fetchCart]);
+  }, [toast, cart]);
+
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
     setUpdatingItemId(cartItemId);
