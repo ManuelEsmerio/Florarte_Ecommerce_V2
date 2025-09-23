@@ -41,18 +41,19 @@ async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
   let productImages = images.map(img => ({ ...img, id: Math.random(), src: getPublicUrlForPath(img.src) }));
   
   let primaryImageSrc = '';
-  // Fallback logic: If no main images, use the primary image from the first variant that has them.
-  if (productImages.length === 0 && variants.length > 0) {
+  const primaryProductImage = productImages.find(img => img.is_primary) || productImages[0];
+  
+  if (primaryProductImage) {
+      primaryImageSrc = primaryProductImage.src;
+  } else if (variants.length > 0) {
+      // Fallback: Si no hay imágenes principales, usa la primaria de la primera variante que tenga.
       const firstVariantWithImages = variants.find(v => v.images && v.images.length > 0);
-      if (firstVariantWithImages?.images) {
-          productImages = firstVariantWithImages.images;
-          const primaryVariantImage = firstVariantWithImages.images.find(img => img.is_primary) || firstVariantWithImages.images[0];
-          if(primaryVariantImage) primaryImageSrc = primaryVariantImage.src;
+      const primaryVariantImage = firstVariantWithImages?.images?.find(img => img.is_primary) || firstVariantWithImages?.images?.[0];
+      if(primaryVariantImage) {
+          primaryImageSrc = primaryVariantImage.src;
       }
-  } else {
-      const primaryProductImage = productImages.find(img => img.is_primary) || productImages[0] || null;
-      if (primaryProductImage) primaryImageSrc = primaryProductImage.src;
   }
+
 
   const category = categories.find(c => c.id === dbProduct.category_id);
 
@@ -220,6 +221,28 @@ export const productService = {
   async findRelatedProducts(categoryId: number, excludeProductId: number, limit: number = 6): Promise<Product[]> {
     const dbProducts = await productRepository.findRelated(categoryId, excludeProductId, limit);
     return Promise.all(dbProducts.map(p => enrichProduct(p)));
+  },
+
+  async findComplementProducts(mainProduct: Product): Promise<Product[]> {
+    const MAX_COMPLEMENTS = 6;
+    // Obtener complementos por relevancia (etiquetas/ocasiones)
+    const relevantComplementsDb = await productRepository.findComplementsByProductTagsAndOccasions(mainProduct, MAX_COMPLEMENTS);
+    
+    let allComplements = await Promise.all(relevantComplementsDb.map(p => enrichProduct(p)));
+    
+    // Si no tenemos suficientes, rellenamos con otros complementos al azar
+    if (allComplements.length < MAX_COMPLEMENTS) {
+      const allComplementsGeneralDb = await productRepository.findComplements();
+      const existingIds = new Set(allComplements.map(p => p.id));
+      const remainingNeeded = MAX_COMPLEMENTS - allComplements.length;
+      
+      const additionalComplementsDb = allComplementsGeneralDb.filter(p => !existingIds.has(p.id)).slice(0, remainingNeeded);
+      const additionalComplements = await Promise.all(additionalComplementsDb.map(p => enrichProduct(p)));
+      
+      allComplements = [...allComplements, ...additionalComplements];
+    }
+    
+    return allComplements;
   },
 
   async getPublishedProducts(): Promise<Product[]> {
