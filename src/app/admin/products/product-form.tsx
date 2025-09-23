@@ -521,7 +521,6 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
     const steps = [
         { label: "Información", icon: <Info />, fields: ['name', 'category_id', 'description', 'short_description', 'occasion_ids', 'tag_ids'] }, 
         { label: "Precio y Variantes", icon: <DollarSign />, fields: ['price', 'sale_price', 'stock', 'variants', 'has_variants'] }, 
-        { label: "Multimedia", icon: <ImageIcon />, fields: [] },
         { label: "Detalles", icon: <List />, fields: ['care', 'allow_photo', 'photo_price', 'specifications'] }
     ];
 
