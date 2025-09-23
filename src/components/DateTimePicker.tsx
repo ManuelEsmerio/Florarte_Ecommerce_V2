@@ -33,6 +33,7 @@ import { WhatsAppIcon } from './icons/whatsapp-icon';
 import { Label } from './ui/label';
 import { Separator } from './ui/separator';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 interface DateTimePickerProps {
   product: Product;
@@ -56,6 +57,7 @@ const CommitmentItem = ({ icon, title, description }: { icon: React.ReactNode, t
 const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProductAdded } : DateTimePickerProps) => {
   const [date, setDate] = useState<Date | undefined>();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [isPeakDay, setIsPeakDay] = useState(false);
   const { toast } = useToast();
   const { cart, addToCart, editCartItem, isAddingToCart, deliveryDate: globalDeliveryDate, setDeliveryDate } = useCart();
   const router = useRouter();
@@ -146,7 +148,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
       product: productForCart,
       quantity: 1,
       deliveryDate: finalDeliveryDate,
-      deliveryTime: '9-20', // Default full day time slot
       photoOption: product.allow_photo ? photoOption : undefined,
       customPhotoFile: customPhoto,
     };
@@ -169,13 +170,28 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     if (onProductAdded && !editCartItemId) onProductAdded();
   };
   
+  const checkIsPeakDay = async (checkDate: Date) => {
+    try {
+      const formattedDate = format(checkDate, 'yyyy-MM-dd');
+      const res = await fetch(`/api/peak-dates/is-peak?date=${formattedDate}`);
+      const data = await handleApiResponse(res);
+      setIsPeakDay(data.isPeak);
+    } catch (error) {
+      console.error("Error checking peak day", error);
+      setIsPeakDay(false);
+    }
+  };
+
   const handleDateSelect = (selectedDate: Date | undefined) => {
     setDate(selectedDate);
-    if(selectedDate && setDeliveryDate) {
-        setDeliveryDate(format(selectedDate, 'yyyy-MM-dd'));
+    if(selectedDate) {
+        if(setDeliveryDate) setDeliveryDate(format(selectedDate, 'yyyy-MM-dd'));
+        checkIsPeakDay(selectedDate); // Check if the new date is a peak day
+        setIsCalendarOpen(false);
+    } else {
+        setIsPeakDay(false);
     }
-    if (selectedDate) setIsCalendarOpen(false);
-  }
+  };
   
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -307,6 +323,15 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
                <Calendar mode="single" selected={date} onSelect={handleDateSelect} disabled={{ before: new Date() }} initialFocus locale={es} numberOfMonths={1}/>
             </PopoverContent>
           </Popover>
+          {isPeakDay && (
+            <Alert variant="info" className="mt-2">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>¡Fecha de alta demanda!</AlertTitle>
+              <AlertDescription>
+                Los precios para esta fecha pueden ser de temporada alta. El precio final se reflejará en tu carrito.
+              </AlertDescription>
+            </Alert>
+          )}
           <p className="text-center text-xs text-muted-foreground mt-2 px-4">Podrás elegir el <strong>horario de entrega</strong> en el siguiente paso.</p>
         </div>
         ))}

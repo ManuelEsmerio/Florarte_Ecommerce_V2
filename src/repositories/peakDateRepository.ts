@@ -17,6 +17,11 @@ export const peakDateRepository = {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM peak_days WHERE id = ?', [id]);
     return (rows[0] as DbPeakDate) || null;
   },
+  
+  async findByDate(date: string): Promise<DbPeakDate[]> {
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM peak_days WHERE peak_date = ? AND is_deleted = 0', [date]);
+    return rows as DbPeakDate[];
+  },
 
   async findByName(name: string): Promise<DbPeakDate[]> {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM peak_days WHERE name = ? AND is_deleted = 0', [name]);

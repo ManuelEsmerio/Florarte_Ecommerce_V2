@@ -1,4 +1,3 @@
-
 // src/services/cartService.ts
 import { cartRepository } from '@/repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
@@ -11,6 +10,7 @@ interface ItemParams {
   productId: number;
   variantId: number | null;
   quantity: number;
+  deliveryDate: string | null;
   customPhotoUrl: string | null;
   customPhotoFile?: File | null;
   isComplement?: boolean;
@@ -110,6 +110,7 @@ export const cartService = {
         productId: item.product_id,
         variantId: item.variant_id,
         quantity: item.quantity,
+        deliveryDate: item.delivery_date,
         customPhotoUrl: item.custom_photo_url,
       });
     }
