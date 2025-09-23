@@ -170,7 +170,7 @@ export const columns = ({
     header: '',
     cell: ({ row }) => {
       const product = row.original;
-      if (product.isVariant) return null;
+      if (product.isVariant || product.has_variants) return null;
       return (
         <Image
           src={product.image || '/placehold.webp'}
