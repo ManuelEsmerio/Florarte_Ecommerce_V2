@@ -1,4 +1,5 @@
 
+
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
@@ -196,6 +197,34 @@ export const productRepository = {
       ORDER BY c.id, p.price;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
+    return rows as DbProduct[];
+  },
+  
+  async findComplementsByProductTagsAndOccasions(mainProduct: Product, limit: number): Promise<DbProduct[]> {
+    const tagIds = mainProduct.tags?.map(t => t.id) || [];
+    const occasionIds = mainProduct.occasions?.map(o => o.id) || [];
+    const sql = `
+      SELECT p.*,
+        (
+          (SELECT COUNT(*) FROM product_tags pt WHERE pt.product_id = p.id AND pt.tag_id IN (?)) * 2 +
+          (SELECT COUNT(*) FROM product_occasions po WHERE po.product_id = p.id AND po.occasion_id IN (?))
+        ) as relevance_score
+      FROM products p
+      JOIN categories c ON p.category_id = c.id
+      WHERE 
+        (c.slug = 'complementos' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complementos'))
+        AND p.id != ?
+        AND p.status = 'publicado' AND p.stock > 0 AND p.is_deleted = 0
+      ORDER BY relevance_score DESC, p.id
+      LIMIT ?;
+    `;
+    const params = [
+      tagIds.length > 0 ? tagIds : [0], // Evita IN (NULL)
+      occasionIds.length > 0 ? occasionIds : [0],
+      mainProduct.id,
+      limit
+    ];
+    const [rows] = await db.query<RowDataPacket[]>(sql, params);
     return rows as DbProduct[];
   },
 
