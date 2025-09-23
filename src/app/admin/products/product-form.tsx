@@ -100,27 +100,32 @@ function Step1_Info({ categories, occasions, tags }: { categories: ProductCatego
             <FormField control={control} name="short_description" render={({ field }) => (<FormItem><FormLabel>Descripción Corta (SEO)</FormLabel><FormControl><Input placeholder="Breve descripción para buscadores..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción Completa</FormLabel><FormControl><Textarea placeholder="Describe tu producto a detalle..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField control={control} name="category_id" render={({ field }) => (
-                    <FormItem><FormLabel>Categoría <span className="text-destructive">*</span></FormLabel>
-                        <Select onValueChange={(value) => field.onChange(Number(value))} value={field.value?.toString()}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
-                            <SelectContent>
-                                {mainCategories.map(mainCat => {
-                                    const subCats = categories.filter(c => c.parent_id === mainCat.id);
-                                    return (
-                                        <React.Fragment key={mainCat.id}>
-                                            <SelectItem value={String(mainCat.id)} className="font-bold">{mainCat.name}</SelectItem>
-                                            {subCats.map(subCat => (
-                                                 <SelectItem key={subCat.id} value={String(subCat.id)} className="pl-8">
-                                                    ↳ {subCat.name}
-                                                </SelectItem>
-                                            ))}
-                                        </React.Fragment>
-                                    )
-                                })}
-                            </SelectContent>
-                        </Select><FormMessage />
-                    </FormItem>)} />
+                 <FormField 
+                    control={control} 
+                    name="category_id" 
+                    render={({ field }) => (
+                        <FormItem><FormLabel>Categoría <span className="text-destructive">*</span></FormLabel>
+                            <Select onValueChange={(value) => field.onChange(Number(value))} value={field.value && field.value > 0 ? field.value.toString() : ""}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Selecciona una categoría" /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    {mainCategories.map(mainCat => {
+                                        const subCats = categories.filter(c => c.parent_id === mainCat.id);
+                                        return (
+                                            <React.Fragment key={mainCat.id}>
+                                                <SelectItem value={String(mainCat.id)} className="font-bold">{mainCat.name}</SelectItem>
+                                                {subCats.map(subCat => (
+                                                    <SelectItem key={subCat.id} value={String(subCat.id)} className="pl-8">
+                                                        ↳ {subCat.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </React.Fragment>
+                                        )
+                                    })}
+                                </SelectContent>
+                            </Select><FormMessage />
+                        </FormItem>
+                    )} 
+                />
                 <FormField control={control} name="code" render={({ field }) => (
                     <FormItem>
                         <FormLabel>SKU (Código)</FormLabel>
