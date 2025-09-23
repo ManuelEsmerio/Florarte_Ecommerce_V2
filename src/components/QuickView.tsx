@@ -1,3 +1,4 @@
+
 // src/components/QuickView.tsx
 'use client';
 
@@ -135,12 +136,16 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
 
     const imagesToShow = useMemo(() => {
         if (!detailedProduct) return [];
-        // Si hay una variante seleccionada y tiene imágenes, usar esas
+        // Si hay una variante seleccionada y tiene imágenes, úsalas.
         if (selectedVariant && selectedVariant.images && selectedVariant.images.length > 0) {
             return selectedVariant.images;
         }
-        // Si no, usar las imágenes del producto principal
-        return detailedProduct.images || [{ src: detailedProduct.image, alt: detailedProduct.name }];
+        // Si no, usa las imágenes principales del producto.
+        if (detailedProduct.images && detailedProduct.images.length > 0) {
+            return detailedProduct.images;
+        }
+        // Fallback
+        return [{ src: detailedProduct.image, alt: detailedProduct.name }];
     }, [detailedProduct, selectedVariant]);
 
 

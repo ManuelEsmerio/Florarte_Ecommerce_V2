@@ -24,6 +24,9 @@ import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import ProductImageCarousel from '@/components/ProductImageCarousel';
+
 
 interface ProductDetailModalProps {
   isOpen: boolean;
@@ -105,25 +108,45 @@ export function ProductDetailModal({
   product,
 }: ProductDetailModalProps) {
 
+  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(undefined);
   const isLoading = !product;
+
+  useEffect(() => {
+    if (product?.has_variants && product.variants && product.variants.length > 0) {
+      setSelectedVariantId(String(product.variants[0].id));
+    } else {
+      setSelectedVariantId(undefined);
+    }
+  }, [product]);
+
+  const selectedVariant = useMemo(() => {
+    if (!selectedVariantId || !product?.variants) return null;
+    return product.variants.find(v => String(v.id) === selectedVariantId) || null;
+  }, [selectedVariantId, product?.variants]);
 
   const imagesToShow = useMemo(() => {
     if (!product) return [];
+
+    // Si hay una variante seleccionada y tiene imágenes, úsalas.
+    if (selectedVariant && selectedVariant.images && selectedVariant.images.length > 0) {
+      return selectedVariant.images;
+    }
     
-    // Si hay imágenes principales, úsalas.
+    // Si no, usa las imágenes principales del producto.
     if (product.images && product.images.length > 0) {
       return product.images;
     }
     
-    // Si no, busca la primera variante con imágenes y úsalas como fallback.
+    // Fallback: si no hay imágenes principales pero hay variantes, usa las de la primera variante.
     const firstVariantWithImages = product.variants?.find(v => v.images && v.images.length > 0);
     if (firstVariantWithImages) {
       return firstVariantWithImages.images!;
     }
     
-    // Si no hay ninguna imagen, usa la imagen de placeholder del producto principal.
-    return [{ src: product.image, alt: product.name, is_primary: true }];
-  }, [product]);
+    // Último recurso: placeholder
+    return [{ id: 0, src: product.image, alt: product.name, is_primary: true }];
+  }, [product, selectedVariant]);
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -139,36 +162,34 @@ export function ProductDetailModal({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {/* Left Column - Image */}
                     <div className="space-y-4">
-                        <Carousel className="w-full">
-                            <CarouselContent>
-                                {imagesToShow.map((image, index) => (
-                                <CarouselItem key={image?.id || index}>
-                                    <div className="aspect-square relative rounded-lg overflow-hidden">
-                                    <Image
-                                        src={image.src}
-                                        alt={image.alt}
-                                        fill
-                                        className="object-cover"
-                                    />
-                                    </div>
-                                </CarouselItem>
-                                ))}
-                            </CarouselContent>
-                            <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2"/>
-                            <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2"/>
-                        </Carousel>
+                        <ProductImageCarousel images={imagesToShow} />
                     </div>
 
                     {/* Right Column - Details */}
                     <div className="space-y-6">
+                         {product.has_variants && product.variants && (
+                          <div className="space-y-2">
+                            <label className="font-semibold text-foreground">Variante</label>
+                            <Select value={selectedVariantId} onValueChange={setSelectedVariantId}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecciona una variante" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {product.variants.map(v => (
+                                        <SelectItem key={v.id} value={String(v.id)}>{v.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                          </div>
+                        )}
                         <dl className="space-y-3">
-                            {!product.has_variants && <DetailRow label="Precio" value={formatCurrency(product.price)} />}
-                            {!product.has_variants && <DetailRow label="Precio de Oferta" value={formatCurrency(product.sale_price)} />}
-                            {!product.has_variants && <DetailRow label="Stock" value={product.stock} />}
+                            <DetailRow label="Precio" value={formatCurrency(selectedVariant ? selectedVariant.price : product.price)} />
+                            <DetailRow label="Precio de Oferta" value={formatCurrency(selectedVariant ? selectedVariant.sale_price : product.sale_price)} />
+                            <DetailRow label="Stock" value={selectedVariant ? selectedVariant.stock : product.stock} />
+                            <DetailRow label="SKU" value={<span className="font-mono text-xs">{selectedVariant ? selectedVariant.code : product.code}</span>} />
                             <DetailRow label="Estado" value={<Badge className="capitalize">{product.status}</Badge>} />
                             <DetailRow label="Categoría" value={product.category?.name} />
                             <DetailRow label="Slug" value={<span className="font-mono text-xs">{product.slug}</span>} />
-                            <DetailRow label="SKU" value={<span className="font-mono text-xs">{product.code}</span>} />
                             <DetailRow 
                                 label="Permite Foto" 
                                 value={
@@ -199,30 +220,14 @@ export function ProductDetailModal({
                         
                         {product.care && (<div><h4 className="font-semibold text-foreground mb-1">Cuidados</h4><p className="text-sm text-muted-foreground">{product.care}</p></div>)}
 
-                        {product.has_variants && product.variants && product.variants.length > 0 && (
+                        {product.has_variants && product.variants && product.variants.length > 0 && selectedVariant && (
                             <div>
-                                <h4 className="font-semibold text-foreground mb-2">Variantes</h4>
+                                <h4 className="font-semibold text-foreground mb-2">Detalles de la Variante: {selectedVariant.name}</h4>
                                 <div className="space-y-2">
-                                    {product.variants.map(variant => (
-                                        <div key={variant.id} className="p-3 rounded-md border text-sm bg-muted/50">
-                                            <div className="flex justify-between items-center">
-                                                <p className="font-bold">{variant.name}</p>
-                                                {variant.code && <Badge variant="secondary" className="font-mono">{variant.code}</Badge>}
-                                            </div>
-                                            {variant.description && <p className="text-xs text-muted-foreground mt-1">{variant.description}</p>}
-                                            <div className="grid grid-cols-2 gap-x-4 mt-2 text-xs">
-                                                <span>Precio: <span className="font-semibold">{formatCurrency(variant.price)}</span></span>
-                                                {variant.sale_price ? (<span>Oferta: <span className="font-semibold">{formatCurrency(variant.sale_price)}</span></span>) : <span/>}
-                                                <span>Stock: <span className="font-semibold">{variant.stock}</span></span>
-                                            </div>
-                                             {(variant.specifications && variant.specifications.length > 0) && (
-                                                <div className="mt-2 pt-2 border-t">
-                                                    <h5 className="font-semibold text-xs mb-1">Especificaciones de la variante:</h5>
-                                                    <SpecificationsTable specifications={variant.specifications} className="text-xs" />
-                                                </div>
-                                            )}
-                                        </div>
-                                    ))}
+                                  {selectedVariant.description && <p className="text-sm text-muted-foreground italic bg-muted/50 p-3 rounded-md">{selectedVariant.description}</p>}
+                                  {(selectedVariant.specifications && selectedVariant.specifications.length > 0) && (
+                                    <SpecificationsTable specifications={selectedVariant.specifications} />
+                                  )}
                                 </div>
                             </div>
                         )}

@@ -1,3 +1,4 @@
+
 // src/components/ProductDetail.tsx
 'use client';
 
@@ -91,7 +92,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
         if (selectedVariant && selectedVariant.images && selectedVariant.images.length > 0) {
             return selectedVariant.images;
         }
-        // Si no, usar las imágenes del producto principal
+        // Si no, usar las imágenes principales del producto
         return product.images || [{ src: product.image, alt: product.name }];
     }, [product, selectedVariant]);
 
