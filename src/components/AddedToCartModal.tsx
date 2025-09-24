@@ -1,3 +1,4 @@
+
 // src/components/AddedToCartModal.tsx
 'use client';
 
@@ -138,11 +139,11 @@ export function AddedToCartModal({
               
                <div className="mx-auto w-full">
                 <Carousel opts={{ align: "start", loop: false }} className="w-full">
-                    <CarouselContent>
+                    <CarouselContent className="-ml-4">
                     {complementProducts.map(complement => {
                         const isSelected = isComplementSelected(complement.id);
                         return (
-                        <CarouselItem key={complement.id} className="px-1 basis-1/2 md:basis-1/3">
+                        <CarouselItem key={complement.id} className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
                         <Card 
                             className="relative group overflow-hidden transition-all h-full flex flex-col"
                         >
@@ -186,8 +187,8 @@ export function AddedToCartModal({
                         </CarouselItem>
                     )})}
                     </CarouselContent>
-                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
-                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
+                    <CarouselPrevious className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
+                    <CarouselNext className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
                 </Carousel>
               </div>
             </div>
