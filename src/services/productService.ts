@@ -16,20 +16,23 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
 
     const productIds = dbProducts.map(p => p.id);
 
+    // 1. Get variants first, as their IDs are needed for variant images.
+    const allVariants = await productRepository.findVariantsByProductIds(productIds);
+    const variantIds = allVariants.map(v => v.id);
+
+    // 2. Get all other related data in parallel.
     const [
-        allVariants,
         allImages,
         allTags,
         allOccasions,
         allCategories,
         allVariantImages
     ] = await Promise.all([
-        productRepository.findVariantsByProductIds(productIds),
         productRepository.findImagesByProductIds(productIds),
         productRepository.findTagsByProductIds(productIds),
         productRepository.findOccasionsByProductIds(productIds),
         categoryRepository.findAll(),
-        productRepository.findImagesForVariantIds(allVariants.map(v => v.id))
+        productRepository.findImagesForVariantIds(variantIds)
     ]);
 
     const imagesByVariantId = new Map(allVariantImages.map(img => [img.variant_id, [...(allVariantImages.filter(i => i.variant_id === img.variant_id))]]));
