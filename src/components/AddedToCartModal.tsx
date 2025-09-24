@@ -142,7 +142,7 @@ export function AddedToCartModal({
                     {complementProducts.map(complement => {
                         const isSelected = isComplementSelected(complement.id);
                         return (
-                        <CarouselItem key={complement.id} className="px-1 basis-1/2 sm:basis-1/3 lg:basis-1/4">
+                        <CarouselItem key={complement.id} className="px-1 basis-1/2 md:basis-1/3">
                         <Card 
                             className="relative group overflow-hidden transition-all h-full flex flex-col"
                         >
