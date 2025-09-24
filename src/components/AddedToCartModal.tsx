@@ -136,58 +136,60 @@ export function AddedToCartModal({
                   <Button variant="link" onClick={() => setIsAllComplementsModalOpen(true)}>Ver todos</Button>
               </div>
               
-              <Carousel opts={{ align: "start", loop: false }} className="w-full">
-                <CarouselContent className="-ml-2">
-                  {complementProducts.map(complement => {
-                    const isSelected = isComplementSelected(complement.id);
-                    return (
-                    <CarouselItem key={complement.id} className="pl-2 basis-1/2 sm:basis-1/3 lg:basis-1/4">
-                      <Card 
-                          className="relative group overflow-hidden transition-all h-full flex flex-col"
-                      >
-                        <CardContent className="p-0 flex-grow flex flex-col">
-                           <div className="relative" onClick={() => handleOpenQuickView(complement)}>
-                                <Image src={complement.image || '/placehold.webp'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square cursor-pointer"/>
-                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <Eye className="h-6 w-6 text-white"/>
+               <div className="mx-auto w-full">
+                <Carousel opts={{ align: "start", loop: false }} className="w-full">
+                    <CarouselContent>
+                    {complementProducts.map(complement => {
+                        const isSelected = isComplementSelected(complement.id);
+                        return (
+                        <CarouselItem key={complement.id} className="px-1 basis-1/2 sm:basis-1/3 lg:basis-1/4">
+                        <Card 
+                            className="relative group overflow-hidden transition-all h-full flex flex-col"
+                        >
+                            <CardContent className="p-0 flex-grow flex flex-col">
+                            <div className="relative" onClick={() => handleOpenQuickView(complement)}>
+                                    <Image src={complement.image || '/placehold.webp'} alt={complement.name} width={150} height={150} className="w-full h-auto object-cover aspect-square cursor-pointer"/>
+                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <Eye className="h-6 w-6 text-white"/>
+                                    </div>
                                 </div>
+                            <div className="p-2 text-center bg-background flex-grow flex flex-col justify-center">
+                                <p className="text-sm truncate font-medium">{complement.name}</p>
+                                <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
                             </div>
-                          <div className="p-2 text-center bg-background flex-grow flex flex-col justify-center">
-                            <p className="text-sm truncate font-medium">{complement.name}</p>
-                            <p className="text-sm font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
-                          </div>
-                           <button
-                              className={cn(
-                                "w-full rounded-none rounded-b-lg transition-colors duration-200 h-9 text-sm font-medium inline-flex items-center justify-center gap-2",
-                                isSelected ? "bg-green-100 text-green-800 hover:bg-green-200" : "bg-primary text-primary-foreground hover:bg-primary/90",
-                                isTogglingComplement && "cursor-not-allowed opacity-70"
-                              )}
-                              onClick={(e) => handleToggle(e, complement)}
-                              disabled={isTogglingComplement}
-                              aria-label={isSelected ? "Quitar complemento" : "Agregar complemento"}
-                            >
-                              {isTogglingComplement ? (
-                                <Loader2 className="h-4 w-4 animate-spin"/>
-                              ) : isSelected ? (
-                                <>
-                                  <Check className="h-4 w-4" />
-                                  Agregado
-                                </>
-                              ) : (
-                                <>
-                                  <PlusCircle className="h-4 w-4" />
-                                  Agregar
-                                </>
-                              )}
-                           </button>
-                        </CardContent>
-                      </Card>
-                    </CarouselItem>
-                  )})}
-                </CarouselContent>
-                <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
-                <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
-              </Carousel>
+                            <button
+                                className={cn(
+                                    "w-full rounded-none rounded-b-lg transition-colors duration-200 h-9 text-sm font-medium inline-flex items-center justify-center gap-2",
+                                    isSelected ? "bg-green-100 text-green-800 hover:bg-green-200" : "bg-primary text-primary-foreground hover:bg-primary/90",
+                                    isTogglingComplement && "cursor-not-allowed opacity-70"
+                                )}
+                                onClick={(e) => handleToggle(e, complement)}
+                                disabled={isTogglingComplement}
+                                aria-label={isSelected ? "Quitar complemento" : "Agregar complemento"}
+                                >
+                                {isTogglingComplement ? (
+                                    <Loader2 className="h-4 w-4 animate-spin"/>
+                                ) : isSelected ? (
+                                    <>
+                                    <Check className="h-4 w-4" />
+                                    Agregado
+                                    </>
+                                ) : (
+                                    <>
+                                    <PlusCircle className="h-4 w-4" />
+                                    Agregar
+                                    </>
+                                )}
+                            </button>
+                            </CardContent>
+                        </Card>
+                        </CarouselItem>
+                    )})}
+                    </CarouselContent>
+                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
+                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
+                </Carousel>
+              </div>
             </div>
           </div>
           <DialogFooter className="grid grid-cols-2 gap-4">
