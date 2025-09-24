@@ -2,13 +2,9 @@
 // src/api/apiFetch.ts
 
 import { auth } from "@/lib/firebase";
-import { getCachedToken, saveToken, isTokenValid } from "@/utils/tokenManager";
+import { getCachedToken, saveToken } from "@/utils/tokenManager";
 
 async function getValidToken(): Promise<string | null> {
-  if (isTokenValid()) {
-    return getCachedToken();
-  }
-
   const currentUser = auth.currentUser;
   if (currentUser) {
     try {
@@ -21,7 +17,7 @@ async function getValidToken(): Promise<string | null> {
     }
   }
   
-  return null;
+  return getCachedToken();
 }
 
 export async function apiFetch(url: string, options: RequestInit = {}) {

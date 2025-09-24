@@ -4,27 +4,15 @@
 // Es solo para el lado del cliente.
 
 let cachedToken: string | null = null;
-// El token de Firebase expira en 1 hora (3600s). Guardamos en ms.
-let tokenExpiration: number | null = null; 
 
 export const getCachedToken = (): string | null => {
-  if (cachedToken && tokenExpiration && Date.now() < tokenExpiration) {
-    return cachedToken;
-  }
-  return null;
+  return cachedToken;
 };
 
-export const saveToken = (token: string, expiresInSeconds: number = 3600) => {
+export const saveToken = (token: string) => {
   cachedToken = token;
-  // Guardamos el tiempo de expiración con un margen de seguridad de 60 segundos.
-  tokenExpiration = Date.now() + (expiresInSeconds - 60) * 1000;
-};
-
-export const isTokenValid = (): boolean => {
-    return !!getCachedToken();
 };
 
 export const clearToken = () => {
   cachedToken = null;
-  tokenExpiration = null;
 };

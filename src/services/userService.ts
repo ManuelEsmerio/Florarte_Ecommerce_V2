@@ -30,11 +30,9 @@ export const userService = {
       throw new Error('Usuario no encontrado o inactivo en nuestra base de datos.');
     }
 
-    const user = mapDbUserToUser(dbUser);
+    const user = await this.getUserById(dbUser.id);
+    if (!user) throw new Error('No se pudieron obtener los detalles completos del usuario.');
 
-    if (user.profilePic) {
-      user.profilePic = getPublicUrlForPath(user.profilePic);
-    }
     return user;
   },
 
@@ -152,7 +150,15 @@ export const userService = {
 
     let publicProfileUrl: string | undefined = undefined;
     if (data.profilePic && data.profilePic.startsWith('data:image')) {
-      publicProfileUrl = await saveProfilePicture(data.profilePic, userId);
+      const base64Data = data.profilePic.split(',')[1];
+      const buffer = Buffer.from(base64Data, 'base64');
+      // Create a "fake" file object for saveProfilePicture
+      const file = {
+        arrayBuffer: () => Promise.resolve(buffer),
+        name: `profile-${userId}.webp`,
+        type: 'image/webp'
+      } as any as File;
+      publicProfileUrl = await saveProfilePicture(file, userId);
     }
 
     const dataToUpdate: Partial<UpdateUserDTO & { profile_pic_url?: string }> = {

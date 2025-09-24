@@ -184,7 +184,7 @@ export const productRepository = {
   },
   
   /**
-   * Encuentra todos los productos que son complementos (categoría 'complemento' o sus hijas).
+   * Encuentra todos los productos que son complementos (categoría 'complementos' o sus hijas).
    */
   async findComplements(): Promise<DbProduct[]> {
     const sql = `
