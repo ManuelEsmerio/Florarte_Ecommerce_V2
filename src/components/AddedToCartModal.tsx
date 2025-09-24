@@ -130,7 +130,7 @@ export function AddedToCartModal({
               <p className="font-semibold">{product.name}</p>
             </div>
 
-            <div>
+            <div className="relative">
               <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-bold">Complementa tu regalo</h3>
                   <Button variant="link" onClick={() => setIsAllComplementsModalOpen(true)}>Ver todos</Button>
