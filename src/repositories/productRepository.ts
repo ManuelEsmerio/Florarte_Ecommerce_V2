@@ -1,13 +1,14 @@
-
-
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
 import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
 import { errorHandler } from '@/utils/api-utils';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
-type TagRow = { id: number; name: string } & RowDataPacket;
-type ImageRow = { id: number; src: string; alt: string; is_primary: boolean } & RowDataPacket;
+type TagRow = { id: number; name: string; product_id: number } & RowDataPacket;
+type ImageRow = { id: number; src: string; alt: string; is_primary: boolean, product_id: number } & RowDataPacket;
+type VariantImageRow = { id: number; src: string; alt: string; is_primary: boolean, variant_id: number } & RowDataPacket;
+type OccasionRow = Occasion & { product_id: number } & RowDataPacket;
+type VariantRow = ProductVariant & { product_id: number } & RowDataPacket;
 
 export interface UpsertResult {
   id: number;
@@ -104,60 +105,51 @@ export const productRepository = {
     return (rows[0] as DbProduct) || null;
   },
   
-  /**
-   * Encuentra las variantes de un producto.
-   */
-  async findVariantsByProductId(productId: number): Promise<ProductVariant[]> {
-    const sql = `SELECT id, name, price, sale_price, stock, sku_short as code, short_description, specifications, description FROM product_variants WHERE product_id = ? AND is_deleted = 0 ORDER BY price ASC`;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
-    return rows as ProductVariant[];
+  async findVariantsByProductIds(productIds: number[]): Promise<VariantRow[]> {
+    if (productIds.length === 0) return [];
+    const sql = `SELECT id, product_id, name, price, sale_price, stock, sku_short as code, short_description, specifications, description FROM product_variants WHERE product_id IN (?) AND is_deleted = 0 ORDER BY price ASC`;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
+    return rows as VariantRow[];
   },
 
-  /**
-   * Encuentra las imágenes de un producto.
-   */
-  async findImagesByProductId(productId: number): Promise<ImageRow[]> {
-    const sql = `SELECT id, image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id = ? AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
-    return rows as ImageRow[];
-  },
-  
-  /**
-   * Encuentra las imágenes de una variante de producto.
-   */
-  async findImagesByVariantId(variantId: number): Promise<ImageRow[]> {
-    const sql = `SELECT id, image_url as src, alt_text as alt, is_primary FROM product_variant_images WHERE variant_id = ? AND is_deleted = 0 ORDER BY display_order ASC, is_primary DESC, id ASC`;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [variantId]);
+  async findImagesByProductIds(productIds: number[]): Promise<ImageRow[]> {
+    if (productIds.length === 0) return [];
+    const sql = `SELECT product_id, id, image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id IN (?) AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
     return rows as ImageRow[];
   },
 
-  /**
-   * Encuentra las etiquetas de un producto.
-   */
-  async findTagsByProductId(productId: number): Promise<TagRow[]> {
+  async findImagesForVariantIds(variantIds: number[]): Promise<VariantImageRow[]> {
+      if (variantIds.length === 0) return [];
+      const sql = `SELECT variant_id, id, image_url as src, alt_text as alt, is_primary FROM product_variant_images WHERE variant_id IN (?) AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
+      const [rows] = await db.query<RowDataPacket[]>(sql, [variantIds]);
+      return rows as VariantImageRow[];
+  },
+
+  async findTagsByProductIds(productIds: number[]): Promise<TagRow[]> {
+    if (productIds.length === 0) return [];
     const sql = `
-      SELECT t.id, t.name
+      SELECT t.id, t.name, pt.product_id
       FROM tags t
       INNER JOIN product_tags pt ON t.id = pt.tag_id
-      WHERE pt.product_id = ? AND pt.is_deleted = 0
+      WHERE pt.product_id IN (?) AND pt.is_deleted = 0
     `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
+    const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
     return rows as TagRow[];
   },
-  
-  /**
-   * Encuentra las ocasiones de un producto.
-   */
-  async findOccasionsByProductId(productId: number): Promise<Occasion[]> {
+
+  async findOccasionsByProductIds(productIds: number[]): Promise<OccasionRow[]> {
+    if (productIds.length === 0) return [];
     const sql = `
-      SELECT o.id, o.name, o.slug, o.description, o.image_url, o.show_on_home
+      SELECT o.id, o.name, o.slug, o.description, o.image_url, o.show_on_home, po.product_id
       FROM occasions o
       INNER JOIN product_occasions po ON o.id = po.occasion_id
-      WHERE po.product_id = ? AND po.is_deleted = 0
+      WHERE po.product_id IN (?) AND po.is_deleted = 0
     `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [productId]);
-    return rows as Occasion[];
+    const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
+    return rows as OccasionRow[];
   },
+
 
   /**
    * Encuentra todos los productos de una categoría específica que están publicados.

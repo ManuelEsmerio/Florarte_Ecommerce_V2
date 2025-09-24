@@ -10,64 +10,59 @@ import { getPublicUrlForPath } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection } from 'mysql2/promise';
 
-// Helper function to enrich a product with related data
-async function enrichProduct(dbProduct: DbProduct): Promise<Product> {
-  const [variantsData, images, tags, occasions, categories] = await Promise.all([
-    productRepository.findVariantsByProductId(dbProduct.id),
-    productRepository.findImagesByProductId(dbProduct.id),
-    productRepository.findTagsByProductId(dbProduct.id),
-    productRepository.findOccasionsByProductId(dbProduct.id),
-    categoryRepository.findAll(),
-  ]);
-  
-  const variants = await Promise.all(variantsData.map(async (v) => {
-    let specs = null;
-    try {
-        if (typeof v.specifications === 'string') {
-            specs = JSON.parse(v.specifications);
-        } else if (v.specifications) { // It might already be an object
-            specs = v.specifications;
-        }
-    } catch(e) {
-      console.error(`Error parsing variant specifications for product ID ${dbProduct.id}, variant ${v.id}:`, e);
-    }
-    const variantImages = await productRepository.findImagesByVariantId(v.id);
-    return { ...v, specifications: specs, images: variantImages.map(img => ({...img, id: Math.random(), src: getPublicUrlForPath(img.src)})) };
-  }));
+// Helper function to enrich multiple products at once for performance
+async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
+    if (dbProducts.length === 0) return [];
 
+    const productIds = dbProducts.map(p => p.id);
 
-  const mappedProduct = mapDbProductToProduct(dbProduct);
-  
-  let productImages = images.map(img => ({ ...img, id: Math.random(), src: getPublicUrlForPath(img.src) }));
-  
-  let primaryImageSrc = '';
-  const primaryProductImage = productImages.find(img => img.is_primary) || productImages[0];
-  
-  if (primaryProductImage) {
-      primaryImageSrc = primaryProductImage.src;
-  } else if (variants.length > 0) {
-      // Fallback: Si no hay imágenes principales, usa la primaria de la primera variante que tenga.
-      const firstVariantWithImages = variants.find(v => v.images && v.images.length > 0);
-      const primaryVariantImage = firstVariantWithImages?.images?.find(img => img.is_primary) || firstVariantWithImages?.images?.[0];
-      if(primaryVariantImage) {
-          primaryImageSrc = primaryVariantImage.src;
-      }
-  }
+    const [
+        allVariants,
+        allImages,
+        allTags,
+        allOccasions,
+        allCategories,
+        allVariantImages
+    ] = await Promise.all([
+        productRepository.findVariantsByProductIds(productIds),
+        productRepository.findImagesByProductIds(productIds),
+        productRepository.findTagsByProductIds(productIds),
+        productRepository.findOccasionsByProductIds(productIds),
+        categoryRepository.findAll(),
+        productRepository.findImagesForVariantIds(allVariants.map(v => v.id))
+    ]);
 
+    const imagesByVariantId = new Map(allVariantImages.map(img => [img.variant_id, [...(allVariantImages.filter(i => i.variant_id === img.variant_id))]]));
 
-  const category = categories.find(c => c.id === dbProduct.category_id);
+    return dbProducts.map(dbProduct => {
+        const mappedProduct = mapDbProductToProduct(dbProduct);
+        const category = allCategories.find(c => c.id === dbProduct.category_id);
+        const productImages = allImages.filter(img => img.product_id === dbProduct.id).map(img => ({ ...img, src: getPublicUrlForPath(img.src) }));
+        const primaryImage = productImages.find(img => img.is_primary) || productImages[0];
 
-  return {
-    ...mappedProduct,
-    is_deleted: dbProduct.is_deleted,
-    category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '', show_on_home: false },
-    image: primaryImageSrc || '/placehold.webp',
-    images: productImages,
-    tags: tags.map(t => ({ id: t.id, name: t.name })),
-    variants,
-    occasions,
-  };
+        const variants = allVariants
+            .filter(v => v.product_id === dbProduct.id)
+            .map(v => {
+                const variantImages = imagesByVariantId.get(v.id)?.map(img => ({ ...img, src: getPublicUrlForPath(img.src)})) || [];
+                return {
+                    ...v,
+                    specifications: typeof v.specifications === 'string' ? JSON.parse(v.specifications) : v.specifications,
+                    images: variantImages
+                };
+            });
+
+        return {
+            ...mappedProduct,
+            category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '', show_on_home: false },
+            image: primaryImage ? primaryImage.src : '/placehold.webp',
+            images: productImages,
+            tags: allTags.filter(t => t.product_id === dbProduct.id),
+            variants,
+            occasions: allOccasions.filter(o => o.product_id === dbProduct.id),
+        } as Product;
+    });
 }
+
 
 const buildUpsertParams = (productData: any, mainImagesForDb: any[], variantImagesForDb: { index: number, images: any[] }[]) => {
     const hasVariants = !!productData.has_variants;
@@ -134,7 +129,7 @@ export const productService = {
         show_on_home: !!o.show_on_home,
     }));
 
-    const products = await Promise.all(dbProducts.map(p => enrichProduct(p)));
+    const products = await enrichProducts(dbProducts);
 
     return { products, categories, occasions, tags: dbTags };
   },
@@ -214,13 +209,12 @@ export const productService = {
 
   async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {
     const dbProducts = await productRepository.findRecommended(limit, excludeSlug);
-    const categories = await categoryRepository.findAll();
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    return enrichProducts(dbProducts);
   },
 
   async findRelatedProducts(categoryId: number, excludeProductId: number, limit: number = 6): Promise<Product[]> {
     const dbProducts = await productRepository.findRelated(categoryId, excludeProductId, limit);
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    return enrichProducts(dbProducts);
   },
 
   async findComplementProducts(mainProduct: Product): Promise<Product[]> {
@@ -228,7 +222,7 @@ export const productService = {
     // Obtener complementos por relevancia (etiquetas/ocasiones)
     const relevantComplementsDb = await productRepository.findComplementsByProductTagsAndOccasions(mainProduct, MAX_COMPLEMENTS);
     
-    let allComplements = await Promise.all(relevantComplementsDb.map(p => enrichProduct(p)));
+    let allComplements = await enrichProducts(relevantComplementsDb);
     
     // Si no tenemos suficientes, rellenamos con otros complementos al azar
     if (allComplements.length < MAX_COMPLEMENTS) {
@@ -237,7 +231,7 @@ export const productService = {
       const remainingNeeded = MAX_COMPLEMENTS - allComplements.length;
       
       const additionalComplementsDb = allComplementsGeneralDb.filter(p => !existingIds.has(p.id)).slice(0, remainingNeeded);
-      const additionalComplements = await Promise.all(additionalComplementsDb.map(p => enrichProduct(p)));
+      const additionalComplements = await enrichProducts(additionalComplementsDb);
       
       allComplements = [...allComplements, ...additionalComplements];
     }
@@ -247,12 +241,12 @@ export const productService = {
 
   async getPublishedProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findAllPublished();
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    return enrichProducts(dbProducts);
   },
 
   async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
     const dbProducts = await productRepository.findByCategorySlug(categorySlug);
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    return enrichProducts(dbProducts);
   },
   
   async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {
@@ -260,12 +254,13 @@ export const productService = {
     if (!dbProduct) {
       return null;
     }
-    return enrichProduct(dbProduct);
+    const [enrichedProduct] = await enrichProducts([dbProduct]);
+    return enrichedProduct;
   },
 
   async getComplementProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findComplements();
-    return Promise.all(dbProducts.map(p => enrichProduct(p)));
+    return enrichProducts(dbProducts);
   },
 
   async updateProductStatus(slug: string, status: ProductStatus, editorId: number): Promise<boolean> {

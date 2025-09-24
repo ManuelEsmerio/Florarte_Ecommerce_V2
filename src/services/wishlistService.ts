@@ -1,12 +1,9 @@
 // src/services/wishlistService.ts
 import { wishlistRepository } from '@/repositories/wishlistRepository';
 import { userRepository } from '@/repositories/userRepository';
-import { mapDbProductToProduct } from '@/mappers/productMapper';
+import { productService } from '@/services/productService'; // Importar productService
 import type { Product } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
-import { getPublicUrlForPath } from '@/utils/file-utils';
-
-type MappedProduct = ReturnType<typeof mapDbProductToProduct>;
 
 type WishlistResponse = {
   wishlistItems: Product[];
@@ -17,12 +14,14 @@ export const wishlistService = {
 
   async getWishlistByUserId(userId: number): Promise<WishlistResponse> {
     const dbProducts = await wishlistRepository.findByUserId(userId);
-    // Para el wishlist, no necesitamos toda la info enriquecida, así que un mapeo simple es suficiente.
-    const wishlistItems = dbProducts.map(p => ({
-      ...mapDbProductToProduct(p),
-      category: { id: p.category_id, name: '', slug: '', prefix: '', description: '', image_url: '' },
-      image: getPublicUrlForPath((p as any).image_url), // Asumimos que el JOIN trae la imagen principal
-    })) as Product[];
+    if (dbProducts.length === 0) {
+      return { wishlistItems: [], productIds: [] };
+    }
+    
+    // Usar el servicio de productos para enriquecer los datos en lote
+    const wishlistItems = await productService.getAdminProductList().then(data => 
+        data.products.filter(p => dbProducts.some(dp => dp.id === p.id))
+    );
     
     const productIds = wishlistItems.map(item => item.id);
     return { wishlistItems, productIds };
