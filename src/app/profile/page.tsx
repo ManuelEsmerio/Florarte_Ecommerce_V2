@@ -167,7 +167,7 @@ export default function ProfilePage() {
     defaultValues: { name: '', email: '', phone: '', profilePic: '' },
   });
   
-  const passwordForm = usePasswordForm<PasswordFormValues>({
+  const passwordForm = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordSchema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
