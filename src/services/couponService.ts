@@ -62,6 +62,11 @@ export const couponService = {
     return dbCoupons.map(mapDbCouponToCoupon);
   },
 
+  async getUserCoupons(userId: number): Promise<Coupon[]> {
+    const dbCoupons = await couponRepository.findForUser(userId);
+    return dbCoupons.map(mapDbCouponToCoupon);
+  },
+
   async findValidCouponByCode(code: string, deliveryDate: string | null): Promise<Coupon | null> {
     const dbCoupon = await couponRepository.findByCode(code);
     if (!dbCoupon) return null;
