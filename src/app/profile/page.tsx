@@ -198,7 +198,7 @@ const ProfileSkeleton = () => (
     </div>
 )
 
-export default function ProfilePage() {
+function ProfilePageContent() {
   const { user, updateUser, deleteAccount, changePassword, loading: authLoading, logout, fetchUserData, apiFetch } = useAuth();
   const { clearCart } = useCart();
   const { toast } = useToast();
@@ -478,4 +478,18 @@ export default function ProfilePage() {
       <RedeemedCouponModal isOpen={isRedeemedModalOpen} onOpenChange={setIsRedeemedModalOpen} coupon={redeemedCoupon} />
     </div>
   );
+}
+
+export default function ProfilePage() {
+    return (
+        <div className="flex min-h-screen flex-col bg-background">
+            <Header />
+            <main className="flex-grow bg-secondary">
+                <div className="container mx-auto px-4 md:px-6">
+                    <ProfilePageContent />
+                </div>
+            </main>
+            <Footer />
+        </div>
+    );
 }
