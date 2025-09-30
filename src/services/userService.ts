@@ -1,7 +1,7 @@
 // src/services/userService.ts
 import { userRepository } from '@/repositories/userRepository';
 import { addressRepository } from '@/repositories/addressRepository';
-import { loyaltyRepository } from '@/repositories/loyaltyRepository';
+import { loyaltyRepository } from '@/lib/repositories/loyaltyRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { DecodedIdToken } from 'firebase-admin/auth';
