@@ -6,17 +6,18 @@ export const loyaltyRepository = {
    * Llama al SP para canjear puntos de un usuario y generar los cupones correspondientes.
    * @param connection - La conexión a la base de datos (para transacciones).
    * @param userId - El ID del usuario que canjea los puntos.
-   * @param quantity - La cantidad de cupones a canjear.
+   * @param pointsToRedeem - La cantidad de puntos a canjear (debe ser múltiplo de 3000).
    * @returns Un objeto con el resultado de la operación.
    */
-  async redeemPoints(connection: PoolConnection, userId: number, quantity: number): Promise<{ coupons_created: number, points_deducted: number, result: number, message: string }> {
-    const pointsToRedeem = quantity * 3000;
-    // Corregido: Se pasa solo p_user_id y p_points_to_redeem como IN.
+  async redeemPoints(connection: PoolConnection, userId: number, pointsToRedeem: number): Promise<{ coupons_created: number, points_deducted: number, result: number, message: string }> {
+    // La librería mysql2/promise no requiere que los parámetros OUT se listen en la llamada.
+    // Se definen en el SQL y se recuperan con una consulta SELECT posterior.
     const sql = 'CALL sp_Loyalty_RedeemPoints_AndCreateCoupons(?, ?, @o_coupons_created, @o_points_deducted, @o_result, @o_message)';
     
+    // Solo se pasan los parámetros de entrada (IN).
     await connection.query(sql, [userId, pointsToRedeem]);
     
-    // Corregido: Se seleccionan las 4 variables de salida correctas.
+    // Se recuperan los valores de las variables de salida.
     const [[result]] = await connection.query('SELECT @o_coupons_created as coupons_created, @o_points_deducted as points_deducted, @o_result as result, @o_message as message');
     
     const output = result as any;

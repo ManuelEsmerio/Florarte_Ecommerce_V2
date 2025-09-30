@@ -259,7 +259,7 @@ export const userService = {
     }
     
     const result = await dbWithAudit(userId, (conn) => 
-        loyaltyRepository.redeemPoints(conn, userId, quantity)
+        loyaltyRepository.redeemPoints(conn, userId, pointsNeeded)
     );
 
     // El SP devuelve los IDs de los cupones creados como un string separado por comas

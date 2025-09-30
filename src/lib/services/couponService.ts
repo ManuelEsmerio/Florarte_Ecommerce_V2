@@ -55,6 +55,12 @@ export const couponService = {
 
     return coupon;
   },
+  
+  async getCouponsByIds(ids: number[]): Promise<Coupon[]> {
+    if (ids.length === 0) return [];
+    const dbCoupons = await couponRepository.findCouponsByIds(ids);
+    return dbCoupons.map(mapDbCouponToCoupon);
+  },
 
   async findValidCouponByCode(code: string, deliveryDate: string | null): Promise<Coupon | null> {
     const dbCoupon = await couponRepository.findByCode(code);
