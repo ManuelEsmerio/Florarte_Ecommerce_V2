@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
+import { couponService } from '@/services/couponService';
 
 /**
  * POST /api/users/redeem-points
@@ -22,10 +23,13 @@ export async function POST(req: NextRequest) {
       return errorHandler(new Error('La cantidad de cupones a canjear no es válida.'), 400);
     }
 
-    await userService.redeemLoyaltyPoints(session.dbId, quantity);
+    const { coupons_created, new_coupon_ids } = await userService.redeemLoyaltyPoints(session.dbId, quantity);
     
+    const createdCoupons = await couponService.getCouponsByIds(new_coupon_ids);
+
     return successResponse({ 
-      message: `¡Felicidades! Has canjeado ${quantity} cupón(es) exitosamente.` 
+      message: `¡Felicidades! Has canjeado ${coupons_created} cupón(es) exitosamente.`,
+      coupons: createdCoupons,
     });
 
   } catch (error) {

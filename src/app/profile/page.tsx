@@ -18,15 +18,17 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Eye, EyeOff, Gem, Link as LinkIcon, LogOut, Trash2, Ticket } from 'lucide-react';
+import { Eye, EyeOff, Gem, Link as LinkIcon, LogOut, Trash2, Ticket, Copy, Check } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
-import type { User } from '@/lib/definitions';
+import type { User, Coupon } from '@/lib/definitions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 const profileSchema = z.object({
   name: z.string().min(3, 'El nombre es requerido.'),
@@ -110,6 +112,53 @@ const RedeemModal = ({
     )
 }
 
+const RedeemedCouponModal = ({ isOpen, onOpenChange, coupon }: { isOpen: boolean, onOpenChange: (open: boolean) => void, coupon: Coupon | null }) => {
+    const { toast } = useToast();
+    const [isCopied, setIsCopied] = useState(false);
+
+    if (!coupon) return null;
+
+    const handleCopy = () => {
+        navigator.clipboard.writeText(coupon.code);
+        setIsCopied(true);
+        toast({ title: '¡Copiado!', description: 'El código se ha copiado a tu portapapeles.' });
+        setTimeout(() => setIsCopied(false), 2000);
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle className="font-headline text-2xl text-center">¡Felicidades!</DialogTitle>
+                    <DialogDescription className="text-center">Has canjeado tus puntos por un nuevo cupón.</DialogDescription>
+                </DialogHeader>
+                 <div className="my-6">
+                    <div className="relative bg-primary/10 border-2 border-dashed border-primary/50 rounded-lg p-6 text-center">
+                        <p className="text-muted-foreground text-sm">Tu cupón de descuento</p>
+                        <p className="text-3xl font-bold text-primary font-mono my-2">{coupon.code}</p>
+                        <p className="font-semibold">{coupon.description}</p>
+                        {coupon.valid_until && (
+                            <p className="text-xs text-muted-foreground mt-2">Válido hasta: {format(new Date(coupon.valid_until), 'PPP', { locale: es })}</p>
+                        )}
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            className="absolute top-2 right-2 h-8 w-8 text-primary"
+                            onClick={handleCopy}
+                        >
+                            {isCopied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                        </Button>
+                    </div>
+                </div>
+                <DialogFooter className="flex-col gap-2">
+                    <p className="text-xs text-muted-foreground text-center">Puedes encontrar este y otros cupones en la sección "Mis Cupones" de tu perfil.</p>
+                    <Button onClick={() => onOpenChange(false)} className="w-full">Entendido</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+};
+
 const ProfileSkeleton = () => (
     <div className="space-y-8">
         <Card>
@@ -161,6 +210,8 @@ export default function ProfilePage() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [isRedeeming, setIsRedeeming] = useState(false);
+  const [redeemedCoupon, setRedeemedCoupon] = useState<Coupon | null>(null);
+  const [isRedeemedModalOpen, setIsRedeemedModalOpen] = useState(false);
   
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -204,12 +255,11 @@ export default function ProfilePage() {
         body: JSON.stringify({ quantity }),
       });
       const result = await handleApiResponse(response);
-      toast({
-        title: "¡Canje Exitoso!",
-        description: `Has canjeado ${quantity} cupón(es). Revisa la sección de 'Mis Cupones'.`,
-        variant: "success",
-      });
-      await fetchUserData(); // Recargar datos del usuario
+      
+      setRedeemedCoupon(result.coupons[0]); // Muestra el primer cupón en la modal
+      setIsRedeemedModalOpen(true);
+      
+      await fetchUserData(); // Recargar datos del usuario para actualizar puntos
     } catch (error: any) {
       toast({
         title: "Error en el Canje",
@@ -425,6 +475,7 @@ export default function ProfilePage() {
 
           </div>
       </div>
+      <RedeemedCouponModal isOpen={isRedeemedModalOpen} onOpenChange={setIsRedeemedModalOpen} coupon={redeemedCoupon} />
     </div>
   );
 }

@@ -243,7 +243,7 @@ export const userService = {
     return { deletedCount, errors };
   },
 
-  async redeemLoyaltyPoints(userId: number, quantity: number): Promise<void> {
+  async redeemLoyaltyPoints(userId: number, quantity: number): Promise<{ coupons_created: number, new_coupon_ids: number[] }> {
     if (quantity < 1) {
       throw new Error("La cantidad de cupones a canjear debe ser al menos 1.");
     }
@@ -258,22 +258,16 @@ export const userService = {
       throw new Error("No tienes suficientes puntos para este canje.");
     }
     
-    const newCouponsData = [];
-    for (let i = 0; i < quantity; i++) {
-        newCouponsData.push({
-            description: "Cupón de $200 por canje de puntos de lealtad.",
-            discount_type: "fixed",
-            discount_value: 200,
-            scope: "global",
-            user_ids: [userId]
-        });
-    }
+    const result = await dbWithAudit(userId, (conn) => 
+        loyaltyRepository.redeemPoints(conn, userId, quantity)
+    );
 
-    await dbWithAudit(userId, async (conn) => {
-        await loyaltyRepository.redeemPoints(conn, userId, pointsNeeded, `Canje de ${quantity} cupón(es)`);
-        for (const couponData of newCouponsData) {
-            await couponService.createCoupon(couponData, userId, conn);
-        }
-    });
+    // El SP devuelve los IDs de los cupones creados como un string separado por comas
+    const newCouponIds = (result.message || '').split(',').map(Number).filter(Boolean);
+
+    return {
+        coupons_created: result.coupons_created,
+        new_coupon_ids: newCouponIds
+    };
   },
 };
