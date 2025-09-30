@@ -11,11 +11,13 @@ export const loyaltyRepository = {
    */
   async redeemPoints(connection: PoolConnection, userId: number, quantity: number): Promise<{ coupons_created: number, points_deducted: number, result: number, message: string }> {
     const pointsToRedeem = quantity * 3000;
-    const sql = 'CALL sp_Loyalty_RedeemPoints_AndCreateCoupons(?, ?, ?, @o_coupons_created, @o_points_deducted, @o_result, @o_message, @o_created_coupon_ids)';
+    // Corregido: Se pasa solo p_user_id y p_points_to_redeem como IN.
+    const sql = 'CALL sp_Loyalty_RedeemPoints_AndCreateCoupons(?, ?, @o_coupons_created, @o_points_deducted, @o_result, @o_message)';
     
-    await connection.query(sql, [userId, quantity, pointsToRedeem]);
+    await connection.query(sql, [userId, pointsToRedeem]);
     
-    const [[result]] = await connection.query('SELECT @o_coupons_created as coupons_created, @o_points_deducted as points_deducted, @o_result as result, @o_message as message, @o_created_coupon_ids as created_coupon_ids');
+    // Corregido: Se seleccionan las 4 variables de salida correctas.
+    const [[result]] = await connection.query('SELECT @o_coupons_created as coupons_created, @o_points_deducted as points_deducted, @o_result as result, @o_message as message');
     
     const output = result as any;
     
@@ -27,7 +29,7 @@ export const loyaltyRepository = {
         coupons_created: Number(output.coupons_created),
         points_deducted: Number(output.points_deducted),
         result: Number(output.result),
-        message: output.created_coupon_ids // Devolvemos los IDs de los cupones creados
+        message: output.message // Esto ahora contendrá los IDs de los cupones
     };
   },
 };
