@@ -118,6 +118,24 @@ export const couponRepository = {
     return rows as DbCoupon[];
   },
 
+  async findForUser(userId: number): Promise<DbCoupon[]> {
+    const sql = `
+      SELECT c.* 
+      FROM coupons c
+      LEFT JOIN coupon_users cu ON c.id = cu.coupon_id
+      WHERE 
+        c.is_deleted = 0 
+        AND (
+          c.scope = 'global' 
+          OR cu.user_id = ?
+        )
+      GROUP BY c.id
+      ORDER BY c.created_at DESC;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
+    return rows as DbCoupon[];
+  },
+
   async findByCode(code: string): Promise<DbCoupon | null> {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM coupons WHERE code = ? AND is_deleted = 0', [code]);
     return (rows[0] as DbCoupon) || null;
@@ -178,7 +196,7 @@ export const couponRepository = {
   async findRelatedUsers(couponId: number): Promise<Pick<User, 'id' | 'name'>[]> {
     const [rows] = await db.query<RowDataPacket[]>(`
       SELECT u.id, u.name 
-      FROM cupon_user cu 
+      FROM coupon_users cu 
       JOIN users u ON cu.user_id = u.id 
       WHERE cu.coupon_id = ? AND u.is_deleted = 0
     `, [couponId]);

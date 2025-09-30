@@ -309,10 +309,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
     if (!user) return [];
-    await new Promise(resolve => setTimeout(resolve, 300));
-    const filteredCoupons = userCoupons.filter(c => c.user_id === user.id);
-    return filteredCoupons.map(c => ({ ...c, status: getCouponStatus(c) }));
-  }, [user]);
+    try {
+      const response = await apiFetch('/api/users/coupons');
+      const data = await handleApiResponse(response);
+      return data;
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'No se pudieron cargar tus cupones.', variant: 'destructive'});
+      return [];
+    }
+  }, [user, apiFetch, toast]);
 
  const addAddress = useCallback(async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
