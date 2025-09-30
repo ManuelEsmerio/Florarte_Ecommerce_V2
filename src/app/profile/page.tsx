@@ -256,14 +256,20 @@ function ProfilePageContent() {
       });
       const result = await handleApiResponse(response);
       
-      setRedeemedCoupon(result.coupons[0]); // Muestra el primer cupón en la modal
+      setRedeemedCoupon(result.coupons[0]);
       setIsRedeemedModalOpen(true);
       
-      await fetchUserData(); // Recargar datos del usuario para actualizar puntos
+      toast({
+        title: "¡Canje Exitoso!",
+        description: `Has generado ${result.coupons_created} cupón(es). Puedes verlos en "Mis Cupones".`,
+        variant: "success",
+      });
+
+      await fetchUserData();
     } catch (error: any) {
       toast({
         title: "Error en el Canje",
-        description: error.message,
+        description: error.message || "No se pudieron canjear tus puntos. Intenta de nuevo.",
         variant: "destructive",
       });
     } finally {
