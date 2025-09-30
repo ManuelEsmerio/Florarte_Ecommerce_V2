@@ -1,12 +1,14 @@
 // src/services/userService.ts
 import { userRepository } from '@/repositories/userRepository';
 import { addressRepository } from '@/repositories/addressRepository';
+import { loyaltyRepository } from '@/repositories/loyaltyRepository';
 import { mapDbUserToUser } from '@/mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { DecodedIdToken } from 'firebase-admin/auth';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 import { saveProfilePicture } from './file.service';
 import { dbWithAudit } from '@/lib/db';
+import { couponService } from './couponService';
 
 export const userService = {
 
@@ -239,5 +241,39 @@ export const userService = {
       }
     }
     return { deletedCount, errors };
-  }
+  },
+
+  async redeemLoyaltyPoints(userId: number, quantity: number): Promise<void> {
+    if (quantity < 1) {
+      throw new Error("La cantidad de cupones a canjear debe ser al menos 1.");
+    }
+
+    const user = await userRepository.findById(userId);
+    if (!user) {
+      throw new Error("Usuario no encontrado.");
+    }
+
+    const pointsNeeded = quantity * 3000;
+    if (user.loyalty_points < pointsNeeded) {
+      throw new Error("No tienes suficientes puntos para este canje.");
+    }
+    
+    const newCouponsData = [];
+    for (let i = 0; i < quantity; i++) {
+        newCouponsData.push({
+            description: "Cupón de $200 por canje de puntos de lealtad.",
+            discount_type: "fixed",
+            discount_value: 200,
+            scope: "global",
+            user_ids: [userId]
+        });
+    }
+
+    await dbWithAudit(userId, async (conn) => {
+        await loyaltyRepository.redeemPoints(conn, userId, pointsNeeded, `Canje de ${quantity} cupón(es)`);
+        for (const couponData of newCouponsData) {
+            await couponService.createCoupon(couponData, userId, conn);
+        }
+    });
+  },
 };
