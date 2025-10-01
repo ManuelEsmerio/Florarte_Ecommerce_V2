@@ -421,22 +421,32 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
         const status = order.testimonial.status;
         
         if (status === 'pendiente') {
-          const trigger = (
-            <Button variant="outline" size="sm">
-                <Edit className="mr-2 h-4 w-4" />
-                Editar Reseña
-            </Button>
+          return (
+            <DialogCell
+              row={order}
+              trigger={
+                <Button variant="outline" size="sm">
+                  <Edit className="mr-2 h-4 w-4" />
+                  Editar Reseña
+                </Button>
+              }
+              onDataChange={onDataChange}
+            />
           );
-          return <DialogCell row={order} trigger={trigger} onDataChange={onDataChange} />;
         }
 
-        const trigger = (
-            <Badge variant="outline" className={`capitalize font-medium ${testimonialStatusStyles[status]}`}>
-              {testimonialStatusIcons[status]}
-              {testimonialStatusTranslations[status]}
-            </Badge>
+        return (
+          <DialogCell
+            row={order}
+            trigger={
+              <Badge variant="outline" className={`capitalize font-medium ${testimonialStatusStyles[status]}`}>
+                {testimonialStatusIcons[status]}
+                {testimonialStatusTranslations[status]}
+              </Badge>
+            }
+            onDataChange={onDataChange}
+          />
         );
-        return <DialogCell row={order} trigger={<div className="cursor-pointer">{trigger}</div>} onDataChange={onDataChange} />;
       }
 
       return (
