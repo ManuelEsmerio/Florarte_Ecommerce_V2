@@ -62,22 +62,9 @@ export const userRepository = {
     return (rows[0] as DbUser) || null;
   },
 
-  async findAddressesByUserId(userId: number): Promise<Address[]> {
+  async findAddressesByUserId(userId: number): Promise<any[]> {
     const sql = `
-      SELECT 
-        id,
-        address_name as alias,
-        recipient_name AS recipientName,
-        recipient_phone AS phone,
-        street_name AS streetName,
-        street_number AS streetNumber,
-        interior_number AS interiorNumber,
-        neighborhood,
-        city,
-        state,
-        postal_code AS postalCode,
-        address_type as addressType,
-        reference_notes
+      SELECT *
       FROM addresses
       WHERE user_id = ?
       AND is_deleted = 0
@@ -85,7 +72,7 @@ export const userRepository = {
     `;
   
     const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
-    return rows as Address[];
+    return rows;
   },
 
   async create(connection: PoolConnection, data: CreateUserDTO): Promise<number> {

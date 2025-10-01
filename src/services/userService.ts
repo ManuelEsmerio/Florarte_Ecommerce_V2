@@ -2,7 +2,7 @@
 import { userRepository } from '../repositories/userRepository';
 import { addressRepository } from '../repositories/addressRepository';
 import { loyaltyRepository } from '../repositories/loyaltyRepository';
-import { mapDbUserToUser } from '../mappers/userMapper';
+import { mapDbUserToUser, mapDbAddressToAddress } from '../mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { DecodedIdToken } from 'firebase-admin/auth';
 import { getPublicUrlForPath } from '@/utils/file-utils';
@@ -125,7 +125,8 @@ export const userService = {
     const dbUser = await userRepository.findById(id);
     if (!dbUser) return null;
 
-    const addresses = await userRepository.findAddressesByUserId(id);
+    const dbAddresses = await userRepository.findAddressesByUserId(id);
+    const addresses = dbAddresses.map(mapDbAddressToAddress);
     const user = mapDbUserToUser(dbUser);
     user.addresses = addresses;
 
@@ -188,7 +189,7 @@ export const userService = {
   },
 
   async addOrUpdateAddress(userId: number, address: Partial<Address>): Promise<User> {
-    const addressData = { ...address, user_id: userId, recipient_phone: address.phone };
+    const addressData = { ...address, user_id: userId };
 
     await dbWithAudit(userId, (conn) => addressRepository.upsert(conn, addressData as Address & { user_id: number }));
 

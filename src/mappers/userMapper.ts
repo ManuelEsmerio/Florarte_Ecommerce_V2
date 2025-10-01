@@ -1,5 +1,5 @@
 // src/mappers/userMapper.ts
-import type { DbUser, User } from '@/lib/definitions';
+import type { DbUser, User, Address } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 
 /**
@@ -23,4 +23,24 @@ export function mapDbUserToUser(row: DbUser): User {
     is_deleted: !!row.is_deleted,
     created_at: new Date(row.created_at).toISOString(),
   };
+}
+
+
+export function mapDbAddressToAddress(row: any): Address {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    alias: row.address_name,
+    recipientName: row.recipient_name,
+    phone: row.recipient_phone,
+    streetName: row.street_name,
+    streetNumber: row.street_number,
+    interiorNumber: row.interior_number,
+    neighborhood: row.neighborhood,
+    city: row.city,
+    state: row.state,
+    postalCode: row.postal_code,
+    addressType: row.address_type,
+    reference_notes: row.reference_notes,
+  }
 }
