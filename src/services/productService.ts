@@ -1,9 +1,6 @@
 // src/services/productService.ts
 import { productRepository, type UpsertResult } from '../repositories/productRepository';
 import { categoryRepository } from '../repositories/categoryRepository';
-import { occasionRepository } from '../repositories/occasionRepository';
-import { tagRepository } from '../repositories/tagRepository';
-import { mapDbProductToProduct } from '../mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
@@ -23,14 +20,10 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
     // 2. Get all other related data in parallel.
     const [
         allImages,
-        allTags,
-        allOccasions,
         allCategories,
         allVariantImages
     ] = await Promise.all([
         productRepository.findImagesByProductIds(productIds),
-        productRepository.findTagsByProductIds(productIds),
-        productRepository.findOccasionsByProductIds(productIds),
         categoryRepository.findAll(),
         productRepository.findImagesForVariantIds(variantIds)
     ]);
@@ -59,9 +52,7 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
             category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '', show_on_home: false },
             image: primaryImage ? primaryImage.src : '/placehold.webp',
             images: productImages,
-            tags: allTags.filter(t => t.product_id === dbProduct.id),
             variants,
-            occasions: allOccasions.filter(o => o.product_id === dbProduct.id),
         } as Product;
     });
 }
@@ -113,11 +104,9 @@ export const productService = {
    * Obtiene la lista completa de productos para el panel de administración.
    */
   async getAdminProductList() {
-    const [dbProducts, dbCategories, dbOccasions, dbTags] = await Promise.all([
+    const [dbProducts, dbCategories] = await Promise.all([
       productRepository.findAllForAdmin(),
       categoryRepository.findAll(),
-      occasionRepository.findAll(),
-      tagRepository.findAll(),
     ]);
 
     const categories = dbCategories.map(c => ({
@@ -126,15 +115,9 @@ export const productService = {
         show_on_home: !!c.show_on_home,
     }));
     
-    const occasions = dbOccasions.map(o => ({
-        ...o,
-        image_url: getPublicUrlForPath(o.image_url) || '',
-        show_on_home: !!o.show_on_home,
-    }));
-
     const products = await enrichProducts(dbProducts);
 
-    return { products, categories, occasions, tags: dbTags };
+    return { products, categories, occasions: [], tags: [] };
   },
 
   /**
