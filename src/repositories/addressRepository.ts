@@ -15,9 +15,9 @@ export const addressRepository = {
     await connection.query(sql, [
       address.id || 0,
       address.user_id,
-      address.alias, // Corrected from address_name
+      address.alias, 
       address.recipientName,
-      address.phone,
+      address.recipient_phone, // Corrected from address.phone
       address.streetName,
       address.streetNumber,
       address.interiorNumber || null,

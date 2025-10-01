@@ -14,9 +14,9 @@ import type { Address } from '@/lib/definitions';
 
 const addressFormSchema = z.object({
   id: z.number().optional(),
-  address_name: z.string().min(3, 'El alias de la dirección es requerido.'),
+  alias: z.string().min(3, 'El alias de la dirección es requerido.'),
   recipientName: z.string().min(3, 'El nombre del destinatario es requerido.'),
-  phone: z.string().min(10, 'El teléfono debe tener al menos 10 dígitos.').max(10, 'El teléfono debe tener 10 dígitos.'),
+  recipient_phone: z.string().min(10, 'El teléfono debe tener al menos 10 dígitos.').max(10, 'El teléfono debe tener 10 dígitos.'),
   streetName: z.string().min(3, 'El nombre de la calle es requerido.'),
   streetNumber: z.string().min(1, 'El número exterior es requerido.'),
   interiorNumber: z.string().optional(),
@@ -43,9 +43,9 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
   const form = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
     defaultValues: {
-        address_name: '',
+        alias: '',
         recipientName: '',
-        phone: '',
+        recipient_phone: '',
         streetName: '',
         streetNumber: '',
         interiorNumber: '',
@@ -62,15 +62,16 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
     if (addressToEdit) {
       form.reset({
         ...addressToEdit,
+        recipient_phone: addressToEdit.phone, // Map phone to recipient_phone
         interiorNumber: addressToEdit.interiorNumber || '',
         reference_notes: addressToEdit.reference_notes || '',
       });
     } else {
       form.reset({
         id: undefined,
-        address_name: '',
+        alias: '',
         recipientName: '',
-        phone: '',
+        recipient_phone: '',
         streetName: '',
         streetNumber: '',
         interiorNumber: '',
@@ -85,7 +86,7 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
   }, [addressToEdit, form]);
 
   const onSubmit = async (data: AddressFormValues) => {
-    const finalData = { ...data, id: addressToEdit?.id ?? 0 };
+    const finalData = { ...data, id: addressToEdit?.id ?? 0, phone: data.recipient_phone };
     await onSave(finalData as Address);
   };
 
@@ -94,7 +95,7 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
-          name="address_name"
+          name="alias"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Identificador de la dirección <span className="text-destructive">*</span></FormLabel>
@@ -121,7 +122,7 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
             />
             <FormField
             control={form.control}
-            name="phone"
+            name="recipient_phone"
             render={({ field }) => (
                 <FormItem>
                 <FormLabel>Teléfono del destinatario <span className="text-destructive">*</span></FormLabel>

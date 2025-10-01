@@ -188,7 +188,7 @@ export const userService = {
   },
 
   async addOrUpdateAddress(userId: number, address: Partial<Address>): Promise<User> {
-    const addressData = { ...address, user_id: userId, alias: address.address_name }; // Corrected alias mapping
+    const addressData = { ...address, user_id: userId, recipient_phone: address.phone };
 
     await dbWithAudit(userId, (conn) => addressRepository.upsert(conn, addressData as Address & { user_id: number }));
 

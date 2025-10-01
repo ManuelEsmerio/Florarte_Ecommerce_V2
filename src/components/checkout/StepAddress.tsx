@@ -167,7 +167,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost }: StepAd
         </CardContent>
       ) : isCompleted ? (
         <CardContent>
-          <div className="flex items-start justify-between gap-4">
+           <div className="flex items-start justify-between gap-4">
              <div className="flex items-start gap-4">
                 <Home className="w-5 h-5 text-primary mt-1 flex-shrink-0" />
                 <div className="text-sm">
