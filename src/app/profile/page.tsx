@@ -223,7 +223,7 @@ function ProfilePageContent() {
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
 
-  const fetchUserDataCallback = useCallback(() => {
+  useEffect(() => {
     if (user) {
         form.reset({
             name: user.name,
@@ -239,8 +239,8 @@ function ProfilePageContent() {
         router.push('/login?redirect=/profile');
         return;
     }
-    fetchUserDataCallback();
-  }, [user, authLoading, router, fetchUserDataCallback]);
+    // No es necesario llamar a fetchUserDataCallback aquí, ya que el useEffect principal del contexto se encarga
+  }, [user, authLoading, router]);
 
   const maxRedeemableCoupons = useMemo(() => {
     if (!user || !user.loyalty_points) return 0;
