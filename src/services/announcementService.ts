@@ -9,17 +9,19 @@ import { saveAnnouncementImage, deleteLocalFile } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 
 const announcementSchema = z.object({
+  id: z.number().optional(),
   title: z.string().min(3),
   description: z.string().optional().nullable(),
   button_text: z.string().optional().nullable(),
   button_link: z.string().optional().nullable(),
-  image_url: z.string().min(1, "La imagen de escritorio es requerida."),
+  image_url: z.string().optional(),
   image_mobile_url: z.string().optional().nullable(),
   is_active: z.boolean().default(true),
   start_at: z.date().optional().nullable(),
   end_at: z.date().optional().nullable(),
-  sort_order: z.number().int().default(0),
+  sort_order: z.coerce.number().int().default(0),
 });
+
 
 export const announcementService = {
   async getAllAnnouncements(): Promise<Announcement[]> {
@@ -35,23 +37,37 @@ export const announcementService = {
   },
 
   async create(data: any, images: { desktop?: File, mobile?: File }, creatorId: number): Promise<Announcement> {
+    const validatedData = announcementSchema.omit({id: true, image_url: true, image_mobile_url: true}).parse(data);
+    
+    // 1. Crear el registro en la BD sin las URLs de imagen para obtener el ID
+    const tempAdData = {
+        ...validatedData,
+        image_url: 'temp', // Placeholder
+        image_mobile_url: null
+    }
+    const newId = await dbWithAudit(creatorId, async conn => {
+        return await announcementRepository.create(conn, tempAdData);
+    });
+
+    if (!newId) throw new Error("No se pudo obtener el ID del nuevo anuncio.");
+    
+    // 2. Guardar las imágenes usando el ID obtenido
     if (!images.desktop) throw new Error("La imagen de escritorio es requerida.");
 
-    const newId = await dbWithAudit(creatorId, async conn => {
-      const desktopPath = await saveAnnouncementImage(images.desktop!, 'temp-id');
-      let mobilePath: string | null = null;
-      if (images.mobile) {
-        mobilePath = await saveAnnouncementImage(images.mobile, 'temp-id');
-      }
-      
-      const validatedData = announcementSchema.parse({
-          ...data,
-          image_url: desktopPath,
-          image_mobile_url: mobilePath,
-      });
-
-      return await announcementRepository.create(conn, validatedData);
+    const desktopPath = await saveAnnouncementImage(images.desktop, newId);
+    let mobilePath: string | null = null;
+    if (images.mobile) {
+        mobilePath = await saveAnnouncementImage(images.mobile, newId);
+    }
+    
+    // 3. Actualizar el registro con las rutas de las imágenes
+    await dbWithAudit(creatorId, async conn => {
+        await announcementRepository.update(conn, newId, {
+            image_url: desktopPath,
+            image_mobile_url: mobilePath,
+        });
     });
+
 
     const newAnnouncement = await announcementRepository.findById(newId);
     if (!newAnnouncement) throw new Error("No se pudo crear el anuncio.");
@@ -63,26 +79,20 @@ export const announcementService = {
     const existing = await announcementRepository.findById(id);
     if (!existing) throw new Error("Anuncio no encontrado.");
 
-    let desktopPath = existing.image_url;
+    const validatedData = announcementSchema.partial().parse(data);
+
     if (images.desktop) {
-        if(desktopPath) await deleteLocalFile(desktopPath);
-        desktopPath = await saveAnnouncementImage(images.desktop, id);
+        if(existing.image_url) await deleteLocalFile(existing.image_url);
+        validatedData.image_url = await saveAnnouncementImage(images.desktop, id);
     }
     
-    let mobilePath = existing.image_mobile_url;
     if (images.mobile) {
-        if(mobilePath) await deleteLocalFile(mobilePath);
-        mobilePath = await saveAnnouncementImage(images.mobile, id);
+        if(existing.image_mobile_url) await deleteLocalFile(existing.image_mobile_url);
+        validatedData.image_mobile_url = await saveAnnouncementImage(images.mobile, id);
     } else if (data.image_mobile_url === '') { // Check if user wants to remove mobile image
-        if(mobilePath) await deleteLocalFile(mobilePath);
-        mobilePath = null;
+        if(existing.image_mobile_url) await deleteLocalFile(existing.image_mobile_url);
+        validatedData.image_mobile_url = null;
     }
-    
-    const validatedData = announcementSchema.partial().parse({
-        ...data,
-        image_url: desktopPath,
-        image_mobile_url: mobilePath,
-    });
     
     await dbWithAudit(editorId, conn => announcementRepository.update(conn, id, validatedData));
     
