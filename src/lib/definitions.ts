@@ -343,7 +343,7 @@ export interface Testimonial {
   orderId?: number;
   rating: number;
   comment: string;
-  status: 'pendiente' | 'aprobado' | 'rechazado';
+  status: 'pending' | 'approved' | 'rejected';
   createdAt: string;
 }
 
@@ -426,3 +426,22 @@ export type Order = {
     hasReview?: boolean;
     testimonial?: Pick<Testimonial, 'id' | 'rating' | 'comment' | 'status'> | null;
 };
+
+/**
+ * Representa la estructura de un anuncio/banner en la base de datos y en la aplicación.
+ */
+export interface Announcement {
+  id: number;
+  title: string;
+  description?: string | null;
+  button_text?: string | null;
+  button_link?: string | null;
+  image_url: string;
+  image_mobile_url?: string | null;
+  is_active: boolean;
+  start_at?: string | null; // ISO String
+  end_at?: string | null; // ISO String
+  sort_order: number;
+  created_at?: string;
+  updated_at?: string;
+}
