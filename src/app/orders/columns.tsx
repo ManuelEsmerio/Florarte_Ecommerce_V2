@@ -295,7 +295,7 @@ const DialogCell = ({ row, trigger, onDataChange }: { row: Order, trigger: React
                                         Dejar una Reseña
                                     </Button>
                                 )}
-                                {row.testimonial?.status === 'pendiente' && (
+                                {row.testimonial?.status === 'pending' && (
                                      <Button variant="outline" onClick={() => setView('review')}>
                                         <Edit className="mr-2 h-4 w-4" />
                                         Editar Reseña
@@ -341,20 +341,20 @@ const DialogCell = ({ row, trigger, onDataChange }: { row: Order, trigger: React
 };
 
 const testimonialStatusStyles: { [key in Testimonial['status']]: string } = {
-  aprobado: 'border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-400',
-  rechazado: 'border-red-500/50 bg-red-500/10 text-red-700 dark:text-red-400',
-  pendiente: 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  approved: 'border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-400',
+  rejected: 'border-red-500/50 bg-red-500/10 text-red-700 dark:text-red-400',
+  pending: 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400',
 };
 const testimonialStatusIcons: { [key in Testimonial['status']]: React.ReactNode } = {
-  aprobado: <CheckCircle className="mr-1.5 h-3 w-3" />,
-  rechazado: <XCircle className="mr-1.5 h-3 w-3" />,
-  pendiente: <Clock className="mr-1.5 h-3 w-3" />,
+  approved: <CheckCircle className="mr-1.5 h-3 w-3" />,
+  rejected: <XCircle className="mr-1.5 h-3 w-3" />,
+  pending: <Clock className="mr-1.5 h-3 w-3" />,
 };
 
 const testimonialStatusTranslations: { [key in Testimonial['status']]: string } = {
-    'aprobado': 'Aprobada',
-    'rechazado': 'Rechazada',
-    'pendiente': 'Pendiente',
+    'approved': 'Aprobada',
+    'rejected': 'Rechazada',
+    'pending': 'Pendiente',
 }
 
 export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnDef<Order>[] => [
@@ -370,13 +370,17 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
       </Button>
     ),
     cell: ({ row }) => {
-       return <DialogCell row={row.original} trigger={<div className="font-medium cursor-pointer">ORD${String(row.original.id).padStart(4, '0')}</div>} onDataChange={onDataChange} />;
+       const trigger = <div className="font-medium cursor-pointer">ORD${String(row.original.id).padStart(4, '0')}</div>;
+       return <DialogCell row={row.original} trigger={trigger} onDataChange={onDataChange} />;
     }
   },
   {
     accessorKey: 'delivery_date',
     header: 'Fecha de Entrega',
-     cell: ({ row }) => <DialogCell row={row.original} trigger={<div className="cursor-pointer">{new Date(row.original.delivery_date).toLocaleDateString('es-MX')}</div>} onDataChange={onDataChange} />
+     cell: ({ row }) => {
+        const trigger = <div className="cursor-pointer">{new Date(row.original.delivery_date).toLocaleDateString('es-MX')}</div>;
+        return <DialogCell row={row.original} trigger={trigger} onDataChange={onDataChange} />;
+     }
   },
   {
     accessorKey: 'total',
@@ -384,8 +388,8 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
     cell: ({ row }) => {
       const amount = parseFloat(String(row.getValue('total')));
       const formatted = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
-
-      return <DialogCell row={row.original} trigger={<div className="text-right font-medium cursor-pointer">{formatted}</div>} onDataChange={onDataChange} />;
+      const trigger = <div className="text-right font-medium cursor-pointer">{formatted}</div>;
+      return <DialogCell row={row.original} trigger={trigger} onDataChange={onDataChange} />;
     },
   },
   {
@@ -402,7 +406,8 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
             {statusTranslations[status]}
         </Badge>
       );
-      return <DialogCell row={row.original} trigger={<div className="cursor-pointer">{trigger}</div>} onDataChange={onDataChange} />;
+       const cellContent = <div className="cursor-pointer">{trigger}</div>;
+       return <DialogCell row={row.original} trigger={cellContent} onDataChange={onDataChange} />;
     },
      filterFn: (row, id, value) => {
       return value.includes(row.getValue(id));
@@ -417,50 +422,33 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
           return <span className="text-xs text-muted-foreground">No disponible</span>;
       }
 
-      if (order.testimonial) {
-        const status = order.testimonial.status;
-        
-        if (status === 'pendiente') {
-          return (
-            <DialogCell
-              row={order}
-              trigger={
-                <Button variant="outline" size="sm">
-                  <Edit className="mr-2 h-4 w-4" />
-                  Editar Reseña
-                </Button>
-              }
-              onDataChange={onDataChange}
-            />
-          );
-        }
+      const reviewButton = order.testimonial?.status === 'pending' ? (
+          <Button variant="outline" size="sm">
+            <Edit className="mr-2 h-4 w-4" />
+            Editar Reseña
+          </Button>
+      ) : (
+          <Button variant="outline" size="sm">
+            <Star className="mr-2 h-4 w-4" />
+            Opinar
+          </Button>
+      );
 
-        return (
-          <DialogCell
-            row={order}
-            trigger={
-              <Badge variant="outline" className={`capitalize font-medium ${testimonialStatusStyles[status]}`}>
+      if (order.testimonial) {
+        if(order.testimonial.status === 'pending') {
+            return <DialogCell row={order} trigger={reviewButton} onDataChange={onDataChange} />;
+        }
+        const status = order.testimonial.status;
+        const trigger = (
+            <Badge variant="outline" className={`capitalize font-medium ${testimonialStatusStyles[status]}`}>
                 {testimonialStatusIcons[status]}
                 {testimonialStatusTranslations[status]}
-              </Badge>
-            }
-            onDataChange={onDataChange}
-          />
+            </Badge>
         );
+        return <DialogCell row={order} trigger={<div className="cursor-pointer">{trigger}</div>} onDataChange={onDataChange} />;
       }
-
-      return (
-        <DialogCell
-          row={order}
-          trigger={
-            <Button variant="outline" size="sm">
-              <Star className="mr-2 h-4 w-4" />
-              Opinar
-            </Button>
-          }
-          onDataChange={onDataChange}
-        />
-      );
+      
+      return <DialogCell row={order} trigger={reviewButton} onDataChange={onDataChange} />;
     }
   },
 ];

@@ -13,16 +13,16 @@ import React from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-export type TestimonialStatus = 'pendiente' | 'aprobado' | 'rechazado';
+export type TestimonialStatus = 'pending' | 'approved' | 'rejected';
 
 
 const getStatusVariant = (status: TestimonialStatus): 'success' | 'destructive' | 'secondary' => {
   switch (status) {
-    case 'aprobado':
+    case 'approved':
       return 'success';
-    case 'rechazado':
+    case 'rejected':
       return 'destructive';
-    case 'pendiente':
+    case 'pending':
       return 'secondary';
     default:
       return 'secondary';
@@ -30,9 +30,9 @@ const getStatusVariant = (status: TestimonialStatus): 'success' | 'destructive' 
 }
 
 const statusIcons: { [key in TestimonialStatus]: React.ReactNode } = {
-  aprobado: <CheckCircle className="mr-2 h-4 w-4" />,
-  rechazado: <XCircle className="mr-2 h-4 w-4" />,
-  pendiente: <Clock className="mr-2 h-4 w-4" />,
+  approved: <CheckCircle className="mr-2 h-4 w-4" />,
+  rejected: <XCircle className="mr-2 h-4 w-4" />,
+  pending: <Clock className="mr-2 h-4 w-4" />,
 };
 
 type ColumnsProps = {
@@ -147,14 +147,14 @@ export const columns = ({ onUpdateStatus, onDelete }: ColumnsProps): ColumnDef<T
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Acciones</DropdownMenuLabel>
             <DropdownMenuItem
-              onClick={() => onUpdateStatus(testimonial.id, 'aprobado')}
-              disabled={testimonial.status === 'aprobado'}
+              onClick={() => onUpdateStatus(testimonial.id, 'approved')}
+              disabled={testimonial.status === 'approved'}
             >
               Aprobar
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => onUpdateStatus(testimonial.id, 'rechazado')}
-              disabled={testimonial.status === 'rechazado'}
+              onClick={() => onUpdateStatus(testimonial.id, 'rejected')}
+              disabled={testimonial.status === 'rejected'}
             >
               Rechazar
             </DropdownMenuItem>

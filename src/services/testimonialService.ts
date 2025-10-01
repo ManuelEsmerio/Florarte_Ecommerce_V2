@@ -15,7 +15,7 @@ export const testimonialService = {
 
   /**
    * Permite a un usuario enviar o actualizar un testimonio para un pedido.
-   * Si ya existe un testimonio para la orden con estado 'pendiente', lo actualiza.
+   * Si ya existe un testimonio para la orden con estado 'pending', lo actualiza.
    * Si no existe, lo crea.
    */
   async upsertTestimonial(userId: number, orderId: number, rating: number, comment: string): Promise<{ id: number, action: 'created' | 'updated' }> {
@@ -23,7 +23,7 @@ export const testimonialService = {
       const existing = await testimonialRepository.findByOrder(conn, orderId);
       
       if (existing) {
-        if (existing.status !== 'pendiente') {
+        if (existing.status !== 'pending') {
           throw new Error('No puedes editar una reseña que ya ha sido procesada.');
         }
         await testimonialRepository.update(conn, existing.id, { rating, comment });
