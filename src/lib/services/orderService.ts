@@ -71,8 +71,12 @@ export const orderService = {
                 status: row.status,
                 subtotal: parseFloat(row.subtotal),
                 total: parseFloat(row.total),
+                shippingAddress: row.shipping_address,
                 delivery_date: new Date(row.delivery_date).toISOString(),
                 delivery_time_slot: row.delivery_time_slot,
+                dedication: row.dedication,
+                signature: row.signature,
+                is_anonymous: !!row.is_anonymous,
                 created_at: new Date(row.created_at).toISOString(),
                 updated_at: new Date(row.updated_at).toISOString(),
                 items: [],
@@ -93,7 +97,7 @@ export const orderService = {
                 product_id: row.product_id,
                 quantity: row.quantity,
                 price: parseFloat(row.unit_price),
-                name: row.product_name,
+                product_name: row.product_name,
                 image: getPublicUrlForPath(row.product_image),
             });
         }
