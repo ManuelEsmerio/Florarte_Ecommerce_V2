@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     }
     
     const body = await req.json();
-    const newZone = await shippingZoneService.createShippingZone(body);
+    const newZone = await shippingZoneService.createShippingZone(body, session.dbId);
     
     return successResponse(newZone, 201);
   } catch (error) {

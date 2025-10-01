@@ -24,7 +24,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     const tagId = parseInt(params.id, 10);
     const body = await req.json();
 
-    const updatedTag = await tagService.updateTag(tagId, body);
+    const updatedTag = await tagService.updateTag(tagId, body, session.dbId);
 
     return successResponse(updatedTag);
   } catch (error) {
@@ -46,7 +46,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
     const tagId = parseInt(params.id, 10);
-    await tagService.deleteTag(tagId);
+    await tagService.deleteTag(tagId, session.dbId);
 
     return successResponse({ message: 'Etiqueta eliminada correctamente.' });
   } catch (error) {

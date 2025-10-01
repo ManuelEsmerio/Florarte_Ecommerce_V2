@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
     const body = await req.json();
-    const newTag = await tagService.createTag(body);
+    const newTag = await tagService.createTag(body, session.dbId);
 
     return successResponse(newTag, 201);
   } catch (error) {

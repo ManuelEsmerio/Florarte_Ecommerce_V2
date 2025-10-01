@@ -45,4 +45,3 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     return errorHandler(error);
   }
 }
-

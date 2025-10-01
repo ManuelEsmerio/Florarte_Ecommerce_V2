@@ -28,7 +28,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     const zoneId = parseInt(params.id, 10);
     const body = await req.json();
 
-    const updatedZone = await shippingZoneService.updateShippingZone(zoneId, body);
+    const updatedZone = await shippingZoneService.updateShippingZone(zoneId, body, session.dbId);
     
     return successResponse(updatedZone);
 
@@ -60,7 +60,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     }
     
     const zoneId = parseInt(params.id, 10);
-    const success = await shippingZoneService.deleteShippingZone(zoneId);
+    const success = await shippingZoneService.deleteShippingZone(zoneId, session.dbId);
     
     if(!success) {
         return errorHandler(new Error('No se pudo eliminar la zona o no fue encontrada.'), 404);

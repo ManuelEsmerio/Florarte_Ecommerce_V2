@@ -52,7 +52,7 @@ export async function PUT(req: NextRequest) {
     return successResponse(updatedUser, 200);
 
   } catch (error: any) {
-    if (error.message.includes('ya está en uso')) {
+    if (error instanceof Error && error.message.includes('ya está en uso')) {
       return errorHandler(error, 409); // Conflict
     }
     return errorHandler(error);
@@ -70,7 +70,7 @@ export async function DELETE(req: NextRequest) {
        return errorHandler(new Error('No autorizado. Sesión inválida.'), 401);
     }
 
-    await userService.deleteUser(session.dbId, session.dbId); // User deletes themself
+    await userService.deleteUser(session.dbId);
 
     return successResponse({ message: "Cuenta eliminada correctamente" }, 200);
     

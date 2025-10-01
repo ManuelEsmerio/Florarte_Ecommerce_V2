@@ -1,4 +1,3 @@
-
 // src/app/api/admin/peak-dates/[id]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -25,7 +24,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     const peakDateId = parseInt(params.id, 10);
     const body = await req.json();
 
-    const updatedPeakDate = await peakDateService.updatePeakDate(peakDateId, body);
+    const updatedPeakDate = await peakDateService.updatePeakDate(peakDateId, body, session.dbId);
 
     return successResponse(updatedPeakDate);
   } catch (error) {
@@ -47,7 +46,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
     const peakDateId = parseInt(params.id, 10);
-    await peakDateService.deletePeakDate(peakDateId);
+    await peakDateService.deletePeakDate(peakDateId, session.dbId);
 
     return successResponse({ message: 'Fecha Pico eliminada correctamente.' });
   } catch (error) {

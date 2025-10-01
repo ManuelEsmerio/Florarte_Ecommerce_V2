@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
     const body = await req.json();
-    const newPeakDate = await peakDateService.createPeakDate(body);
+    const newPeakDate = await peakDateService.createPeakDate(body, session.dbId);
 
     return successResponse(newPeakDate, 201);
   } catch (error) {

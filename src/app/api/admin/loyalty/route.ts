@@ -1,4 +1,3 @@
-
 // src/app/api/admin/loyalty/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';

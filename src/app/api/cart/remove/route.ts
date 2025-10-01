@@ -25,24 +25,21 @@ export async function POST(req: NextRequest) {
     const result = await cartService.upsertItem({
       sessionId,
       userId,
-      mode: 'set', // Usamos 'set' con cantidad 0 para eliminar
       productId,
       variantId,
       quantity: 0,
-      customPhotoId,
-      customPhotoUrl: null, // No es necesario para eliminar
       deliveryDate: null,
-      deliveryTimeSlot: null,
+      customPhotoUrl: null,
     });
 
-    if (result.resultCode <= 0) {
+    if (result.result <= 0) {
       throw new Error(result.message || 'No se pudo eliminar el artículo del carrito.');
     }
 
     return successResponse({
-      itemId: result.itemId,
-      totalItems: result.totalItems,
-      subtotal: result.subtotal,
+      itemId: result.cart_item_id,
+      totalItems: result.subtotal,
+      subtotal: result.total,
       message: result.message,
     });
   } catch (error: any) {

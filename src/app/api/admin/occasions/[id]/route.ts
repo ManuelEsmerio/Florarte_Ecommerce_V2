@@ -1,4 +1,3 @@
-
 // src/app/api/admin/occasions/[id]/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';

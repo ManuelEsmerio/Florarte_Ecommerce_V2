@@ -1,4 +1,3 @@
-
 // src/app/api/home/route.ts
 import { NextResponse } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';

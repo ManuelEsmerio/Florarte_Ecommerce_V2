@@ -1,4 +1,3 @@
-
 // src/services/loyaltyHistoryService.ts
 import { loyaltyHistoryRepository } from '@/repositories/loyaltyHistoryRepository';
 import { mapDbLoyaltyHistoryToLoyaltyHistory } from '@/mappers/loyaltyHistoryMapper';

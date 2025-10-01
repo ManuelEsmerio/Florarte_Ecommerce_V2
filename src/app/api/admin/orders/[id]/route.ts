@@ -7,6 +7,8 @@ import { orderService } from '@/services/orderService';
 import { ZodError } from 'zod';
 import db from '@/lib/db';
 import type { RowDataPacket } from 'mysql2/promise';
+import { OrderStatus } from '@/lib/definitions';
+
 
 interface RouteParams {
   params: { id: string };
@@ -92,5 +94,5 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         }
         console.error(`[API_ADMIN_ORDER_UPDATE_ERROR] ID: ${params.id}`, error);
         return errorHandler(error);
-    }
+  }
 }

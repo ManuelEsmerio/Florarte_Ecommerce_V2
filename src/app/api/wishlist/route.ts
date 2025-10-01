@@ -1,4 +1,3 @@
-
 // src/app/api/wishlist/route.ts
 import { NextRequest } from 'next/server';
 import { wishlistService } from '@/services/wishlistService';
