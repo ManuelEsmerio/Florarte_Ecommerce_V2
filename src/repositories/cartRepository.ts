@@ -69,7 +69,7 @@ export const cartRepository = {
     const couponSql = `
       SELECT c.*
       FROM coupons c
-      JOIN cart_coupons cc ON c.id = cc.coupon_id
+      JOIN cart_coupons_applied cc ON c.id = cc.coupon_id
       WHERE ${ userId ? 'cc.user_id = ?' : 'cc.session_id = ?' }
       LIMIT 1;
     `;
@@ -112,7 +112,7 @@ export const cartRepository = {
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
     const { sessionId, userId, productId, variantId, quantity, customPhotoUrl, isComplement, parentCartItemId } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
     await db.query(sql, [
         sessionId,
         userId,
