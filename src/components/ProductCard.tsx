@@ -146,7 +146,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             {tagToDisplay && !isCompact && (
                 <div
                   className={cn(
-                    "absolute top-3 left-3 z-10 h-12 w-12 flex flex-col items-center justify-center rounded-full text-xs font-bold leading-tight shadow-md",
+                    "absolute top-3 left-3 z-10 flex h-auto min-h-[3rem] w-auto min-w-[3rem] flex-col items-center justify-center rounded-full px-2 py-1 text-center text-xs font-bold leading-tight shadow-md",
                     getTagColorClass(tagToDisplay)
                   )}
                 >
@@ -156,7 +156,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
                       <span>{tagToDisplay.split(' ')[1]}</span>
                     </>
                   ) : (
-                    tagToDisplay
+                    <span>{tagToDisplay}</span>
                   )}
                 </div>
             )}
