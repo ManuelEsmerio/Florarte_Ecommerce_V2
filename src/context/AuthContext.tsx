@@ -309,7 +309,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         toast({ title: 'Error', description: 'No se pudieron cargar tus pedidos.', variant: 'destructive' });
         return [];
     }
-  }, [toast]);
+  }, []);
 
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
     try {
@@ -320,7 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast({ title: 'Error', description: 'No se pudieron cargar tus cupones.', variant: 'destructive'});
       return [];
     }
-  }, [toast]);
+  }, []);
 
  const addAddress = useCallback(async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };

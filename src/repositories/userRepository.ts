@@ -68,7 +68,7 @@ export const userRepository = {
         id,
         address_name as alias,
         recipient_name AS recipientName,
-        phone,
+        recipient_phone AS phone,
         street_name AS streetName,
         street_number AS streetNumber,
         interior_number AS interiorNumber,
