@@ -76,6 +76,7 @@ const formatCurrency = (amount: number | undefined) => {
 
 const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { orderId: number, onReviewSubmit: () => void, onCancel: () => void, existingReview?: Testimonial | null }) => {
     const { toast } = useToast();
+    const { apiFetch } = useAuth();
     const [rating, setRating] = useState(existingReview?.rating || 0);
     const [comment, setComment] = useState(existingReview?.comment || '');
     const [hoverRating, setHoverRating] = useState(0);
@@ -95,14 +96,25 @@ const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { ord
         }
 
         setIsSubmitting(true);
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        console.log(`Simulating review submission for order ${orderId}`, { rating, comment, isEditing });
-        
-        toast({ title: isEditing ? '¡Reseña Actualizada!' : '¡Reseña Enviada!', description: 'Gracias por tus comentarios. Tu reseña está pendiente de aprobación.'});
-        onReviewSubmit();
-        setIsSubmitting(false);
+        try {
+            const response = await apiFetch('/api/testimonials', {
+                method: 'POST',
+                body: JSON.stringify({
+                    orderId: orderId,
+                    rating: rating,
+                    comment: comment,
+                }),
+            });
+
+            await handleApiResponse(response);
+
+            toast({ title: isEditing ? '¡Reseña Actualizada!' : '¡Reseña Enviada!', description: 'Gracias por tus comentarios. Tu reseña está pendiente de aprobación.'});
+            onReviewSubmit();
+        } catch (error: any) {
+            toast({ title: "Error al enviar reseña", description: error.message, variant: "destructive" });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -206,7 +218,7 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
                                                 {row.items?.map((item, index) => (
                                                     <li key={index} className='flex items-center justify-between'>
                                                         <div className='flex items-center gap-4'>
-                                                            <Image src={item.image || 'https://placehold.co/100x100.png'} alt={item.name} width={50} height={50} className='rounded-md' />
+                                                            <Image src={item.image || '/placehold.webp'} alt={item.name} width={50} height={50} className='rounded-md' />
                                                             <div>
                                                                 <p className='font-medium'>{item.name}</p>
                                                                 <p className='text-sm text-muted-foreground'>Cantidad: {item.quantity}</p>
@@ -250,10 +262,10 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
                                                     <span className="text-muted-foreground">Subtotal:</span>
                                                     <span>{formatCurrency(row.subtotal)}</span>
                                                 </div>
-                                                {row.discount ? (
+                                                {row.coupon_discount ? (
                                                     <div className="flex justify-between text-green-600">
                                                         <span className="text-muted-foreground">Descuento ({row.couponCode}):</span>
-                                                        <span>-{formatCurrency(row.discount)}</span>
+                                                        <span>-{formatCurrency(row.coupon_discount)}</span>
                                                     </div>
                                                 ): null}
                                                 <div className="flex justify-between">
