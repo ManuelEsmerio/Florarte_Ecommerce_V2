@@ -122,7 +122,7 @@ export const couponRepository = {
     const sql = `
       SELECT c.* 
       FROM coupons c
-      LEFT JOIN coupon_users cu ON c.id = cu.coupon_id
+      LEFT JOIN cupon_user cu ON c.id = cu.coupon_id
       WHERE 
         c.is_deleted = 0 
         AND (
@@ -196,7 +196,7 @@ export const couponRepository = {
   async findRelatedUsers(couponId: number): Promise<Pick<User, 'id' | 'name'>[]> {
     const [rows] = await db.query<RowDataPacket[]>(`
       SELECT u.id, u.name 
-      FROM coupon_users cu 
+      FROM cupon_user cu 
       JOIN users u ON cu.user_id = u.id 
       WHERE cu.coupon_id = ? AND u.is_deleted = 0
     `, [couponId]);
