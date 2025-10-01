@@ -17,7 +17,7 @@ export const addressRepository = {
       address.user_id,
       address.alias, 
       address.recipientName,
-      address.recipient_phone, // Corrected from address.phone
+      address.phone,
       address.streetName,
       address.streetNumber,
       address.interiorNumber || null,

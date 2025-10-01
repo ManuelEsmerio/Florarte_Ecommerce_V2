@@ -62,7 +62,7 @@ export function AddressForm({ addressToEdit, onSave, onCancel, isSaving }: Addre
     if (addressToEdit) {
       form.reset({
         ...addressToEdit,
-        recipient_phone: addressToEdit.phone, // Map phone to recipient_phone
+        recipient_phone: addressToEdit.phone,
         interiorNumber: addressToEdit.interiorNumber || '',
         reference_notes: addressToEdit.reference_notes || '',
       });

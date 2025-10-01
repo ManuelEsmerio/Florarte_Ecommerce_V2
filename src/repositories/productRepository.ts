@@ -132,7 +132,7 @@ export const productRepository = {
       SELECT t.id, t.name, pt.product_id
       FROM tags t
       INNER JOIN product_tags pt ON t.id = pt.tag_id
-      WHERE pt.product_id IN (?) AND pt.is_deleted = 0
+      WHERE pt.product_id IN (?)
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
     return rows as TagRow[];
@@ -144,7 +144,7 @@ export const productRepository = {
       SELECT o.id, o.name, o.slug, o.description, o.image_url, o.show_on_home, po.product_id
       FROM occasions o
       INNER JOIN product_occasions po ON o.id = po.occasion_id
-      WHERE po.product_id IN (?) AND po.is_deleted = 0
+      WHERE po.product_id IN (?)
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
     return rows as OccasionRow[];
