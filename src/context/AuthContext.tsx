@@ -4,10 +4,9 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { Order, allOrders } from '@/lib/data/order-data';
+import { Order } from '@/lib/definitions';
 import { Coupon } from '@/lib/coupon-data';
-import { userCoupons } from '@/lib/data/user-coupon-data';
-import { Product, Address, allProducts } from '@/lib/data/product-data';
+import { Product, Address } from '@/lib/definitions';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { ShippingZone } from '@/lib/definitions';
 import { User } from '@/lib/definitions';
@@ -301,14 +300,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const getOrders = async (): Promise<Order[]> => {
+  const getOrders = useCallback(async (): Promise<Order[]> => {
     if (!user) return [];
-    await new Promise(resolve => setTimeout(resolve, 300));
-    return allOrders.filter(o => o.user_id === user.id);
-  };
+    try {
+        const response = await apiFetch('/api/orders');
+        const data = await handleApiResponse(response, []);
+        return data;
+    } catch (error: any) {
+        toast({ title: 'Error', description: 'No se pudieron cargar tus pedidos.', variant: 'destructive' });
+        return [];
+    }
+  }, [user, toast]);
 
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
-    // La dependencia de 'user' se elimina para estabilizar la función
     if (!firebaseAuth.currentUser) return [];
     try {
       const response = await apiFetch('/api/users/coupons');
