@@ -6,6 +6,7 @@ import { saveProductImage } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection } from 'mysql2/promise';
+import { mapDbProductToProduct } from '../mappers/productMapper';
 
 // Helper function to enrich multiple products at once for performance
 async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
@@ -21,11 +22,15 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
     const [
         allImages,
         allCategories,
-        allVariantImages
+        allVariantImages,
+        allTags,
+        allOccasions,
     ] = await Promise.all([
         productRepository.findImagesByProductIds(productIds),
         categoryRepository.findAll(),
-        productRepository.findImagesForVariantIds(variantIds)
+        productRepository.findImagesForVariantIds(variantIds),
+        productRepository.findTagsByProductIds(productIds),
+        productRepository.findOccasionsByProductIds(productIds),
     ]);
 
     const imagesByVariantId = new Map(allVariantImages.map(img => [img.variant_id, [...(allVariantImages.filter(i => i.variant_id === img.variant_id))]]));
@@ -35,6 +40,9 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
         const category = allCategories.find(c => c.id === dbProduct.category_id);
         const productImages = allImages.filter(img => img.product_id === dbProduct.id).map(img => ({ ...img, src: getPublicUrlForPath(img.src) }));
         const primaryImage = productImages.find(img => img.is_primary) || productImages[0];
+        const tags = allTags.filter(t => t.product_id === dbProduct.id);
+        const occasions = allOccasions.filter(o => o.product_id === dbProduct.id);
+
 
         const variants = allVariants
             .filter(v => v.product_id === dbProduct.id)
@@ -52,6 +60,8 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
             category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '', show_on_home: false },
             image: primaryImage ? primaryImage.src : '/placehold.webp',
             images: productImages,
+            tags,
+            occasions,
             variants,
         } as Product;
     });
@@ -104,9 +114,11 @@ export const productService = {
    * Obtiene la lista completa de productos para el panel de administración.
    */
   async getAdminProductList() {
-    const [dbProducts, dbCategories] = await Promise.all([
+    const [dbProducts, dbCategories, dbOccasions, dbTags] = await Promise.all([
       productRepository.findAllForAdmin(),
       categoryRepository.findAll(),
+      occasionRepository.findAll(),
+      tagRepository.findAll(),
     ]);
 
     const categories = dbCategories.map(c => ({
@@ -117,7 +129,7 @@ export const productService = {
     
     const products = await enrichProducts(dbProducts);
 
-    return { products, categories, occasions: [], tags: [] };
+    return { products, categories, occasions: dbOccasions, tags: dbTags };
   },
 
   /**
@@ -291,5 +303,16 @@ export const productService = {
         }
     }
     return deletedCount;
+  },
+   async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
+    const updatedCount = await dbWithAudit(editorId, async (conn) => {
+        let count = 0;
+        for (const slug of slugs) {
+            const success = await productRepository.updateStatus(conn, slug, status);
+            if (success) count++;
+        }
+        return count;
+    });
+    return updatedCount;
   },
 };
