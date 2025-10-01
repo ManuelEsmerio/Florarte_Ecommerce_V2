@@ -1,6 +1,7 @@
 // src/services/productService.ts
 import { productRepository, type UpsertResult } from '../repositories/productRepository';
 import { categoryRepository } from '../repositories/categoryRepository';
+import { occasionRepository } from '../repositories/occasionRepository';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
