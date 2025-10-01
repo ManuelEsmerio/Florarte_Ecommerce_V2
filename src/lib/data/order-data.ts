@@ -92,7 +92,7 @@ export const allOrders: Order[] = [
         shippingAddress: "Calle de la Flor 123, Colonia Jardín, Tequila, Jalisco 46400",
         status: 'procesando',
         subtotal: 2500,
-        discount: 250,
+        coupon_discount: 250,
         couponCode: 'BIENVENIDA10',
         shipping_cost: 0,
         total: 2250,
@@ -145,7 +145,7 @@ export const allOrders: Order[] = [
 ];
 
 allOrders.forEach(order => {
-    order.date = new Date(order.created_at).toLocaleDateString('es-MX', {
+    (order as any).date = new Date(order.created_at).toLocaleDateString('es-MX', {
         year: 'numeric',
         month: 'long',
         day: 'numeric',

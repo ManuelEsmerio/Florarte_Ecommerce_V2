@@ -56,7 +56,7 @@ export const productRepository = {
     let sql = `
       SELECT p.*
       FROM products p
-      INNER JOIN product_tags pt ON p.id = pt.product_id
+      INNER JOIN product_tag pt ON p.id = pt.product_id
       INNER JOIN tags t ON pt.tag_id = t.id
       WHERE t.name = 'más vendido' AND p.status = 'publicado' AND p.is_deleted = 0
     `;
@@ -121,7 +121,7 @@ export const productRepository = {
 
   async findImagesForVariantIds(variantIds: number[]): Promise<VariantImageRow[]> {
       if (variantIds.length === 0) return [];
-      const sql = `SELECT variant_id, id, image_url as src, alt_text as alt, is_primary FROM product_variant_images WHERE variant_id IN (?) AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
+      const sql = `SELECT variant_id, id, image_url as src, alt_text as alt, is_primary FROM product_variant_image WHERE variant_id IN (?) AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
       const [rows] = await db.query<RowDataPacket[]>(sql, [variantIds]);
       return rows as VariantImageRow[];
   },
@@ -131,7 +131,7 @@ export const productRepository = {
     const sql = `
       SELECT t.id, t.name, pt.product_id
       FROM tags t
-      INNER JOIN product_tags pt ON t.id = pt.tag_id
+      INNER JOIN product_tag pt ON t.id = pt.tag_id
       WHERE pt.product_id IN (?) AND pt.is_deleted = 0
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
@@ -143,7 +143,7 @@ export const productRepository = {
     const sql = `
       SELECT o.id, o.name, o.slug, o.description, o.image_url, o.show_on_home, po.product_id
       FROM occasions o
-      INNER JOIN product_occasions po ON o.id = po.occasion_id
+      INNER JOIN product_occasion po ON o.id = po.occasion_id
       WHERE po.product_id IN (?) AND po.is_deleted = 0
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
@@ -198,8 +198,8 @@ export const productRepository = {
     const sql = `
       SELECT p.*,
         (
-          (SELECT COUNT(*) FROM product_tags pt WHERE pt.product_id = p.id AND pt.tag_id IN (?)) * 2 +
-          (SELECT COUNT(*) FROM product_occasions po WHERE po.product_id = p.id AND po.occasion_id IN (?))
+          (SELECT COUNT(*) FROM product_tag pt WHERE pt.product_id = p.id AND pt.tag_id IN (?)) * 2 +
+          (SELECT COUNT(*) FROM product_occasion po WHERE po.product_id = p.id AND po.occasion_id IN (?))
         ) as relevance_score
       FROM products p
       JOIN categories c ON p.category_id = c.id

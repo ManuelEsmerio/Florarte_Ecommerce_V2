@@ -249,10 +249,10 @@ export const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactN
                                                     <span className="text-muted-foreground">Subtotal:</span>
                                                     <span>{formatCurrency(row.subtotal)}</span>
                                                 </div>
-                                                {row.discount ? (
+                                                {row.coupon_discount ? (
                                                     <div className="flex justify-between text-green-600">
                                                         <span className="text-muted-foreground">Descuento ({row.couponCode}):</span>
-                                                        <span>-{formatCurrency(row.discount)}</span>
+                                                        <span>-{formatCurrency(row.coupon_discount)}</span>
                                                     </div>
                                                 ): null}
                                                 <div className="flex justify-between">

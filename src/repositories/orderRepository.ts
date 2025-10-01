@@ -117,7 +117,7 @@ export const orderRepository = {
         JOIN order_statuses os ON o.order_status_id = os.id
         JOIN addresses a ON o.address_id = a.id
         LEFT JOIN order_items oi ON o.id = oi.order_id AND oi.is_deleted = 0
-        LEFT JOIN testimonial t ON o.id = t.order_id AND t.is_deleted = 0
+        LEFT JOIN testimonials t ON o.id = t.order_id AND t.is_deleted = 0
         WHERE o.user_id = ? AND o.is_deleted = 0
         ORDER BY o.created_at DESC, oi.id ASC;
     `;

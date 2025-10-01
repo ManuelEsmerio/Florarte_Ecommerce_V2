@@ -69,7 +69,7 @@ export type AddressType =
 export interface Address {
   id: number;
   user_id?: number;
-  address_name: string;
+  alias: string;
   recipientName: string;
   phone: string;
   streetName: string;
@@ -100,6 +100,7 @@ export interface ProductVariant {
   short_description?: string | null;
   specifications?: { key: string; value: string }[] | null;
   description?: string | null;
+  images?: { id?: number, src: string; alt: string, is_primary: boolean }[];
 }
 
 /**

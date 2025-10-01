@@ -24,7 +24,7 @@ export type Order = {
     couponCode?: string | null;
     status: OrderStatus;
     subtotal: number;
-    discount?: number;
+    coupon_discount?: number;
     shipping_cost?: number;
     total: number;
     delivery_date: string;

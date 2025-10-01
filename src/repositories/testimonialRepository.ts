@@ -5,7 +5,7 @@ import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/prom
 export const testimonialRepository = {
   /**
    * Obtiene todos los testimonios que han sido aprobados.
-   * Une las tablas `testimonial` y `users` para obtener el nombre del autor.
+   * Une las tablas `testimonials` y `users` para obtener el nombre del autor.
    * @returns Una promesa que resuelve a un array de testimonios con datos del usuario.
    */
   async findApproved(): Promise<any[]> {
@@ -22,7 +22,7 @@ export const testimonialRepository = {
         t.comment,
         t.status,
         t.created_at
-      FROM testimonial t
+      FROM testimonials t
       JOIN users u ON t.user_id = u.id
       WHERE t.status = 'aprobado' AND t.is_deleted = 0
       ORDER BY t.created_at DESC;
@@ -50,5 +50,3 @@ export const testimonialRepository = {
     return result.affectedRows > 0;
   }
 };
-
-    
