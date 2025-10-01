@@ -3,7 +3,6 @@ import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { orderService } from '@/services/orderService';
-import { useAuth } from '@/context/AuthContext';
 
 
 /**

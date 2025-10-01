@@ -92,9 +92,9 @@ export const orderService = {
                 product_id: row.product_id,
                 quantity: row.quantity,
                 price: parseFloat(row.unit_price),
-                product_name: row.product_name,
+                name: row.product_name,
                 image: getPublicUrlForPath(row.product_image),
-            });
+            } as OrderItem);
         }
     }
     return Object.values(ordersMap);

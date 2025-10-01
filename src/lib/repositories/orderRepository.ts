@@ -84,7 +84,7 @@ export const orderRepository = {
   async findUserOrdersWithItems(userId: number): Promise<any[]> {
     const sql = `
         SELECT
-            o.id, o.user_id, o.address_id, o.status, o.subtotal, o.total, o.delivery_date,
+            o.id, o.user_id, o.address_id, o.subtotal, o.total, o.delivery_date,
             o.delivery_time_slot, o.created_at, o.updated_at,
             u.name as customer_name, u.email as customer_email,
             os.code as status,
