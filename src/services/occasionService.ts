@@ -19,11 +19,14 @@ export const occasionService = {
    */
   async getAllOccasions(): Promise<Occasion[]> {
     const dbOccasions = await occasionRepository.findAll();
-    return dbOccasions.map(o => ({
-        ...o,
-        image_url: getPublicUrlForPath(o.image_url) || '/placehold.webp',
-        show_on_home: !!o.show_on_home,
-    }));
+    return dbOccasions.map(o => {
+        const imageUrl = getPublicUrlForPath(o.image_url);
+        return {
+            ...o,
+            image_url: imageUrl || '/placehold.webp',
+            show_on_home: !!o.show_on_home,
+        }
+    });
   },
   
   /**
