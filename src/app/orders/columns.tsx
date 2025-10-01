@@ -421,18 +421,13 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
         const status = order.testimonial.status;
         
         if (status === 'pendiente') {
-          return (
-             <DialogCell
-              row={order}
-              trigger={
-                <Button variant="outline" size="sm">
-                  <Edit className="mr-2 h-4 w-4" />
-                  Editar Reseña
-                </Button>
-              }
-              onDataChange={onDataChange}
-            />
+          const trigger = (
+            <Button variant="outline" size="sm">
+                <Edit className="mr-2 h-4 w-4" />
+                Editar Reseña
+            </Button>
           );
+          return <DialogCell row={order} trigger={trigger} onDataChange={onDataChange} />;
         }
 
         const trigger = (
