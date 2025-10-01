@@ -1,6 +1,8 @@
 // src/repositories/testimonialRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
+import type { Testimonial } from '@/lib/definitions';
+
 
 export const testimonialRepository = {
   /**
@@ -31,6 +33,11 @@ export const testimonialRepository = {
     return rows;
   },
 
+  async findByOrder(connection: PoolConnection, orderId: number): Promise<any | null> {
+    const [rows] = await connection.query<RowDataPacket[]>('SELECT * FROM testimonials WHERE order_id = ? AND is_deleted = 0', [orderId]);
+    return rows[0] || null;
+  },
+
   /**
    * Envía un nuevo testimonio usando el Stored Procedure.
    */
@@ -39,6 +46,12 @@ export const testimonialRepository = {
     await connection.query(sql, [userId, orderId, rating, comment]);
     const [[{ new_id }]] = await connection.query('SELECT @new_id as new_id');
     return new_id as number;
+  },
+
+  async update(connection: PoolConnection, id: number, data: { rating: number, comment: string }): Promise<boolean> {
+    const sql = 'UPDATE testimonials SET rating = ?, comment = ?, status = "pending", updated_at = NOW() WHERE id = ?';
+    const [result] = await connection.query<ResultSetHeader>(sql, [data.rating, data.comment, id]);
+    return result.affectedRows > 0;
   },
 
   /**

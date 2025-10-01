@@ -14,7 +14,9 @@ const submitTestimonialSchema = z.object({
 
 /**
  * POST /api/testimonials
- * Endpoint protegido para que un usuario envíe un testimonio sobre un pedido.
+ * Endpoint protegido para que un usuario envíe o actualice un testimonio sobre un pedido.
+ * Si ya existe un testimonio para la orden en estado 'pendiente', lo actualiza.
+ * Si no existe, lo crea.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -32,12 +34,16 @@ export async function POST(req: NextRequest) {
         return errorHandler(new Error('No puedes dejar una reseña para este pedido.'), 403);
     }
 
-    const newTestimonialId = await testimonialService.submitTestimonial(session.dbId, orderId, rating, comment);
+    const result = await testimonialService.upsertTestimonial(session.dbId, orderId, rating, comment);
+
+    const isUpdate = result.action === 'updated';
 
     return successResponse({ 
-      testimonialId: newTestimonialId,
-      message: 'Tu testimonio ha sido enviado y está pendiente de aprobación. ¡Gracias por tus comentarios!',
-    }, 201);
+      testimonialId: result.id,
+      message: isUpdate 
+          ? 'Tu reseña ha sido actualizada y sigue pendiente de aprobación.' 
+          : 'Tu testimonio ha sido enviado y está pendiente de aprobación. ¡Gracias por tus comentarios!',
+    }, isUpdate ? 200 : 201);
 
   } catch (error) {
     if (error instanceof ZodError) {

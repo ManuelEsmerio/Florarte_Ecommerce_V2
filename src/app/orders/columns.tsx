@@ -106,9 +106,9 @@ const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { ord
                 }),
             });
 
-            await handleApiResponse(response);
+            const result = await handleApiResponse(response);
 
-            toast({ title: isEditing ? '¡Reseña Actualizada!' : '¡Reseña Enviada!', description: 'Gracias por tus comentarios. Tu reseña está pendiente de aprobación.'});
+            toast({ title: isEditing ? '¡Reseña Actualizada!' : '¡Reseña Enviada!', description: result.message });
             onReviewSubmit();
         } catch (error: any) {
             toast({ title: "Error al enviar reseña", description: error.message, variant: "destructive" });
@@ -153,7 +153,7 @@ const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { ord
     );
 }
 
-const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) => {
+const DialogCell = ({ row, trigger, onDataChange }: { row: Order, trigger: React.ReactNode, onDataChange: () => void }) => {
     const { toast } = useToast();
     const { apiFetch } = useAuth();
     const [isCancelling, setIsCancelling] = useState(false);
@@ -176,19 +176,19 @@ const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactNode }) 
         await new Promise(resolve => setTimeout(resolve, 1000));
         
         toast({ title: 'Pedido Cancelado', description: 'Tu pedido ha sido cancelado exitosamente (simulación).' });
-        window.location.reload();
+        onDataChange();
         setIsCancelling(false);
     };
     
     const onReviewSubmit = () => {
         setView('details');
-        window.location.reload();
+        onDataChange();
     }
     
     return (
         <Dialog onOpenChange={(open) => {
             if (open) fetchCancellationInfo();
-            else setView('details');
+            else setTimeout(() => setView('details'), 300); // Delay view reset
         }}>
             <DialogTrigger asChild>
                 {trigger}
@@ -357,7 +357,7 @@ const testimonialStatusTranslations: { [key in Testimonial['status']]: string } 
     'pendiente': 'Pendiente',
 }
 
-export const columns: ColumnDef<Order>[] = [
+export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnDef<Order>[] => [
   {
     accessorKey: 'id',
     header: ({ column }) => (
@@ -370,13 +370,13 @@ export const columns: ColumnDef<Order>[] = [
       </Button>
     ),
     cell: ({ row }) => {
-       return <DialogCell row={row.original} trigger={<div className="font-medium cursor-pointer">ORD${String(row.original.id).padStart(4, '0')}</div>} />;
+       return <DialogCell row={row.original} trigger={<div className="font-medium cursor-pointer">ORD${String(row.original.id).padStart(4, '0')}</div>} onDataChange={onDataChange} />;
     }
   },
   {
     accessorKey: 'delivery_date',
     header: 'Fecha de Entrega',
-     cell: ({ row }) => <DialogCell row={row.original} trigger={<div className="cursor-pointer">{new Date(row.original.delivery_date).toLocaleDateString('es-MX')}</div>} />
+     cell: ({ row }) => <DialogCell row={row.original} trigger={<div className="cursor-pointer">{new Date(row.original.delivery_date).toLocaleDateString('es-MX')}</div>} onDataChange={onDataChange} />
   },
   {
     accessorKey: 'total',
@@ -385,7 +385,7 @@ export const columns: ColumnDef<Order>[] = [
       const amount = parseFloat(String(row.getValue('total')));
       const formatted = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
 
-      return <DialogCell row={row.original} trigger={<div className="text-right font-medium cursor-pointer">{formatted}</div>} />;
+      return <DialogCell row={row.original} trigger={<div className="text-right font-medium cursor-pointer">{formatted}</div>} onDataChange={onDataChange} />;
     },
   },
   {
@@ -402,7 +402,7 @@ export const columns: ColumnDef<Order>[] = [
             {statusTranslations[status]}
         </Badge>
       );
-      return <DialogCell row={row.original} trigger={<div className="cursor-pointer">{trigger}</div>} />;
+      return <DialogCell row={row.original} trigger={<div className="cursor-pointer">{trigger}</div>} onDataChange={onDataChange} />;
     },
      filterFn: (row, id, value) => {
       return value.includes(row.getValue(id));
@@ -419,13 +419,29 @@ export const columns: ColumnDef<Order>[] = [
 
       if (order.testimonial) {
         const status = order.testimonial.status;
+        
+        if (status === 'pendiente') {
+          return (
+             <DialogCell
+              row={order}
+              trigger={
+                <Button variant="outline" size="sm">
+                  <Edit className="mr-2 h-4 w-4" />
+                  Editar Reseña
+                </Button>
+              }
+              onDataChange={onDataChange}
+            />
+          );
+        }
+
         const trigger = (
             <Badge variant="outline" className={`capitalize font-medium ${testimonialStatusStyles[status]}`}>
               {testimonialStatusIcons[status]}
               {testimonialStatusTranslations[status]}
             </Badge>
         );
-        return <DialogCell row={order} trigger={<div className="cursor-pointer">{trigger}</div>} />;
+        return <DialogCell row={order} trigger={<div className="cursor-pointer">{trigger}</div>} onDataChange={onDataChange} />;
       }
 
       return (
@@ -437,6 +453,7 @@ export const columns: ColumnDef<Order>[] = [
               Opinar
             </Button>
           }
+          onDataChange={onDataChange}
         />
       );
     }

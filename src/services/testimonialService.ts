@@ -14,14 +14,25 @@ export const testimonialService = {
   },
 
   /**
-   * Permite a un usuario enviar un testimonio para un pedido.
+   * Permite a un usuario enviar o actualizar un testimonio para un pedido.
+   * Si ya existe un testimonio para la orden con estado 'pendiente', lo actualiza.
+   * Si no existe, lo crea.
    */
-  async submitTestimonial(userId: number, orderId: number, rating: number, comment: string): Promise<number> {
-    // Aquí podrían ir validaciones, como verificar que el pedido pertenece al usuario
-    // y que ya fue entregado.
-    return dbWithAudit(userId, (conn) => 
-      testimonialRepository.submit(conn, userId, orderId, rating, comment)
-    );
+  async upsertTestimonial(userId: number, orderId: number, rating: number, comment: string): Promise<{ id: number, action: 'created' | 'updated' }> {
+    return dbWithAudit(userId, async (conn) => {
+      const existing = await testimonialRepository.findByOrder(conn, orderId);
+      
+      if (existing) {
+        if (existing.status !== 'pendiente') {
+          throw new Error('No puedes editar una reseña que ya ha sido procesada.');
+        }
+        await testimonialRepository.update(conn, existing.id, { rating, comment });
+        return { id: existing.id, action: 'updated' };
+      } else {
+        const newId = await testimonialRepository.submit(conn, userId, orderId, rating, comment);
+        return { id: newId, action: 'created' };
+      }
+    });
   },
 
   /**

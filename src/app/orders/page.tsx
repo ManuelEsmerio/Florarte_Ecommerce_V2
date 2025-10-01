@@ -1,7 +1,7 @@
 // src/app/orders/page.tsx
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import {
@@ -54,32 +54,33 @@ export default function OrdersPage() {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
 
+  const fetchUserOrders = useMemo(() => async () => {
+    if (!getOrders) return;
+    setIsLoading(true);
+    try {
+      const data = await getOrders();
+      setUserOrders(data);
+    } catch (error) {
+      // Error toast is handled in getOrders now
+    } finally {
+      setIsLoading(false);
+    }
+  }, [getOrders]);
+
+
   useEffect(() => {
     if (!user) {
       router.push('/login?redirect=/orders');
       return;
     }
-
-    const fetchOrders = async () => {
-      if (!getOrders) return;
-      setIsLoading(true);
-      try {
-        const data = await getOrders();
-        setUserOrders(data);
-      } catch (error) {
-        // Error toast is handled in getOrders now
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    
-    fetchOrders();
-
-  }, [user, router, getOrders]);
+    fetchUserOrders();
+  }, [user, router, fetchUserOrders]);
+  
+  const tableColumns = useMemo(() => columns({ onDataChange: fetchUserOrders }), [fetchUserOrders]);
   
   const table = useReactTable({
     data: userOrders,
-    columns,
+    columns: tableColumns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
@@ -214,7 +215,7 @@ export default function OrdersPage() {
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={columns.length} className="h-24 text-center">
+                          <TableCell colSpan={columns({ onDataChange: () => {} }).length} className="h-24 text-center">
                             No hay resultados que coincidan con tu búsqueda.
                           </TableCell>
                         </TableRow>
