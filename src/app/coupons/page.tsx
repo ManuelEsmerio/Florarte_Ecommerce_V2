@@ -79,7 +79,7 @@ export default function CouponsPage() {
     
     fetchCoupons();
 
-  }, [user, getCoupons, router, toast]);
+  }, [user, getCoupons, router]);
 
   const filteredCoupons = useMemo(() => {
     return coupons

@@ -308,7 +308,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
-    if (!user) return [];
+    // La dependencia de 'user' se elimina para estabilizar la función
+    if (!firebaseAuth.currentUser) return [];
     try {
       const response = await apiFetch('/api/users/coupons');
       const data = await handleApiResponse(response);
@@ -317,7 +318,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast({ title: 'Error', description: 'No se pudieron cargar tus cupones.', variant: 'destructive'});
       return [];
     }
-  }, [user, apiFetch, toast]);
+  }, [toast]);
 
  const addAddress = useCallback(async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };

@@ -151,7 +151,7 @@ const RedeemedCouponModal = ({ isOpen, onOpenChange, coupon }: { isOpen: boolean
                     </div>
                 </div>
                 <DialogFooter className="flex-col gap-2">
-                    <p className="text-xs text-muted-foreground text-center">Puedes encontrar este y otros cupones en la sección "Mis Cupones" de tu perfil.</p>
+                    <p className="text-xs text-muted-foreground text-center">Puedes encontrar este y otros cupones en la sección "Mis Cupones".</p>
                     <Button onClick={() => onOpenChange(false)} className="w-full">Entendido</Button>
                 </DialogFooter>
             </DialogContent>
@@ -261,11 +261,11 @@ function ProfilePageContent() {
       
       toast({
         title: "¡Canje Exitoso!",
-        description: `Has generado ${result.coupons_created} cupón(es). Puedes verlos en "Mis Cupones".`,
+        description: `Has generado ${result.coupons.length} cupón(es). Puedes verlos en "Mis Cupones".`,
         variant: "success",
       });
 
-      await fetchUserData();
+      await fetchUserData(); // Volver a cargar los datos del usuario para actualizar los puntos
     } catch (error: any) {
       toast({
         title: "Error en el Canje",
