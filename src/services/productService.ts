@@ -1,9 +1,9 @@
 // src/services/productService.ts
-import { productRepository, type UpsertResult } from '@/repositories/productRepository';
-import { categoryRepository } from '@/repositories/categoryRepository';
-import { occasionRepository } from '@/repositories/occasionRepository';
-import { tagRepository } from '@/repositories/tagRepository';
-import { mapDbProductToProduct } from '@/mappers/productMapper';
+import { productRepository, type UpsertResult } from '../repositories/productRepository';
+import { categoryRepository } from '../repositories/categoryRepository';
+import { occasionRepository } from '../repositories/occasionRepository';
+import { tagRepository } from '../repositories/tagRepository';
+import { mapDbProductToProduct } from '../mappers/productMapper';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';

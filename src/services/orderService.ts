@@ -1,6 +1,6 @@
 // src/services/orderService.ts
-import { orderRepository } from '@/repositories/orderRepository';
-import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '@/mappers/orderMapper';
+import { orderRepository } from '../repositories/orderRepository';
+import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '../mappers/orderMapper';
 import type { Order, OrderItem, OrderStatus } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
@@ -48,7 +48,58 @@ export const orderService = {
       customerName: row.customerName,
       customerEmail: row.customerEmail,
       deliveryDriverName: row.deliveryDriverName,
+      created_at: new Date(row.created_at).toISOString(),
     } as Order));
+  },
+  
+  async getOrdersForUser(userId: number): Promise<Order[]> {
+    const dbRows = await orderRepository.findUserOrdersWithItems(userId);
+    const ordersMap = new Map<number, Order>();
+
+    for (const row of dbRows) {
+        if (!ordersMap.has(row.id)) {
+            ordersMap.set(row.id, {
+                id: row.id,
+                user_id: row.user_id,
+                customerName: row.customer_name,
+                customerEmail: row.customer_email,
+                address_id: row.address_id,
+                status: row.status,
+                subtotal: parseFloat(row.subtotal),
+                total: parseFloat(row.total),
+                shippingAddress: row.shipping_address,
+                delivery_date: new Date(row.delivery_date).toISOString(),
+                delivery_time_slot: row.delivery_time_slot,
+                dedication: row.dedication,
+                signature: row.signature,
+                is_anonymous: !!row.is_anonymous,
+                created_at: new Date(row.created_at).toISOString(),
+                updated_at: new Date(row.updated_at).toISOString(),
+                items: [],
+                hasReview: !!row.testimonial_id,
+                testimonial: row.testimonial_id ? {
+                    id: row.testimonial_id,
+                    rating: row.testimonial_rating,
+                    comment: row.testimonial_comment,
+                    status: row.testimonial_status,
+                } : undefined,
+            } as Order);
+        }
+
+        const order = ordersMap.get(row.id)!;
+        if (row.order_item_id && !order.items?.some(item => item.id === row.order_item_id)) {
+            order.items!.push({
+                id: row.order_item_id,
+                product_id: row.product_id,
+                quantity: row.quantity,
+                price: parseFloat(row.unit_price),
+                name: row.product_name, // Corrected from product_name
+                image: getPublicUrlForPath(row.product_image),
+            });
+        }
+    }
+
+    return Array.from(ordersMap.values());
   },
   
   /**

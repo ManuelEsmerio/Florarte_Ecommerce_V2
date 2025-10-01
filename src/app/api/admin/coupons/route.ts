@@ -5,8 +5,6 @@ import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { couponService } from '@/services/couponService';
 import { ZodError } from 'zod';
-import { productService } from '@/services/productService';
-import { categoryService } from '@/services/categoryService';
 
 /**
  * GET /api/admin/coupons

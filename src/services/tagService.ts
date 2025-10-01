@@ -1,5 +1,5 @@
 // src/services/tagService.ts
-import { tagRepository } from '@/repositories/tagRepository';
+import { tagRepository } from '../repositories/tagRepository';
 import type { Tag } from '@/lib/definitions';
 import { z } from 'zod';
 import { dbWithAudit } from '@/lib/db';

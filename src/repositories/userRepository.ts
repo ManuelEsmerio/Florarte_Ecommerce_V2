@@ -3,7 +3,7 @@ import db from '@/lib/db';
 import type { DbUser, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
-const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url'];
+const userTableColumns = ['name', 'email', 'phone', 'profile_pic_url', 'role'];
 
 export const userRepository = {
 
@@ -66,9 +66,9 @@ export const userRepository = {
     const sql = `
       SELECT 
         id,
-        address_name,
+        address_name as alias,
         recipient_name AS recipientName,
-        recipient_phone AS phone,
+        phone,
         street_name AS streetName,
         street_number AS streetNumber,
         interior_number AS interiorNumber,
@@ -97,7 +97,7 @@ export const userRepository = {
     return result.insertId;
   },
 
-  async update(connection: PoolConnection, id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic'>> & { profile_pic_url?: string | null }): Promise<void> {
+  async update(connection: PoolConnection, id: number, data: Partial<Omit<UpdateUserDTO, 'profilePic'>> & { profile_pic_url?: string | null, role?: string }): Promise<void> {
     const validData: { [key: string]: any } = {};
 
     for (const key of userTableColumns) {

@@ -32,12 +32,12 @@ export const cartRepository = {
   /**
    * Obtiene el contenido detallado y los totales del carrito.
    */
-  async getContents({ userId, sessionId }: GetContentsParams): Promise<{ items: any[], totals: { totalItems: number, subtotal: number } }> {
+  async getContents({ userId, sessionId }: GetContentsParams): Promise<{ items: any[], totals: { totalItems: number, subtotal: number }, coupon: any | null }> {
     const whereClause = userId ? 'ci.user_id = ?' : 'ci.session_id = ?';
     const whereParam = userId || sessionId;
 
     if (!whereParam) {
-        return { items: [], totals: { totalItems: 0, subtotal: 0 } };
+        return { items: [], totals: { totalItems: 0, subtotal: 0 }, coupon: null };
     }
 
     const itemsSql = `
@@ -50,7 +50,7 @@ export const cartRepository = {
           (SELECT pvi.image_url FROM product_variant_images pvi WHERE pvi.variant_id = v.id AND pvi.is_primary = 1 LIMIT 1) as variant_image,
           cat.name as category_name, cat.slug as category_slug,
           ci.is_complement, ci.parent_cart_item_id
-      FROM cart_items_stage ci
+      FROM cart_items ci
       JOIN products p ON p.id = ci.product_id
       JOIN categories cat ON p.category_id = cat.id
       LEFT JOIN product_variants v ON v.id = ci.variant_id
@@ -62,24 +62,34 @@ export const cartRepository = {
       SELECT 
           COALESCE(SUM(quantity), 0) AS totalItems,
           ROUND(COALESCE(SUM(quantity * unit_price), 0), 2) AS subtotal
-      FROM cart_items_stage ci
+      FROM cart_items ci
       WHERE ${whereClause} AND ci.is_deleted = 0;
+    `;
+    
+    const couponSql = `
+      SELECT c.*
+      FROM coupons c
+      JOIN cart_coupons cc ON c.id = cc.coupon_id
+      WHERE ${ userId ? 'cc.user_id = ?' : 'cc.session_id = ?' }
+      LIMIT 1;
     `;
 
     const [items] = await db.query<RowDataPacket[]>(itemsSql, [whereParam]);
     const [[totals]] = await db.query<RowDataPacket[]>(totalsSql, [whereParam]);
+    const [[coupon]] = await db.query<RowDataPacket[]>(couponSql, [whereParam]);
     
     return {
         items: items as any[],
         totals: {
             totalItems: Number(totals.totalItems),
             subtotal: Number(totals.subtotal),
-        }
+        },
+        coupon: coupon || null,
     };
   },
   
   async findItemById(cartItemId: number): Promise<any | null> {
-    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM cart_items_stage WHERE id = ? AND is_deleted = 0', [cartItemId]);
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM cart_items WHERE id = ? AND is_deleted = 0', [cartItemId]);
     return rows[0] || null;
   },
 
@@ -88,8 +98,8 @@ export const cartRepository = {
    */
   async findItemsBySessionId(sessionId: string): Promise<any[]> {
     const sql = `
-      SELECT product_id, variant_id, quantity, custom_photo_id, custom_photo_url, delivery_date, delivery_time_slot
-      FROM cart_items_stage
+      SELECT product_id, variant_id, quantity, custom_photo_url, delivery_date
+      FROM cart_items
       WHERE session_id = ? AND is_deleted = 0;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [sessionId]);
@@ -100,19 +110,18 @@ export const cartRepository = {
    * Llama al SP para añadir/actualizar un PRODUCTO en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { sessionId, userId, productId, variantId, quantity, deliveryDate, customPhotoUrl } = params;
+    const { sessionId, userId, productId, variantId, quantity, customPhotoUrl, isComplement, parentCartItemId } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
     await db.query(sql, [
         sessionId,
         userId,
         productId,
         variantId,
         quantity,
-        null, // p_unit_price_opt
         customPhotoUrl,
-        deliveryDate, // p_delivery_date
-        null, // p_delivery_time_slot (ignorado)
+        isComplement,
+        parentCartItemId
     ]);
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_cart_item_id as cart_item_id, @p_out_result as result, @p_out_message as message, @p_out_subtotal as subtotal, @p_out_total as total');
     
@@ -129,16 +138,16 @@ export const cartRepository = {
    * Actualiza la cantidad de un artículo específico en el carrito.
    */
   async updateItemQuantity(cartItemId: number, newQuantity: number): Promise<boolean> {
-    const sql = 'UPDATE cart_items_stage SET quantity = ?, updated_at = NOW() WHERE id = ?';
+    const sql = 'UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE id = ?';
     const [result] = await db.query<ResultSetHeader>(sql, [newQuantity, cartItemId]);
     return result.affectedRows > 0;
   },
 
   /**
-   * Realiza un borrado PERMANENTE de un artículo del carrito.
+   * Realiza un borrado lógico de un artículo del carrito.
    */
   async deleteItem(cartItemId: number): Promise<boolean> {
-      const sql = 'DELETE FROM cart_items_stage WHERE id = ?';
+      const sql = 'UPDATE cart_items SET is_deleted = 1, deleted_at = NOW() WHERE id = ?';
       const [result] = await db.query<ResultSetHeader>(sql, [cartItemId]);
       return result.affectedRows > 0;
   },
@@ -154,19 +163,10 @@ export const cartRepository = {
   },
 
   /**
-   * Elimina (soft delete) todos los artículos de un carrito de invitado.
-   */
-  async deleteBySessionId(sessionId: string): Promise<number> {
-    const sql = 'UPDATE cart_items_stage SET is_deleted = 1, deleted_at = NOW() WHERE session_id = ?';
-    const [result] = await db.query<ResultSetHeader>(sql, [sessionId]);
-    return result.affectedRows;
-  },
-
-  /**
    * Asocia un carrito de invitado a un user_id y limpia el session_id.
    */
   async assignToUser(sessionId: string, userId: number): Promise<number> {
-    const sql = 'UPDATE cart_items_stage SET user_id = ?, session_id = NULL WHERE session_id = ?';
+    const sql = 'UPDATE cart_items SET user_id = ?, session_id = NULL WHERE session_id = ?';
     const [result] = await db.query<ResultSetHeader>(sql, [userId, sessionId]);
     return result.affectedRows;
   }

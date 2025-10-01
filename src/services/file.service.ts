@@ -61,7 +61,7 @@ export async function saveProfilePicture(file: File, userId: number): Promise<st
 /**
  * Guarda la imagen de un producto.
  */
-export async function saveProductImage(file: File, productId: number): Promise<string> {
+export async function saveProductImage(file: File, productId: number | string): Promise<string> {
   return saveImageLocally(file, 'products', productId);
 }
 

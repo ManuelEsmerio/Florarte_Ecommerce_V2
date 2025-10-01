@@ -1,6 +1,6 @@
 // src/services/testimonialService.ts
-import { testimonialRepository } from '@/repositories/testimonialRepository';
-import { mapDbTestimonialToTestimonial } from '@/mappers/testimonialMapper';
+import { testimonialRepository } from '../repositories/testimonialRepository';
+import { mapDbTestimonialToTestimonial } from '../mappers/testimonialMapper';
 import type { Testimonial } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
 

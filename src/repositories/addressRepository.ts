@@ -1,6 +1,7 @@
 // src/repositories/addressRepository.ts
 import type { Address } from '@/lib/definitions';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
+import db from '@/lib/db';
 
 export const addressRepository = {
   /**
@@ -14,7 +15,7 @@ export const addressRepository = {
     await connection.query(sql, [
       address.id || 0,
       address.user_id,
-      address.address_name,
+      address.alias, // Corrected from address_name
       address.recipientName,
       address.phone,
       address.streetName,

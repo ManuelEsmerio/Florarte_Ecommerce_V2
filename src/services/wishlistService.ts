@@ -1,7 +1,7 @@
 // src/services/wishlistService.ts
-import { wishlistRepository } from '@/repositories/wishlistRepository';
-import { userRepository } from '@/repositories/userRepository';
-import { productService } from '@/services/productService'; // Importar productService
+import { wishlistRepository } from '../repositories/wishlistRepository';
+import { userRepository } from '../repositories/userRepository';
+import { productService } from './productService';
 import type { Product } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
 
@@ -19,9 +19,8 @@ export const wishlistService = {
     }
     
     // Usar el servicio de productos para enriquecer los datos en lote
-    const wishlistItems = await productService.getAdminProductList().then(data => 
-        data.products.filter(p => dbProducts.some(dp => dp.id === p.id))
-    );
+    const { products } = await productService.getAdminProductList();
+    const wishlistItems = products.filter(p => dbProducts.some(dp => dp.id === p.id));
     
     const productIds = wishlistItems.map(item => item.id);
     return { wishlistItems, productIds };

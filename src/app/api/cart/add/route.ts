@@ -22,7 +22,8 @@ export async function POST(req: NextRequest) {
     const productId = toIntOrThrow(formData.get('productId'), 'productId');
     const quantity = toIntOrThrow(formData.get('quantity'), 'quantity');
     const variantId = toIntOrNull(formData.get('variantId'));
-    const deliveryDate = formData.get('deliveryDate') as string | null;
+    const isComplement = formData.get('isComplement') === 'true';
+    const parentCartItemId = formData.get('parentCartItemId') as string | null;
     const customPhotoFile = formData.get('customPhotoFile') as File | null;
     
     if (quantity < 1) {
@@ -35,9 +36,10 @@ export async function POST(req: NextRequest) {
       productId,
       variantId,
       quantity,
-      deliveryDate,
       customPhotoUrl: null,
       customPhotoFile: customPhotoFile,
+      isComplement,
+      parentCartItemId
     });
 
     if (result.result <= 0) {

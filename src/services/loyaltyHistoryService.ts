@@ -1,6 +1,6 @@
 // src/services/loyaltyHistoryService.ts
-import { loyaltyHistoryRepository } from '@/repositories/loyaltyHistoryRepository';
-import { mapDbLoyaltyHistoryToLoyaltyHistory } from '@/mappers/loyaltyHistoryMapper';
+import { loyaltyHistoryRepository } from '../repositories/loyaltyHistoryRepository';
+import { mapDbLoyaltyHistoryToLoyaltyHistory } from '../mappers/loyaltyHistoryMapper';
 import type { LoyaltyHistory } from '@/lib/definitions';
 
 export const loyaltyHistoryService = {

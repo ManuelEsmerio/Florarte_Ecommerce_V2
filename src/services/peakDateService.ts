@@ -1,5 +1,5 @@
 // src/services/peakDateService.ts
-import { peakDateRepository } from '@/repositories/peakDateRepository';
+import { peakDateRepository } from '../repositories/peakDateRepository';
 import type { PeakDate } from '@/lib/definitions';
 import { z } from 'zod';
 import { dbWithAudit } from '@/lib/db';

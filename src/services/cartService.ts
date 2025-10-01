@@ -1,6 +1,6 @@
 // src/services/cartService.ts
-import { cartRepository } from '@/repositories/cartRepository';
-import { mapDbCartItemToCartItem } from '@/mappers/cartMapper';
+import { cartRepository } from '../repositories/cartRepository';
+import { mapDbCartItemToCartItem } from '../mappers/cartMapper';
 import type { CartItem, Product } from '@/lib/definitions';
 import { saveCartPhoto } from './file.service';
 
@@ -10,7 +10,7 @@ interface ItemParams {
   productId: number;
   variantId: number | null;
   quantity: number;
-  deliveryDate: string | null;
+  deliveryDate?: string | null;
   customPhotoUrl: string | null;
   customPhotoFile?: File | null;
   isComplement?: boolean;
@@ -27,15 +27,15 @@ export const cartService = {
   /**
    * Obtiene el contenido completo del carrito.
    */
-  async getCartContents(params: GetContentsParams): Promise<{ items: CartItem[], totalItems: number, subtotal: number }> {
+  async getCartContents(params: GetContentsParams): Promise<{ items: CartItem[], totalItems: number, subtotal: number, coupon: any | null }> {
     if (!params.sessionId && !params.userId) {
-      return { items: [], totalItems: 0, subtotal: 0 };
+      return { items: [], totalItems: 0, subtotal: 0, coupon: null };
     }
     
     // Revalidar cupones antes de obtener el contenido
     await cartRepository.revalidateCoupons(params);
     
-    const { items: dbItems, totals } = await cartRepository.getContents(params);
+    const { items: dbItems, totals, coupon } = await cartRepository.getContents(params);
 
     const items = dbItems.map(mapDbCartItemToCartItem);
     
@@ -43,6 +43,7 @@ export const cartService = {
       items,
       totalItems: totals.totalItems,
       subtotal: totals.subtotal,
+      coupon: coupon,
     };
   },
 
@@ -110,7 +111,6 @@ export const cartService = {
         productId: item.product_id,
         variantId: item.variant_id,
         quantity: item.quantity,
-        deliveryDate: item.delivery_date,
         customPhotoUrl: item.custom_photo_url,
       });
     }

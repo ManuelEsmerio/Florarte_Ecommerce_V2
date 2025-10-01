@@ -1,5 +1,5 @@
 // src/services/occasionService.ts
-import { occasionRepository } from '@/repositories/occasionRepository';
+import { occasionRepository } from '../repositories/occasionRepository';
 import type { Occasion } from '@/lib/definitions';
 import slugify from 'slugify';
 import { z } from 'zod';

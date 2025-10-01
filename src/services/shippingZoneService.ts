@@ -1,6 +1,6 @@
 // src/services/shippingZoneService.ts
-import { shippingZoneRepository } from '@/repositories/shippingZoneRepository';
-import { mapDbShippingZoneToShippingZone } from '@/mappers/shippingZoneMapper';
+import { shippingZoneRepository } from '../repositories/shippingZoneRepository';
+import { mapDbShippingZoneToShippingZone } from '../mappers/shippingZoneMapper';
 import type { ShippingZone, DbShippingZone } from '@/lib/definitions';
 import { z } from 'zod';
 import { dbWithAudit } from '@/lib/db';

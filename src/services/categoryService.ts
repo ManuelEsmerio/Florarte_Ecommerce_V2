@@ -1,5 +1,5 @@
 // src/services/categoryService.ts
-import { categoryRepository } from '@/repositories/categoryRepository';
+import { categoryRepository } from '../repositories/categoryRepository';
 import type { ProductCategory } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 import { saveCategoryImage, deleteLocalFile } from './file.service';

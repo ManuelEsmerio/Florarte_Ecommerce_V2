@@ -1,6 +1,6 @@
 // src/services/couponService.ts
-import { couponRepository } from '@/repositories/couponRepository';
-import { mapDbCouponToCoupon } from '@/mappers/couponMapper';
+import { couponRepository } from '../repositories/couponRepository';
+import { mapDbCouponToCoupon } from '../mappers/couponMapper';
 import type { Coupon } from '@/lib/definitions';
 import { dbWithAudit } from '@/lib/db';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';

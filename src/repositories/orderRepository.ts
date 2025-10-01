@@ -80,6 +80,49 @@ export const orderRepository = {
     const [rows] = await db.query<RowDataPacket[]>(sql, params);
     return rows as any[];
   },
+  
+  async findUserOrdersWithItems(userId: number): Promise<any[]> {
+    const sql = `
+        SELECT
+            o.id,
+            o.user_id,
+            o.address_id,
+            o.subtotal,
+            o.total,
+            o.delivery_date,
+            o.delivery_time_slot,
+            o.created_at,
+            o.updated_at,
+            o.dedication,
+            o.is_anonymous,
+            o.signature,
+            u.name as customer_name,
+            u.email as customer_email,
+            os.code as status,
+            oi.id as order_item_id,
+            oi.product_id,
+            oi.quantity,
+            oi.unit_price,
+            oi.product_name,
+            (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = oi.product_id AND pi.is_primary = 1 LIMIT 1) as product_image,
+            t.id as testimonial_id,
+            t.rating as testimonial_rating,
+            t.comment as testimonial_comment,
+            t.status as testimonial_status,
+            a.recipient_name,
+            CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
+        FROM orders o
+        JOIN users u ON o.user_id = u.id
+        JOIN order_statuses os ON o.order_status_id = os.id
+        JOIN addresses a ON o.address_id = a.id
+        LEFT JOIN order_items oi ON o.id = oi.order_id AND oi.is_deleted = 0
+        LEFT JOIN testimonials t ON o.id = t.order_id AND t.is_deleted = 0
+        WHERE o.user_id = ? AND o.is_deleted = 0
+        ORDER BY o.created_at DESC, oi.id ASC;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
+    return rows;
+  },
 
   /**
    * Obtiene los detalles completos de un pedido por su ID.
@@ -96,7 +139,7 @@ export const orderRepository = {
             d.name as delivery_driver_name,
             d.profile_pic_url as delivery_driver_profile_pic,
             a.recipient_name,
-            a.recipient_phone,
+            a.phone as recipient_phone,
             CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
         FROM orders o
         JOIN users u ON o.user_id = u.id
