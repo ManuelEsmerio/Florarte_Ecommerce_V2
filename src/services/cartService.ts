@@ -115,8 +115,9 @@ export const cartService = {
       });
     }
 
-    // Después de transferir todos los artículos, eliminamos el carrito del invitado.
-    await cartRepository.deleteBySessionId(sessionId);
+    // Después de transferir todos los artículos, marcamos los items del carrito de invitado como eliminados.
+    // No se borran físicamente para mantener un historial si fuera necesario.
+    await cartRepository.assignToUser(sessionId, userId);
     await cartRepository.revalidateCoupons({ userId, sessionId: null });
     
     const finalCart = await this.getCartContents({userId, sessionId: null});
