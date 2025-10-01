@@ -57,13 +57,12 @@ export const orderService = {
    * @returns Una promesa que resuelve a un array de objetos Order.
    */
   async getOrdersForUser(userId: number): Promise<Order[]> {
-    const dbOrders = await orderRepository.findUserOrdersWithItems(userId);
-    // Agrupamos los items por order_id
-    const ordersMap: { [key: number]: Order } = {};
+    const dbRows = await orderRepository.findUserOrdersWithItems(userId);
+    const ordersMap = new Map<number, Order>();
 
-    for (const row of dbOrders) {
-        if (!ordersMap[row.id]) {
-            ordersMap[row.id] = {
+    for (const row of dbRows) {
+        if (!ordersMap.has(row.id)) {
+            ordersMap.set(row.id, {
                 id: row.id,
                 user_id: row.user_id,
                 customerName: row.customer_name,
@@ -84,20 +83,23 @@ export const orderService = {
                     comment: row.testimonial_comment,
                     status: row.testimonial_status,
                 } : undefined,
-            };
+            } as Order);
         }
-        if (row.order_item_id) {
-            ordersMap[row.id].items!.push({
+
+        const order = ordersMap.get(row.id)!;
+        if (row.order_item_id && !order.items?.some(item => item.id === row.order_item_id)) {
+            order.items!.push({
                 id: row.order_item_id,
                 product_id: row.product_id,
                 quantity: row.quantity,
                 price: parseFloat(row.unit_price),
                 name: row.product_name,
                 image: getPublicUrlForPath(row.product_image),
-            } as OrderItem);
+            });
         }
     }
-    return Object.values(ordersMap);
+
+    return Array.from(ordersMap.values());
   },
   
   /**
