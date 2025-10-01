@@ -28,7 +28,7 @@ async function ensureDirectoryExists(dirPath: string) {
  * @param entityId El ID de la entidad para crear una carpeta específica.
  * @returns La ruta relativa del archivo guardado (desde /public).
  */
-async function saveImageLocally(file: File, entityType: 'products' | 'categories' | 'occasions' | 'profiles', entityId: string | number): Promise<string> {
+async function saveImageLocally(file: File, entityType: 'products' | 'categories' | 'occasions' | 'profiles' | 'announcements', entityId: string | number): Promise<string> {
   const imageBuffer = Buffer.from(await file.arrayBuffer());
 
   // Procesa la imagen con Sharp: convierte a webp y comprime.
@@ -77,6 +77,13 @@ export async function saveCategoryImage(file: File, categoryId: number): Promise
  */
 export async function saveOccasionImage(file: File, occasionId: number): Promise<string> {
   return saveImageLocally(file, 'occasions', occasionId);
+}
+
+/**
+ * Guarda la imagen de un anuncio.
+ */
+export async function saveAnnouncementImage(file: File, announcementId: string | number): Promise<string> {
+  return saveImageLocally(file, 'announcements', announcementId);
 }
 
 /**

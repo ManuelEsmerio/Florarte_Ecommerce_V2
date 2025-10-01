@@ -5,7 +5,7 @@ import { announcementRepository } from '../repositories/announcementRepository';
 import type { Announcement } from '@/lib/definitions';
 import { z } from 'zod';
 import { dbWithAudit } from '@/lib/db';
-import { saveImageLocally, deleteLocalFile } from './file.service';
+import { saveAnnouncementImage, deleteLocalFile } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 
 const announcementSchema = z.object({
@@ -38,10 +38,10 @@ export const announcementService = {
     if (!images.desktop) throw new Error("La imagen de escritorio es requerida.");
 
     const newId = await dbWithAudit(creatorId, async conn => {
-      const desktopPath = await saveImageLocally(images.desktop!, 'announcements', 'temp-id');
+      const desktopPath = await saveAnnouncementImage(images.desktop!, 'temp-id');
       let mobilePath: string | null = null;
       if (images.mobile) {
-        mobilePath = await saveImageLocally(images.mobile, 'announcements', 'temp-id');
+        mobilePath = await saveAnnouncementImage(images.mobile, 'temp-id');
       }
       
       const validatedData = announcementSchema.parse({
@@ -66,13 +66,13 @@ export const announcementService = {
     let desktopPath = existing.image_url;
     if (images.desktop) {
         if(desktopPath) await deleteLocalFile(desktopPath);
-        desktopPath = await saveImageLocally(images.desktop, 'announcements', id);
+        desktopPath = await saveAnnouncementImage(images.desktop, id);
     }
     
     let mobilePath = existing.image_mobile_url;
     if (images.mobile) {
         if(mobilePath) await deleteLocalFile(mobilePath);
-        mobilePath = await saveImageLocally(images.mobile, 'announcements', id);
+        mobilePath = await saveAnnouncementImage(images.mobile, id);
     } else if (data.image_mobile_url === '') { // Check if user wants to remove mobile image
         if(mobilePath) await deleteLocalFile(mobilePath);
         mobilePath = null;
