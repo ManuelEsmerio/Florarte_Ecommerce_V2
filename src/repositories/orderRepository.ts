@@ -45,7 +45,7 @@ export const orderRepository = {
         o.created_at
       FROM orders o
       JOIN users u ON o.user_id = u.id
-      JOIN order_status os ON o.order_status_id = os.id
+      JOIN order_statuses os ON o.order_status_id = os.id
       LEFT JOIN users d ON o.delivery_driver_id = d.id
       LEFT JOIN coupons c ON o.coupon_id = c.id
     `;
@@ -114,7 +114,7 @@ export const orderRepository = {
             a.recipient_phone
         FROM orders o
         JOIN users u ON o.user_id = u.id
-        JOIN order_status os ON o.order_status_id = os.id
+        JOIN order_statuses os ON o.order_status_id = os.id
         JOIN addresses a ON o.address_id = a.id
         LEFT JOIN order_items oi ON o.id = oi.order_id AND oi.is_deleted = 0
         LEFT JOIN testimonial t ON o.id = t.order_id AND t.is_deleted = 0
@@ -144,7 +144,7 @@ export const orderRepository = {
             CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
         FROM orders o
         JOIN users u ON o.user_id = u.id
-        LEFT JOIN order_status os ON o.order_status_id = os.id
+        LEFT JOIN order_statuses os ON o.order_status_id = os.id
         JOIN addresses a ON o.address_id = a.id
         LEFT JOIN coupons c ON o.coupon_id = c.id
         LEFT JOIN users d ON o.delivery_driver_id = d.id
@@ -252,3 +252,5 @@ export const orderRepository = {
     };
   }
 };
+
+    
