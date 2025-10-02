@@ -3,6 +3,7 @@ import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 type UpsertParams = {
+    mode?: 'add' | 'set';
     sessionId: string | null;
     userId: number | null;
     productId: number;
@@ -110,10 +111,11 @@ export const cartRepository = {
    * Llama al SP para añadir/actualizar un PRODUCTO en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { sessionId, userId, productId, variantId, quantity, customPhotoUrl, isComplement, parentCartItemId } = params;
+    const { mode, sessionId, userId, productId, variantId, quantity, customPhotoUrl, isComplement, parentCartItemId } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
     await db.query(sql, [
+        mode || 'add',
         sessionId,
         userId,
         productId,

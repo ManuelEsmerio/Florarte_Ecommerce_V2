@@ -5,6 +5,7 @@ import type { CartItem, Product } from '@/lib/definitions';
 import { saveCartPhoto } from './file.service';
 
 interface ItemParams {
+  mode?: 'add' | 'set';
   sessionId: string | null;
   userId: number | null;
   productId: number;
@@ -65,7 +66,8 @@ export const cartService = {
     
     const repoParams = {
         ...params,
-        customPhotoUrl: finalPhotoUrl
+        customPhotoUrl: finalPhotoUrl,
+        mode: params.mode || 'add'
     };
     
     const result = await cartRepository.upsertItem(repoParams);
