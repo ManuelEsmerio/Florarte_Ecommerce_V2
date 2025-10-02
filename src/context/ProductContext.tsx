@@ -13,10 +13,12 @@ import { useAuth } from './AuthContext';
 
 interface ProductContextType {
   products: Product[];
+  setProducts: React.Dispatch<React.SetStateAction<Product[]>>; // Add this
   categories: ProductCategory[];
   occasions: Occasion[];
   tags: Tag[];
   orders: Order[];
+  testimonials: Testimonial[];
   isLoading: boolean;
   fetchAppData: () => Promise<void>;
 }
@@ -32,6 +34,7 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
   const fetchInitiated = useRef(false);
@@ -47,7 +50,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
     try {
         const [productsRes, ordersRes] = await Promise.all([
             apiFetch('/api/admin/products'),
-            apiFetch('/api/admin/orders?search=&status='),
+            // Ajusta esta llamada para paginación si es necesario, o déjala para obtener todos los pedidos
+            apiFetch('/api/admin/orders?page=1&limit=9999'),
         ]);
         
         const productsData = await handleApiResponse(productsRes);
@@ -57,7 +61,8 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
         setCategories(productsData.categories || []);
         setOccasions(productsData.occasions || []);
         setTags(productsData.tags || []);
-        setOrders(ordersData || []);
+        setOrders(ordersData.orders || []);
+        // Testimonials ya no se carga aquí, cada componente lo hace por su cuenta.
 
     } catch (error: any) {
       toast({
@@ -71,12 +76,10 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
   }, [toast, pathname, apiFetch]);
   
   useEffect(() => {
-    // Fetch data only when path changes to an admin route for the first time
     if (pathname.startsWith('/admin') && !fetchInitiated.current) {
         fetchInitiated.current = true;
         fetchAppData();
     }
-    // If we navigate away from admin, reset the fetch flag
     if (!pathname.startsWith('/admin')) {
         fetchInitiated.current = false;
     }
@@ -85,10 +88,12 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   const value: ProductContextType = {
     products,
+    setProducts,
     categories,
     occasions,
     tags,
     orders,
+    testimonials,
     isLoading,
     fetchAppData
   };
@@ -103,8 +108,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 export const useProductContext = () => {
   const context = useContext(ProductContext);
   if (context === undefined) {
-    // This check is important. If a component outside of an admin route tries to use this,
-    // it will fail, which is the intended behavior now.
     throw new Error('useProductContext must be used within a ProductProvider, which is intended for Admin routes.');
   }
   return context;

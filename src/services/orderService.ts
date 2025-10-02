@@ -31,11 +31,15 @@ export const orderService = {
   /**
    * Obtiene todos los pedidos para el panel de administración, aplicando filtros si es necesario.
    * @param filters - Opciones de filtrado como término de búsqueda y estado.
-   * @returns Una promesa que resuelve a un array de objetos Order.
+   * @returns Una promesa que resuelve a un objeto con los pedidos y el total de registros.
    */
-  async getAllOrdersForAdmin(filters: { search: string, status: string[], from?: string, to?: string }): Promise<Order[]> {
-    const dbOrders = await orderRepository.findAllForAdmin(filters);
-    return dbOrders.map(row => ({
+  async getAllOrdersForAdmin(filters: { search: string, status: string[], page: number, limit: number }) {
+    const [dbOrders, total] = await Promise.all([
+        orderRepository.findAllForAdmin(filters),
+        orderRepository.countAllForAdmin(filters)
+    ]);
+    
+    const orders = dbOrders.map(row => ({
       id: row.id,
       delivery_date: new Date(row.delivery_date).toISOString(),
       delivery_time_slot: row.delivery_time_slot,
@@ -50,6 +54,8 @@ export const orderService = {
       deliveryDriverName: row.deliveryDriverName,
       created_at: new Date(row.created_at).toISOString(),
     } as Order));
+
+    return { orders, total };
   },
   
   async getOrdersForUser(userId: number): Promise<Order[]> {

@@ -21,13 +21,14 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    // Aquí puedes añadir parámetros para filtros y paginación
     const search = searchParams.get('search') || '';
-    const status = searchParams.get('status')?.split(',') || [];
+    const status = searchParams.get('status')?.split(',').filter(Boolean) || [];
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '10', 10);
     
-    const orders = await orderService.getAllOrdersForAdmin({ search, status });
+    const { orders, total } = await orderService.getAllOrdersForAdmin({ search, status, page, limit });
     
-    return successResponse(orders);
+    return successResponse({ orders, total });
   } catch (error) {
     console.error('[API_ADMIN_ORDERS_GET_ERROR]', error);
     return errorHandler(error);

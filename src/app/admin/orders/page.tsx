@@ -36,14 +36,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { useProductContext } from '@/context/ProductContext';
 import { useDebounce } from '@/hooks/use-debounce';
 
 export default function OrdersPage() {
   const { apiFetch } = useAuth();
   const { toast } = useToast();
-  const { orders, fetchAppData, isLoading: isContextLoading } = useProductContext();
-
+  
+  const [orders, setOrders] = useState<Order[]>([]);
   const [deliveryDrivers, setDeliveryDrivers] = useState<DeliveryUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -58,9 +57,32 @@ export default function OrdersPage() {
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
 
+  const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.append('search', debouncedSearchTerm);
+      params.append('status', statusFilter.join(','));
+      params.append('page', (pagination.pageIndex + 1).toString());
+      params.append('limit', pagination.pageSize.toString());
+      // Aquí se podrían agregar parámetros de ordenación si se implementa en el backend
+      
+      const res = await apiFetch(`/api/admin/orders?${params.toString()}`);
+      const data = await handleApiResponse(res, { orders: [], total: 0 });
+      setOrders(data.orders);
+      setTotalRows(data.total);
+
+    } catch (error: any) {
+      toast({ title: 'Error al cargar pedidos', description: error.message, variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [apiFetch, toast, debouncedSearchTerm, statusFilter, pagination]);
+
   useEffect(() => {
-    setIsLoading(isContextLoading);
-  }, [isContextLoading]);
+    fetchData();
+  }, [fetchData]);
+
 
   const fetchDeliveryDrivers = useCallback(async () => {
     try {
@@ -89,11 +111,11 @@ export default function OrdersPage() {
         description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
         variant: 'success'
       });
-      fetchAppData();
+      fetchData(); // Recargar datos
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     }
-  }, [fetchAppData, toast, apiFetch]);
+  }, [fetchData, toast, apiFetch]);
 
   const handleCancelOrder = useCallback(async (orderId: number) => {
     try {
@@ -128,6 +150,9 @@ export default function OrdersPage() {
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+    manualFiltering: true,
+    manualSorting: true,
     state: {
       pagination,
       sorting,

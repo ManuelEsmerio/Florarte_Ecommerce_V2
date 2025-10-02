@@ -33,7 +33,7 @@ export const orderRepository = {
   /**
    * Obtiene todos los pedidos para el panel de administración.
    */
-  async findAllForAdmin(filters: { search: string, status: string[], from?: string, to?: string }): Promise<any[]> {
+  async findAllForAdmin(filters: { search: string, status: string[], page: number, limit: number }): Promise<any[]> {
     let sql = `
       SELECT 
         o.id, o.delivery_date, o.total, o.subtotal, o.shipping_cost, o.coupon_discount,
@@ -57,28 +57,43 @@ export const orderRepository = {
       params.push(`%${filters.search}%`, `%${filters.search}%`, Number(filters.search) || 0);
     }
 
-    if (filters.status.length > 0 && filters.status[0] !== '') {
+    if (filters.status.length > 0) {
        whereClauses.push('os.code IN (?)');
        params.push(filters.status);
-    }
-
-    if (filters.from) {
-        whereClauses.push('o.created_at >= ?');
-        params.push(filters.from);
-    }
-    if (filters.to) {
-        whereClauses.push('o.created_at <= ?');
-        params.push(filters.to);
     }
     
     if (whereClauses.length > 0) {
         sql += ` WHERE ${whereClauses.join(' AND ')}`;
     }
 
-    sql += ' ORDER BY o.created_at DESC';
+    sql += ' ORDER BY o.created_at DESC LIMIT ? OFFSET ?';
+    params.push(filters.limit, (filters.page - 1) * filters.limit);
     
     const [rows] = await db.query<RowDataPacket[]>(sql, params);
     return rows as any[];
+  },
+
+  async countAllForAdmin(filters: { search: string, status: string[] }): Promise<number> {
+    let sql = 'SELECT COUNT(o.id) as total FROM orders o JOIN users u ON o.user_id = u.id JOIN order_statuses os ON o.order_status_id = os.id';
+    const params: (string | number | string[])[] = [];
+    const whereClauses: string[] = ["o.is_deleted = 0"];
+
+    if (filters.search) {
+      whereClauses.push('(u.name LIKE ? OR u.email LIKE ? OR o.id = ?)');
+      params.push(`%${filters.search}%`, `%${filters.search}%`, Number(filters.search) || 0);
+    }
+
+    if (filters.status.length > 0) {
+       whereClauses.push('os.code IN (?)');
+       params.push(filters.status);
+    }
+    
+    if (whereClauses.length > 0) {
+        sql += ` WHERE ${whereClauses.join(' AND ')}`;
+    }
+
+    const [rows] = await db.query<RowDataPacket[]>(sql, params);
+    return rows[0].total;
   },
   
   async findUserOrdersWithItems(userId: number): Promise<any[]> {
@@ -252,5 +267,3 @@ export const orderRepository = {
     };
   }
 };
-
-    
