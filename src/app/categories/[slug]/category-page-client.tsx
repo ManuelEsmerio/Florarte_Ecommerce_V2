@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { ProductCard } from '@/components/ProductCard';
-import type { Product, ProductCategory, Occasion } from '@/lib/definitions';
+import type { Product, ProductCategory, Occasion, Announcement } from '@/lib/definitions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
@@ -22,7 +22,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
-import { adData } from '@/lib/ad-data';
 import { Search } from 'lucide-react';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useSearchParams } from 'next/navigation';
@@ -55,19 +54,21 @@ export function CategoryPageClient({
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
   const [allOccasions, setAllOccasions] = useState<Occasion[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchInitialData = async () => {
         setIsLoading(true);
         try {
-            const endpoint = pageType === 'all' ? '/api/products' : '/api/home';
+            const endpoint = pageType === 'all' ? '/api/home' : '/api/products';
             const res = await apiFetch(endpoint);
             const data = await handleApiResponse(res);
             
             setAllProducts(data.products || []);
             setAllCategories(data.categories || []);
             setAllOccasions(data.occasions || []);
+            setAnnouncements(data.announcements || []);
 
         } catch (error) {
             console.error("Failed to fetch initial page data:", error);
@@ -243,14 +244,18 @@ export function CategoryPageClient({
   };
 
   const itemsWithAds = useMemo(() => {
-    if (pageType !== 'all') return filteredClientProducts;
+    if (pageType !== 'all' || announcements.length < 2) return filteredClientProducts;
+
+    const shuffledAds = [...announcements].sort(() => 0.5 - Math.random());
+    const ad1 = { ...shuffledAds[0], size: 'double' };
+    const ad2 = { ...shuffledAds[1], size: 'single' };
+    
     const items: (Product | { isAd: true; adDetails: any })[] = [...filteredClientProducts];
-    if (adData.length > 0) {
-      if (items.length >= 3) items.splice(3, 0, { isAd: true, adDetails: adData.find(ad => ad.size === 'double') || adData[0] });
-      if (items.length >= 9) items.splice(9, 0, { isAd: true, adDetails: adData.find(ad => ad.size === 'single') || adData[1] });
-    }
+    if (items.length >= 3) items.splice(3, 0, { isAd: true, adDetails: ad1 });
+    if (items.length >= 9) items.splice(9, 0, { isAd: true, adDetails: ad2 });
+
     return items;
-  }, [filteredClientProducts, pageType]);
+  }, [filteredClientProducts, pageType, announcements]);
 
   const handleQuickViewOpen = (product: Product) => {
     setSelectedProduct(product);

@@ -6,10 +6,10 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { Ad } from '@/lib/ad-data';
+import type { Announcement } from '@/lib/definitions';
 
 interface AdCardProps {
-  ad: Ad;
+  ad: Partial<Announcement> & { size?: 'single' | 'double' };
   className?: string;
 }
 
@@ -21,17 +21,19 @@ export function AdCard({ ad, className }: AdCardProps) {
       className
     )}>
       <Image
-        src={ad.imageUrl}
-        alt={ad.title}
+        src={ad.image_url || '/placehold.webp'}
+        alt={ad.title || 'Anuncio'}
         layout="fill"
         objectFit="cover"
         className="z-0 brightness-50 transition-transform duration-500 group-hover:scale-110 group-hover:brightness-75"
       />
       <div className="relative z-10 p-6 text-center text-white">
-        <h3 className="text-xl font-bold uppercase tracking-wider">{ad.title}</h3>
-        <Button asChild className="mt-4" variant="secondary">
-          <Link href={ad.href}>{ad.buttonText}</Link>
-        </Button>
+        {ad.title && <h3 className="text-xl font-bold uppercase tracking-wider">{ad.title}</h3>}
+        {ad.button_text && ad.button_link && (
+            <Button asChild className="mt-4" variant="secondary">
+            <Link href={ad.button_link}>{ad.button_text}</Link>
+            </Button>
+        )}
       </div>
     </Card>
   );

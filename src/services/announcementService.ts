@@ -22,6 +22,10 @@ const announcementSchema = z.object({
   sort_order: z.coerce.number().int().default(0),
 });
 
+
+/**
+ * Obtiene todos los anuncios para el panel de administración.
+ */
 export async function getAllAnnouncements(): Promise<Announcement[]> {
   const dbAnnouncements = await announcementRepository.findAll();
   return dbAnnouncements.map(ad => ({
@@ -33,6 +37,34 @@ export async function getAllAnnouncements(): Promise<Announcement[]> {
     end_at: ad.end_at ? new Date(ad.end_at).toISOString() : null,
   }));
 }
+
+/**
+ * Obtiene solo los anuncios activos y vigentes para mostrar en la tienda.
+ */
+export async function getActiveAnnouncements(): Promise<Omit<Announcement, 'is_active' | 'sort_order'>[]> {
+  const allAnnouncements = await announcementRepository.findAll();
+  const now = new Date();
+
+  return allAnnouncements
+    .filter(ad => {
+      if (!ad.is_active) return false;
+      const startDate = ad.start_at ? new Date(ad.start_at) : null;
+      const endDate = ad.end_at ? new Date(ad.end_at) : null;
+      if (startDate && now < startDate) return false;
+      if (endDate && now > endDate) return false;
+      return true;
+    })
+    .map(ad => ({
+        id: ad.id,
+        title: ad.title,
+        description: ad.description,
+        button_text: ad.button_text,
+        button_link: ad.button_link,
+        image_url: getPublicUrlForPath(ad.image_url),
+        image_mobile_url: ad.image_mobile_url ? getPublicUrlForPath(ad.image_mobile_url) : null,
+    }));
+}
+
 
 export async function create(data: any, images: { desktop?: File, mobile?: File }, creatorId: number): Promise<Announcement> {
   const validatedData = announcementSchema.omit({id: true, image_url: true, image_mobile_url: true}).parse(data);
