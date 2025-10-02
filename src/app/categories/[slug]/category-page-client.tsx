@@ -1,3 +1,4 @@
+
 // src/app/categories/[slug]/category-page-client.tsx
 'use client';
 
@@ -74,12 +75,15 @@ export function CategoryPageClient({
     setIsLoading(true);
     setCurrentPage(1); 
     try {
-        let productsUrl = `/api/products?page=1&limit=${PRODUCT_LIMIT}`;
-        if (pageType === 'category' && categorySlug) {
-            productsUrl += `&category=${categorySlug}`;
+        let productsPromise;
+        if (pageType === 'all') {
+            productsPromise = apiFetch(`/api/products?page=1&limit=${PRODUCT_LIMIT}`);
+        } else if (pageType === 'category' && categorySlug) {
+            productsPromise = apiFetch(`/api/products?page=1&limit=${PRODUCT_LIMIT}&category=${categorySlug}`);
+        } else {
+            productsPromise = apiFetch(`/api/products?page=1&limit=${PRODUCT_LIMIT}`);
         }
         
-        const productsPromise = apiFetch(productsUrl);
         const homeDataPromise = apiFetch('/api/home');
 
         const [productsRes, homeDataRes] = await Promise.all([productsPromise, homeDataPromise]);
@@ -437,9 +441,9 @@ export function CategoryPageClient({
                   </Button>
                 )}
 
-                <p className="text-sm font-medium text-muted-foreground w-full md:w-auto text-right">
+                <div className="text-sm font-medium text-muted-foreground w-full md:w-auto text-right">
                   {isLoading ? <Skeleton className="h-5 w-24" /> : `${totalProducts} productos`}
-                </p>
+                </div>
               </div>
           </div>
 
