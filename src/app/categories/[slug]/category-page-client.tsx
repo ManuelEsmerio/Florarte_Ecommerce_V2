@@ -61,14 +61,19 @@ export function CategoryPageClient({
     const fetchInitialData = async () => {
         setIsLoading(true);
         try {
-            const endpoint = pageType === 'all' ? '/api/home' : '/api/products';
-            const res = await apiFetch(endpoint);
-            const data = await handleApiResponse(res);
+            // Se hacen dos llamadas: una para los productos/categorías, otra para los datos de la home (anuncios).
+            const productsPromise = apiFetch('/api/products');
+            const homeDataPromise = apiFetch('/api/home');
+
+            const [productsRes, homeDataRes] = await Promise.all([productsPromise, homeDataPromise]);
             
-            setAllProducts(data.products || []);
-            setAllCategories(data.categories || []);
-            setAllOccasions(data.occasions || []);
-            setAnnouncements(data.announcements || []);
+            const productsData = await handleApiResponse(productsRes);
+            const homeData = await handleApiResponse(homeDataRes);
+            
+            setAllProducts(productsData.products || []);
+            setAllCategories(productsData.categories || []);
+            setAllOccasions(homeData.occasions || []);
+            setAnnouncements(homeData.announcements || []);
 
         } catch (error) {
             console.error("Failed to fetch initial page data:", error);
@@ -213,6 +218,7 @@ export function CategoryPageClient({
         const childrenSlugs = isParent ? allCategories.filter(c => c.parent_id === categoryClicked?.id).map(s => s.slug) : [];
 
         if (isCurrentlySelected) {
+            // Deselect
             newSelection = newSelection.filter(s => s !== slug);
             if (isParent) newSelection = newSelection.filter(s => !childrenSlugs.includes(s));
             else {
@@ -227,6 +233,7 @@ export function CategoryPageClient({
                  }
             }
         } else {
+            // Select
             newSelection.push(slug);
             if (isParent) {
                 newSelection.push(...childrenSlugs);

@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 
     if (slugsParam) {
       const slugs = slugsParam.split(',');
-      productsPromise = productService.getProductsBySlugs(slugs);
+      productsPromise = productService.getProductsByIds(slugs.map(s => parseInt(s, 10)).filter(id => !isNaN(id)));
     } else if (categorySlug) {
       productsPromise = productService.getPublishedProductsByCategory(categorySlug);
     } else {
