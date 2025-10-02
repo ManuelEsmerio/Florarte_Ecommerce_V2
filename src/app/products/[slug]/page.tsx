@@ -48,9 +48,6 @@ export default async function ProductPage({ params }: { params: { slug: string }
     notFound();
   }
 
-  const relatedProducts = await productService.findRelatedProducts(product.category.id, product.id);
-  const complementProducts = await productService.getComplementProducts();
-
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -76,15 +73,23 @@ export default async function ProductPage({ params }: { params: { slug: string }
       />
       <Header />
       <main>
-        <ProductDetail 
-          product={product}
-          complementProducts={complementProducts || []}
-        />
+        <ProductDetail product={product} />
+        
         <ProductCarousel
-          title="También te podría interesar"
+          title="Productos Similares"
           subtitle={`Otros productos en la categoría ${product.category.name}`}
-          products={relatedProducts}
+          context="pdp-similar"
+          productId={product.id}
+          categoryId={product.category.id}
         />
+        
+        <ProductCarousel
+          title="Frecuentemente Comprados Juntos"
+          subtitle="Completa tu regalo con estos detalles"
+          context="pdp-bought-together"
+          productId={product.id}
+        />
+
         <RecentlyViewedProducts currentSlug={slug!} />
       </main>
       <Footer />

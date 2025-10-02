@@ -1,5 +1,5 @@
 // src/mappers/productMapper.ts
-import type { DbProduct, Product, Tag } from '@/lib/definitions';
+import type { DbProduct, Product, Tag, ProductVariant } from '@/lib/definitions';
 
 /**
  * Mapea una fila de la tabla `products` a un objeto `Product` limpio.
@@ -25,6 +25,8 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
       specifications = [{ key: "error", value: "Especificaciones inválidas" }];
   }
   
+  const hasVariants = !!row.has_variants;
+  
   return {
     id: row.id,
     name: row.name,
@@ -33,10 +35,10 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     description: row.description,
     short_description: row.short_description,
     specifications: specifications,
-    price: row.price ?? 0,
-    sale_price: row.sale_price,
-    stock: row.stock ?? 0,
-    has_variants: !!row.has_variants,
+    price: hasVariants ? 0 : row.price ?? 0, // El precio se definirá por la variante
+    sale_price: hasVariants ? null : row.sale_price,
+    stock: hasVariants ? 0 : row.stock ?? 0, // El stock se definirá por la variante
+    has_variants: hasVariants,
     status: row.status,
     is_deleted: !!row.is_deleted,
     care: row.care_instructions,
@@ -47,4 +49,31 @@ export function mapDbProductToProduct(row: DbProduct): Omit<Product, 'category' 
     variants: [],
     occasions: [],
   };
+}
+
+export function mapDbVariantToVariant(row: any): ProductVariant {
+    let specifications = null;
+    try {
+        if (row.specifications && typeof row.specifications === 'string') {
+            specifications = JSON.parse(row.specifications);
+        } else {
+            specifications = row.specifications;
+        }
+    } catch (e) {
+        specifications = null;
+    }
+
+    return {
+        id: row.id,
+        product_id: row.product_id,
+        name: row.name,
+        price: parseFloat(row.price),
+        sale_price: row.sale_price ? parseFloat(row.sale_price) : null,
+        stock: parseInt(row.stock, 10),
+        code: row.sku_short,
+        short_description: row.short_description,
+        description: row.description,
+        specifications: specifications,
+        images: [],
+    }
 }

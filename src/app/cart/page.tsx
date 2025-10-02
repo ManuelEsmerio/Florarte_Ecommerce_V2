@@ -26,7 +26,7 @@ import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import SuggestedComplements from '@/components/SuggestedComplements';
+import FrequentlyBoughtTogether from '@/components/SuggestedComplements';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -332,7 +332,7 @@ export default function CartPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
                 <div className="bg-background rounded-lg shadow-sm">{cart.map(item => renderCartItem(item))}</div>
-                <SuggestedComplements />
+                <FrequentlyBoughtTogether />
                 <Accordion type="single" collapsible className="w-full">
                   <AccordionItem value="item-1">
                     <AccordionTrigger className="text-base font-semibold"><div className='flex items-center gap-3'><ShieldCheck className="w-6 h-6 text-primary" /><h3>Garantía Florarte</h3></div></AccordionTrigger>
