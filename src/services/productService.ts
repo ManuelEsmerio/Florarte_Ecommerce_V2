@@ -243,6 +243,12 @@ export const productService = {
     const dbProducts = await productRepository.findAllPublished();
     return enrichProducts(dbProducts);
   },
+  
+  async getProductsByIds(productIds: number[]): Promise<Product[]> {
+    if (productIds.length === 0) return [];
+    const dbProducts = await productRepository.findProductsByIds(productIds);
+    return enrichProducts(dbProducts);
+  },
 
   async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
     const dbProducts = await productRepository.findByCategorySlug(categorySlug);
