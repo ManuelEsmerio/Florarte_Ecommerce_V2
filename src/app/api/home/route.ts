@@ -5,6 +5,7 @@ import { productService } from '@/services/productService';
 import { categoryService } from '@/services/categoryService';
 import { testimonialService } from '@/services/testimonialService';
 import { occasionService } from '@/services/occasionService';
+import { announcementService } from '@/services/announcementService';
 
 /**
  * GET /api/home
@@ -18,18 +19,20 @@ export async function GET() {
       categories,
       testimonials,
       occasions,
+      announcements
     ] = await Promise.all([
       categoryService.getHomePageCategories(),
       testimonialService.getApprovedTestimonials(),
       occasionService.getAllOccasions(),
+      announcementService.getAllAnnouncements(),
     ]);
 
     // 2. Construimos el objeto de respuesta.
-    // NOTA: Los productos recomendados ahora se cargan desde su propio endpoint.
     const homeData = {
       categories,
       testimonials,
       occasions,
+      announcements
     };
 
     // 3. Devolvemos la respuesta exitosa.
