@@ -1,4 +1,3 @@
-
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
