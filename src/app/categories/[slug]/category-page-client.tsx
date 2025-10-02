@@ -451,7 +451,7 @@ export function CategoryPageClient({
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             {showFilters && (
-              <aside className="md:col-span-1 animate-fade-in-up sticky top-24 h-fit">
+              <aside className="md:col-span-1 animate-fade-in-up h-fit">
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2"><Filter className="w-5 h-5"/>Filtrar</CardTitle>
