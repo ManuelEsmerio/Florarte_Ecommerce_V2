@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -112,7 +113,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
-      formData.append('variantId', product.has_variants && product.variants ? String(product.variants[0].id) : '');
+      if (product.has_variants && product.variants && product.variants[0]) {
+        formData.append('variantId', String(product.variants[0].id));
+      }
       formData.append('quantity', String(quantity));
       
       if (customPhotoFile) {

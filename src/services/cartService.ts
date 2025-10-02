@@ -1,3 +1,4 @@
+
 // src/services/cartService.ts
 import { cartRepository } from '../repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '../mappers/cartMapper';
@@ -114,6 +115,7 @@ export const cartService = {
         variantId: item.variant_id,
         quantity: item.quantity,
         customPhotoUrl: item.custom_photo_url,
+        mode: 'add'
       });
     }
 
