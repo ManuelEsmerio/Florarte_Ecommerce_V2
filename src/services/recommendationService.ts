@@ -3,6 +3,7 @@ import { recommendationRepository } from '../repositories/recommendationReposito
 import { productService } from './productService';
 import type { Product, DbProduct, PeakDate } from '@/lib/definitions';
 import { peakDateService } from './peakDateService';
+import { startOfDay } from 'date-fns';
 
 interface RecommendationParams {
   context: 'home' | 'pdp-similar' | 'pdp-bought-together' | 'cart';
@@ -26,8 +27,10 @@ async function applyBusinessRules(
     : products;
 
   // 2. Aplicar lógica de Peak Days
-  const today = new Date().toISOString().split('T')[0];
-  const isPeak = peakDays.some(pd => pd.peak_date.startsWith(today) && pd.is_coupon_restricted);
+  const today = startOfDay(new Date());
+  const isPeak = peakDays.some(pd => 
+      startOfDay(pd.peak_date).getTime() === today.getTime() && pd.is_coupon_restricted
+  );
 
   if (isPeak) {
     filtered = filtered.sort((a, b) => (b.stock ?? 0) - (a.stock ?? 0));

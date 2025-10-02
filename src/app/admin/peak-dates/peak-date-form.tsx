@@ -55,11 +55,10 @@ export function PeakDateForm({ isOpen, onOpenChange, onSave, peakDate, allPeakDa
   useEffect(() => {
     if (isOpen) {
         if (isEditing && peakDate) {
-            const localDate = parseToUTCDate(peakDate.peak_date);
+            const localDate = peakDate.peak_date instanceof Date ? peakDate.peak_date : parseToUTCDate(String(peakDate.peak_date));
             if(localDate && !isNaN(localDate.getTime())) {
                 const nextYearDate = addYears(localDate, 1);
-                const nextYearDateString = format(nextYearDate, 'yyyy-MM-dd');
-                const isRecurring = allPeakDates.some(p => p.name === peakDate.name && p.peak_date.startsWith(nextYearDateString.substring(0, 10)));
+                const isRecurring = allPeakDates.some(p => p.name === peakDate.name && p.peak_date.getFullYear() === nextYearDate.getFullYear());
                 
                 form.reset({
                     name: peakDate.name,

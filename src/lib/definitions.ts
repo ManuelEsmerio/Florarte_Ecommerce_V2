@@ -139,7 +139,7 @@ export type DbPeakDate = {
 export interface PeakDate {
     id: number;
     name: string;
-    peak_date: string; // ISO String
+    peak_date: Date;
     is_coupon_restricted: boolean;
 }
 

@@ -20,6 +20,7 @@ export const peakDateService = {
     const dbDates = await peakDateRepository.findAll();
     return dbDates.map(d => ({
         ...d,
+        peak_date: new Date(d.peak_date.replace(/-/g, '/')), // Asegura que se parsea como fecha local
         is_coupon_restricted: Boolean(d.is_coupon_restricted)
     }));
   },
@@ -64,7 +65,9 @@ export const peakDateService = {
         );
     }
     
-    const newPeakDate = (await this.getAllPeakDates()).find(p => p.name === validatedData.name);
+    const newPeakDates = await this.getAllPeakDates();
+    const newPeakDate = newPeakDates.find(p => p.name === validatedData.name && p.peak_date.toISOString().startsWith(validatedData.peak_date));
+
     if(!newPeakDate) throw new Error('No se pudo crear el registro.');
 
     return newPeakDate;
@@ -83,10 +86,14 @@ export const peakDateService = {
       peakDateRepository.update(conn, id, validatedData)
     );
     
-    const updatedPeakDate = await peakDateRepository.findById(id);
-    if(!updatedPeakDate) throw new Error('No se pudo actualizar el registro.');
+    const updatedPeakDateRaw = await peakDateRepository.findById(id);
+    if(!updatedPeakDateRaw) throw new Error('No se pudo actualizar el registro.');
 
-    return {...updatedPeakDate, is_coupon_restricted: Boolean(updatedPeakDate.is_coupon_restricted)};
+    return {
+        ...updatedPeakDateRaw, 
+        peak_date: new Date(updatedPeakDateRaw.peak_date.replace(/-/g, '/')),
+        is_coupon_restricted: Boolean(updatedPeakDateRaw.is_coupon_restricted)
+    };
   },
   
   /**
