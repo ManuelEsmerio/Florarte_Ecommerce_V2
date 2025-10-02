@@ -9,26 +9,24 @@ import { occasionService } from '@/services/occasionService';
 /**
  * GET /api/home
  * Endpoint público para obtener los datos iniciales de la página principal.
- * No requiere autenticación.
+ * Se ha optimizado para ser más ligero y rápido.
  */
 export async function GET() {
   try {
     // 1. Ejecutamos todas las promesas de obtención de datos en paralelo.
     const [
-      recommendedProducts,
       categories,
       testimonials,
       occasions,
     ] = await Promise.all([
-      productService.getRecommendedProducts(),
       categoryService.getHomePageCategories(),
       testimonialService.getApprovedTestimonials(),
       occasionService.getAllOccasions(),
     ]);
 
     // 2. Construimos el objeto de respuesta.
+    // NOTA: Los productos recomendados ahora se cargan desde su propio endpoint.
     const homeData = {
-      recommendedProducts,
       categories,
       testimonials,
       occasions,

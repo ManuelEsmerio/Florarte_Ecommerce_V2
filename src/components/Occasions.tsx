@@ -1,4 +1,3 @@
-
 // src/components/Occasions.tsx
 'use client';
 
@@ -16,6 +15,10 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from './ui/button';
 import { useProductContext } from '@/context/ProductContext';
 import { Skeleton } from './ui/skeleton';
+import { useEffect, useState } from 'react';
+import { Occasion } from '@/lib/definitions';
+import { useAuth } from '@/context/AuthContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
 
 const OccasionSkeleton = () => (
     <CarouselItem className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
@@ -24,7 +27,24 @@ const OccasionSkeleton = () => (
 )
 
 export function Occasions() {
-  const { occasions, isLoading } = useProductContext();
+  const { apiFetch } = useAuth();
+  const [occasions, setOccasions] = useState<Occasion[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchOccasions = async () => {
+      try {
+        const res = await apiFetch('/api/admin/occasions');
+        const data = await handleApiResponse(res, []);
+        setOccasions(data);
+      } catch (error) {
+        console.error("Failed to fetch occasions", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchOccasions();
+  }, [apiFetch]);
   
   const homeOccasions = occasions.filter(o => o.show_on_home);
 

@@ -1,17 +1,9 @@
 // src/lib/data/product-data.ts
 
 import type { Address, Product, ProductCategory, ProductVariant } from "../definitions";
-import { productCategories } from "./categories-data";
 
-
-// This is the main source of truth for ALL products in the application now.
-export const allProducts: Product[] = [];
-
-export const allComplements: Product[] = [];
-
-export const allComplementCategories: ProductCategory[] = productCategories.filter(
-  c => c.parent_id === productCategories.find(pcat => pcat.slug === 'paquetes')?.id && c.slug !== 'complemento'
-);
+// Este es el único export que se mantiene para el tipo CartItem.
+// El resto de los datos ahora se obtienen de la base de datos a través de las APIs.
 
 export interface CartItem extends Product {
   cartItemId: string;

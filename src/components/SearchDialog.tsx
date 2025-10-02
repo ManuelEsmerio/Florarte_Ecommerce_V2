@@ -17,13 +17,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from './ui/badge';
 import { useDebounce } from '@/hooks/use-debounce';
-import { useProductContext } from '@/context/ProductContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import QuickView from './QuickView';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipProvider, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { Skeleton } from './ui/skeleton';
+import { apiFetch } from '@/app/api/apiFetch';
 
 // Creamos un tipo para los resultados de búsqueda que pueden ser productos o variantes
 type SearchResult = Product & {
@@ -47,24 +47,42 @@ const SearchResultItemSkeleton = () => (
   );
 
 export function SearchDialog() {
-  const { products: contextProducts, isLoading: isContextLoading, fetchAppData } = useProductContext();
   const { cart, addToCart, removeFromCartByProductId, isAddingToCart } = useCart();
   const { toast } = useToast();
+  
   const [isOpen, setIsOpen] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [processingProductId, setProcessingProductId] = useState<string | null>(null);
   
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
+  // Carga los productos solo cuando el diálogo se abre por primera vez.
   useEffect(() => {
-    if (isOpen && !isContextLoading && contextProducts.length === 0) {
-      fetchAppData();
-    }
-  }, [isOpen, contextProducts.length, isContextLoading, fetchAppData]);
+    const fetchProducts = async () => {
+      if (isOpen && allProducts.length === 0 && !isLoadingProducts) {
+        setIsLoadingProducts(true);
+        try {
+          const res = await apiFetch('/api/admin/products'); // Usamos el endpoint de admin que trae todo
+          const data = await handleApiResponse(res);
+          setAllProducts(data.products || []);
+        } catch (error) {
+          console.error("Error fetching products for search:", error);
+          toast({ title: "Error", description: "No se pudieron cargar los productos para la búsqueda.", variant: "destructive" });
+        } finally {
+          setIsLoadingProducts(false);
+        }
+      }
+    };
+    fetchProducts();
+  }, [isOpen, allProducts.length, isLoadingProducts]);
 
 
   useEffect(() => {
@@ -83,11 +101,11 @@ export function SearchDialog() {
     const processingId = item.isVariant ? `${item.id}-${item.variantId}` : `${item.id}`;
     setProcessingProductId(processingId);
 
-    const productInContext = contextProducts.find(p => p.id === item.id);
+    const productInContext = allProducts.find(p => p.id === item.id);
     if (!productInContext) return;
 
     if (isProductInCart(item.id, item.variantId)) {
-        if (item.isVariant) {
+        if (item.has_variants) {
             handleQuickView(productInContext);
         } else if (removeFromCartByProductId) {
             await removeFromCartByProductId(item.id);
@@ -111,9 +129,9 @@ export function SearchDialog() {
   };
   
   const searchableItems = useMemo((): SearchResult[] => {
-    if (isContextLoading) return [];
+    if (isLoadingProducts) return [];
     
-    return contextProducts.flatMap(p => {
+    return allProducts.flatMap(p => {
         if (p.has_variants && p.variants && p.variants.length > 0) {
             return p.variants.map(v => ({
                 ...p,
@@ -132,7 +150,7 @@ export function SearchDialog() {
         }
         return { ...p, isVariant: false };
     });
-  }, [contextProducts, isContextLoading]);
+  }, [allProducts, isLoadingProducts]);
 
   const filterProducts = useCallback((term: string) => {
     if (term.length < 2) {
@@ -156,12 +174,13 @@ export function SearchDialog() {
   }, [searchableItems]);
 
   useEffect(() => {
+    if (isLoadingProducts) return;
     setIsSearching(true);
     const handler = setTimeout(() => {
         filterProducts(debouncedSearchTerm);
     }, 300);
     return () => clearTimeout(handler);
-  }, [debouncedSearchTerm, filterProducts]);
+  }, [debouncedSearchTerm, filterProducts, isLoadingProducts]);
   
   const renderPrice = (item: SearchResult) => {
     const priceToShow = item.sale_price ?? item.price;
@@ -199,14 +218,14 @@ export function SearchDialog() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pr-10"
-              disabled={isContextLoading}
+              disabled={isLoadingProducts}
             />
             <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-              {isSearching || isContextLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <Search className="h-5 w-5 text-muted-foreground" />}
+              {isSearching || isLoadingProducts ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <Search className="h-5 w-5 text-muted-foreground" />}
             </div>
           </div>
           <div className="mt-4 max-h-[60vh] overflow-y-auto">
-            {isSearching ? (
+            {isSearching || isLoadingProducts ? (
                  <div className="space-y-2">
                     <SearchResultItemSkeleton />
                     <SearchResultItemSkeleton />
@@ -216,7 +235,7 @@ export function SearchDialog() {
               <div className="space-y-2">
                 <TooltipProvider>
                 {results.map((item) => {
-                  const fullProduct = contextProducts.find(p => p.id === item.id);
+                  const fullProduct = allProducts.find(p => p.id === item.id);
                   if (!fullProduct) return null;
 
                   const inCart = isProductInCart(item.id, item.variantId);

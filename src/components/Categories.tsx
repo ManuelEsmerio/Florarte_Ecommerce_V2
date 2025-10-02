@@ -1,11 +1,11 @@
 
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from './ui/skeleton';
-import { useProductContext } from '@/context/ProductContext';
 import {
   Carousel,
   CarouselContent,
@@ -13,9 +13,30 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { useAuth } from '@/context/AuthContext';
+import { handleApiResponse } from '@/utils/handleApiResponse';
+import type { ProductCategory } from '@/lib/definitions';
 
 export function Categories() {
-  const { categories, isLoading } = useProductContext();
+  const { apiFetch } = useAuth();
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await apiFetch('/api/admin/categories');
+        const data = await handleApiResponse(res, []);
+        setCategories(data);
+      } catch (error) {
+        console.error("Failed to fetch categories", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchCategories();
+  }, [apiFetch]);
+
 
   const mainCategories = categories.filter(c => c.show_on_home && !c.parent_id && c.slug !== 'complementos');
 

@@ -58,6 +58,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ThemeCustomizer } from './ThemeCustomizer';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { ProductProvider } from '@/context/ProductContext';
 
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
@@ -307,7 +308,9 @@ const AdminLayout = ({
       enableSystem
       storageKey="admin-ui-theme"
     >
+      <ProductProvider>
         <AdminLayoutContent>{children}</AdminLayoutContent>
+      </ProductProvider>
     </ThemeProvider>
   );
 }

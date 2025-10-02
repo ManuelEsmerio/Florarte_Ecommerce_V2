@@ -8,7 +8,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { Montserrat } from 'next/font/google';
 import GlobalComponents from '@/components/GlobalComponents';
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { ProductProvider } from '@/context/ProductContext';
 import CartSessionBootstrap from '@/components/CartSessionBootstrap';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreriaflorarte.com';
@@ -89,13 +88,11 @@ export default function RootLayout({
           storageKey="florarte-theme"
         >
           <AuthProvider>
-            <ProductProvider>
-              <CartProvider>
-                  {children}
-                  <Toaster />
-                  <GlobalComponents />
-              </CartProvider>
-            </ProductProvider>
+            <CartProvider>
+                {children}
+                <Toaster />
+                <GlobalComponents />
+            </CartProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>
