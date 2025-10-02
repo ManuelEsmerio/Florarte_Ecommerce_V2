@@ -239,9 +239,14 @@ export const productService = {
     return allComplements;
   },
 
-  async getPublishedProducts(): Promise<Product[]> {
-    const dbProducts = await productRepository.findAllPublished();
-    return enrichProducts(dbProducts);
+  async getPublishedProducts(page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
+    const offset = (page - 1) * limit;
+    const [dbProducts, total] = await Promise.all([
+      productRepository.findAllPublished(limit, offset),
+      productRepository.countAllPublished()
+    ]);
+    const products = await enrichProducts(dbProducts);
+    return { products, total };
   },
   
   async getProductsByIds(productIds: number[]): Promise<Product[]> {
@@ -250,9 +255,14 @@ export const productService = {
     return enrichProducts(dbProducts);
   },
 
-  async getPublishedProductsByCategory(categorySlug: string): Promise<Product[]> {
-    const dbProducts = await productRepository.findByCategorySlug(categorySlug);
-    return enrichProducts(dbProducts);
+  async getPublishedProductsByCategory(categorySlug: string, page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
+    const offset = (page - 1) * limit;
+    const [dbProducts, total] = await Promise.all([
+      productRepository.findByCategorySlug(categorySlug, limit, offset),
+      productRepository.countByCategorySlug(categorySlug)
+    ]);
+    const products = await enrichProducts(dbProducts);
+    return { products, total };
   },
   
   async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {

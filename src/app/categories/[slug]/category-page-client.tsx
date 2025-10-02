@@ -1,7 +1,7 @@
 // src/app/categories/[slug]/category-page-client.tsx
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { ProductCard } from '@/components/ProductCard';
 import type { Product, ProductCategory, Occasion, Announcement } from '@/lib/definitions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
-import { Search } from 'lucide-react';
+import { Search, Loader2 } from 'lucide-react';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { apiFetch } from '@/app/api/apiFetch';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
+const PRODUCT_LIMIT = 25;
 
 
 interface CategoryPageClientProps {
@@ -52,36 +53,71 @@ export function CategoryPageClient({
   const occasionSlug = searchParams.get('occasion');
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
   const [allOccasions, setAllOccasions] = useState<Occasion[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const fetchInitialData = useCallback(async () => {
+    setIsLoading(true);
+    setCurrentPage(1); // Reset page on new fetch
+    try {
+        let productsUrl = `/api/products?page=1&limit=${PRODUCT_LIMIT}`;
+        if (pageType === 'category' && categorySlug) {
+            productsUrl += `&category=${categorySlug}`;
+        }
+        
+        const productsPromise = apiFetch(productsUrl);
+        const homeDataPromise = apiFetch('/api/home');
+
+        const [productsRes, homeDataRes] = await Promise.all([productsPromise, homeDataPromise]);
+        
+        const productsData = await handleApiResponse(productsRes);
+        const homeData = await handleApiResponse(homeDataRes);
+        
+        setAllProducts(productsData.products || []);
+        setTotalProducts(productsData.total || 0);
+        setAllCategories(productsData.categories || homeData.categories || []);
+        setAllOccasions(homeData.occasions || []);
+        setAnnouncements(homeData.announcements || []);
+
+    } catch (error) {
+        console.error("Failed to fetch initial page data:", error);
+    } finally {
+        setIsLoading(false);
+    }
+  }, [pageType, categorySlug]);
+  
+  const loadMoreProducts = async () => {
+    if (isLoadingMore || allProducts.length >= totalProducts) return;
+    
+    setIsLoadingMore(true);
+    const nextPage = currentPage + 1;
+    try {
+        let productsUrl = `/api/products?page=${nextPage}&limit=${PRODUCT_LIMIT}`;
+        if (pageType === 'category' && categorySlug) {
+            productsUrl += `&category=${categorySlug}`;
+        }
+        const res = await apiFetch(productsUrl);
+        const data = await handleApiResponse(res);
+        
+        setAllProducts(prev => [...prev, ...(data.products || [])]);
+        setCurrentPage(nextPage);
+
+    } catch (error) {
+        console.error("Failed to load more products:", error);
+    } finally {
+        setIsLoadingMore(false);
+    }
+  };
+
 
   useEffect(() => {
-    const fetchInitialData = async () => {
-        setIsLoading(true);
-        try {
-            const productsPromise = apiFetch('/api/products');
-            const homeDataPromise = apiFetch('/api/home');
-
-            const [productsRes, homeDataRes] = await Promise.all([productsPromise, homeDataPromise]);
-            
-            const productsData = await handleApiResponse(productsRes);
-            const homeData = await handleApiResponse(homeDataRes);
-            
-            setAllProducts(productsData.products || []);
-            setAllCategories(productsData.categories || []);
-            setAllOccasions(homeData.occasions || []);
-            setAnnouncements(homeData.announcements || []);
-
-        } catch (error) {
-            console.error("Failed to fetch initial page data:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
     fetchInitialData();
-  }, [pageType]);
+  }, [fetchInitialData]);
 
 
   const [filteredClientProducts, setFilteredClientProducts] = useState<Product[]>([]);
@@ -92,7 +128,7 @@ export function CategoryPageClient({
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  const { currentCategory, initialProducts, subcategories } = useMemo(() => {
+  const { currentCategory, subcategories } = useMemo(() => {
     let currentCategory: ProductCategory | null = null;
     if (pageType === 'secondary') {
       currentCategory = allCategories.find(c => c.slug === 'complementos') || null;
@@ -104,35 +140,16 @@ export function CategoryPageClient({
       ? allCategories.filter(c => c.parent_id === currentCategory!.id)
       : [];
   
-    let initialProducts: Product[] = [];
-    if (pageType === "all") {
-      initialProducts = allProducts.filter(p => p.status === 'publicado' && (p.stock > 0 || (p.has_variants && p.variants && p.variants.some(v => v.stock > 0))));
-    } else if (pageType === 'secondary') {
-      const complementCategory = allCategories.find(c => c.slug === 'complementos');
-      if (complementCategory) {
-        const complementChildrenIds = allCategories.filter(c => c.parent_id === complementCategory.id).map(c => c.id);
-        initialProducts = allProducts.filter(p => complementChildrenIds.includes(p.category.id) && p.status === 'publicado' && (p.stock > 0 || (p.has_variants && p.variants && p.variants.some(v => v.stock > 0))));
-      }
-    } else if (currentCategory) {
-      const categoryIdsToShow = [
-        currentCategory.id,
-        ...subcategories.map(c => c.id),
-      ];
-      initialProducts = allProducts.filter(p =>
-        categoryIdsToShow.includes(p.category.id) && p.status === 'publicado' && (p.stock > 0 || (p.has_variants && p.variants && p.variants.some(v => v.stock > 0)))
-      );
-    }
-  
-    return { currentCategory, initialProducts, subcategories };
-  }, [categorySlug, allProducts, allCategories, pageType]);
+    return { currentCategory, subcategories };
+  }, [categorySlug, allCategories, pageType]);
   
   const maxPrice = useMemo(() => {
-    if (isLoading || allProducts.length === 0) return 5000;
+    if (allProducts.length === 0) return 5000;
     const allPrices = allProducts.flatMap(p => 
       p.has_variants && p.variants ? p.variants.map(v => v.price) : [p.price]
     );
     return Math.ceil(Math.max(...allPrices, 0) / 100) * 100;
-  }, [allProducts, isLoading]);
+  }, [allProducts]);
 
   useEffect(() => {
     setPriceRange([maxPrice]);
@@ -156,7 +173,7 @@ export function CategoryPageClient({
         
         const isFilteringSubcategories = pageType !== 'all' && categoriesToFilter.length > 0;
 
-        let filtered = initialProducts.filter(product => {
+        let filtered = allProducts.filter(product => {
             const searchMatch =
                 product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 product.code.toLowerCase().includes(searchTerm.toLowerCase());
@@ -205,7 +222,7 @@ export function CategoryPageClient({
     };
 
     filterAndSortProducts();
-  }, [searchTerm, priceRange, selectedCategories, sortOption, initialProducts, allCategories, pageType, subcategories.length, occasionSlug]);
+  }, [searchTerm, priceRange, selectedCategories, sortOption, allProducts, allCategories, pageType, subcategories.length, occasionSlug]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -261,14 +278,12 @@ export function CategoryPageClient({
     for (let i = 0; i < filteredClientProducts.length; i++) {
       items.push(filteredClientProducts[i]);
       
-      // After every 6 products, if there are ads left, insert one.
       if ((i + 1) % 6 === 0 && adIndex < shuffledAds.length) {
         const ad = shuffledAds[adIndex];
         items.push({ 
           isAd: true, 
           adDetails: {
             ...ad,
-            // The first ad gets double size, the rest single
             size: adIndex === 0 ? 'double' : 'single' 
           } 
         });
@@ -368,7 +383,7 @@ export function CategoryPageClient({
                   </Select>
               </div>
               <div className="text-sm font-medium text-muted-foreground">
-                {isLoading ? <Skeleton className="h-5 w-24" /> : `${filteredClientProducts.length} productos`}
+                {isLoading ? <Skeleton className="h-5 w-24" /> : `${totalProducts} productos`}
               </div>
           </div>
 
@@ -462,6 +477,7 @@ export function CategoryPageClient({
                         {Array.from({ length: 9 }).map((_, index) => <ProductCardSkeleton key={index} />)}
                     </div>
                  ) : itemsWithAds.length > 0 ? (
+                    <>
                     <div className="product-grid">
                        {itemsWithAds.map((item, index) => 
                            'isAd' in item && item.isAd ? (
@@ -476,6 +492,19 @@ export function CategoryPageClient({
                            ) : null
                         )}
                     </div>
+                    {allProducts.length < totalProducts && (
+                      <div className="mt-12 text-center">
+                        <Button 
+                          size="lg" 
+                          onClick={loadMoreProducts}
+                          loading={isLoadingMore}
+                          disabled={isLoadingMore}
+                        >
+                          Ver más productos
+                        </Button>
+                      </div>
+                    )}
+                    </>
                  ) : (
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground animate-fade-in py-16">
                     <p className="text-lg">No se encontraron productos que coincidan con tu búsqueda.</p>

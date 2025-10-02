@@ -29,9 +29,9 @@ export const productRepository = {
   },
 
   /**
-   * Obtiene todos los productos publicados.
+   * Obtiene todos los productos publicados con paginación.
    */
-  async findAllPublished(): Promise<DbProduct[]> {
+  async findAllPublished(limit: number, offset: number): Promise<DbProduct[]> {
     const sql = `
       SELECT * FROM products p
       WHERE
@@ -43,10 +43,32 @@ export const productRepository = {
             WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
           ))
         )
-      ORDER BY p.created_at DESC;
+      ORDER BY p.created_at DESC
+      LIMIT ? OFFSET ?;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [limit, offset]);
+    return rows as DbProduct[];
+  },
+
+  /**
+   * Cuenta el total de productos publicados.
+   */
+  async countAllPublished(): Promise<number> {
+    const sql = `
+      SELECT COUNT(p.id) as total
+      FROM products p
+      WHERE
+        p.status = 'publicado' AND p.is_deleted = 0 AND (
+          (p.has_variants = 0 AND p.stock > 0)
+          OR
+          (p.has_variants = 1 AND EXISTS (
+            SELECT 1 FROM product_variants pv 
+            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
+          ))
+        );
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
-    return rows as DbProduct[];
+    return rows[0].total;
   },
   
   /**
@@ -152,9 +174,9 @@ export const productRepository = {
 
 
   /**
-   * Encuentra todos los productos de una categoría específica que están publicados.
+   * Encuentra todos los productos de una categoría específica que están publicados, con paginación.
    */
-  async findByCategorySlug(categorySlug: string): Promise<DbProduct[]> {
+  async findByCategorySlug(categorySlug: string, limit: number, offset: number): Promise<DbProduct[]> {
     const sql = `
       SELECT p.*
       FROM products p
@@ -169,10 +191,29 @@ export const productRepository = {
             WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
           ))
         )
-      ORDER BY p.created_at DESC;
+      ORDER BY p.created_at DESC
+      LIMIT ? OFFSET ?;
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [categorySlug, limit, offset]);
+    return rows as DbProduct[];
+  },
+
+  async countByCategorySlug(categorySlug: string): Promise<number> {
+    const sql = `
+        SELECT COUNT(p.id) as total
+        FROM products p
+        JOIN categories c ON p.category_id = c.id
+        WHERE c.slug = ? AND p.status = 'publicado' AND p.is_deleted = 0 AND (
+          (p.has_variants = 0 AND p.stock > 0)
+          OR
+          (p.has_variants = 1 AND EXISTS (
+            SELECT 1 FROM product_variants pv 
+            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
+          ))
+        );
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [categorySlug]);
-    return rows as DbProduct[];
+    return rows[0].total;
   },
   
   /**

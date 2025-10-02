@@ -6,7 +6,7 @@ import { categoryService } from '@/services/categoryService';
 
 /**
  * GET /api/products
- * Endpoint público para obtener productos.
+ * Endpoint público para obtener productos con paginación.
  * Acepta parámetros para filtrar por categoría o por una lista de slugs.
  */
 export async function GET(req: NextRequest) {
@@ -14,31 +14,35 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const categorySlug = searchParams.get('category');
     const slugsParam = searchParams.get('slugs');
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '25', 10);
 
     let productsPromise;
+    let totalPromise;
 
     if (slugsParam) {
       const slugs = slugsParam.split(',');
-      // Asumimos que el servicio de productos puede manejar la búsqueda por múltiples slugs.
-      // Si no, necesitaríamos implementar esa lógica en el repositorio.
-      // Por ahora, lo simulamos filtrando después de obtener todos.
-      // UNA MEJORA SERÍA: productService.getProductsBySlugs(slugs);
-      const allProducts = await productService.getPublishedProducts();
-      productsPromise = Promise.resolve(allProducts.filter(p => slugs.includes(p.slug)));
+      const products = await productService.getProductsByIds(slugs.map(s => parseInt(s, 10)).filter(id => !isNaN(id)));
+      return successResponse({ products, categories: [], total: products.length });
     } else if (categorySlug) {
-      productsPromise = productService.getPublishedProductsByCategory(categorySlug);
+        const { products, total } = await productService.getPublishedProductsByCategory(categorySlug, page, limit);
+        productsPromise = Promise.resolve(products);
+        totalPromise = Promise.resolve(total);
     } else {
-      productsPromise = productService.getPublishedProducts();
+        const { products, total } = await productService.getPublishedProducts(page, limit);
+        productsPromise = Promise.resolve(products);
+        totalPromise = Promise.resolve(total);
     }
 
-    // Obtenemos categorías en paralelo, ya que es útil para la página de "Todos los productos"
-    const [products, categories] = await Promise.all([
+    const [products, total, categories] = await Promise.all([
       productsPromise,
+      totalPromise,
       categoryService.getAllCategories(),
     ]);
 
     const responseData = {
       products,
+      total,
       categories,
     };
 
