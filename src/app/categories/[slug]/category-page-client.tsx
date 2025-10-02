@@ -394,6 +394,24 @@ export function CategoryPageClient({
                 <CardHeader>
                   <CardTitle>Filtrar</CardTitle>
                 </CardHeader>
+                {isLoading ? (
+                    <CardContent className="space-y-6">
+                        <Skeleton className="h-10 w-full" />
+                        <div className="space-y-4">
+                            <Skeleton className="h-5 w-1/3" />
+                            <div className="space-y-3 pl-2">
+                                <Skeleton className="h-5 w-full" />
+                                <Skeleton className="h-5 w-full" />
+                                <Skeleton className="h-5 w-full" />
+                            </div>
+                        </div>
+                        <div className="space-y-4">
+                            <Skeleton className="h-5 w-1/3" />
+                            <Skeleton className="h-5 w-full" />
+                        </div>
+                        <Skeleton className="h-10 w-full" />
+                    </CardContent>
+                ) : (
                 <CardContent className="space-y-6">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -469,6 +487,7 @@ export function CategoryPageClient({
                         Limpiar Filtros
                     </Button>
                 </CardContent>
+                )}
               </Card>
             </aside>
             <div className="md:col-span-3">
