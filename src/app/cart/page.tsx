@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React from 'react';
@@ -329,106 +328,110 @@ export default function CartPage() {
           {!isClient || (isLoading && !cart?.length) ? (
             <CartPageSkeleton />
           ) : cart?.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-              <div className="lg:col-span-2 space-y-6">
-                <div className="bg-background rounded-lg shadow-sm">{cart.map(item => renderCartItem(item))}</div>
-                
-                <Accordion type="single" collapsible className="w-full">
-                  <AccordionItem value="item-1">
-                    <AccordionTrigger className="text-base font-semibold"><div className='flex items-center gap-3'><ShieldCheck className="w-6 h-6 text-primary" /><h3>Garantía Florarte</h3></div></AccordionTrigger>
-                    <AccordionContent className="pt-4 text-muted-foreground text-sm space-y-3"><p>Nos comprometemos a realizar tu envío en la fecha y horario seleccionados. Si no se encuentra el destinatario, buscaremos la mejor solución. Todas las actualizaciones serán notificadas a tu correo. Gracias por confiar en Florarte. 💐</p></AccordionContent>
-                  </AccordionItem>
-                  <AccordionItem value="item-2">
-                    <AccordionTrigger className="text-base font-semibold"><div className='flex items-center gap-3'><Gem className="w-6 h-6 text-blue-500" /><h3>Puntos Florarte</h3></div></AccordionTrigger>
-                    <AccordionContent className="pt-4 text-muted-foreground text-sm space-y-3">
-                        <p>¡Tus compras te recompensan! Por cada peso que gastas, ganas un punto. Acumula 3,000 puntos y obtén un cupón de $200 MXN de descuento para tu siguiente compra. ¡Así de fácil es consentirte con Florarte!</p>
-                        <Button variant="link" asChild className="p-0 h-auto"><Link href="/coupons">Ver mis recompensas</Link></Button>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-                <FrequentlyBoughtTogether />
-              </div>
-              <div className="lg:col-span-1">
-                <div className="bg-background rounded-lg shadow-sm p-6 space-y-4 sticky top-24">
-                  <h3 className="font-semibold text-lg">Enviar a:</h3>
-                  <div className="space-y-3">
-                    <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingCityModalOpen(true)}>
-                      <Truck className="w-5 h-5 mr-3 text-muted-foreground" />
-                      <span className="flex-1">{selectedCity?.locality || '¿A dónde quieres enviar?'}</span>
-                    </button>
-                     <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingDateModalOpen(true)}>
-                      <CalendarIcon className="w-5 h-5 mr-3 text-muted-foreground" />
-                      <span className="flex-1">{formatDate(deliveryDate)}</span>
-                      <Edit className="w-4 h-4 text-muted-foreground" />
-                    </button>
-                  </div>
-
-                  <div className="p-3 rounded-md bg-muted/50 text-muted-foreground text-sm flex items-center justify-center gap-2">
-                    <ClockIcon className="w-5 h-5" />
-                    <span>Podrás elegir el <strong>horario de entrega</strong> al pagar.</span>
-                  </div>
-
-                  {appliedCoupon ? (
-                    <div className="flex items-center justify-between p-3 rounded-md border border-green-200 bg-green-50 text-green-800">
-                      <div className="flex items-center gap-2">
-                        <TicketIcon className="w-5 h-5" />
-                        <span className="font-semibold">Cupón aplicado:</span>
-                        <Badge variant="secondary" className="bg-green-200 text-green-900">{appliedCoupon.code}</Badge>
-                      </div>
-                       <Button variant="ghost" size="icon" className="h-6 w-6 text-green-800" onClick={handleRemoveCoupon}>
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <button className="flex items-center justify-between w-full text-left p-3 rounded-md border" onClick={() => setIsCouponModalOpen(true)}>
-                        <span className="flex items-center gap-3"><TicketIcon className="w-5 h-5 text-muted-foreground" />Cupón de descuento</span>
-                        <span className="text-sm font-semibold text-primary flex items-center">Aplicar <ChevronRightIcon className="w-4 h-4" /></span>
-                    </button>
-                  )}
-
-
-                  <Separator />
-
-                  <h3 className="font-semibold text-lg">Resumen del pedido</h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between"><span>Subtotal:</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span></div>
-                    {discountAmount > 0 && (
-                      <div className="flex justify-between text-green-600"><span>Descuento ({appliedCoupon?.code}):</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span></div>
-                    )}
-                    <div className="flex justify-between"><span>Envío:</span><span>{shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Al ingresar la dirección"}</span></div>
-                    <div className="flex justify-between font-bold text-base"><span>Total</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}</span></div>
-                  </div>
-
-                  <div className="text-center p-3 rounded-md bg-muted/50 text-muted-foreground text-sm flex items-center gap-3 justify-center">
-                    <Gift className="w-5 h-5" /> Añade tu dedicatoria en el siguiente paso.
-                  </div>
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className="bg-background rounded-lg shadow-sm">{cart.map(item => renderCartItem(item))}</div>
                   
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div className="w-full">
-                          <Button 
-                            size="lg" 
-                            className="w-full text-lg" 
-                            disabled={!canProceed || isNavigating} 
-                            onClick={handleCheckoutClick}
-                            loading={isNavigating}
-                          >
-                             Continuar con la compra
-                          </Button>
-                        </div>
-                      </TooltipTrigger>
-                      {!canProceed && (
-                         <TooltipContent>
-                          <p>Por favor, selecciona una ciudad y fecha de envío.</p>
-                        </TooltipContent>
-                      )}
-                    </Tooltip>
-                  </TooltipProvider>
+                  <Accordion type="single" collapsible className="w-full">
+                    <AccordionItem value="item-1">
+                      <AccordionTrigger className="text-base font-semibold"><div className='flex items-center gap-3'><ShieldCheck className="w-6 h-6 text-primary" /><h3>Garantía Florarte</h3></div></AccordionTrigger>
+                      <AccordionContent className="pt-4 text-muted-foreground text-sm space-y-3"><p>Nos comprometemos a realizar tu envío en la fecha y horario seleccionados. Si no se encuentra el destinatario, buscaremos la mejor solución. Todas las actualizaciones serán notificadas a tu correo. Gracias por confiar en Florarte. 💐</p></AccordionContent>
+                    </AccordionItem>
+                    <AccordionItem value="item-2">
+                      <AccordionTrigger className="text-base font-semibold"><div className='flex items-center gap-3'><Gem className="w-6 h-6 text-blue-500" /><h3>Puntos Florarte</h3></div></AccordionTrigger>
+                      <AccordionContent className="pt-4 text-muted-foreground text-sm space-y-3">
+                          <p>¡Tus compras te recompensan! Por cada peso que gastas, ganas un punto. Acumula 3,000 puntos y obtén un cupón de $200 MXN de descuento para tu siguiente compra. ¡Así de fácil es consentirte con Florarte!</p>
+                          <Button variant="link" asChild className="p-0 h-auto"><Link href="/coupons">Ver mis recompensas</Link></Button>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+                </div>
+                <div className="lg:col-span-1">
+                  <div className="bg-background rounded-lg shadow-sm p-6 space-y-4 sticky top-24">
+                    <h3 className="font-semibold text-lg">Enviar a:</h3>
+                    <div className="space-y-3">
+                      <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingCityModalOpen(true)}>
+                        <Truck className="w-5 h-5 mr-3 text-muted-foreground" />
+                        <span className="flex-1">{selectedCity?.locality || '¿A dónde quieres enviar?'}</span>
+                      </button>
+                       <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingDateModalOpen(true)}>
+                        <CalendarIcon className="w-5 h-5 mr-3 text-muted-foreground" />
+                        <span className="flex-1">{formatDate(deliveryDate)}</span>
+                        <Edit className="w-4 h-4 text-muted-foreground" />
+                      </button>
+                    </div>
 
+                    <div className="p-3 rounded-md bg-muted/50 text-muted-foreground text-sm flex items-center justify-center gap-2">
+                      <ClockIcon className="w-5 h-5" />
+                      <span>Podrás elegir el <strong>horario de entrega</strong> al pagar.</span>
+                    </div>
+
+                    {appliedCoupon ? (
+                      <div className="flex items-center justify-between p-3 rounded-md border border-green-200 bg-green-50 text-green-800">
+                        <div className="flex items-center gap-2">
+                          <TicketIcon className="w-5 h-5" />
+                          <span className="font-semibold">Cupón aplicado:</span>
+                          <Badge variant="secondary" className="bg-green-200 text-green-900">{appliedCoupon.code}</Badge>
+                        </div>
+                         <Button variant="ghost" size="icon" className="h-6 w-6 text-green-800" onClick={handleRemoveCoupon}>
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <button className="flex items-center justify-between w-full text-left p-3 rounded-md border" onClick={() => setIsCouponModalOpen(true)}>
+                          <span className="flex items-center gap-3"><TicketIcon className="w-5 h-5 text-muted-foreground" />Cupón de descuento</span>
+                          <span className="text-sm font-semibold text-primary flex items-center">Aplicar <ChevronRightIcon className="w-4 h-4" /></span>
+                      </button>
+                    )}
+
+                    <Separator />
+
+                    <h3 className="font-semibold text-lg">Resumen del pedido</h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between"><span>Subtotal:</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span></div>
+                      {discountAmount > 0 && (
+                        <div className="flex justify-between text-green-600"><span>Descuento ({appliedCoupon?.code}):</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span></div>
+                      )}
+                      <div className="flex justify-between"><span>Envío:</span><span>{shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Al ingresar la dirección"}</span></div>
+                      <div className="flex justify-between font-bold text-base"><span>Total</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}</span></div>
+                    </div>
+
+                    <div className="text-center p-3 rounded-md bg-muted/50 text-muted-foreground text-sm flex items-center gap-3 justify-center">
+                      <Gift className="w-5 h-5" /> Añade tu dedicatoria en el siguiente paso.
+                    </div>
+                    
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="w-full">
+                            <Button 
+                              size="lg" 
+                              className="w-full text-lg" 
+                              disabled={!canProceed || isNavigating} 
+                              onClick={handleCheckoutClick}
+                              loading={isNavigating}
+                            >
+                               Continuar con la compra
+                            </Button>
+                          </div>
+                        </TooltipTrigger>
+                        {!canProceed && (
+                           <TooltipContent>
+                            <p>Por favor, selecciona una ciudad y fecha de envío.</p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+                    </TooltipProvider>
+
+                  </div>
                 </div>
               </div>
-            </div>
+
+              <div className="mt-12 pt-12 border-t">
+                <FrequentlyBoughtTogether />
+              </div>
+            </>
           ) : (
             <div className="text-center py-20 bg-background rounded-lg shadow-sm">
               <ShoppingBag className="mx-auto h-16 w-16 text-muted-foreground/50" />
