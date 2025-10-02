@@ -442,7 +442,7 @@ export function CategoryPageClient({
                 )}
 
                 <div className="text-sm font-medium text-muted-foreground w-full md:w-auto text-right">
-                  {isLoading ? <Skeleton className="h-5 w-24" /> : `${totalProducts} productos`}
+                  {isLoading ? <Skeleton className="h-5 w-24" /> : `${filteredClientProducts.length} productos`}
                 </div>
               </div>
           </div>

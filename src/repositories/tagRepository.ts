@@ -1,3 +1,4 @@
+
 // src/repositories/tagRepository.ts
 import db from '@/lib/db';
 import type { Tag } from '@/lib/definitions';
@@ -19,7 +20,7 @@ export const tagRepository = {
   },
 
   async findByName(name: string): Promise<Tag | null> {
-    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM tags WHERE name = ?', [name]);
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM tags WHERE name = ? AND is_deleted = 0', [name]);
     return (rows[0] as Tag) || null;
   },
   

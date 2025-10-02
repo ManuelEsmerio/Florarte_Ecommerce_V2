@@ -1,3 +1,4 @@
+
 // src/app/api/home/route.ts
 import { NextResponse } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
@@ -6,6 +7,7 @@ import { categoryService } from '@/services/categoryService';
 import { testimonialService } from '@/services/testimonialService';
 import { occasionService } from '@/services/occasionService';
 import { getActiveAnnouncements } from '@/services/announcementService';
+import { tagService } from '@/services/tagService';
 
 /**
  * GET /api/home
@@ -19,12 +21,14 @@ export async function GET() {
       categories,
       testimonials,
       occasions,
-      announcements
+      announcements,
+      tags,
     ] = await Promise.all([
       categoryService.getHomePageCategories(),
       testimonialService.getApprovedTestimonials(),
       occasionService.getAllOccasions(),
       getActiveAnnouncements(), // Usamos la nueva función
+      tagService.getAllTags(),
     ]);
 
     // 2. Construimos el objeto de respuesta.
@@ -32,7 +36,8 @@ export async function GET() {
       categories,
       testimonials,
       occasions,
-      announcements
+      announcements,
+      tags,
     };
 
     // 3. Devolvemos la respuesta exitosa.
