@@ -4,6 +4,8 @@ import type { PeakDate } from '@/lib/definitions';
 import { z } from 'zod';
 import { dbWithAudit } from '@/lib/db';
 import { addYears, getYear, format, isValid, parseISO } from 'date-fns';
+import { parseToUTCDate } from '@/lib/utils';
+
 
 const peakDateSchema = z.object({
   name: z.string().min(3, 'El nombre del evento es requerido.'),
@@ -20,7 +22,7 @@ export const peakDateService = {
     const dbDates = await peakDateRepository.findAll();
     return dbDates.map(d => ({
         ...d,
-        peak_date: new Date(d.peak_date.replace(/-/g, '/')), // Asegura que se parsea como fecha local
+        peak_date: parseToUTCDate(d.peak_date) || new Date(), // Usar helper para parseo seguro
         is_coupon_restricted: Boolean(d.is_coupon_restricted)
     }));
   },
@@ -43,13 +45,15 @@ export const peakDateService = {
     const validatedData = peakDateSchema.parse(data);
     
     if (validatedData.repeat_annually) {
-        const baseDate = new Date(validatedData.peak_date.replace(/-/g, '/'));
+        const baseDate = parseToUTCDate(validatedData.peak_date);
+        if (!baseDate) throw new Error("Fecha base inválida para repetición.");
+
         const datesToCreate = [];
         for (let i = 0; i < 5; i++) {
             const nextDate = addYears(baseDate, i);
             datesToCreate.push({
                 ...validatedData,
-                peak_date: nextDate.toISOString().split('T')[0],
+                peak_date: format(nextDate, 'yyyy-MM-dd'),
             });
         }
         
@@ -66,7 +70,7 @@ export const peakDateService = {
     }
     
     const newPeakDates = await this.getAllPeakDates();
-    const newPeakDate = newPeakDates.find(p => p.name === validatedData.name && p.peak_date.toISOString().startsWith(validatedData.peak_date));
+    const newPeakDate = newPeakDates.find(p => p.name === validatedData.name && format(p.peak_date, 'yyyy-MM-dd') === validatedData.peak_date);
 
     if(!newPeakDate) throw new Error('No se pudo crear el registro.');
 
@@ -91,7 +95,7 @@ export const peakDateService = {
 
     return {
         ...updatedPeakDateRaw, 
-        peak_date: new Date(updatedPeakDateRaw.peak_date.replace(/-/g, '/')),
+        peak_date: parseToUTCDate(updatedPeakDateRaw.peak_date) || new Date(),
         is_coupon_restricted: Boolean(updatedPeakDateRaw.is_coupon_restricted)
     };
   },
