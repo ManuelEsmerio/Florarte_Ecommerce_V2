@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
-import { announcementService } from '@/services/announcementService';
+import { update, deleteAd } from '@/services/announcementService';
 
 interface RouteParams {
   params: { id: string };
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       mobile: formData.get('image_mobile') as File | undefined,
     };
 
-    const updatedAnnouncement = await announcementService.update(id, announcementData, images, session.dbId);
+    const updatedAnnouncement = await update(id, announcementData, images, session.dbId);
     return successResponse(updatedAnnouncement);
   } catch (error) {
     return errorHandler(error);
@@ -41,7 +41,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
     const id = parseInt(params.id, 10);
-    await announcementService.delete(id, session.dbId);
+    await deleteAd(id, session.dbId);
     return successResponse({ message: 'Anuncio eliminado correctamente.' });
   } catch (error) {
     return errorHandler(error);

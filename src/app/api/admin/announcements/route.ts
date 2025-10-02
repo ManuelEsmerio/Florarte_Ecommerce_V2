@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
-import { announcementService } from '@/services/announcementService';
+import { getAllAnnouncements, create } from '@/services/announcementService';
 
 export async function GET(req: NextRequest) {
   try {
@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     const user = await userService.getUserById(session.dbId);
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
     
-    const announcements = await announcementService.getAllAnnouncements();
+    const announcements = await getAllAnnouncements();
     return successResponse(announcements);
   } catch (error) {
     return errorHandler(error);
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       mobile: formData.get('image_mobile') as File | undefined,
     };
     
-    const newAnnouncement = await announcementService.create(announcementData, images, session.dbId);
+    const newAnnouncement = await create(announcementData, images, session.dbId);
     return successResponse(newAnnouncement, 201);
   } catch (error) {
     return errorHandler(error);

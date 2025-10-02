@@ -5,7 +5,7 @@ import { productService } from '@/services/productService';
 import { categoryService } from '@/services/categoryService';
 import { testimonialService } from '@/services/testimonialService';
 import { occasionService } from '@/services/occasionService';
-import { announcementService } from '@/services/announcementService';
+import { getAllAnnouncements } from '@/services/announcementService';
 
 /**
  * GET /api/home
@@ -24,7 +24,7 @@ export async function GET() {
       categoryService.getHomePageCategories(),
       testimonialService.getApprovedTestimonials(),
       occasionService.getAllOccasions(),
-      announcementService.getAllAnnouncements(),
+      getAllAnnouncements(),
     ]);
 
     // 2. Construimos el objeto de respuesta.
