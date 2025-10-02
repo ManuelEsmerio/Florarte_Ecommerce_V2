@@ -1,111 +1,56 @@
-
-
 // src/app/products/[slug]/page.tsx
-'use client';
-
-import { notFound, usePathname } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/ProductDetail';
 import ProductCarousel from '@/components/ProductCarousel';
 import RecentlyViewedProducts from '@/components/RecentlyViewedProducts';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import type { Product, Occasion } from '@/lib/definitions';
-import { useEffect, useState, useRef } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/hooks/use-toast';
-import { handleApiResponse } from '@/utils/handleApiResponse';
+import { productService } from '@/services/productService';
+import type { Metadata, ResolvingMetadata } from 'next';
+import { getPublicUrlForPath } from '@/utils/file-utils';
 
-const ProductPageSkeleton = () => (
-    <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
-            <div className="w-full grid grid-cols-1 md:grid-cols-5 gap-4">
-                <div className="hidden md:flex flex-col gap-2 col-span-1">
-                    <Skeleton className="w-full aspect-square rounded-md" />
-                    <Skeleton className="w-full aspect-square rounded-md" />
-                    <Skeleton className="w-full aspect-square rounded-md" />
-                    <Skeleton className="w-full aspect-square rounded-md" />
-                </div>
-                <div className="col-span-1 md:col-span-4">
-                    <Skeleton className="w-full aspect-square rounded-lg" />
-                </div>
-                 <div className="flex md:hidden gap-2 col-span-1">
-                    <Skeleton className="w-full aspect-square rounded-md" />
-                    <Skeleton className="w-full aspect-square rounded-md" />
-                    <Skeleton className="w-full aspect-square rounded-md" />
-                    <Skeleton className="w-full aspect-square rounded-md" />
-                </div>
-            </div>
-            <div className="w-full space-y-6">
-                <Skeleton className="h-10 w-3/4" />
-                <Skeleton className="h-6 w-1/4" />
-                <Skeleton className="h-8 w-1/2" />
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-14 w-full" />
-            </div>
-        </div>
-    </div>
-);
+type Props = {
+  params: { slug: string };
+};
 
-interface ProductPageData {
-  product: Product;
-  relatedProducts: Product[];
-  complementProducts: Product[];
-}
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const product = await productService.getCompleteProductDetailsBySlug(params.slug);
 
-export default function ProductPage() {
-  const pathname = usePathname();
-  const slug = pathname.split('/').pop();
-  const { toast } = useToast();
-  
-  const [data, setData] = useState<ProductPageData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const fetchInitiated = useRef(false);
-
-  useEffect(() => {
-    const fetchProductData = async () => {
-      if (!slug) return;
-      setIsLoading(true);
-      try {
-        const response = await fetch(`/api/products/${slug}`);
-        const result = await handleApiResponse(response);
-        setData(result);
-      } catch (error) {
-        toast({
-          title: 'Error al cargar el producto',
-          description: 'No se pudo obtener la información. Por favor, intenta de nuevo.',
-          variant: 'destructive',
-        });
-        console.error(error);
-      } finally {
-        setIsLoading(false);
-      }
+  if (!product) {
+    return {
+      title: 'Producto no encontrado',
     };
-
-    if (!fetchInitiated.current) {
-        fetchInitiated.current = true;
-        fetchProductData();
-    }
-  }, [slug, toast]);
-
-
-  if (isLoading) {
-    return (
-        <>
-            <Header />
-            <main>
-                <ProductPageSkeleton />
-            </main>
-            <Footer />
-        </>
-    );
   }
 
-  if (!data || !data.product) {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreriaflorarte.com';
+  const imageUrls = product.images?.map(img => getPublicUrlForPath(img.src)) || [];
+
+  return {
+    title: product.name,
+    description: product.short_description || product.description,
+    openGraph: {
+      title: product.name,
+      description: product.short_description || product.description || '',
+      url: `${siteUrl}/products/${product.slug}`,
+      images: imageUrls.length > 0 ? imageUrls : [getPublicUrlForPath(product.image)],
+      type: 'product',
+      siteName: 'Florería Florarte',
+    },
+  };
+}
+
+export default async function ProductPage({ params }: { params: { slug: string } }) {
+  const { slug } = params;
+  
+  const product = await productService.getCompleteProductDetailsBySlug(slug);
+
+  if (!product) {
     notFound();
   }
 
-  const { product, relatedProducts, complementProducts } = data;
-  
+  const relatedProducts = await productService.findRelatedProducts(product.category.id, product.id);
+  const complementProducts = await productService.getComplementProducts();
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',

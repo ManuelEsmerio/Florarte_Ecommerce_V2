@@ -20,8 +20,8 @@ const config = {
     },
     extend: {
        fontFamily: {
-        sans: ['var(--font-sans)', 'sans-serif'],
-        headline: ['var(--font-sans)', 'serif'],
+        sans: ['var(--font-sans)'],
+        headline: ['var(--font-headline)'],
       },
       colors: {
         border: 'hsl(var(--border))',

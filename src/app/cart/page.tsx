@@ -275,7 +275,7 @@ export default function CartPage() {
   };
   
   const subtotal = parseFloat(getCartTotal().replace(/[^0-9.-]+/g,""));
-  const discountAmount = getDiscountAmount ? getDiscountAmount(subtotal) : 0;
+  const discountAmount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   const total = useMemo(() => {
     return (subtotal - discountAmount) + (shippingCost || 0);
   }, [subtotal, discountAmount, shippingCost]);
