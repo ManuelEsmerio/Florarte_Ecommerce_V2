@@ -61,7 +61,6 @@ export function CategoryPageClient({
     const fetchInitialData = async () => {
         setIsLoading(true);
         try {
-            // Se hacen dos llamadas: una para los productos/categorías, otra para los datos de la home (anuncios).
             const productsPromise = apiFetch('/api/products');
             const homeDataPromise = apiFetch('/api/home');
 
@@ -251,18 +250,35 @@ export function CategoryPageClient({
   };
 
   const itemsWithAds = useMemo(() => {
-    if (pageType !== 'all' || announcements.length < 2) return filteredClientProducts;
-
+    if (pageType !== 'all' || announcements.length === 0) {
+      return filteredClientProducts;
+    }
+  
     const shuffledAds = [...announcements].sort(() => 0.5 - Math.random());
-    const ad1 = { ...shuffledAds[0], size: 'double' };
-    const ad2 = { ...shuffledAds[1], size: 'single' };
+    const items: (Product | { isAd: true; adDetails: any })[] = [];
+    let adIndex = 0;
     
-    const items: (Product | { isAd: true; adDetails: any })[] = [...filteredClientProducts];
-    if (items.length >= 3) items.splice(3, 0, { isAd: true, adDetails: ad1 });
-    if (items.length >= 9) items.splice(9, 0, { isAd: true, adDetails: ad2 });
-
+    for (let i = 0; i < filteredClientProducts.length; i++) {
+      items.push(filteredClientProducts[i]);
+      
+      // After every 6 products, if there are ads left, insert one.
+      if ((i + 1) % 6 === 0 && adIndex < shuffledAds.length) {
+        const ad = shuffledAds[adIndex];
+        items.push({ 
+          isAd: true, 
+          adDetails: {
+            ...ad,
+            // The first ad gets double size, the rest single
+            size: adIndex === 0 ? 'double' : 'single' 
+          } 
+        });
+        adIndex++;
+      }
+    }
+    
     return items;
   }, [filteredClientProducts, pageType, announcements]);
+
 
   const handleQuickViewOpen = (product: Product) => {
     setSelectedProduct(product);
