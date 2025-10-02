@@ -33,8 +33,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useProductContext } from '@/context/ProductContext';
 import { cn } from '@/lib/utils';
+import { apiFetch } from '@/app/api/apiFetch';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 
@@ -52,12 +52,32 @@ export function CategoryPageClient({
   const searchParams = useSearchParams();
   const occasionSlug = searchParams.get('occasion');
 
-  const { 
-    products: allProducts, 
-    categories: allCategories,
-    occasions: allOccasions,
-    isLoading 
-  } = useProductContext();
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
+  const [allOccasions, setAllOccasions] = useState<Occasion[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchInitialData = async () => {
+        setIsLoading(true);
+        try {
+            const endpoint = pageType === 'all' ? '/api/products' : '/api/home';
+            const res = await apiFetch(endpoint);
+            const data = await handleApiResponse(res);
+            
+            setAllProducts(data.products || []);
+            setAllCategories(data.categories || []);
+            setAllOccasions(data.occasions || []);
+
+        } catch (error) {
+            console.error("Failed to fetch initial page data:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    fetchInitialData();
+  }, [pageType]);
+
 
   const [filteredClientProducts, setFilteredClientProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
