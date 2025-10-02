@@ -332,7 +332,7 @@ export default function CartPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
               <div className="lg:col-span-2 space-y-6">
                 <div className="bg-background rounded-lg shadow-sm">{cart.map(item => renderCartItem(item))}</div>
-                <FrequentlyBoughtTogether />
+                
                 <Accordion type="single" collapsible className="w-full">
                   <AccordionItem value="item-1">
                     <AccordionTrigger className="text-base font-semibold"><div className='flex items-center gap-3'><ShieldCheck className="w-6 h-6 text-primary" /><h3>Garantía Florarte</h3></div></AccordionTrigger>
@@ -346,6 +346,7 @@ export default function CartPage() {
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
+                <FrequentlyBoughtTogether />
               </div>
               <div className="lg:col-span-1">
                 <div className="bg-background rounded-lg shadow-sm p-6 space-y-4 sticky top-24">
