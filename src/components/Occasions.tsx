@@ -13,7 +13,6 @@ import {
 import { Card, CardContent } from './ui/card';
 import { ArrowRight } from 'lucide-react';
 import { Button } from './ui/button';
-import { useProductContext } from '@/context/ProductContext';
 import { Skeleton } from './ui/skeleton';
 import { useEffect, useState } from 'react';
 import { Occasion } from '@/lib/definitions';
