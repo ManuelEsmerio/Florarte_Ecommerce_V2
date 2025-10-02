@@ -1,4 +1,3 @@
-
 // src/app/categories/[slug]/category-page-client.tsx
 'use client';
 
@@ -70,20 +69,18 @@ export function CategoryPageClient({
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
 
   const fetchInitialData = useCallback(async () => {
     setIsLoading(true);
     setCurrentPage(1); 
     try {
-        let productsPromise;
-        if (pageType === 'all') {
-            productsPromise = apiFetch(`/api/products?page=1&limit=${PRODUCT_LIMIT}`);
-        } else if (pageType === 'category' && categorySlug) {
-            productsPromise = apiFetch(`/api/products?page=1&limit=${PRODUCT_LIMIT}&category=${categorySlug}`);
-        } else {
-            productsPromise = apiFetch(`/api/products?page=1&limit=${PRODUCT_LIMIT}`);
+        let productsUrl = `/api/products?page=1&limit=${PRODUCT_LIMIT}`;
+        if (pageType === 'category' && categorySlug) {
+            productsUrl += `&category=${categorySlug}`;
         }
         
+        const productsPromise = apiFetch(productsUrl);
         const homeDataPromise = apiFetch('/api/home');
 
         const [productsRes, homeDataRes] = await Promise.all([productsPromise, homeDataPromise]);
@@ -407,6 +404,10 @@ export function CategoryPageClient({
                           <SelectItem value="price-desc">Precio: Mayor a menor</SelectItem>
                       </SelectContent>
                   </Select>
+                   <Button variant="outline" className="h-9" onClick={() => setShowFilters(!showFilters)}>
+                      <SlidersHorizontal className="mr-2 h-4 w-4" />
+                      Filtros
+                  </Button>
               </div>
               <div className="flex items-center gap-2 flex-wrap justify-end w-full md:w-auto">
                 <DropdownMenu>
@@ -442,118 +443,120 @@ export function CategoryPageClient({
                 )}
 
                 <div className="text-sm font-medium text-muted-foreground w-full md:w-auto text-right">
-                  {isLoading ? <Skeleton className="h-5 w-24" /> : `${filteredClientProducts.length} productos`}
+                  {isLoading ? <div className="h-5 w-24"><Skeleton className="h-5 w-24" /></div> : `${filteredClientProducts.length} productos`}
                 </div>
               </div>
           </div>
 
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <aside className="md:col-span-1 animate-fade-in-up">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><Filter className="w-5 h-5"/>Filtrar</CardTitle>
-                </CardHeader>
-                {isLoading ? (
-                    <CardContent className="space-y-6">
-                        <Skeleton className="h-10 w-full" />
-                        <div className="space-y-4">
-                            <Skeleton className="h-5 w-1/3" />
-                            <div className="space-y-3 pl-2">
-                                <Skeleton className="h-5 w-full" />
-                                <Skeleton className="h-5 w-full" />
-                                <Skeleton className="h-5 w-full" />
-                            </div>
-                        </div>
-                        <div className="space-y-4">
-                            <Skeleton className="h-5 w-1/3" />
-                            <Skeleton className="h-5 w-full" />
-                        </div>
-                    </CardContent>
-                ) : (
-                <CardContent className="space-y-6">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            placeholder="Buscar por nombre..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-10"
-                        />
-                    </div>
-                  
-                   {(pageType === 'all' || pageType === 'secondary') && !occasionSlugFromUrl ? (
-                     <div className="space-y-4">
-                        <h3 className="font-semibold -mb-2">Categoría</h3>
-                        <div className="space-y-2">
-                           {mainCategories.map(cat => {
-                               const subCats = getSubcategories(cat.id);
-                               const allChildrenSelected = subCats.length > 0 && subCats.every(s => selectedCategories.includes(s.slug));
-                               const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
-                                return (
-                                    <div key={cat.id}>
-                                        <div className="flex items-center space-x-2">
-                                            <Checkbox id={cat.slug} checked={isParentSelected} onCheckedChange={() => handleCategoryChange(cat.slug)} />
-                                            <Label htmlFor={cat.slug} className="font-semibold">{cat.name}</Label>
-                                        </div>
-                                         {subCats.length > 0 && (
-                                            <div className="pl-6 mt-2 space-y-2">
-                                                {subCats.map(sub => (
-                                                    <div key={sub.id} className="flex items-center space-x-2">
-                                                        <Checkbox id={sub.slug} checked={selectedCategories.includes(sub.slug)} onCheckedChange={() => handleCategoryChange(sub.slug)} />
-                                                        <Label htmlFor={sub.slug} className="font-normal text-sm">{sub.name}</Label>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                )
-                           })}
-                        </div>
-                     </div>
-                   ) : subcategories.length > 0 && (
-                      <div className="space-y-4">
-                          <h3 className="font-semibold">{currentCategory?.name}</h3>
-                           <div className="space-y-2">
-                            {subcategories.map(sub => (
-                                <div key={sub.id} className="flex items-center space-x-2">
-                                    <Checkbox 
-                                        id={sub.slug}
-                                        checked={selectedCategories.includes(sub.slug)}
-                                        onCheckedChange={() => handleCategoryChange(sub.slug)}
-                                    />
-                                    <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
-                                </div>
-                            ))}
-                           </div>
+            {showFilters && (
+              <aside className="md:col-span-1 animate-fade-in-up sticky top-24 h-fit">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Filter className="w-5 h-5"/>Filtrar</CardTitle>
+                  </CardHeader>
+                  {isLoading ? (
+                      <CardContent className="space-y-6">
+                          <Skeleton className="h-10 w-full" />
+                          <div className="space-y-4">
+                              <Skeleton className="h-5 w-1/3" />
+                              <div className="space-y-3 pl-2">
+                                  <Skeleton className="h-5 w-full" />
+                                  <Skeleton className="h-5 w-full" />
+                                  <Skeleton className="h-5 w-full" />
+                              </div>
+                          </div>
+                          <div className="space-y-4">
+                              <Skeleton className="h-5 w-1/3" />
+                              <Skeleton className="h-5 w-full" />
+                          </div>
+                      </CardContent>
+                  ) : (
+                  <CardContent className="space-y-6">
+                      <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input 
+                              placeholder="Buscar por nombre..."
+                              value={searchTerm}
+                              onChange={(e) => setSearchTerm(e.target.value)}
+                              className="pl-10"
+                          />
                       </div>
-                   )}
+                    
+                     {(pageType === 'all' || pageType === 'secondary') && !occasionSlugFromUrl ? (
+                       <div className="space-y-4">
+                          <h3 className="font-semibold -mb-2">Categoría</h3>
+                          <div className="space-y-2">
+                             {mainCategories.map(cat => {
+                                 const subCats = getSubcategories(cat.id);
+                                 const allChildrenSelected = subCats.length > 0 && subCats.every(s => selectedCategories.includes(s.slug));
+                                 const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
+                                  return (
+                                      <div key={cat.id}>
+                                          <div className="flex items-center space-x-2">
+                                              <Checkbox id={cat.slug} checked={isParentSelected} onCheckedChange={() => handleCategoryChange(cat.slug)} />
+                                              <Label htmlFor={cat.slug} className="font-semibold">{cat.name}</Label>
+                                          </div>
+                                           {subCats.length > 0 && (
+                                              <div className="pl-6 mt-2 space-y-2">
+                                                  {subCats.map(sub => (
+                                                      <div key={sub.id} className="flex items-center space-x-2">
+                                                          <Checkbox id={sub.slug} checked={selectedCategories.includes(sub.slug)} onCheckedChange={() => handleCategoryChange(sub.slug)} />
+                                                          <Label htmlFor={sub.slug} className="font-normal text-sm">{sub.name}</Label>
+                                                      </div>
+                                                  ))}
+                                              </div>
+                                          )}
+                                      </div>
+                                  )
+                             })}
+                          </div>
+                       </div>
+                     ) : subcategories.length > 0 && (
+                        <div className="space-y-4">
+                            <h3 className="font-semibold">{currentCategory?.name}</h3>
+                             <div className="space-y-2">
+                              {subcategories.map(sub => (
+                                  <div key={sub.id} className="flex items-center space-x-2">
+                                      <Checkbox 
+                                          id={sub.slug}
+                                          checked={selectedCategories.includes(sub.slug)}
+                                          onCheckedChange={() => handleCategoryChange(sub.slug)}
+                                      />
+                                      <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
+                                  </div>
+                              ))}
+                             </div>
+                        </div>
+                     )}
 
-                  <div>
-                    <h3 className="font-semibold mb-4">Precio</h3>
-                    <Slider
-                        max={maxPrice}
-                        step={50}
-                        value={priceRange}
-                        onValueChange={(value) => setPriceRange(value as [number])}
-                    />
-                    <div className="flex justify-between text-sm text-muted-foreground mt-2">
-                        <span>$0</span>
-                        <span>${priceRange[0]}</span>
+                    <div>
+                      <h3 className="font-semibold mb-4">Precio</h3>
+                      <Slider
+                          max={maxPrice}
+                          step={50}
+                          value={priceRange}
+                          onValueChange={(value) => setPriceRange(value as [number])}
+                      />
+                      <div className="flex justify-between text-sm text-muted-foreground mt-2">
+                          <span>$0</span>
+                          <span>${priceRange[0]}</span>
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-                )}
-              </Card>
-            </aside>
-            <div className="md:col-span-3">
+                  </CardContent>
+                  )}
+                </Card>
+              </aside>
+            )}
+            <div className={cn("transition-all duration-300", showFilters ? "md:col-span-3" : "md:col-span-4")}>
                  {isLoading ? (
-                    <div className="product-grid">
+                    <div className={cn("product-grid", !showFilters && 'product-grid-4-cols')}>
                         {Array.from({ length: 9 }).map((_, index) => <ProductCardSkeleton key={index} />)}
                     </div>
                  ) : itemsWithAds.length > 0 ? (
                     <>
-                    <div className="product-grid">
+                    <div className={cn("product-grid", !showFilters && 'product-grid-4-cols')}>
                        {itemsWithAds.map((item, index) => 
                            'isAd' in item && item.isAd ? (
                             <AdCard key={`ad-${index}`} ad={item.adDetails} />
