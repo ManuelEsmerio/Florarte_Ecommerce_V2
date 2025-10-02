@@ -1,4 +1,4 @@
-
+// src/components/Categories.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -18,14 +18,15 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 import type { ProductCategory } from '@/lib/definitions';
 
 export function Categories() {
-  const { apiFetch } = useAuth();
+  const { apiFetch } = useAuth(); // apiFetch can be used for public endpoints too
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const res = await apiFetch('/api/admin/categories');
+        // Usar el nuevo endpoint público
+        const res = await fetch('/api/categories');
         const data = await handleApiResponse(res, []);
         setCategories(data);
       } catch (error) {
@@ -35,7 +36,7 @@ export function Categories() {
       }
     };
     fetchCategories();
-  }, [apiFetch]);
+  }, []);
 
 
   const mainCategories = categories.filter(c => c.show_on_home && !c.parent_id && c.slug !== 'complementos');

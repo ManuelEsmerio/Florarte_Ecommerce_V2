@@ -26,14 +26,14 @@ const OccasionSkeleton = () => (
 )
 
 export function Occasions() {
-  const { apiFetch } = useAuth();
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchOccasions = async () => {
       try {
-        const res = await apiFetch('/api/admin/occasions');
+        // Usar el nuevo endpoint público
+        const res = await fetch('/api/occasions');
         const data = await handleApiResponse(res, []);
         setOccasions(data);
       } catch (error) {
@@ -43,7 +43,7 @@ export function Occasions() {
       }
     };
     fetchOccasions();
-  }, [apiFetch]);
+  }, []);
   
   const homeOccasions = occasions.filter(o => o.show_on_home);
 
