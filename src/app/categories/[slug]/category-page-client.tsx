@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { ProductCard } from '@/components/ProductCard';
-import type { Product, ProductCategory, Occasion, Announcement } from '@/lib/definitions';
+import type { Product, ProductCategory, Occasion, Announcement, Tag } from '@/lib/definitions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
-import { Search, Loader2 } from 'lucide-react';
+import { Search, Loader2, Filter, SlidersHorizontal, X } from 'lucide-react';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -32,6 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { apiFetch } from '@/app/api/apiFetch';
 
@@ -50,20 +58,21 @@ export function CategoryPageClient({
 }: CategoryPageClientProps) {
   
   const searchParams = useSearchParams();
-  const occasionSlug = searchParams.get('occasion');
+  const occasionSlugFromUrl = searchParams.get('occasion');
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
   const [allOccasions, setAllOccasions] = useState<Occasion[]>([]);
+  const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const fetchInitialData = useCallback(async () => {
     setIsLoading(true);
-    setCurrentPage(1); // Reset page on new fetch
+    setCurrentPage(1); 
     try {
         let productsUrl = `/api/products?page=1&limit=${PRODUCT_LIMIT}`;
         if (pageType === 'category' && categorySlug) {
@@ -82,6 +91,7 @@ export function CategoryPageClient({
         setTotalProducts(productsData.total || 0);
         setAllCategories(productsData.categories || homeData.categories || []);
         setAllOccasions(homeData.occasions || []);
+        setAllTags(homeData.tags || []);
         setAnnouncements(homeData.announcements || []);
 
     } catch (error) {
@@ -124,6 +134,8 @@ export function CategoryPageClient({
   const [searchTerm, setSearchTerm] = useState('');
   const [priceRange, setPriceRange] = useState<[number]>([5000]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedOccasions, setSelectedOccasions] = useState<string[]>(occasionSlugFromUrl ? [occasionSlugFromUrl] : []);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<SortOption>('recommended');
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -153,8 +165,10 @@ export function CategoryPageClient({
 
   useEffect(() => {
     setPriceRange([maxPrice]);
-    setSelectedCategories([]); // Reset subcategory selections on page change
-  }, [maxPrice, currentCategory, subcategories, pageType]);
+    setSelectedCategories([]);
+    setSelectedOccasions(occasionSlugFromUrl ? [occasionSlugFromUrl] : []);
+    setSelectedTags([]);
+  }, [maxPrice, currentCategory, subcategories, pageType, occasionSlugFromUrl]);
   
   useEffect(() => {
     const filterAndSortProducts = () => {
@@ -193,10 +207,10 @@ export function CategoryPageClient({
                 categoryMatch = categoriesToFilter.includes(product.category.slug);
             }
             
-            const occasionMatch = occasionSlug ? product.occasions?.some(o => o.slug === occasionSlug) : true;
+            const occasionMatch = selectedOccasions.length === 0 || product.occasions?.some(o => selectedOccasions.includes(o.slug));
+            const tagMatch = selectedTags.length === 0 || product.tags?.some(t => selectedTags.includes(t.name));
 
-
-            return searchMatch && priceMatch && categoryMatch && occasionMatch;
+            return searchMatch && priceMatch && categoryMatch && occasionMatch && tagMatch;
         });
 
         const sorted = [...filtered].sort((a, b) => {
@@ -222,7 +236,7 @@ export function CategoryPageClient({
     };
 
     filterAndSortProducts();
-  }, [searchTerm, priceRange, selectedCategories, sortOption, allProducts, allCategories, pageType, subcategories.length, occasionSlug]);
+  }, [searchTerm, priceRange, selectedCategories, selectedOccasions, selectedTags, sortOption, allProducts, allCategories, pageType]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -266,6 +280,15 @@ export function CategoryPageClient({
     });
   };
 
+  const handleMultiselectChange = (setter: React.Dispatch<React.SetStateAction<string[]>>) => (id: string) => {
+    setter(prev => {
+        const newSelection = prev.includes(id)
+            ? prev.filter(i => i !== id)
+            : [...prev, id];
+        return newSelection;
+    });
+  };
+
   const itemsWithAds = useMemo(() => {
     if (pageType !== 'all' || announcements.length === 0) {
       return filteredClientProducts;
@@ -300,10 +323,9 @@ export function CategoryPageClient({
     setIsQuickViewOpen(true);
   };
   
-  const clearFilters = () => {
-    setSearchTerm('');
-    setPriceRange([maxPrice]);
-    setSelectedCategories([]);
+  const clearSpecificFilters = () => {
+    setSelectedOccasions(occasionSlugFromUrl ? [occasionSlugFromUrl] : []);
+    setSelectedTags([]);
   }
 
   const mainCategories = useMemo(() => {
@@ -317,8 +339,8 @@ export function CategoryPageClient({
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
 
   const { pageTitle, pageDescription } = useMemo(() => {
-    if (occasionSlug) {
-      const occasion = allOccasions.find(o => o.slug === occasionSlug);
+    if (occasionSlugFromUrl) {
+      const occasion = allOccasions.find(o => o.slug === occasionSlugFromUrl);
       return {
         pageTitle: occasion?.name || 'Ocasión Especial',
         pageDescription: occasion?.description || 'Encuentra el regalo perfecto para esta ocasión.'
@@ -341,7 +363,7 @@ export function CategoryPageClient({
       pageTitle: 'Todos los Productos',
       pageDescription: 'Descubre toda la magia floral en un solo lugar. Explora nuestra colección completa de flores, arreglos y detalles que transforman cada momento en especial.'
     }
-  }, [occasionSlug, pageType, currentCategory, allOccasions]);
+  }, [occasionSlugFromUrl, pageType, currentCategory, allOccasions]);
 
   return (
     <>
@@ -370,9 +392,9 @@ export function CategoryPageClient({
           </div>
 
           <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 w-full md:w-auto">
                   <Select value={sortOption} onValueChange={(value) => setSortOption(value as SortOption)}>
-                      <SelectTrigger className="w-[280px]">
+                      <SelectTrigger className="w-full md:w-[280px]">
                           <SelectValue placeholder="Ordenar por..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -382,8 +404,42 @@ export function CategoryPageClient({
                       </SelectContent>
                   </Select>
               </div>
-              <div className="text-sm font-medium text-muted-foreground">
-                {isLoading ? <Skeleton className="h-5 w-24" /> : `${totalProducts} productos`}
+              <div className="flex items-center gap-2 flex-wrap justify-end w-full md:w-auto">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="h-9"><SlidersHorizontal className="mr-2 h-4 w-4" /> Ocasión</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    {allOccasions.map(o => (
+                      <DropdownMenuCheckboxItem key={o.id} checked={selectedOccasions.includes(o.slug)} onCheckedChange={() => handleMultiselectChange(setSelectedOccasions)(o.slug)}>
+                        {o.name}
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                 <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="h-9"><SlidersHorizontal className="mr-2 h-4 w-4" /> Etiquetas</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    {allTags.map(t => (
+                      <DropdownMenuCheckboxItem key={t.id} checked={selectedTags.includes(t.name)} onCheckedChange={() => handleMultiselectChange(setSelectedTags)(t.name)}>
+                        {t.name}
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                {(selectedOccasions.length > (occasionSlugFromUrl ? 1 : 0) || selectedTags.length > 0) && (
+                  <Button variant="ghost" className="h-9 text-destructive hover:text-destructive" onClick={clearSpecificFilters}>
+                    <X className="mr-2 h-4 w-4"/>Limpiar filtros
+                  </Button>
+                )}
+
+                <p className="text-sm font-medium text-muted-foreground w-full md:w-auto text-right">
+                  {isLoading ? <Skeleton className="h-5 w-24" /> : `${totalProducts} productos`}
+                </p>
               </div>
           </div>
 
@@ -392,7 +448,7 @@ export function CategoryPageClient({
             <aside className="md:col-span-1 animate-fade-in-up">
               <Card>
                 <CardHeader>
-                  <CardTitle>Filtrar</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><Filter className="w-5 h-5"/>Filtrar</CardTitle>
                 </CardHeader>
                 {isLoading ? (
                     <CardContent className="space-y-6">
@@ -409,7 +465,6 @@ export function CategoryPageClient({
                             <Skeleton className="h-5 w-1/3" />
                             <Skeleton className="h-5 w-full" />
                         </div>
-                        <Skeleton className="h-10 w-full" />
                     </CardContent>
                 ) : (
                 <CardContent className="space-y-6">
@@ -423,7 +478,7 @@ export function CategoryPageClient({
                         />
                     </div>
                   
-                   {(pageType === 'all' || pageType === 'secondary') && !occasionSlug ? (
+                   {(pageType === 'all' || pageType === 'secondary') && !occasionSlugFromUrl ? (
                      <div className="space-y-4">
                         <h3 className="font-semibold -mb-2">Categoría</h3>
                         <div className="space-y-2">
@@ -483,9 +538,6 @@ export function CategoryPageClient({
                         <span>${priceRange[0]}</span>
                     </div>
                   </div>
-                   <Button variant="outline" onClick={clearFilters} className="w-full">
-                        Limpiar Filtros
-                    </Button>
                 </CardContent>
                 )}
               </Card>
@@ -528,7 +580,6 @@ export function CategoryPageClient({
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground animate-fade-in py-16">
                     <p className="text-lg">No se encontraron productos que coincidan con tu búsqueda.</p>
                     <p className="text-sm">Intenta ajustar los filtros o explorar la categoría completa.</p>
-                     <Button variant="link" onClick={clearFilters} className="mt-4">Limpiar filtros</Button>
                   </div>
                 )}
             </div>
