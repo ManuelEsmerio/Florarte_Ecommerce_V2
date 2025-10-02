@@ -304,4 +304,19 @@ export const productRepository = {
     const [result] = await connection.query<ResultSetHeader>(sql, [status, slugs]);
     return result.affectedRows;
   },
+  
+  /**
+   * Busca productos por un array de IDs.
+   */
+  async findProductsByIds(productIds: number[]): Promise<DbProduct[]> {
+    if (productIds.length === 0) return [];
+    const placeholders = productIds.map(() => '?').join(',');
+    const sql = `
+      SELECT * FROM products 
+      WHERE id IN (${placeholders}) AND is_deleted = 0 AND status = 'publicado'
+      ORDER BY FIELD(id, ${placeholders});
+    `;
+    const [rows] = await db.query<RowDataPacket[]>(sql, [...productIds, ...productIds]);
+    return rows as DbProduct[];
+  },
 };
