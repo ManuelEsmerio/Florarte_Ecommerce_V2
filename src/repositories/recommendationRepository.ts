@@ -12,9 +12,9 @@ export const recommendationRepository = {
    */
   async findTrendingProductIds(limit: number): Promise<number[]> {
     const sql = `
-      SELECT product_id, popularity_score, total_orders
+      SELECT product_id, popularity_score, v_orders
       FROM v_product_popularity_30d
-      ORDER BY popularity_score DESC, total_orders DESC
+      ORDER BY popularity_score DESC, v_orders DESC
       LIMIT ?;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [limit]);
