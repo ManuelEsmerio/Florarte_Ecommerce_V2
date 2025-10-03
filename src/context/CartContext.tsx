@@ -113,7 +113,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
-      if (product.has_variants && product.variants && product.variants[0]) {
+      if (product.has_variants && product.variants && product.variants.length > 0 && product.variants[0].id) {
         formData.append('variantId', String(product.variants[0].id));
       }
       formData.append('quantity', String(quantity));
@@ -128,9 +128,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       });
 
       const result = await handleApiResponse(res);
-      setCart(result.items || []);
-      setSubtotal(result.subtotal || 0);
-      
+      setCart(prevCart => {
+          // Lógica para actualizar el carrito de forma optimista si es necesario
+          // Por ahora, confiamos en el fetchCart para la consistencia
+          return prevCart;
+      });
       newCartItemId = result.cart_item_id?.toString() || null;
       
       toast({
@@ -209,8 +211,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         } else {
             const formData = new FormData();
             formData.append('productId', String(complement.id));
-            formData.append('variantId', ''); 
             formData.append('quantity', '1');
+            formData.append('isComplement', 'true');
+            if(parentCartItemId) {
+              formData.append('parentCartItemId', parentCartItemId);
+            }
             
             await apiFetch('/api/cart/add', {
               method: 'POST',

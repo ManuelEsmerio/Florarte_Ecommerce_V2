@@ -1,3 +1,4 @@
+
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -19,7 +20,6 @@ type UpsertResult = {
     result: number;
     message: string;
     subtotal: number;
-    total: number;
 }
 
 type GetContentsParams = {
@@ -111,7 +111,7 @@ export const cartRepository = {
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
     const { mode, sessionId, userId, productId, variantId, quantity, customPhotoUrl, isComplement, parentCartItemId } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, @o_cart_item_id, @o_result, @o_message, @o_subtotal, @o_total)';
     await db.query(sql, [
         mode || 'add',
         sessionId,
@@ -120,17 +120,16 @@ export const cartRepository = {
         variantId,
         quantity,
         customPhotoUrl,
-        isComplement,
-        parentCartItemId
+        isComplement || 0,
+        parentCartItemId || null,
     ]);
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_cart_item_id as cart_item_id, @p_out_result as result, @p_out_message as message, @p_out_subtotal as subtotal, @p_out_total as total');
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_cart_item_id as cart_item_id, @o_result as result, @o_message as message, @o_subtotal as subtotal, @o_total as total');
     
     return {
         cart_item_id: result.cart_item_id,
         result: Number(result.result),
         message: result.message,
         subtotal: Number(result.subtotal || 0),
-        total: Number(result.total || 0)
     };
   },
 

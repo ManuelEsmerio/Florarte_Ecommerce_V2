@@ -17,7 +17,6 @@ interface ItemParams {
   customPhotoFile?: File | null;
   isComplement?: boolean;
   parentCartItemId?: string | null;
-  cartItemId?: number;
 }
 
 interface GetContentsParams {
@@ -72,7 +71,10 @@ export const cartService = {
     };
     
     const result = await cartRepository.upsertItem(repoParams);
-    await cartRepository.revalidateCoupons({ userId: params.userId, sessionId: params.sessionId });
+    
+    // El SP ya no devuelve los totales, así que no necesitamos revalidar cupones aquí,
+    // se hará la próxima vez que se lea el carrito.
+    
     return result;
   },
   

@@ -1,3 +1,4 @@
+
 // src/app/api/cart/add/route.ts
 import { type NextRequest } from 'next/server';
 import { cartService } from '@/services/cartService';
@@ -43,16 +44,15 @@ export async function POST(req: NextRequest) {
     });
 
     if (result.result <= 0) {
-      // Si el SP indica un error, lo lanzamos para que sea manejado por el errorHandler.
+      // Si el SP indica un error (ej: stock), lo lanzamos.
       throw new Error(result.message || 'No se pudo agregar el artículo al carrito.');
     }
     
-    // Después de un upsert exitoso, obtenemos y devolvemos el estado completo del carrito.
-    const finalCart = await cartService.getCartContents({ userId, sessionId });
-    
+    // Ya que el SP devuelve los totales, los usamos directamente.
     return successResponse({
-        ...finalCart,
-        cart_item_id: result.cart_item_id, // Añadimos el ID del item insertado/actualizado
+        cart_item_id: result.cart_item_id,
+        subtotal: result.subtotal,
+        message: result.message,
     }, 200);
 
   } catch (error: any) {
