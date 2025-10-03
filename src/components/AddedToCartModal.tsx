@@ -33,12 +33,14 @@ interface AddedToCartModalProps {
 
 const ComplementSkeleton = () => (
     <CarouselItem className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
-        <div className="space-y-2">
-            <Skeleton className="w-full aspect-square rounded-lg" />
-            <Skeleton className="h-5 w-3/4 mx-auto" />
-            <Skeleton className="h-5 w-1/2 mx-auto" />
-            <Skeleton className="h-9 w-full rounded-b-lg" />
-        </div>
+        <Card className="flex flex-col overflow-hidden rounded-lg">
+            <Skeleton className="w-full aspect-square" />
+            <CardContent className="p-2 text-center flex-grow flex flex-col justify-center">
+                <Skeleton className="h-5 w-3/4 mx-auto" />
+                <Skeleton className="h-5 w-1/2 mx-auto mt-2" />
+            </CardContent>
+            <Skeleton className="h-9 w-full rounded-none rounded-b-lg" />
+        </Card>
     </CarouselItem>
 );
 
