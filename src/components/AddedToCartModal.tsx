@@ -21,7 +21,6 @@ import Link from 'next/link';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { ComplementQuickView } from './ComplementQuickView';
-import { useProductContext } from '@/context/ProductContext';
 import { cn } from '@/lib/utils';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 
@@ -38,7 +37,6 @@ export function AddedToCartModal({
   product,
 }: AddedToCartModalProps) {
   const { cart, toggleComplement, isTogglingComplement } = useCart();
-  const { isLoading: isContextLoading } = useProductContext();
   const router = useRouter();
   
   const [complementProducts, setComplementProducts] = useState<Product[]>([]);
