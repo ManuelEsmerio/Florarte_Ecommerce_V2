@@ -1,3 +1,4 @@
+
 // src/mappers/cartMapper.ts
 import type { CartItem } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
@@ -63,7 +64,7 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
     deliveryDate: dbItem.delivery_date ? dbItem.delivery_date : 'No especificada',
     deliveryTime: dbItem.delivery_time_slot,
     photoOption: dbItem.custom_photo_url ? 'Con Foto' : 'Sin Foto',
-    customPhotoUrl: dbItem.custom_photo_url,
+    customPhotoUrl: dbItem.custom_photo_url ? getPublicUrlForPath(dbItem.custom_photo_url) : undefined,
     isComplement: !!dbItem.is_complement,
     parentCartItemId: dbItem.parent_cart_item_id
   };
