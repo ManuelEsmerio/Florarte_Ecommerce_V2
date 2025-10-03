@@ -1,4 +1,3 @@
-
 // src/services/cartService.ts
 import { cartRepository } from '../repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '../mappers/cartMapper';
@@ -12,7 +11,6 @@ interface ItemParams {
   productId: number;
   variantId: number | null;
   quantity: number;
-  deliveryDate?: string | null;
   customPhotoUrl: string | null;
   customPhotoFile?: File | null;
   isComplement?: boolean;
@@ -72,8 +70,9 @@ export const cartService = {
     
     const result = await cartRepository.upsertItem(repoParams);
     
-    // El SP ya no devuelve los totales, así que no necesitamos revalidar cupones aquí,
-    // se hará la próxima vez que se lea el carrito.
+    if (result.result <= 0) {
+      throw new Error(result.message);
+    }
     
     return result;
   },

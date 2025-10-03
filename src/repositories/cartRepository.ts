@@ -1,4 +1,3 @@
-
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -120,8 +119,8 @@ export const cartRepository = {
         variantId,
         quantity,
         customPhotoUrl,
-        isComplement || 0,
-        parentCartItemId || null,
+        isComplement,
+        parentCartItemId
     ]);
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_cart_item_id as cart_item_id, @o_result as result, @o_message as message, @o_subtotal as subtotal, @o_total as total');
     

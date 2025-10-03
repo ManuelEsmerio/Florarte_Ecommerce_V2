@@ -1,4 +1,3 @@
-
 // src/app/api/cart/add/route.ts
 import { type NextRequest } from 'next/server';
 import { cartService } from '@/services/cartService';
@@ -37,7 +36,7 @@ export async function POST(req: NextRequest) {
       productId,
       variantId,
       quantity,
-      customPhotoUrl: null,
+      customPhotoUrl: null, // La URL se genera en el servicio si hay archivo
       customPhotoFile: customPhotoFile,
       isComplement,
       parentCartItemId

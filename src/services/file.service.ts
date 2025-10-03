@@ -28,7 +28,7 @@ async function ensureDirectoryExists(dirPath: string) {
  * @param entityId El ID de la entidad para crear una carpeta específica.
  * @returns La ruta relativa del archivo guardado (desde /public).
  */
-async function saveImageLocally(file: File, entityType: 'products' | 'categories' | 'occasions' | 'profiles' | 'announcements', entityId: string | number): Promise<string> {
+async function saveImageLocally(file: File, entityType: 'products' | 'categories' | 'occasions' | 'profiles' | 'announcements' | 'carts', entityId: string | number): Promise<string> {
   const imageBuffer = Buffer.from(await file.arrayBuffer());
 
   // Procesa la imagen con Sharp: convierte a webp y comprime.
@@ -101,8 +101,8 @@ export async function saveCartPhoto(file: File, sessionId: string, productId: nu
     await ensureDirectoryExists(publicDir);
     await fs.writeFile(filePath, webpBuffer);
 
-    // Para fotos de carrito, devolvemos la URL pública directamente, ya que es temporal.
-    return `/images/carts/${sessionId}/${uniqueFilename}`;
+    // Para fotos de carrito, devolvemos la ruta relativa para guardarla en la BD
+    return `images/carts/${sessionId}/${uniqueFilename}`;
 }
 
 /**
