@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCart } from "@/context/CartContext";
@@ -77,12 +76,11 @@ const ShoppingCartButton = () => {
 
                                 return (
                                     <li key={item.cartItemId} className="flex py-6 space-x-4">
-                                        <div className="flex-shrink-0 relative">
+                                        <div className="flex-shrink-0 relative h-20 w-20">
                                             <Image 
                                                 src={item.image || '/placehold.webp'} 
                                                 alt={item.name} 
-                                                width={80} 
-                                                height={80} 
+                                                fill
                                                 className="rounded-md object-cover"
                                             />
                                             {hasCustomPhoto && (
