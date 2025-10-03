@@ -77,31 +77,30 @@ const ShoppingCartButton = () => {
 
                                 return (
                                     <li key={item.cartItemId} className="flex py-6 space-x-4">
-                                        <div className="flex-shrink-0">
-                                            <div className="space-y-2 flex flex-col items-center">
-                                                <Image 
-                                                    src={item.image || '/placehold.webp'} 
-                                                    alt={item.name} 
-                                                    width={80} 
-                                                    height={80} 
-                                                    className="rounded-md object-cover"
-                                                />
-                                                {hasCustomPhoto && (
+                                        <div className="flex-shrink-0 relative">
+                                            <Image 
+                                                src={item.image || '/placehold.webp'} 
+                                                alt={item.name} 
+                                                width={80} 
+                                                height={80} 
+                                                className="rounded-md object-cover"
+                                            />
+                                            {hasCustomPhoto && (
+                                                <div className="absolute top-0 right-0 transform translate-x-1/3 -translate-y-1/3">
                                                     <Image 
-                                                        src={item.customPhotoUrl} 
+                                                        src={item.customPhotoUrl!} 
                                                         alt="Foto personalizada"
-                                                        width={64} 
-                                                        height={64} 
-                                                        className="rounded-md object-cover border-2 border-primary/50"
+                                                        width={40} 
+                                                        height={40} 
+                                                        className="rounded-md object-cover border-2 border-background shadow-md"
                                                     />
-                                                )}
-                                            </div>
+                                                </div>
+                                            )}
                                         </div>
                                         <div className="flex-1 flex flex-col justify-between">
                                             <div>
-                                                <h3 className="font-medium flex items-center gap-2">
-                                                    {item.name}
-                                                    {hasCustomPhoto && <Camera className="w-4 h-4 text-primary" />}
+                                                <h3 className="font-medium">
+                                                    {item.name} {hasCustomPhoto && <span className="font-normal text-muted-foreground">(con mini foto)</span>}
                                                 </h3>
                                                 <div className="text-sm text-muted-foreground mt-1 space-y-1">
                                                     <p>Cantidad: {item.quantity}</p>
