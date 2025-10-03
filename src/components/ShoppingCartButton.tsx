@@ -73,7 +73,7 @@ const ShoppingCartButton = () => {
                                 const isUpdating = updatingItemId === item.cartItemId;
                                 if(isUpdating) return <CartItemSkeleton key={item.cartItemId} />;
 
-                                const hasCustomPhoto = !!item.customPhotoUrl;
+                                const hasCustomPhoto = typeof item.customPhotoUrl === 'string' && item.customPhotoUrl.length > 0;
 
                                 return (
                                     <li key={item.cartItemId} className="flex py-6 space-x-4">
@@ -87,7 +87,7 @@ const ShoppingCartButton = () => {
                                             />
                                             {hasCustomPhoto && (
                                                 <Image 
-                                                    src={item.customPhotoUrl || '/placehold.webp'} 
+                                                    src={item.customPhotoUrl!} 
                                                     alt="Foto personalizada"
                                                     width={80} 
                                                     height={80} 
