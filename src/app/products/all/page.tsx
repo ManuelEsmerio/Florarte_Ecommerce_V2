@@ -1,20 +1,16 @@
 
-
 "use client";
 
 import { Suspense } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { CategoryPageClient } from '@/app/categories/[slug]/category-page-client';
-import { useSearchParams } from 'next/navigation';
 
 function AllProductsContent() {
-  const searchParams = useSearchParams();
-  const view = searchParams.get('view');
-  
+  // El parámetro `view` ya no es necesario, esta página siempre mostrará "todos los productos".
   return (
     <CategoryPageClient 
-      pageType={view === 'secondary' ? 'secondary' : 'all'}
+      pageType="all"
     />
   );
 }

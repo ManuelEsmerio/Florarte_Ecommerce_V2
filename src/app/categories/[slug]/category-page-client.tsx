@@ -49,7 +49,7 @@ const PRODUCT_LIMIT = 25;
 
 interface CategoryPageClientProps {
   categorySlug?: string | null;
-  pageType: 'category' | 'all' | 'secondary';
+  pageType: 'category' | 'all';
 }
 
 export function CategoryPageClient({ 
@@ -143,9 +143,7 @@ export function CategoryPageClient({
 
   const { currentCategory, subcategories } = useMemo(() => {
     let currentCategory: ProductCategory | null = null;
-    if (pageType === 'secondary') {
-      currentCategory = allCategories.find(c => c.slug === 'complementos') || null;
-    } else if (categorySlug) {
+    if (categorySlug) {
       currentCategory = allCategories.find(c => c.slug === categorySlug) || null;
     }
   
@@ -154,7 +152,7 @@ export function CategoryPageClient({
       : [];
   
     return { currentCategory, subcategories };
-  }, [categorySlug, allCategories, pageType]);
+  }, [categorySlug, allCategories]);
   
   const maxPrice = useMemo(() => {
     if (allProducts.length === 0) return 5000;
@@ -330,12 +328,12 @@ export function CategoryPageClient({
   }
 
   const mainCategories = useMemo(() => {
-    if (pageType === 'secondary') {
+    if (pageType === 'category' && categorySlug === 'complementos') {
       const complementosParent = allCategories.find(c => c.slug === 'complementos');
       return complementosParent ? allCategories.filter(c => c.parent_id === complementosParent.id) : [];
     }
     return allCategories.filter(c => !c.parent_id && c.slug !== 'complementos');
-  }, [allCategories, pageType]);
+  }, [allCategories, pageType, categorySlug]);
 
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
 
@@ -351,12 +349,6 @@ export function CategoryPageClient({
       return {
         pageTitle: currentCategory.name,
         pageDescription: currentCategory.description
-      }
-    }
-     if (pageType === 'secondary') {
-      return {
-        pageTitle: "Complementos",
-        pageDescription: "Añade un toque extra a tu regalo. Elige entre globos, chocolates, peluches y más."
       }
     }
     // Default for /products/all
@@ -443,7 +435,7 @@ export function CategoryPageClient({
                 )}
 
                 <div className="text-sm font-medium text-muted-foreground w-full md:w-auto text-right">
-                  {isLoading ? <div className="h-5 w-24"><Skeleton className="h-5 w-24" /></div> : `${filteredClientProducts.length} productos`}
+                  {isLoading ? <div><Skeleton className="h-5 w-24" /></div> : `${filteredClientProducts.length} productos`}
                 </div>
               </div>
           </div>
@@ -451,7 +443,7 @@ export function CategoryPageClient({
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             {showFilters && (
-              <aside className="md:col-span-1 animate-fade-in-up h-fit">
+              <aside className="md:col-span-1 animate-fade-in-up">
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2"><Filter className="w-5 h-5"/>Filtrar</CardTitle>
@@ -484,7 +476,7 @@ export function CategoryPageClient({
                           />
                       </div>
                     
-                     {(pageType === 'all' || pageType === 'secondary') && !occasionSlugFromUrl ? (
+                     {(pageType === 'all' || (pageType === 'category' && categorySlug === 'complementos')) && !occasionSlugFromUrl ? (
                        <div className="space-y-4">
                           <h3 className="font-semibold -mb-2">Categoría</h3>
                           <div className="space-y-2">

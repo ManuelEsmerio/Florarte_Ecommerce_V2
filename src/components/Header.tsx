@@ -59,7 +59,7 @@ const Header = () => {
     { href: '/categories/ramos-florales', label: 'Ramos' },
     { href: '/categories/plantas', label: 'Plantas' },
     { href: '/categories/paquetes', label: 'Paquetes' },
-    { href: '/products/all?view=secondary', label: 'Complementos' }
+    { href: '/categories/complementos', label: 'Complementos' }
   ];
 
   const userLinks = [
@@ -74,22 +74,8 @@ const Header = () => {
   ];
 
   const isLinkActive = (href: string) => {
-    const [hrefPath, hrefQuery] = href.split('?');
-    const viewParam = searchParams.get('view');
-  
-    // Si la ruta del link no es para todos los productos, hacemos una comparación simple
-    if (hrefPath !== '/products/all') {
-      return pathname.startsWith(hrefPath);
-    }
-  
-    // Lógica específica para los links de "/products/all"
-    if (href.includes('view=secondary')) {
-      // El link de "Complementos" solo está activo si el parámetro `view` es `secondary`
-      return pathname === hrefPath && viewParam === 'secondary';
-    } else {
-      // El link de "Ver Todo" solo está activo si NO hay parámetro `view`
-      return pathname === hrefPath && !viewParam;
-    }
+    const [hrefPath] = href.split('?');
+    return pathname.startsWith(hrefPath);
   };
   
 
