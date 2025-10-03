@@ -8,7 +8,7 @@ const ContentSecurityPolicy = `
   style-src 'self' 'unsafe-inline' fonts.googleapis.com;
   img-src 'self' https://placehold.co https://picsum.photos data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com;
   font-src 'self' fonts.gstatic.com;
-  connect-src 'self' *.googleapis.com *.google.com;
+  connect-src 'self' *.googleapis.com *.google.com *;
   frame-src 'self' *.google.com;
 `;
 
