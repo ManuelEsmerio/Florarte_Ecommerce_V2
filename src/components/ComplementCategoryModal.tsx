@@ -17,13 +17,12 @@ import {
 import { Button } from './ui/button';
 import type { ProductCategory, Product } from '@/lib/definitions';
 import { Gift, Heart, Loader2, Wind, CakeSlice, PlusCircle, Trash2, Check } from 'lucide-react';
-import { useCallback, useState, useMemo } from 'react';
+import { useCallback, useState, useMemo, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { Card, CardContent } from './ui/card';
 import { cn } from '@/lib/utils';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { useProductContext } from '@/context/ProductContext';
 import { useCart } from '@/context/CartContext';
 
 
@@ -176,8 +175,26 @@ export function ComplementCategoryModal({
   onOpenChange,
   parentCartItemId
 }: ComplementCategoryModalProps) {
-  
-  const { categories, isLoading } = useProductContext();
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      if (isOpen) {
+        setIsLoading(true);
+        try {
+          const res = await fetch('/api/categories');
+          const data = await handleApiResponse(res, []);
+          setCategories(data);
+        } catch (error) {
+          console.error("Failed to fetch categories for modal", error);
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    };
+    fetchCategories();
+  }, [isOpen]);
 
   const complementCategories = useMemo(() => {
     if (isLoading || categories.length === 0) return [];
