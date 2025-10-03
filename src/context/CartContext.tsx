@@ -53,6 +53,7 @@ interface CartContextType {
   setShippingCost: React.Dispatch<React.SetStateAction<number | null>>;
   deliveryDate: string | null;
   setDeliveryDate: React.Dispatch<React.SetStateAction<string | null>>;
+  removeFromCartByProductId?: (productId: number, variantId?: number) => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -172,6 +173,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         setUpdatingItemId(null);
     }
   }, [toast, cart]);
+  
+  const removeFromCartByProductId = async (productId: number, variantId?: number) => {
+    const itemToRemove = cart.find(item => 
+        item.id === productId && 
+        (variantId ? item.variants?.some(v => v.id === variantId) : !item.has_variants)
+    );
+    if(itemToRemove) {
+        await removeFromCart(itemToRemove.cartItemId);
+    }
+  };
 
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
@@ -302,7 +313,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     return cart.reduce((count, item) => count + item.quantity, 0);
   }, [cart]);
 
-  const value = {
+  const value: CartContextType = {
     cart,
     isLoading,
     fetchCart,
@@ -332,6 +343,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setShippingCost,
     deliveryDate,
     setDeliveryDate,
+    removeFromCartByProductId
   };
 
   return (
