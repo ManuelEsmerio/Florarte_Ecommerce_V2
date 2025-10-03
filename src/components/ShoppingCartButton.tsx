@@ -77,23 +77,25 @@ const ShoppingCartButton = () => {
 
                                 return (
                                     <li key={item.cartItemId} className="flex py-6 space-x-4">
-                                        <div className="flex-shrink-0 space-y-2">
-                                            <Image 
-                                                src={item.image || '/placehold.webp'} 
-                                                alt={item.name} 
-                                                width={80} 
-                                                height={80} 
-                                                className="rounded-md object-cover"
-                                            />
-                                            {hasCustomPhoto && (
+                                        <div className="flex-shrink-0">
+                                            <div className="space-y-2 flex flex-col items-center">
                                                 <Image 
-                                                    src={item.customPhotoUrl!} 
-                                                    alt="Foto personalizada"
+                                                    src={item.image || '/placehold.webp'} 
+                                                    alt={item.name} 
                                                     width={80} 
                                                     height={80} 
-                                                    className="rounded-md object-cover border-2 border-primary/50"
+                                                    className="rounded-md object-cover"
                                                 />
-                                            )}
+                                                {hasCustomPhoto && (
+                                                    <Image 
+                                                        src={item.customPhotoUrl} 
+                                                        alt="Foto personalizada"
+                                                        width={64} 
+                                                        height={64} 
+                                                        className="rounded-md object-cover border-2 border-primary/50"
+                                                    />
+                                                )}
+                                            </div>
                                         </div>
                                         <div className="flex-1 flex flex-col justify-between">
                                             <div>
