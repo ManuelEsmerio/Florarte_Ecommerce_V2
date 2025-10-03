@@ -3,7 +3,7 @@
 
 import { useCart } from "@/context/CartContext";
 import { Button } from "./ui/button";
-import { ShoppingBag, X } from "lucide-react";
+import { ShoppingBag, X, Camera } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 import Image from 'next/image';
 import { Input } from "./ui/input";
@@ -73,13 +73,11 @@ const ShoppingCartButton = () => {
                                 const isUpdating = updatingItemId === item.cartItemId;
                                 if(isUpdating) return <CartItemSkeleton key={item.cartItemId} />;
 
-                                const parentProduct = item.isComplement
-                                  ? cart.find(p => p.cartItemId === item.parentCartItemId?.toString())
-                                  : null;
+                                const hasCustomPhoto = item.customPhotoUrl;
 
                                 return (
                                     <li key={item.cartItemId} className="flex py-6 space-x-4">
-                                        <div className="flex-shrink-0">
+                                        <div className="flex-shrink-0 space-y-2">
                                             <Image 
                                                 src={item.image} 
                                                 alt={item.name} 
@@ -87,10 +85,22 @@ const ShoppingCartButton = () => {
                                                 height={80} 
                                                 className="rounded-md object-cover"
                                             />
+                                            {hasCustomPhoto && (
+                                                <Image 
+                                                    src={item.customPhotoUrl!} 
+                                                    alt="Foto personalizada"
+                                                    width={80} 
+                                                    height={80} 
+                                                    className="rounded-md object-cover border-2 border-primary/50"
+                                                />
+                                            )}
                                         </div>
                                         <div className="flex-1 flex flex-col justify-between">
                                             <div>
-                                                <h3 className="font-medium">{item.name}</h3>
+                                                <h3 className="font-medium flex items-center gap-2">
+                                                    {item.name}
+                                                    {hasCustomPhoto && <Camera className="w-4 h-4 text-primary" />}
+                                                </h3>
                                                 <div className="text-sm text-muted-foreground mt-1 space-y-1">
                                                     <p>Cantidad: {item.quantity}</p>
                                                     <p className="font-mono">SKU: {item.code}</p>
