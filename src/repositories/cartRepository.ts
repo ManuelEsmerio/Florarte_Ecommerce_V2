@@ -3,17 +3,20 @@ import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 
 type UpsertParams = {
-    mode?: 'add' | 'set';
-    sessionId: string | null;
-    userId: number | null;
-    productId: number;
-    variantId: number | null;
-    quantity: number;
-    deliveryDate: string | null;
-    customPhotoUrl: string | null;
-    isComplement?: boolean;
-    parentCartItemId?: string | null;
-    cartItemId?: number;
+    p_session_id: string | null;
+    p_user_id: number | null;
+    p_product_id: number;
+    p_variant_id: number | null;
+    p_quantity: number;
+    p_unit_price: number;
+    p_custom_photo_url: string | null;
+    p_custom_photo_id: string | null;
+    p_product_name: string;
+    p_product_code: string;
+    p_variant_name: string | null;
+    p_variant_code: string | null;
+    p_photo_price: number | null;
+    p_allow_photo: boolean;
 }
 
 type UpsertResult = {
@@ -110,30 +113,32 @@ export const cartRepository = {
   /**
    * Llama al SP para añadir/actualizar un PRODUCTO en el carrito.
    */
-  async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { mode, sessionId, userId, productId, variantId, quantity, customPhotoUrl, isComplement, parentCartItemId } = params;
+  async upsertItem(params: UpsertParams): Promise<void> {
+    const { 
+        p_session_id, p_user_id, p_product_id, p_variant_id, p_quantity, 
+        p_unit_price, p_custom_photo_url, p_custom_photo_id, 
+        p_product_name, p_product_code, p_variant_name, p_variant_code, 
+        p_photo_price, p_allow_photo 
+    } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, @p_out_cart_item_id, @p_out_result, @p_out_message, @p_out_subtotal, @p_out_total)';
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    
     await db.query(sql, [
-        mode || 'add',
-        sessionId,
-        userId,
-        productId,
-        variantId,
-        quantity,
-        customPhotoUrl,
-        isComplement,
-        parentCartItemId
+        p_session_id,
+        p_user_id,
+        p_product_id,
+        p_variant_id,
+        p_quantity,
+        p_unit_price,
+        p_custom_photo_url,
+        p_custom_photo_id,
+        p_product_name,
+        p_product_code,
+        p_variant_name,
+        p_variant_code,
+        p_photo_price,
+        p_allow_photo
     ]);
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_cart_item_id as cart_item_id, @p_out_result as result, @p_out_message as message, @p_out_subtotal as subtotal, @p_out_total as total');
-    
-    return {
-        cart_item_id: result.cart_item_id,
-        result: Number(result.result),
-        message: result.message,
-        subtotal: Number(result.subtotal || 0),
-        total: Number(result.total || 0)
-    };
   },
 
   /**
