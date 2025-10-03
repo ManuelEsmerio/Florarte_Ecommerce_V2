@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: product.short_description || product.description || '',
       url: `${siteUrl}/products/${product.slug}`,
       images: imageUrls.length > 0 ? imageUrls : [getPublicUrlForPath(product.image)],
-      type: 'product',
+      type: 'website',
       siteName: 'Florería Florarte',
     },
   };
@@ -73,7 +73,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
       />
       <Header />
       <main>
-        <ProductDetail product={product} />
+        <ProductDetail product={product} complementProducts={[]} />
         
         <ProductCarousel
           title="Productos Similares"
