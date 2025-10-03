@@ -1,4 +1,3 @@
-
 // src/components/ShippingDateSelector.tsx
 'use client';
 
@@ -99,11 +98,11 @@ export function ShippingDateSelector() {
             <div className="bg-card p-4 rounded-lg shadow-lg -mt-20 relative z-20">
                 <p className="font-semibold mb-3 text-card-foreground">¿A dónde quieres enviar?</p>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                    <div className="space-y-1">
+                    <div className="space-y-1 md:col-span-1">
                         <Label htmlFor="state" className="text-xs font-medium text-muted-foreground">Estado <span className="text-destructive">*</span></Label>
                         <Input id="state" value="Jalisco" disabled className="text-foreground" />
                     </div>
-                    <div className="space-y-1">
+                    <div className="space-y-1 md:col-span-1">
                         <Label htmlFor="city-select" className="text-xs font-medium text-muted-foreground">Ciudad <span className="text-destructive">*</span></Label>
                          <Select value={city} onValueChange={handleCityChange} name="city-select">
                             <SelectTrigger className="w-full text-foreground">
@@ -122,7 +121,7 @@ export function ShippingDateSelector() {
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="space-y-1">
+                    <div className="space-y-1 md:col-span-1">
                         <Label htmlFor="date-select" className="text-xs font-medium text-muted-foreground">Fecha de envío</Label>
                         <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                             <PopoverTrigger asChild>
@@ -150,7 +149,7 @@ export function ShippingDateSelector() {
                             </PopoverContent>
                         </Popover>
                     </div>
-                    <Button onClick={handleViewGifts}>
+                    <Button onClick={handleViewGifts} className="w-full md:w-auto md:col-span-1">
                         Ver regalos
                     </Button>
                 </div>

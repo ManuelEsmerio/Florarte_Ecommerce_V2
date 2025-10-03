@@ -207,9 +207,9 @@ export function AddedToCartModal({
               </div>
             </div>
           </div>
-          <DialogFooter className="grid grid-cols-2 gap-4">
-            <Button variant="outline" onClick={handleContinueShopping}>Seguir explorando</Button>
-            <Button onClick={handleGoToCart}>Ir al carrito</Button>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={handleContinueShopping} className="w-full sm:w-auto">Seguir explorando</Button>
+            <Button onClick={handleGoToCart} className="w-full sm:w-auto">Ir al carrito</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

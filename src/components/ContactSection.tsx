@@ -48,8 +48,8 @@ const ContactSection = () => {
   return (
     <div className="py-16 sm:py-24 bg-background">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          <div>
+        <div className="grid md:grid-cols-2 gap-12 items-start">
+          <div className="space-y-8">
             <h2 className="text-3xl font-bold tracking-tight font-headline">
               Ponte en Contacto
             </h2>
@@ -57,7 +57,7 @@ const ContactSection = () => {
               ¿Tienes alguna pregunta o necesitas un arreglo personalizado?
               Estamos aquí para ayudarte en Tequila y toda la Región Valles.
             </p>
-            <div className="mt-8 space-y-4">
+            <div className="space-y-4">
               <div className="flex items-center gap-4">
                 <Phone className="h-6 w-6 text-primary" />
                 <a href="tel:+52331109133" className="hover:text-primary transition-colors">+52 33 1109 1333</a>
