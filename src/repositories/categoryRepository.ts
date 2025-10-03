@@ -46,6 +46,11 @@ export const categoryRepository = {
     const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM categories WHERE name = ? AND is_deleted = 0', [name]);
     return (rows[0] as DbCategory) || null;
   },
+
+  async findSubcategories(parentId: number): Promise<DbCategory[]> {
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM categories WHERE parent_id = ? AND is_deleted = 0', [parentId]);
+    return rows as DbCategory[];
+  },
   
   async create(connection: PoolConnection, data: any): Promise<{ id: number; slug: string; prefix: string; }> {
     const sql = 'CALL sp_Category_Create(?, ?, ?, ?, ?, ?, ?, @o_id, @o_slug, @o_prefix, @o_result, @o_message)';

@@ -257,9 +257,18 @@ export const productService = {
 
   async getPublishedProductsByCategory(categorySlug: string, page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
     const offset = (page - 1) * limit;
+
+    const parentCategory = await categoryRepository.findBySlug(categorySlug);
+    let slugsToFetch: string[] = [categorySlug];
+
+    if (parentCategory && !parentCategory.parent_id) {
+        const subcategories = await categoryRepository.findSubcategories(parentCategory.id);
+        slugsToFetch = [categorySlug, ...subcategories.map(s => s.slug)];
+    }
+    
     const [dbProducts, total] = await Promise.all([
-      productRepository.findByCategorySlug(categorySlug, limit, offset),
-      productRepository.countByCategorySlug(categorySlug)
+      productRepository.findByCategorySlug(slugsToFetch, limit, offset),
+      productRepository.countByCategorySlug(slugsToFetch)
     ]);
     const products = await enrichProducts(dbProducts);
     return { products, total };

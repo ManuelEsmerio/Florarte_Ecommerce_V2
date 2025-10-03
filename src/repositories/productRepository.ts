@@ -174,15 +174,16 @@ export const productRepository = {
 
 
   /**
-   * Encuentra todos los productos de una categoría específica que están publicados, con paginación.
+   * Encuentra todos los productos de una categoría específica (o varias) que están publicados, con paginación.
    */
-  async findByCategorySlug(categorySlug: string, limit: number, offset: number): Promise<DbProduct[]> {
+  async findByCategorySlug(categorySlugs: string | string[], limit: number, offset: number): Promise<DbProduct[]> {
+    const slugs = Array.isArray(categorySlugs) ? categorySlugs : [categorySlugs];
     const sql = `
       SELECT p.*
       FROM products p
       JOIN categories c ON p.category_id = c.id
       WHERE
-        c.slug = ? AND
+        c.slug IN (?) AND
         p.status = 'publicado' AND p.is_deleted = 0 AND (
           (p.has_variants = 0 AND p.stock > 0)
           OR
@@ -194,16 +195,17 @@ export const productRepository = {
       ORDER BY p.created_at DESC
       LIMIT ? OFFSET ?;
     `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [categorySlug, limit, offset]);
+    const [rows] = await db.query<RowDataPacket[]>(sql, [slugs, limit, offset]);
     return rows as DbProduct[];
   },
 
-  async countByCategorySlug(categorySlug: string): Promise<number> {
+  async countByCategorySlug(categorySlugs: string | string[]): Promise<number> {
+    const slugs = Array.isArray(categorySlugs) ? categorySlugs : [categorySlugs];
     const sql = `
         SELECT COUNT(p.id) as total
         FROM products p
         JOIN categories c ON p.category_id = c.id
-        WHERE c.slug = ? AND p.status = 'publicado' AND p.is_deleted = 0 AND (
+        WHERE c.slug IN (?) AND p.status = 'publicado' AND p.is_deleted = 0 AND (
           (p.has_variants = 0 AND p.stock > 0)
           OR
           (p.has_variants = 1 AND EXISTS (
@@ -212,7 +214,7 @@ export const productRepository = {
           ))
         );
     `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [categorySlug]);
+    const [rows] = await db.query<RowDataPacket[]>(sql, [slugs]);
     return rows[0].total;
   },
   
