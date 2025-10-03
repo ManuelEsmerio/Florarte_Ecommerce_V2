@@ -27,10 +27,6 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
     ? getPublicUrlForPath(dbItem.product_image)
     : '/placehold.webp';
 
-  let productName = dbItem.product_name;
-  if(dbItem.variant_name){
-      productName = `${dbItem.product_name} (${dbItem.variant_name})`;
-  }
 
   return {
     id: dbItem.product_id,

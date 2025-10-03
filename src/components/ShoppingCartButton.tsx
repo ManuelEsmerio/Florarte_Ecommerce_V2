@@ -88,7 +88,7 @@ const ShoppingCartButton = () => {
                                             {hasCustomPhoto && (
                                                 <div className="absolute top-0 right-0 transform translate-x-1/3 -translate-y-1/3">
                                                     <Image 
-                                                        src={item.customPhotoUrl!} 
+                                                        src={item.customPhotoUrl} 
                                                         alt="Foto personalizada"
                                                         width={40} 
                                                         height={40} 
