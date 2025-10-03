@@ -105,6 +105,7 @@ export async function saveCartPhoto(file: File, sessionId: string, productId: nu
     return `images/carts/${sessionId}/${uniqueFilename}`;
 }
 
+
 /**
  * Elimina un archivo del sistema de archivos público.
  * @param relativePath La ruta relativa desde /public (ej. 'images/products/1/file.webp').
