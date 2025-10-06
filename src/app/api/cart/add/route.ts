@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Obtener el producto para saber su precio
-    const product = await productService.getCompleteProductDetailsBySlug(String(productId)); // Asumimos que el productId puede ser slug o id. El servicio debe manejarlo.
+    const product = await productService.getCompleteProductDetailsById(productId);
     if (!product) {
       throw new Error('Producto no encontrado.');
     }

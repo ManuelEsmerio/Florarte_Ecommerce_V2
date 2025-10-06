@@ -282,6 +282,15 @@ export const productService = {
     const [enrichedProduct] = await enrichProducts([dbProduct]);
     return enrichedProduct;
   },
+  
+  async getCompleteProductDetailsById(id: number): Promise<Product | null> {
+    const dbProduct = await productRepository.findById(id);
+    if (!dbProduct) {
+      return null;
+    }
+    const [enrichedProduct] = await enrichProducts([dbProduct]);
+    return enrichedProduct;
+  },
 
   async getComplementProducts(): Promise<Product[]> {
     const dbProducts = await productRepository.findComplements();
