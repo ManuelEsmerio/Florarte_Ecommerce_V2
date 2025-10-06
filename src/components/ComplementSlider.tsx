@@ -13,12 +13,27 @@ import type { Product } from '@/lib/definitions';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
-import { ComplementCard, ComplementCardSkeleton } from './ComplementCard';
+import { ComplementCard } from './ComplementCard';
+import { Skeleton } from './ui/skeleton';
 
 interface ComplementSliderProps {
   product: Product;
   parentCartItemId?: string;
 }
+
+const ComplementCardSkeleton = () => (
+    <CarouselItem className="pl-2 basis-[130px] flex-shrink-0">
+        <Card className="flex flex-col h-full overflow-hidden">
+            <Skeleton className="w-full aspect-square" />
+            <CardContent className="p-2 text-center flex-grow flex flex-col justify-center">
+                <div className="space-y-2 flex-grow">
+                    <Skeleton className="h-4 w-3/4 mx-auto" />
+                    <Skeleton className="h-5 w-1/2 mx-auto" />
+                </div>
+            </CardContent>
+        </Card>
+    </CarouselItem>
+);
 
 export function ComplementSlider({ product, parentCartItemId }: ComplementSliderProps) {
   const [complements, setComplements] = useState<Product[]>([]);
@@ -59,29 +74,34 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
       <div className="space-y-4">
         <div className="flex justify-between items-center">
             <h3 className="text-base font-semibold">Complementa tu regalo</h3>
-            <Button variant="link" className="text-primary p-0 h-auto" onClick={() => setIsCategoryModalOpen(true)}>
-                Ver más
-            </Button>
         </div>
         <div className="relative">
-            <Carousel opts={{ align: 'start' }} className="w-full">
-            <CarouselContent className="-ml-4">
+            <Carousel opts={{ align: 'start', skipSnaps: true }} className="w-full">
+            <CarouselContent className="-ml-2">
                 {isLoading ? (
-                Array.from({ length: 4 }).map((_, index) => (
-                    <CarouselItem key={index} className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
-                        <ComplementCardSkeleton />
-                    </CarouselItem>
-                ))
-                ) : (
-                    complements.map((complement) => (
-                    <CarouselItem key={complement.id} className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
-                        <ComplementCard
-                            complement={complement}
-                            onQuickView={() => handleQuickView(complement)}
-                            parentCartItemId={parentCartItemId}
-                        />
-                    </CarouselItem>
+                    Array.from({ length: 4 }).map((_, index) => (
+                        <ComplementCardSkeleton key={index} />
                     ))
+                ) : (
+                    <>
+                    {complements.map((complement) => (
+                        <CarouselItem key={complement.id} className="pl-2 basis-[130px] flex-shrink-0">
+                            <ComplementCard
+                                complement={complement}
+                                onQuickView={() => handleQuickView(complement)}
+                                parentCartItemId={parentCartItemId}
+                            />
+                        </CarouselItem>
+                    ))}
+                     <CarouselItem className="pl-2 basis-[130px] flex-shrink-0">
+                        <Card className="h-full flex items-center justify-center bg-secondary hover:bg-muted transition-colors cursor-pointer" onClick={() => setIsCategoryModalOpen(true)}>
+                           <div className="text-center p-2">
+                              <p className="font-bold text-primary">Ver más</p>
+                              <p className="text-xs text-muted-foreground">Explora todos los complementos</p>
+                           </div>
+                        </Card>
+                    </CarouselItem>
+                    </>
                 )}
             </CarouselContent>
             <CarouselPrevious className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />

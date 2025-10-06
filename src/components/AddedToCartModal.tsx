@@ -9,19 +9,12 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from './ui/button';
-import { CheckCircle, Eye, PlusCircle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import Image from 'next/image';
-import type { CartItem, Product } from '@/lib/definitions';
-import { useCart } from '@/context/CartContext';
+import type { CartItem } from '@/lib/definitions';
 import { useRouter } from 'next/navigation';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
-import Link from 'next/link';
-import { useState, useMemo, useEffect } from 'react';
-import { ComplementQuickView } from './ComplementQuickView';
-import { ComplementCard, ComplementCardSkeleton } from './ComplementCard';
-import { handleApiResponse } from '@/utils/handleApiResponse';
+import { useMemo } from 'react';
 import { Separator } from './ui/separator';
-import { ComplementCategoryModal } from './ComplementCategoryModal';
 import { ComplementSlider } from './ComplementSlider';
 
 interface AddedToCartModalProps {
