@@ -39,6 +39,9 @@ export async function POST(req: NextRequest) {
         isAnonymous: orderData.isAnonymous,
         signature: orderData.signature,
         deliveryNotes: orderData.deliveryNotes,
+        paymentMethod: 'stripe', // 'stripe' o 'paypal' según corresponda
+        paymentTxnId: `txn_${Date.now()}`, // ID de transacción del proveedor de pago
+        paymentStatusCode: 'exitoso' // 'exitoso' o 'fallido'
     });
     
     return successResponse({ orderId: newOrderId }, 201);

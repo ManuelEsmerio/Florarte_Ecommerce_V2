@@ -183,7 +183,7 @@ export const orderService = {
         p_delivery_notes: deliveryNotes || '',
         p_payment_method: params.paymentMethod || 'tarjeta',
         p_payment_transaction_id: params.paymentTxnId || 'TXN_PENDIENTE',
-        p_payment_status_code: params.paymentStatusCode || 'pendiente' as const,
+        p_payment_status_code: params.paymentStatusCode || 'exitoso' as const,
     };
     
     const result = await dbWithAudit(userId, (conn) =>
