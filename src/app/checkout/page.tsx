@@ -44,6 +44,7 @@ const checkoutSchema = z.object({
   isAnonymous: z.boolean().optional(),
   signature: z.string().optional(),
   couponCode: z.string().optional(),
+  gateway: z.string().min(1, 'Debes seleccionar un método de pago.'),
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
@@ -59,6 +60,9 @@ const CheckoutPageContent = () => {
   const [shippingCost, setShippingCost] = useState<number | null>(null);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [lastOrderId, setLastOrderId] = useState<number | null>(null);
+  
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -71,6 +75,7 @@ const CheckoutPageContent = () => {
       isAnonymous: false,
       signature: '',
       couponCode: appliedCoupon?.code || '',
+      gateway: 'stripe',
     },
     mode: 'onBlur'
   });
@@ -92,45 +97,45 @@ const CheckoutPageContent = () => {
   }, [user, authLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
 
   const handleFinalSubmit = async (data: CheckoutFormValues) => {
-    if(!form.formState.isValid) {
-        toast({ title: 'Faltan datos', description: 'Por favor completa todos los pasos requeridos.', variant: 'info'});
-        return;
-    }
-    
     setIsProcessing(true);
-    
     try {
-        const payload = {
-            addressId: data.addressId,
-            couponCode: appliedCoupon?.code || null,
-            deliveryDate: data.deliveryDate,
-            deliveryTimeSlot: data.deliveryTimeSlot,
-            dedication: data.dedication || '',
-            isAnonymous: data.isAnonymous || false,
-            signature: data.isAnonymous ? '' : (data.signature || ''),
-            deliveryNotes: '', // Placeholder for now
-            pointsToRedeem: 0, // Placeholder
-        };
+      // Fase 1: Iniciar el checkout para crear la orden y obtener el total
+      const initResponse = await apiFetch('/api/checkout/init', {
+        method: 'POST',
+        body: JSON.stringify({
+          addressId: data.addressId,
+          couponCode: data.couponCode,
+          deliveryDate: data.deliveryDate,
+          deliveryTimeSlot: data.deliveryTimeSlot,
+          dedication: data.dedication,
+          isAnonymous: data.isAnonymous,
+          signature: data.signature,
+          gateway: data.gateway,
+        }),
+      });
+      
+      const { orderId, total, clientSecret, paymentIntentId } = await handleApiResponse(initResponse);
+      setLastOrderId(orderId);
+      
+      // Aquí se integraría la lógica para confirmar el pago con Stripe/PayPal
+      // Por ahora, simulamos una finalización exitosa.
+      console.log(`Iniciando pago para la orden ${orderId} por un total de ${total}`);
+      console.log(`Client Secret (Stripe): ${clientSecret}`);
 
-        const res = await apiFetch('/api/checkout', {
-            method: 'POST',
-            body: JSON.stringify(payload),
-        });
-
-        const result = await handleApiResponse(res);
-        setLastOrderId(result.orderId);
-        setIsSuccessModalOpen(true);
-        if (clearCart) clearCart();
-        // No redirigir aquí, dejar que el modal lo haga.
+      // Simulación de espera de pago...
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      setIsSuccessModalOpen(true);
+      if (clearCart) clearCart();
 
     } catch (error: any) {
-        toast({
-            title: 'Error al procesar el pedido',
-            description: error.message,
-            variant: 'destructive',
-        });
+      toast({
+        title: 'Error al procesar el pedido',
+        description: error.message,
+        variant: 'destructive',
+      });
     } finally {
-        setIsProcessing(false);
+      setIsProcessing(false);
     }
   };
   
