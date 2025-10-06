@@ -34,6 +34,7 @@ import { Label } from './ui/label';
 import { Separator } from './ui/separator';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { handleApiResponse } from '@/utils/handleApiResponse';
+import { ComplementSlider } from './ComplementSlider';
 
 interface DateTimePickerProps {
   product: Product;
@@ -335,6 +336,11 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
           <p className="text-center text-xs text-muted-foreground mt-2 px-4">Podrás elegir el <strong>horario de entrega</strong> en el siguiente paso.</p>
         </div>
         ))}
+         {!isOutOfStock && (
+            <div className="pt-6">
+                <ComplementSlider product={product} parentCartItemId={cart.find(item => item.id === product.id)?.cartItemId}/>
+            </div>
+        )}
       </div>
       <div className="mt-8">
         {isOutOfStock ? (

@@ -1,4 +1,3 @@
-
 // src/components/QuickView.tsx
 'use client';
 
@@ -15,6 +14,7 @@ import { Flower2, Heart, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import ShippingPolicyDisplay from './ShippingPolicyDisplay';
 import SubstitutionPolicyDisplay from './SubstitutionPolicyDisplay';
+import { ComplementSlider } from './ComplementSlider';
 
 
 interface QuickViewProps {
