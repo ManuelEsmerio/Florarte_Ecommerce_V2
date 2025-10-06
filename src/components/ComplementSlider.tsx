@@ -34,7 +34,7 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
       try {
         const res = await fetch(`/api/products/${product.slug}/complements`);
         const data = await handleApiResponse(res, { complements: [] });
-        setComplements(data.complements.slice(0, 5) || []);
+        setComplements(data.complements || []);
       } catch (error) {
         console.error("Failed to fetch complements:", error);
       } finally {
@@ -57,7 +57,12 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
   return (
     <>
       <div className="space-y-4">
-        <h3 className="text-base font-semibold">Complementa tu regalo</h3>
+        <div className="flex justify-between items-center">
+            <h3 className="text-base font-semibold">Complementa tu regalo</h3>
+            <Button variant="link" className="text-primary p-0 h-auto" onClick={() => setIsCategoryModalOpen(true)}>
+                Ver más
+            </Button>
+        </div>
         <div className="relative">
             <Carousel opts={{ align: 'start' }} className="w-full">
             <CarouselContent className="-ml-4">
@@ -68,8 +73,7 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                     </CarouselItem>
                 ))
                 ) : (
-                <>
-                    {complements.map((complement) => (
+                    complements.map((complement) => (
                     <CarouselItem key={complement.id} className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
                         <ComplementCard
                             complement={complement}
@@ -77,17 +81,7 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                             parentCartItemId={parentCartItemId}
                         />
                     </CarouselItem>
-                    ))}
-                    <CarouselItem className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
-                       <Card 
-                            className="flex flex-col h-full items-center justify-center bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                            onClick={() => setIsCategoryModalOpen(true)}
-                        >
-                            <PlusCircle className="h-8 w-8 mb-2" />
-                            <span className="text-sm font-semibold text-center">Ver más</span>
-                        </Card>
-                    </CarouselItem>
-                </>
+                    ))
                 )}
             </CarouselContent>
             <CarouselPrevious className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
