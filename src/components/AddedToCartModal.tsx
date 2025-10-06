@@ -21,6 +21,7 @@ import { ComplementQuickView } from './ComplementQuickView';
 import { ComplementCard, ComplementCardSkeleton } from './ComplementCard';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { Separator } from './ui/separator';
+import { ComplementCategoryModal } from './ComplementCategoryModal';
 
 interface AddedToCartModalProps {
   isOpen: boolean;
@@ -37,6 +38,7 @@ export function AddedToCartModal({
   const [complementProducts, setComplementProducts] = useState<Product[]>([]);
   const [isLoadingComplements, setIsLoadingComplements] = useState(true);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [activeComplement, setActiveComplement] = useState<Product | null>(null);
 
   useEffect(() => {
@@ -74,6 +76,7 @@ export function AddedToCartModal({
   };
   
   const imageToShow = useMemo(() => {
+    if (product.customPhotoUrl) return product.customPhotoUrl;
     if (product.variants && product.variants.length > 0 && product.variants[0].images && product.variants[0].images.length > 0) {
       return product.variants[0].images[0].src;
     }
@@ -82,6 +85,15 @@ export function AddedToCartModal({
     }
     return product.image || '/placehold.webp';
   }, [product]);
+
+  const productName = useMemo(() => {
+    const hasCustomPhoto = !!product.customPhotoUrl;
+    if (hasCustomPhoto) {
+      return `${product.name} (con mini foto)`;
+    }
+    return product.name;
+  }, [product.name, product.customPhotoUrl]);
+
 
   return (
     <>
@@ -108,7 +120,7 @@ export function AddedToCartModal({
                     <CheckCircle className="h-5 w-5 text-green-500" />
                     <h3 className="text-lg font-bold">Agregaste al carrito</h3>
                   </div>
-                  <p className="text-muted-foreground">{product.name}</p>
+                  <p className="text-muted-foreground">{productName}</p>
                </div>
             </div>
 
@@ -117,9 +129,7 @@ export function AddedToCartModal({
             <div className="relative">
               <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-bold">Complementa tu regalo</h3>
-                  <Button variant="link" asChild>
-                    <Link href="/categories/complementos" onClick={() => onOpenChange(false)}>Ver más</Link>
-                  </Button>
+                  <Button variant="link" onClick={() => setIsCategoryModalOpen(true)}>Ver más</Button>
               </div>
               
               <Carousel
@@ -163,6 +173,12 @@ export function AddedToCartModal({
             parentCartItemId={product.cartItemId}
         />
      )}
+
+     <ComplementCategoryModal 
+        isOpen={isCategoryModalOpen}
+        onOpenChange={setIsCategoryModalOpen}
+        parentCartItemId={product.cartItemId}
+     />
     </>
   );
 }
