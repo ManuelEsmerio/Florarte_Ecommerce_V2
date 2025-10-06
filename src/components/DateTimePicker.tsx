@@ -26,7 +26,7 @@ import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
-import { AddedToCartModal } from './AddedToCartModal';
+import { AddedToCartSheet } from './AddedToCartSheet';
 import { Input } from './ui/input';
 import { FacebookIcon } from './icons/facebook-icon';
 import { WhatsAppIcon } from './icons/whatsapp-icon';
@@ -70,7 +70,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
   const [customPhotoPreview, setCustomPhotoPreview] = useState<string | null>(null);
 
   const [addedToCartModalOpen, setAddedToCartModalOpen] = useState(false);
-  const [lastAddedItemId, setLastAddedItemId] = useState<string | null>(null);
+  const [lastAddedItem, setLastAddedItem] = useState<any>(null);
   
   const { name, category, occasions } = product;
   
@@ -163,7 +163,8 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     } else if (addToCart) {
       const newCartItemId = await addToCart(actionParams);
       if (newCartItemId) {
-        setLastAddedItemId(newCartItemId);
+        const justAdded = cart.find(item => item.cartItemId === newCartItemId);
+        setLastAddedItem(justAdded || productForCart);
         setAddedToCartModalOpen(true);
       }
     }
@@ -220,8 +221,6 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
     navigator.clipboard.writeText(productUrl);
     toast({ title: '¡Enlace copiado!' });
   };
-
-  const lastAddedProduct = lastAddedItemId && cart ? cart.find(item => item.cartItemId === lastAddedItemId) : null;
   
   const dynamicProductName = useMemo(() => {
     if (product.has_variants && selectedVariant) {
@@ -373,7 +372,7 @@ const DateTimePicker = ({ product, selectedVariant, setSelectedVariant, onProduc
           </>
         )}
         </div>
-      {lastAddedProduct && <AddedToCartModal isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedProduct} />}
+      {lastAddedItem && <AddedToCartSheet isOpen={addedToCartModalOpen} onOpenChange={setAddedToCartModalOpen} product={lastAddedItem} />}
     </>
   );
 };
