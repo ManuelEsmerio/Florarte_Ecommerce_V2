@@ -22,6 +22,7 @@ import { ComplementCard, ComplementCardSkeleton } from './ComplementCard';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { Separator } from './ui/separator';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
+import { ComplementSlider } from './ComplementSlider';
 
 interface AddedToCartModalProps {
   isOpen: boolean;
@@ -35,31 +36,6 @@ export function AddedToCartModal({
   product,
 }: AddedToCartModalProps) {
   const router = useRouter();
-  const [complementProducts, setComplementProducts] = useState<Product[]>([]);
-  const [isLoadingComplements, setIsLoadingComplements] = useState(true);
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-  const [activeComplement, setActiveComplement] = useState<Product | null>(null);
-
-  useEffect(() => {
-    const fetchComplements = async () => {
-        if (isOpen && product) {
-            setIsLoadingComplements(true);
-            try {
-                const res = await fetch(`/api/products/${product.slug}/complements`);
-                const data = await handleApiResponse(res);
-                setComplementProducts(data.complements || []);
-            } catch (error) {
-                console.error("Failed to fetch complements:", error);
-                setComplementProducts([]);
-            } finally {
-                setIsLoadingComplements(false);
-            }
-        }
-    };
-    fetchComplements();
-  }, [isOpen, product]);
-
 
   const handleGoToCart = () => {
     onOpenChange(false);
@@ -68,11 +44,6 @@ export function AddedToCartModal({
 
   const handleContinueShopping = () => {
     onOpenChange(false);
-  };
-  
-  const handleOpenQuickView = (complement: Product) => {
-    setActiveComplement(complement);
-    setIsQuickViewOpen(true);
   };
   
   const imageToShow = useMemo(() => {
@@ -126,37 +97,8 @@ export function AddedToCartModal({
 
             <Separator />
 
-            <div className="relative">
-              <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-bold">Complementa tu regalo</h3>
-                  <Button variant="link" onClick={() => setIsCategoryModalOpen(true)}>Ver más</Button>
-              </div>
-              
-              <Carousel
-                opts={{ align: "start", loop: false }}
-                className="w-full"
-              >
-                <CarouselContent className="-ml-4">
-                  {isLoadingComplements
-                    ? Array.from({ length: 4 }).map((_, i) => (
-                        <CarouselItem key={i} className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
-                          <ComplementCardSkeleton />
-                        </CarouselItem>
-                      ))
-                    : complementProducts.map(complement => (
-                        <CarouselItem key={complement.id} className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
-                          <ComplementCard
-                            complement={complement}
-                            parentCartItemId={product.cartItemId}
-                            onQuickView={() => handleOpenQuickView(complement)}
-                          />
-                        </CarouselItem>
-                      ))}
-                </CarouselContent>
-                <CarouselPrevious className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
-                <CarouselNext className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
-              </Carousel>
-            </div>
+            <ComplementSlider product={product} parentCartItemId={product.cartItemId} />
+
           </div>
           <DialogFooter className="flex-col sm:flex-row gap-2">
             <Button variant="outline" onClick={handleContinueShopping} className="w-full sm:w-auto">Seguir explorando</Button>
@@ -164,21 +106,6 @@ export function AddedToCartModal({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      
-      {activeComplement && (
-        <ComplementQuickView
-            isOpen={isQuickViewOpen}
-            onOpenChange={setIsQuickViewOpen}
-            complement={activeComplement}
-            parentCartItemId={product.cartItemId}
-        />
-     )}
-
-     <ComplementCategoryModal 
-        isOpen={isCategoryModalOpen}
-        onOpenChange={setIsCategoryModalOpen}
-        parentCartItemId={product.cartItemId}
-     />
     </>
   );
 }
