@@ -18,6 +18,7 @@ import { useMemo } from 'react';
 import { Separator } from './ui/separator';
 import { ComplementSlider } from './ComplementSlider';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 interface AddedToCartSheetProps {
   isOpen: boolean;
@@ -64,38 +65,48 @@ export function AddedToCartSheet({
   return (
     <>
       <Sheet open={isOpen} onOpenChange={onOpenChange}>
-        <SheetContent className="flex flex-col p-0" side="bottom">
-          <SheetHeader className="p-4 border-b">
-            <div className="flex justify-between items-center">
-                <SheetTitle className="sr-only">Producto agregado al carrito</SheetTitle>
-                 <div className="flex items-center gap-4">
-                    <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0">
-                        <Image
-                            src={imageToShow}
-                            alt={product.name}
-                            fill
-                            className="rounded-md object-cover"
-                        />
+        <SheetContent className={cn("flex flex-col p-0 w-full sm:max-w-lg lg:max-w-4xl", "data-[state=open]:sm:slide-in-from-bottom-0 lg:data-[state=open]:slide-in-from-top-1/2")} side="bottom">
+          <div className="lg:grid lg:grid-cols-5 h-full">
+            {/* Left Column (Desktop) */}
+            <div className="lg:col-span-2 lg:flex lg:flex-col lg:border-r p-6">
+                <SheetHeader className="p-0 border-b-0">
+                    <div className="flex justify-between items-center">
+                        <SheetTitle className="sr-only">Producto agregado al carrito</SheetTitle>
                     </div>
-                    <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                            <h3 className="text-base sm:text-lg font-semibold">Agregaste al carrito</h3>
-                            <CheckCircle className="h-5 w-5 text-green-500" />
+                    <div className="flex items-center gap-4">
+                        <div className="relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0">
+                            <Image
+                                src={imageToShow}
+                                alt={product.name}
+                                fill
+                                className="rounded-md object-cover"
+                            />
                         </div>
-                        <p className="text-muted-foreground text-sm sm:text-base">{productName}</p>
+                        <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                                <h3 className="text-base sm:text-lg font-semibold">Agregaste al carrito</h3>
+                                <CheckCircle className="h-5 w-5 text-green-500" />
+                            </div>
+                            <p className="text-muted-foreground text-sm sm:text-base">{productName}</p>
+                        </div>
                     </div>
-                 </div>
+                </SheetHeader>
+                 <div className="hidden lg:block mt-auto">
+                   <p className="text-xs text-muted-foreground text-center">Florería Florarte, Tequila, Jalisco</p>
+                </div>
             </div>
-          </SheetHeader>
-          
-          <div className="flex-grow overflow-y-auto px-4 py-6">
-            <ComplementSlider product={product} parentCartItemId={product.cartItemId} />
-          </div>
 
-          <SheetFooter className="p-4 border-t bg-background flex-col sm:flex-col sm:space-x-0 gap-2">
-            <Button onClick={handleGoToCart} className="w-full" size="lg">Ir al carrito</Button>
-            <Button variant="ghost" onClick={handleContinueShopping} className="w-full text-primary">Seguir explorando</Button>
-          </SheetFooter>
+            {/* Right Column (Desktop) / Main Content (Mobile) */}
+            <div className="lg:col-span-3 flex flex-col h-full min-h-0">
+                <div className="flex-grow overflow-y-auto px-6 py-6">
+                    <ComplementSlider product={product} parentCartItemId={product.cartItemId} />
+                </div>
+                <SheetFooter className="p-6 border-t bg-background flex-col sm:flex-row gap-2 mt-auto">
+                    <Button variant="ghost" onClick={handleContinueShopping} className="w-full sm:w-auto text-primary">Seguir explorando</Button>
+                    <Button onClick={handleGoToCart} className="w-full sm:w-auto" size="lg">Ir al carrito</Button>
+                </SheetFooter>
+            </div>
+          </div>
         </SheetContent>
       </Sheet>
     </>
