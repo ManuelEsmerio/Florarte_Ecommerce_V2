@@ -161,23 +161,6 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                                     </div>
                                 </div>
                              )}
-                             <div className="space-y-4">
-                                <InfoCard 
-                                    icon={<Heart className="w-5 h-5"/>} 
-                                    title="Compromiso Florarte" 
-                                    description="Diseñamos cada arreglo con flores frescas y materiales seleccionados para asegurar la máxima belleza."
-                                />
-                                <InfoCard 
-                                    icon={<Truck className="w-5 h-5"/>} 
-                                    title="Entrega Confiable" 
-                                    description="Cuidamos que tus regalos lleguen puntuales y en perfectas condiciones a todo Tequila y la Región Valles."
-                                />
-                                <InfoCard 
-                                    icon={<RefreshCw className="w-5 h-5"/>} 
-                                    title="Sustitución Responsable" 
-                                    description="Si alguna flor no está disponible, la reemplazaremos por una de igual o mayor valor, manteniendo la calidad y estética del arreglo."
-                                />
-                            </div>
                         </div>
                     </TabsContent>
                     <TabsContent value="shipping" className="mt-6">
