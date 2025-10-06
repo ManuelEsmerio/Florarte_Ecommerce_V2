@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { Separator } from './ui/separator';
 import { ComplementSlider } from './ComplementSlider';
+import Link from 'next/link';
 
 interface AddedToCartModalProps {
   isOpen: boolean;
