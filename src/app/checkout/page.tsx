@@ -17,8 +17,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { Lock } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Lock, Loader2 } from 'lucide-react';
+import { useEffect, useState, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,6 +33,13 @@ import { StepPayment } from '@/components/checkout/StepPayment';
 import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
+import { loadStripe } from '@stripe/stripe-js';
+import { Elements } from '@stripe/react-stripe-js';
+import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+
+
+const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
+const PAYPAL_CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || 'sb';
 
 
 const checkoutSchema = z.object({
@@ -44,13 +51,13 @@ const checkoutSchema = z.object({
   isAnonymous: z.boolean().optional(),
   signature: z.string().optional(),
   couponCode: z.string().optional(),
-  gateway: z.string().min(1, 'Debes seleccionar un método de pago.'),
+  gateway: z.string().min(1, 'Debes seleccionar un método de pago.').default('stripe'),
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 const CheckoutPageContent = () => {
-  const { cart, subtotal, cartItemCount, clearCart, appliedCoupon, deliveryDate } = useCart();
+  const { cart, cartItemCount, clearCart, appliedCoupon, deliveryDate } = useCart();
   const { user, loading: authLoading, apiFetch } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -61,8 +68,8 @@ const CheckoutPageContent = () => {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [lastOrderId, setLastOrderId] = useState<number | null>(null);
   
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [paymentIntentId, setPaymentIntentId] = useState<string | null>(null);
+  const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
+  const [paypalOrderId, setPaypalOrderId] = useState<string | null>(null);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -79,6 +86,8 @@ const CheckoutPageContent = () => {
     },
     mode: 'onBlur'
   });
+  
+  const gateway = form.watch('gateway');
 
   useEffect(() => {
     if (!authLoading) {
@@ -95,12 +104,18 @@ const CheckoutPageContent = () => {
       form.setValue('deliveryDate', deliveryDate || '');
     }
   }, [user, authLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
+  
+   const initializePayment = useCallback(async () => {
+    if (activeStep !== 5 || !form.formState.isValid) return;
 
-  const handleFinalSubmit = async (data: CheckoutFormValues) => {
+    // Reset previous payment intents
+    setStripeClientSecret(null);
+    setPaypalOrderId(null);
     setIsProcessing(true);
+
     try {
-      // Fase 1: Iniciar el checkout para crear la orden y obtener el total
-      const initResponse = await apiFetch('/api/checkout/init', {
+      const data = form.getValues();
+      const response = await apiFetch('/api/checkout/init', {
         method: 'POST',
         body: JSON.stringify({
           addressId: data.addressId,
@@ -110,35 +125,46 @@ const CheckoutPageContent = () => {
           dedication: data.dedication,
           isAnonymous: data.isAnonymous,
           signature: data.signature,
-          gateway: data.gateway,
+          gateway,
         }),
       });
+
+      const { orderId, total, stripeClientSecret: sSecret, payPalOrderId: pId } = await handleApiResponse(response);
       
-      const { orderId, total, clientSecret, paymentIntentId } = await handleApiResponse(initResponse);
       setLastOrderId(orderId);
       
-      // Aquí se integraría la lógica para confirmar el pago con Stripe/PayPal
-      // Por ahora, simulamos una finalización exitosa.
-      console.log(`Iniciando pago para la orden ${orderId} por un total de ${total}`);
-      console.log(`Client Secret (Stripe): ${clientSecret}`);
-
-      // Simulación de espera de pago...
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      setIsSuccessModalOpen(true);
-      if (clearCart) clearCart();
+      if (gateway === 'stripe' && sSecret) {
+        setStripeClientSecret(sSecret);
+      } else if (gateway === 'paypal' && pId) {
+        setPaypalOrderId(pId);
+      }
 
     } catch (error: any) {
       toast({
-        title: 'Error al procesar el pedido',
+        title: 'Error al iniciar el pago',
         description: error.message,
         variant: 'destructive',
       });
+      setActiveStep(4); // Regresar a un paso anterior
     } finally {
       setIsProcessing(false);
     }
-  };
+  }, [activeStep, form, apiFetch, gateway, toast]);
   
+  // Efecto para iniciar el pago cuando se llega al paso 5
+  useEffect(() => {
+    if (activeStep === 5) {
+      initializePayment();
+    }
+  }, [activeStep, initializePayment]);
+  
+  const onPaymentSuccess = (orderId: number) => {
+    setLastOrderId(orderId);
+    setIsSuccessModalOpen(true);
+    if(clearCart) clearCart();
+  }
+
+
   if (authLoading || !user) {
     return (
         <div className="flex-grow flex items-center justify-center">
@@ -152,7 +178,7 @@ const CheckoutPageContent = () => {
     { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost } },
     { id: 3, component: StepTimeSlot, props: { setActiveStep } },
     { id: 4, component: StepDedication, props: { setActiveStep } },
-    { id: 5, component: StepPayment, props: { isProcessing } },
+    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, paypalOrderId, onPaymentSuccess, orderId: lastOrderId } },
   ];
 
   return (
@@ -172,7 +198,7 @@ const CheckoutPageContent = () => {
             <h1 className="text-3xl font-bold font-headline mb-8">Proceso de compra</h1>
             
             <FormProvider {...form}>
-                <form onSubmit={form.handleSubmit(handleFinalSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
+                <form className="grid lg:grid-cols-3 gap-8 items-start">
                     <div className="lg:col-span-2 space-y-4">
                        {steps.map(({ id, component: Component, props }) => (
                             <Component key={id} isActive={activeStep === id} {...props} />
@@ -180,9 +206,12 @@ const CheckoutPageContent = () => {
                     </div>
                     <div className="lg:col-span-1 space-y-6">
                         <OrderSummary shippingCost={shippingCost} />
-                         <Button type="submit" size="lg" className="w-full text-lg" loading={isProcessing} disabled={isProcessing || activeStep !== 5 || !form.formState.isValid}>
-                            <Lock className="mr-2 h-4 w-4" /> Pagar y Confirmar Pedido
-                        </Button>
+                         {activeStep === 5 && isProcessing && (
+                            <div className="flex items-center justify-center text-muted-foreground">
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Preparando pasarela de pago...
+                            </div>
+                        )}
                     </div>
                 </form>
             </FormProvider>
@@ -201,10 +230,14 @@ const CheckoutPageContent = () => {
 
 export default function CheckoutPage() {
     return (
-        <div className="flex min-h-screen flex-col bg-background">
-            <Header />
-            <CheckoutPageContent />
-            <Footer />
-        </div>
+        <Elements stripe={stripePromise}>
+            <PayPalScriptProvider options={{ "client-id": PAYPAL_CLIENT_ID, currency: "MXN", intent: "capture" }}>
+                <div className="flex min-h-screen flex-col bg-background">
+                    <Header />
+                    <CheckoutPageContent />
+                    <Footer />
+                </div>
+            </PayPalScriptProvider>
+        </Elements>
     )
 }

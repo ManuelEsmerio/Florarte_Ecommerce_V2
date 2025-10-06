@@ -1,3 +1,4 @@
+
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -20,6 +21,24 @@ type InitializeCheckoutParams = {
 type InitializeCheckoutResult = {
     orderId: number | null;
     total: number | null;
+    result: number;
+    message: string;
+}
+
+type FinalizePaymentParams = {
+    p_gateway: string;
+    p_intent_id_opt: string | null;
+    p_transaction_id_opt: string | null;
+    p_status: string;
+    p_amount_captured: number;
+    p_fee_amount_opt: number | null;
+    p_currency: string;
+    p_raw_event_json: string;
+    p_order_id_opt: number | null;
+}
+
+type FinalizePaymentResult = {
+    orderId: number | null;
     result: number;
     message: string;
 }
@@ -222,6 +241,35 @@ export const orderRepository = {
     return {
       orderId: result.orderId,
       total: result.total,
+      result: Number(result.result),
+      message: result.message,
+    };
+  },
+  
+  /**
+   * Llama al SP para finalizar un pago desde un webhook.
+   */
+  async finalizePayment(params: FinalizePaymentParams): Promise<FinalizePaymentResult> {
+    const {
+        p_gateway, p_intent_id_opt, p_transaction_id_opt, p_status,
+        p_amount_captured, p_fee_amount_opt, p_currency, p_raw_event_json,
+        p_order_id_opt
+    } = params;
+
+    const sql = 'CALL sp_Payment_Finalize(?, ?, ?, ?, ?, ?, ?, ?, ?, @o_order_id, @o_result, @o_message)';
+    
+    const queryParams = [
+        p_gateway, p_intent_id_opt, p_transaction_id_opt, p_status,
+        p_amount_captured, p_fee_amount_opt, p_currency, p_raw_event_json,
+        p_order_id_opt
+    ];
+
+    await db.query(sql, queryParams);
+    
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_order_id as orderId, @o_result as result, @o_message as message');
+    
+    return {
+      orderId: result.orderId,
       result: Number(result.result),
       message: result.message,
     };

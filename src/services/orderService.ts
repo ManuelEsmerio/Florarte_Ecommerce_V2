@@ -1,3 +1,4 @@
+
 // src/services/orderService.ts
 import { orderRepository } from '../repositories/orderRepository';
 import { mapDbOrderToOrder, mapDbOrderItemsToOrderItems } from '../mappers/orderMapper';
@@ -18,7 +19,7 @@ type InitializeCheckoutParams = {
     signature: string;
     deliveryNotes?: string;
     gateway: string;
-    currency: string;
+    currency?: string;
 }
 
 /**
@@ -178,7 +179,7 @@ export const orderService = {
         p_signature: signature,
         p_delivery_notes: deliveryNotes || '',
         p_gateway: gateway,
-        p_currency: currency,
+        p_currency: currency || 'MXN',
     };
     
     const result = await orderRepository.initializeCheckout(spParams);
@@ -188,5 +189,38 @@ export const orderService = {
     }
 
     return { orderId: result.orderId, total: result.total };
+  },
+  
+  /**
+   * Finaliza una orden desde un webhook de pago.
+   */
+  async finalizeOrderFromWebhook(params: {
+    gateway: string;
+    intentId: string;
+    transactionId: string | null;
+    status: string;
+    amountCaptured: number;
+    currency: string;
+    rawEvent: string;
+  }) {
+    const { gateway, intentId, transactionId, status, amountCaptured, currency, rawEvent } = params;
+
+    const result = await orderRepository.finalizePayment({
+      p_gateway: gateway,
+      p_intent_id_opt: intentId,
+      p_transaction_id_opt: transactionId,
+      p_status: status,
+      p_amount_captured: amountCaptured,
+      p_fee_amount_opt: null, // Podría calcularse o venir del evento
+      p_currency: currency,
+      p_raw_event_json: rawEvent,
+      p_order_id_opt: null, // El SP debería poder encontrarlo por el intentId
+    });
+
+    if (result.result <= 0) {
+      throw new Error(`Error al finalizar el pago: ${result.message}`);
+    }
+
+    return { success: true, orderId: result.orderId, message: result.message };
   },
 };
