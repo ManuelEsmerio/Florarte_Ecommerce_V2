@@ -83,12 +83,14 @@ export const categoryService = {
         imageUrl = await saveCategoryImage(imageFile, id);
     }
 
+    const { id: categoryId, ...updateData } = data;
+
     const updateParams = {
-        name: data.name,
-        description: data.description,
-        parent_id: data.parent_id || null,
+        name: updateData.name,
+        description: updateData.description,
+        parent_id: updateData.parent_id || null,
         image_url: imageUrl,
-        show_on_home: data.show_on_home,
+        show_on_home: updateData.show_on_home,
     };
     
     await dbWithAudit(editorId, async conn => {
