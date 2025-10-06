@@ -22,7 +22,6 @@ import { ComplementCard, ComplementCardSkeleton } from './ComplementCard';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { Separator } from './ui/separator';
 import { ComplementCategoryModal } from './ComplementCategoryModal';
-import { ComplementSlider } from './ComplementSlider';
 
 interface AddedToCartModalProps {
   isOpen: boolean;
