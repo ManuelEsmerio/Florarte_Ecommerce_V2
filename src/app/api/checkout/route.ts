@@ -8,11 +8,13 @@ import { ZodError } from 'zod';
 
 /**
  * POST /api/checkout
- * Endpoint protegido para procesar la finalización de una compra.
+ * Inicia el proceso de checkout. Llama al SP para validar el carrito,
+ * crear la orden en estado 'pendiente_pago' y devolver el ID y total.
  */
 export async function POST(req: NextRequest) {
   try {
     const session: UserSession | null = await getDecodedToken(req);
+    // Para el checkout, el usuario DEBE estar autenticado.
     if (!session?.dbId) {
       return errorHandler(new Error('Acceso denegado. Se requiere autenticación.'), 401);
     }
@@ -20,36 +22,27 @@ export async function POST(req: NextRequest) {
     const sessionId = getSessionId(req);
     const body = await req.json();
 
-    const orderData = {
+    const orderInput = {
         userId: session.dbId,
         sessionId,
-        ...body
+        ...body,
+        gateway: body.gateway || 'stripe', // 'stripe' o 'paypal'
+        currency: body.currency || 'MXN',
     };
     
-    // El servicio ahora maneja los valores por defecto para el pago de prueba.
-    const { newOrderId } = await orderService.createFullOrderTest({
-        userId: orderData.userId,
-        sessionId: orderData.sessionId,
-        addressId: orderData.addressId,
-        couponCode: orderData.couponCode,
-        pointsToRedeem: orderData.pointsToRedeem || 0,
-        deliveryDate: orderData.deliveryDate,
-        deliveryTimeSlot: orderData.deliveryTimeSlot,
-        dedication: orderData.dedication,
-        isAnonymous: orderData.isAnonymous,
-        signature: orderData.signature,
-        deliveryNotes: orderData.deliveryNotes,
-        paymentMethod: 'stripe', // 'stripe' o 'paypal' según corresponda
-        paymentTxnId: `txn_${Date.now()}`, // ID de transacción del proveedor de pago
-        paymentStatusCode: 'exitoso' // 'exitoso' o 'fallido'
-    });
+    // El servicio ahora llama al nuevo sp_Checkout_Init
+    const { orderId, total } = await orderService.initializeCheckout(orderInput);
     
-    return successResponse({ orderId: newOrderId }, 201);
+    // Aquí, en un paso futuro, se crearía el PaymentIntent de Stripe o la Order de PayPal
+    // usando el orderId y el total devueltos.
+    
+    // Por ahora, devolvemos el resultado de la inicialización.
+    return successResponse({ orderId, total }, 201);
   } catch (error) {
     if (error instanceof ZodError) {
       return errorHandler(error, 400);
     }
-    console.error('[API_CHECKOUT_POST_ERROR]', error);
+    console.error('[API_CHECKOUT_INIT_ERROR]', error);
     return errorHandler(error);
   }
 }

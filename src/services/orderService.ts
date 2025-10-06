@@ -6,22 +6,19 @@ import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 
-type CreateOrderParams = {
+type InitializeCheckoutParams = {
     userId: number;
     sessionId: string | null;
     addressId: number;
     couponCode: string | null;
-    pointsToRedeem: number;
-    paymentMethod?: string;
-    paymentAmount?: number;
-    paymentTxnId?: string;
-    paymentStatusCode?: 'pendiente' | 'exitoso' | 'fallido';
     deliveryDate: string;
     deliveryTimeSlot: string;
     dedication: string;
     isAnonymous: boolean;
     signature: string;
     deliveryNotes?: string;
+    gateway: string;
+    currency: string;
 }
 
 /**
@@ -158,84 +155,38 @@ export const orderService = {
   },
 
   /**
-   * Crea una orden completa usando un Stored Procedure de prueba que simula un pago.
-   * No requiere detalles de pago reales.
-   * @param params - Los datos necesarios para crear la orden.
-   * @returns Una promesa que resuelve al ID de la nueva orden.
+   * Inicia el proceso de checkout llamando al SP correspondiente.
+   * Este es el primer paso del flujo de pago de 2 fases.
+   * @param params - Los datos necesarios para iniciar el checkout.
+   * @returns Una promesa que resuelve al ID de la nueva orden y el total a pagar.
    */
-  async createFullOrderTest(params: CreateOrderParams) {
+  async initializeCheckout(params: InitializeCheckoutParams): Promise<{ orderId: number, total: number }> {
     const { 
         userId, addressId, sessionId, deliveryDate, deliveryTimeSlot, dedication, isAnonymous,
-        signature, deliveryNotes, couponCode, pointsToRedeem
+        signature, deliveryNotes, couponCode, gateway, currency
     } = params;
 
     const spParams = {
+        p_session_id: sessionId,
         p_user_id: userId,
         p_address_id: addressId,
-        p_cart_session_id: sessionId,
-        p_coupon_code: couponCode,
-        p_points_to_redeem: pointsToRedeem,
+        p_coupon_code_opt: couponCode,
         p_delivery_date: deliveryDate,
         p_delivery_time_slot: deliveryTimeSlot,
         p_dedication: dedication,
         p_is_anonymous: isAnonymous,
         p_signature: signature,
         p_delivery_notes: deliveryNotes || '',
-        p_payment_method: params.paymentMethod || 'tarjeta',
-        p_payment_transaction_id: params.paymentTxnId || 'TXN_PENDIENTE',
-        p_payment_status_code: params.paymentStatusCode || 'exitoso' as const,
+        p_gateway: gateway,
+        p_currency: currency,
     };
     
-    const result = await dbWithAudit(userId, (conn) =>
-        orderRepository.finalizeOrderTest(spParams)
-    );
+    const result = await orderRepository.initializeCheckout(spParams);
     
-    if (result.result <= 0) {
-        throw new Error(result.message);
+    if (result.result <= 0 || !result.orderId || result.total === null) {
+        throw new Error(result.message || 'Error desconocido al iniciar el checkout.');
     }
 
-    return { newOrderId: result.orderId };
+    return { orderId: result.orderId, total: result.total };
   },
-
-  /**
-   * Crea una orden completa usando un Stored Procedure real, incluyendo detalles de pago.
-   * @param params - Los datos necesarios para crear la orden, incluyendo información del pago.
-   * @returns Una promesa que resuelve al ID de la nueva orden.
-   */
-  async createFullOrderReal(params: CreateOrderParams) {
-    const { 
-        userId, addressId, sessionId, deliveryDate, deliveryTimeSlot, dedication, isAnonymous,
-        signature, deliveryNotes, couponCode, pointsToRedeem, paymentMethod, paymentAmount, paymentTxnId, paymentStatusCode
-    } = params;
-
-    if (!paymentMethod || !paymentAmount || !paymentTxnId || !paymentStatusCode) {
-      throw new Error("Faltan detalles del pago para crear una orden real.");
-    }
-
-    const result = await dbWithAudit(userId, (conn) =>
-        orderRepository.finalizeOrderReal({
-            p_user_id: userId,
-            p_address_id: addressId,
-            p_cart_session_id: sessionId,
-            p_coupon_code: couponCode,
-            p_points_to_redeem: pointsToRedeem,
-            p_delivery_date: deliveryDate,
-            p_delivery_time_slot: deliveryTimeSlot,
-            p_dedication: dedication,
-            p_is_anonymous: isAnonymous,
-            p_signature: signature,
-            p_delivery_notes: deliveryNotes || '',
-            p_payment_method: paymentMethod,
-            p_payment_transaction_id: paymentTxnId,
-            p_payment_amount: paymentAmount,
-            p_payment_status_code: paymentStatusCode,
-        })
-    );
-
-    if (result.result <= 0) {
-        throw new Error(result.message);
-    }
-
-    return { newOrderId: result.orderId };
-  }
 };
