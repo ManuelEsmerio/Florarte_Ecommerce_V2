@@ -1,4 +1,3 @@
-
 // src/services/cartService.ts
 import { cartRepository } from '../repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '../mappers/cartMapper';
@@ -12,6 +11,7 @@ interface ItemParams {
   productId: number;
   variantId: number | null;
   quantity: number;
+  unitPrice: number;
   customPhotoUrl: string | null;
   customPhotoFile?: File | null;
   isComplement?: boolean;
@@ -57,15 +57,21 @@ export const cartService = {
     }
     
     let finalPhotoUrl = params.customPhotoUrl;
+    let customPhotoId: string | null = null;
+
     if (params.customPhotoFile) {
         const sessionId = params.sessionId || `user_${params.userId}`;
         if (!sessionId) throw new Error('No se pudo determinar un identificador de sesión para guardar la foto.');
-        finalPhotoUrl = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
+        
+        const {filePath, fileUUID} = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
+        finalPhotoUrl = filePath;
+        customPhotoId = fileUUID;
     }
     
     const repoParams = {
         ...params,
         customPhotoUrl: finalPhotoUrl,
+        customPhotoId: customPhotoId,
         mode: params.mode || 'add'
     };
     
@@ -85,7 +91,20 @@ export const cartService = {
     if (newQuantity < 1) {
       await this.removeItem(cartItemId, identity);
     } else {
-      await cartRepository.updateItemQuantity(cartItemId, newQuantity);
+      // Necesitamos el precio para llamar a la nueva versión Lite
+      const item = await cartRepository.findItemById(cartItemId);
+      if(!item) throw new Error("Artículo no encontrado en el carrito.");
+
+      await this.upsertItem({
+        sessionId: identity.sessionId,
+        userId: identity.userId,
+        productId: item.product_id,
+        variantId: item.variant_id,
+        quantity: newQuantity,
+        unitPrice: item.unit_price,
+        customPhotoUrl: item.custom_photo_url,
+        mode: 'set'
+      });
     }
     await cartRepository.revalidateCoupons(identity);
   },
@@ -123,6 +142,7 @@ export const cartService = {
         productId: item.product_id,
         variantId: item.variant_id,
         quantity: item.quantity,
+        unitPrice: item.unit_price, // Necesitamos el precio
         customPhotoUrl: item.custom_photo_url,
         mode: 'add'
       });

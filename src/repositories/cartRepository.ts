@@ -1,4 +1,3 @@
-
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -10,16 +9,16 @@ type UpsertParams = {
     productId: number;
     variantId: number | null;
     quantity: number;
+    unitPrice: number;
     customPhotoUrl: string | null;
-    isComplement?: boolean;
-    parentCartItemId?: string | null;
+    customPhotoId: string | null;
 }
 
 type UpsertResult = {
     cart_item_id: number | null;
+    quantity: number;
     result: number;
     message: string;
-    subtotal: number;
 }
 
 type GetContentsParams = {
@@ -109,27 +108,27 @@ export const cartRepository = {
    * Llama al SP para añadir/actualizar un PRODUCTO en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { mode, sessionId, userId, productId, variantId, quantity, customPhotoUrl, isComplement, parentCartItemId } = params;
+    const { mode, sessionId, userId, productId, variantId, quantity, unitPrice, customPhotoUrl, customPhotoId } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, @o_cart_item_id, @o_result, @o_message, @o_subtotal, @o_total)';
+    const sql = 'CALL sp_Cart_UpsertItem_Lite(?, ?, ?, ?, ?, ?, ?, ?, ?, @o_cart_item_id, @o_quantity, @o_result, @o_message)';
     await db.query(sql, [
-        mode || 'add',
         sessionId,
         userId,
         productId,
         variantId,
         quantity,
+        unitPrice,
+        mode || 'add',
         customPhotoUrl,
-        isComplement,
-        parentCartItemId
+        customPhotoId
     ]);
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_cart_item_id as cart_item_id, @o_result as result, @o_message as message, @o_subtotal as subtotal, @o_total as total');
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_cart_item_id as cart_item_id, @o_quantity as quantity, @o_result as result, @o_message as message');
     
     return {
         cart_item_id: result.cart_item_id,
+        quantity: Number(result.quantity || 0),
         result: Number(result.result),
         message: result.message,
-        subtotal: Number(result.subtotal || 0),
     };
   },
 

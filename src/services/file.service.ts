@@ -88,21 +88,23 @@ export async function saveAnnouncementImage(file: File, announcementId: string |
 
 /**
  * Guarda la foto personalizada de un artículo del carrito.
+ * @returns Un objeto con la ruta del archivo y un UUID único para el archivo.
  */
-export async function saveCartPhoto(file: File, sessionId: string, productId: number): Promise<string> {
+export async function saveCartPhoto(file: File, sessionId: string, productId: number): Promise<{ filePath: string, fileUUID: string }> {
     const webpBuffer = await sharp(Buffer.from(await file.arrayBuffer()))
         .webp({ quality: 75 })
         .toBuffer();
     
-    const uniqueFilename = `photo-${productId}-${Date.now()}.webp`;
+    const fileUUID = uuidv4();
+    const uniqueFilename = `photo-${productId}-${fileUUID}.webp`;
     const publicDir = path.join(process.cwd(), 'public', 'images', 'carts', sessionId);
     const filePath = path.join(publicDir, uniqueFilename);
 
     await ensureDirectoryExists(publicDir);
     await fs.writeFile(filePath, webpBuffer);
 
-    // Para fotos de carrito, devolvemos la ruta relativa para guardarla en la BD
-    return `images/carts/${sessionId}/${uniqueFilename}`;
+    const relativePath = `images/carts/${sessionId}/${uniqueFilename}`;
+    return { filePath: relativePath, fileUUID: fileUUID };
 }
 
 

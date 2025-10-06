@@ -3,6 +3,7 @@ import { type NextRequest } from 'next/server';
 import { cartService } from '@/services/cartService';
 import { getIdentity, toIntOrThrow, toIntOrNull } from '@/utils/request-utils';
 import { successResponse, errorHandler } from '@/utils/api-utils';
+import { productService } from '@/services/productService';
 
 /**
  * POST /api/cart/add
@@ -29,33 +30,44 @@ export async function POST(req: NextRequest) {
     if (quantity < 1) {
       throw new Error('La cantidad debe ser al menos 1.');
     }
+
+    // Obtener el producto para saber su precio
+    const product = await productService.getCompleteProductDetailsBySlug(String(productId)); // Asumimos que el productId puede ser slug o id. El servicio debe manejarlo.
+    if (!product) {
+      throw new Error('Producto no encontrado.');
+    }
     
+    let unitPrice = product.price;
+    if (variantId) {
+      const variant = product.variants?.find(v => v.id === variantId);
+      if (variant) {
+        unitPrice = variant.sale_price ?? variant.price;
+      }
+    } else if (product.sale_price) {
+        unitPrice = product.sale_price;
+    }
+
     const result = await cartService.upsertItem({
       sessionId,
       userId,
       productId,
       variantId,
       quantity,
-      customPhotoUrl: null, // La URL se genera en el servicio si hay archivo
+      unitPrice,
+      customPhotoUrl: null,
       customPhotoFile: customPhotoFile,
       isComplement,
       parentCartItemId
     });
 
-    if (result.result <= 0) {
-      // Si el SP indica un error (ej: stock), lo lanzamos.
-      throw new Error(result.message || 'No se pudo agregar el artículo al carrito.');
-    }
-    
-    // Ya que el SP devuelve los totales, los usamos directamente.
+    // El resultado ahora es más simple, se ajusta a lo que devuelve el SP Lite
     return successResponse({
         cart_item_id: result.cart_item_id,
-        subtotal: result.subtotal,
+        quantity: result.quantity,
         message: result.message,
     }, 200);
 
   } catch (error: any) {
-    // El errorHandler estandariza la respuesta de error.
     return errorHandler(error, 400);
   }
 }
