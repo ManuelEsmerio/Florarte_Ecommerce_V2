@@ -17,8 +17,8 @@ const announcementSchema = z.object({
   image_url: z.string().optional(),
   image_mobile_url: z.string().optional().nullable(),
   is_active: z.boolean().default(true),
-  start_at: z.date().optional().nullable(),
-  end_at: z.date().optional().nullable(),
+  start_at: z.coerce.date().optional().nullable(),
+  end_at: z.coerce.date().optional().nullable(),
   sort_order: z.coerce.number().int().default(0),
 });
 
@@ -41,7 +41,7 @@ export async function getAllAnnouncements(): Promise<Announcement[]> {
 /**
  * Obtiene solo los anuncios activos y vigentes para mostrar en la tienda.
  */
-export async function getActiveAnnouncements(): Promise<Omit<Announcement, 'is_active' | 'sort_order'>[]> {
+export async function getActiveAnnouncements(): Promise<Omit<Announcement, 'is_active' | 'sort_order'>> {
   const allAnnouncements = await announcementRepository.findAll();
   const now = new Date();
 
