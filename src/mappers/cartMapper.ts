@@ -1,4 +1,3 @@
-
 // src/mappers/cartMapper.ts
 import type { CartItem } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
@@ -31,7 +30,7 @@ export function mapDbCartItemToCartItem(dbItem: any): CartItem {
   return {
     id: dbItem.product_id,
     cartItemId: dbItem.id.toString(), // El ID único del renglón en el carrito
-    name: dbItem.product_name, // Dejamos el nombre original, el frontend le añadirá "(con mini foto)"
+    name: dbItem.product_name,
     slug: dbItem.product_slug,
     code: dbItem.variant_code || dbItem.product_sku_short,
     description: null, 
