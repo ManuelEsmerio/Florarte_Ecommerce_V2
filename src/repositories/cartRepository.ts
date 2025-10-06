@@ -1,3 +1,4 @@
+
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -150,6 +151,19 @@ export const cartRepository = {
       return result.affectedRows > 0;
   },
   
+  /**
+   * Realiza un borrado lógico de todos los artículos del carrito para un usuario o sesión.
+   */
+  async clearCart({ userId, sessionId }: GetContentsParams): Promise<boolean> {
+    const whereClause = userId ? 'user_id = ?' : 'session_id = ?';
+    const whereParam = userId || sessionId;
+    if (!whereParam) return false;
+
+    const sql = `UPDATE cart_items_stage SET is_deleted = 1, deleted_at = NOW() WHERE ${whereClause}`;
+    const [result] = await db.query<ResultSetHeader>(sql, [whereParam]);
+    return result.affectedRows > 0;
+  },
+
   /**
    * Llama al SP para revalidar los cupones aplicados a un carrito.
    */

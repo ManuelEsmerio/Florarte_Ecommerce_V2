@@ -29,3 +29,23 @@ export async function GET(req: NextRequest) {
     return errorHandler(error);
   }
 }
+
+/**
+ * DELETE /api/cart
+ * Vacía el carrito para la sesión/usuario actual.
+ */
+export async function DELETE(req: NextRequest) {
+  try {
+    const { userId, sessionId } = await getIdentity(req);
+    
+    if (!sessionId && !userId) {
+      return successResponse({ message: 'El carrito ya está vacío.' });
+    }
+
+    await cartService.clearCart({ userId, sessionId });
+    
+    return successResponse({ message: 'El carrito ha sido vaciado.' });
+  } catch (error) {
+    return errorHandler(error);
+  }
+}

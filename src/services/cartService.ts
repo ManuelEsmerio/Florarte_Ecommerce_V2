@@ -1,3 +1,4 @@
+
 // src/services/cartService.ts
 import { cartRepository } from '../repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '../mappers/cartMapper';
@@ -95,6 +96,13 @@ export const cartService = {
   async removeItem(cartItemId: number, identity: GetContentsParams) {
     await cartRepository.deleteItem(cartItemId);
     await cartRepository.revalidateCoupons(identity);
+  },
+
+  /**
+   * Elimina todos los artículos del carrito para un usuario o sesión.
+   */
+  async clearCart(identity: GetContentsParams) {
+    await cartRepository.clearCart(identity);
   },
 
   /**

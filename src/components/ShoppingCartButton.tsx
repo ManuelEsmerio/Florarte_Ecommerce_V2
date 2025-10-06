@@ -3,7 +3,7 @@
 
 import { useCart } from "@/context/CartContext";
 import { Button } from "./ui/button";
-import { ShoppingBag, X, Camera } from "lucide-react";
+import { ShoppingBag, X, Camera, Trash2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 import Image from 'next/image';
 import { Input } from "./ui/input";
@@ -34,7 +34,7 @@ const CartItemSkeleton = () => (
 );
 
 const ShoppingCartButton = () => {
-    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId, isLoading, subtotal } = useCart();
+    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId, isLoading, subtotal, clearCart } = useCart();
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -59,8 +59,14 @@ const ShoppingCartButton = () => {
                 </Button>
             </SheetTrigger>
             <SheetContent className="w-[90vw] sm:w-[500px] sm:max-w-none flex flex-col">
-                <SheetHeader>
+                <SheetHeader className="flex-row justify-between items-center">
                     <SheetTitle className="text-2xl font-bold font-headline">Carrito de Compras</SheetTitle>
+                    {isClient && cart.length > 0 && (
+                        <Button variant="outline" size="sm" onClick={clearCart} className="flex items-center gap-2">
+                            <Trash2 className="w-4 h-4" />
+                            Vaciar carrito
+                        </Button>
+                    )}
                 </SheetHeader>
                 <div className="flex-grow overflow-y-auto pr-4 -mr-4 my-4">
                     {isLoading && cart.length === 0 ? (

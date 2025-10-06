@@ -256,14 +256,22 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal);
   };
 
-  const clearCart = useCallback(() => {
+  const clearCart = useCallback(async () => {
+    const originalCart = [...cart];
     setCart([]);
     setSubtotal(0);
     setAppliedCoupon(null);
-    setSelectedCity(null);
-    setDeliveryDate(null);
-    setShippingCost(null);
-  }, []);
+    toast({ title: 'Carrito vaciado', description: 'Todos los productos han sido eliminados.' });
+
+    try {
+      const response = await apiFetch('/api/cart', { method: 'DELETE' });
+      await handleApiResponse(response);
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'No se pudo vaciar el carrito en el servidor. Reintentando...', variant: 'destructive'});
+      setCart(originalCart); // Revert optimistic update
+      // Optionally, retry or handle more gracefully
+    }
+  }, [cart, toast]);
 
   const applyCoupon = async (code: string) => {
     try {
