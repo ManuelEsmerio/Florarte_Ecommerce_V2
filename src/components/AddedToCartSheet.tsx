@@ -85,12 +85,6 @@ export function AddedToCartSheet({
                         <p className="text-muted-foreground text-sm sm:text-base">{productName}</p>
                     </div>
                  </div>
-                <SheetClose asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0">
-                        <X className="h-5 w-5" />
-                        <span className="sr-only">Cerrar</span>
-                    </Button>
-                </SheetClose>
             </div>
           </SheetHeader>
           
