@@ -22,7 +22,7 @@ interface ComplementSliderProps {
 }
 
 const ComplementCardSkeleton = () => (
-    <CarouselItem className="pl-3 basis-1/2 sm:basis-1/3 md:basis-1/4">
+    <CarouselItem className="pl-2 basis-2/5 sm:basis-1/3 lg:basis-1/4">
         <Card className="flex flex-col h-full overflow-hidden">
             <Skeleton className="w-full aspect-square" />
             <CardContent className="p-2 text-center flex-grow flex flex-col justify-center">
@@ -49,7 +49,6 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
       try {
         const res = await fetch(`/api/products/${product.slug}/complements`);
         const data = await handleApiResponse(res, { complements: [] });
-        // Fetch more than 4 to know if "Ver más" is needed
         setComplements(data.complements || []);
       } catch (error) {
         console.error("Failed to fetch complements:", error);
@@ -81,7 +80,7 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
         </div>
         <div className="relative -mx-2">
             <Carousel opts={{ align: 'start', skipSnaps: true }} className="w-full">
-            <CarouselContent className="-ml-3">
+            <CarouselContent className="-ml-2">
                 {isLoading ? (
                     Array.from({ length: 4 }).map((_, index) => (
                         <ComplementCardSkeleton key={index} />
@@ -89,7 +88,7 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                 ) : (
                     <>
                     {itemsToShow.map((complement) => (
-                        <CarouselItem key={complement.id} className="pl-3 basis-1/2 sm:basis-1/3 md:basis-1/4">
+                        <CarouselItem key={complement.id} className="pl-2 basis-2/5 sm:basis-1/3 lg:basis-1/4">
                             <ComplementCard
                                 complement={complement}
                                 onQuickView={() => handleQuickView(complement)}
@@ -98,7 +97,7 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                         </CarouselItem>
                     ))}
                      {showMoreCard && (
-                       <CarouselItem className="pl-3 basis-1/2 sm:basis-1/3 md:basis-1/4">
+                       <CarouselItem className="pl-2 basis-2/5 sm:basis-1/3 lg:basis-1/4">
                             <Card className="h-full flex items-center justify-center bg-secondary hover:bg-muted transition-colors cursor-pointer" onClick={() => setIsCategoryModalOpen(true)}>
                                 <div className="text-center p-2">
                                     <p className="font-bold text-primary">Ver más</p>

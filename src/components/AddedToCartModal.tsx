@@ -17,6 +17,7 @@ import { useMemo } from 'react';
 import { Separator } from './ui/separator';
 import { ComplementSlider } from './ComplementSlider';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 interface AddedToCartModalProps {
   isOpen: boolean;
@@ -64,7 +65,7 @@ export function AddedToCartModal({
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <DialogContent 
-          className="sm:max-w-3xl" 
+          className="sm:max-w-3xl p-4 sm:p-6" 
           onInteractOutside={(e) => e.preventDefault()}
         >
           <DialogHeader>
@@ -72,7 +73,7 @@ export function AddedToCartModal({
           </DialogHeader>
           <div className="py-4 space-y-6">
             <div className="flex items-center gap-4">
-               <div className="relative h-24 w-24 flex-shrink-0">
+               <div className="relative h-20 w-20 sm:h-24 sm:w-24 flex-shrink-0">
                   <Image
                     src={imageToShow}
                     alt={product.name}
@@ -85,7 +86,7 @@ export function AddedToCartModal({
                     <CheckCircle className="h-5 w-5 text-green-500" />
                     <h3 className="text-lg font-bold">Agregaste al carrito</h3>
                   </div>
-                  <p className="text-muted-foreground">{productName}</p>
+                  <p className="text-muted-foreground text-sm sm:text-base">{productName}</p>
                </div>
             </div>
 
