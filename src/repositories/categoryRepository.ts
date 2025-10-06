@@ -71,17 +71,17 @@ export const categoryRepository = {
   },
   
   async update(connection: PoolConnection, id: number, data: any): Promise<boolean> {
-    const sql = 'CALL sp_Category_Update(?, ?, ?, ?, ?, ?, ?, ?, @o_slug, @o_result, @o_message)';
+    const sql = 'CALL sp_Category_Update(?, ?, ?, ?, ?, ?, ?, @o_slug, @o_result, @o_message)';
     const [result] = await connection.query<ResultSetHeader>(sql, [
       id,
       data.name,
-      '', // slug_opt, se regenera desde el nombre
-      null, // prefix
+      null, // slug_opt, se regenera desde el nombre
       data.description,
       data.parent_id,
       data.image_url,
       data.show_on_home ? 1 : 0
     ]);
+    // El SP maneja la lógica de salida, aquí solo verificamos si la ejecución fue exitosa a nivel de DB
     return result.affectedRows > 0;
   },
 
