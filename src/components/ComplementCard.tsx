@@ -54,7 +54,7 @@ export function ComplementCard({ complement, parentCartItemId, onQuickView }: Co
         <Button
           size="icon"
           className={cn(
-            "absolute top-2 right-2 h-8 w-8 rounded-full transition-all duration-200",
+            "absolute top-2 right-2 h-7 w-7 rounded-full transition-all duration-200",
             isSelected ? "bg-green-500 hover:bg-green-600 text-white" : "bg-primary text-primary-foreground hover:bg-primary/90"
           )}
           onClick={handleToggle}
@@ -62,11 +62,11 @@ export function ComplementCard({ complement, parentCartItemId, onQuickView }: Co
           aria-label={isSelected ? "Quitar complemento" : "Agregar complemento"}
         >
           {isUpdatingThis ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : isSelected ? (
-            <Check className="h-4 w-4" />
+            <Check className="h-3.5 w-3.5" />
           ) : (
-            <PlusCircle className="h-4 w-4" />
+            <PlusCircle className="h-3.5 w-3.5" />
           )}
         </Button>
       </CardContent>

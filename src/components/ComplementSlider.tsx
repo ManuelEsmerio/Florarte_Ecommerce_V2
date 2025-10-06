@@ -22,7 +22,7 @@ interface ComplementSliderProps {
 }
 
 const ComplementCardSkeleton = () => (
-    <div className="col-span-1">
+    <CarouselItem className="pl-3 basis-1/2 sm:basis-1/3 md:basis-1/4">
         <Card className="flex flex-col h-full overflow-hidden">
             <Skeleton className="w-full aspect-square" />
             <CardContent className="p-2 text-center flex-grow flex flex-col justify-center">
@@ -32,7 +32,7 @@ const ComplementCardSkeleton = () => (
                 </div>
             </CardContent>
         </Card>
-    </div>
+    </CarouselItem>
 );
 
 export function ComplementSlider({ product, parentCartItemId }: ComplementSliderProps) {
@@ -49,8 +49,8 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
       try {
         const res = await fetch(`/api/products/${product.slug}/complements`);
         const data = await handleApiResponse(res, { complements: [] });
-        // Limitar a 4 complementos para dejar espacio al "Ver más"
-        setComplements((data.complements || []).slice(0, 4));
+        // Fetch more than 4 to know if "Ver más" is needed
+        setComplements(data.complements || []);
       } catch (error) {
         console.error("Failed to fetch complements:", error);
       } finally {
@@ -70,23 +70,26 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
     return null;
   }
 
+  const itemsToShow = complements.slice(0, 4);
+  const showMoreCard = complements.length > 4;
+
   return (
     <>
       <div className="space-y-4">
         <div className="flex justify-between items-center">
             <h3 className="text-base font-semibold">Complementa tu regalo</h3>
         </div>
-        <div className="relative">
+        <div className="relative -mx-2">
             <Carousel opts={{ align: 'start', skipSnaps: true }} className="w-full">
-            <CarouselContent className="grid grid-cols-5 gap-3 -ml-0">
+            <CarouselContent className="-ml-3">
                 {isLoading ? (
-                    Array.from({ length: 5 }).map((_, index) => (
+                    Array.from({ length: 4 }).map((_, index) => (
                         <ComplementCardSkeleton key={index} />
                     ))
                 ) : (
                     <>
-                    {complements.map((complement) => (
-                        <CarouselItem key={complement.id} className="pl-0 col-span-1">
+                    {itemsToShow.map((complement) => (
+                        <CarouselItem key={complement.id} className="pl-3 basis-1/2 sm:basis-1/3 md:basis-1/4">
                             <ComplementCard
                                 complement={complement}
                                 onQuickView={() => handleQuickView(complement)}
@@ -94,19 +97,21 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                             />
                         </CarouselItem>
                     ))}
-                     <CarouselItem className="pl-0 col-span-1">
-                        <Card className="h-full flex items-center justify-center bg-secondary hover:bg-muted transition-colors cursor-pointer" onClick={() => setIsCategoryModalOpen(true)}>
-                           <div className="text-center p-2">
-                              <p className="font-bold text-primary">Ver más</p>
-                              <p className="text-xs text-muted-foreground">Explora todos los complementos</p>
-                           </div>
-                        </Card>
-                    </CarouselItem>
+                     {showMoreCard && (
+                       <CarouselItem className="pl-3 basis-1/2 sm:basis-1/3 md:basis-1/4">
+                            <Card className="h-full flex items-center justify-center bg-secondary hover:bg-muted transition-colors cursor-pointer" onClick={() => setIsCategoryModalOpen(true)}>
+                                <div className="text-center p-2">
+                                    <p className="font-bold text-primary">Ver más</p>
+                                    <p className="text-xs text-muted-foreground">Explora todos los complementos</p>
+                                </div>
+                            </Card>
+                        </CarouselItem>
+                     )}
                     </>
                 )}
             </CarouselContent>
-            <CarouselPrevious className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
-            <CarouselNext className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
+            <CarouselPrevious className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
+            <CarouselNext className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
             </Carousel>
         </div>
       </div>
