@@ -20,16 +20,17 @@ interface ComplementSliderProps {
 }
 
 const ComplementCardSkeleton = () => (
-  <Card className="flex flex-col h-full">
-    <Skeleton className="w-full aspect-square" />
-    <CardContent className="p-3 text-center flex-grow flex flex-col justify-between">
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-3/4 mx-auto" />
-        <Skeleton className="h-5 w-1/2 mx-auto" />
-      </div>
-      <Skeleton className="h-9 w-full mt-2" />
-    </CardContent>
-  </Card>
+    <CarouselItem className="pl-2 basis-1/3 sm:basis-1/4 lg:basis-1/5">
+        <Card className="flex flex-col h-full overflow-hidden">
+            <Skeleton className="w-full aspect-square" />
+            <CardContent className="p-2 text-center flex-grow flex flex-col justify-between">
+                <div className="space-y-2 flex-grow">
+                    <Skeleton className="h-4 w-3/4 mx-auto" />
+                    <Skeleton className="h-5 w-1/2 mx-auto" />
+                </div>
+            </CardContent>
+        </Card>
+    </CarouselItem>
 );
 
 export function ComplementSlider({ product, parentCartItemId }: ComplementSliderProps) {
@@ -61,8 +62,8 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
     setIsQuickViewOpen(true);
   };
   
-  if (isLoading || complements.length === 0) {
-    return null; // O un skeleton más grande si se prefiere
+  if (!isLoading && complements.length === 0) {
+    return null;
   }
 
   return (
@@ -71,42 +72,50 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
         <h3 className="text-base font-semibold">Complementa tu regalo</h3>
         <Carousel opts={{ align: 'start' }} className="w-full">
           <CarouselContent className="-ml-2">
-            {complements.map((complement) => (
-              <CarouselItem key={complement.id} className="pl-2 basis-1/3 sm:basis-1/4 lg:basis-1/5">
-                <Card
-                  onClick={() => handleQuickView(complement)}
-                  className="flex flex-col h-full overflow-hidden cursor-pointer group"
-                >
-                  <div className="relative aspect-square w-full">
-                    <Image
-                      src={complement.image}
-                      alt={complement.name}
-                      fill
-                      className="object-cover"
-                    />
-                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Eye className="h-6 w-6 text-white"/>
-                    </div>
-                  </div>
-                  <CardContent className="p-2 text-center flex-grow flex flex-col justify-between">
-                    <div>
-                      <p className="text-xs font-medium truncate">{complement.name}</p>
-                      <p className="text-sm font-bold text-primary">
-                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </CarouselItem>
-            ))}
-             <CarouselItem className="pl-2 basis-1/3 sm:basis-1/4 lg:basis-1/5">
-               <Link href="/categories/complementos" className="h-full">
-                 <Card className="flex flex-col h-full items-center justify-center bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
-                    <PlusCircle className="h-8 w-8 mb-2" />
-                    <span className="text-sm font-semibold text-center">Ver más</span>
-                </Card>
-               </Link>
-            </CarouselItem>
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, index) => (
+                <ComplementCardSkeleton key={index} />
+              ))
+            ) : (
+              <>
+                {complements.map((complement) => (
+                  <CarouselItem key={complement.id} className="pl-2 basis-1/3 sm:basis-1/4 lg:basis-1/5">
+                    <Card
+                      onClick={() => handleQuickView(complement)}
+                      className="flex flex-col h-full overflow-hidden cursor-pointer group"
+                    >
+                      <div className="relative aspect-square w-full">
+                        <Image
+                          src={complement.image}
+                          alt={complement.name}
+                          fill
+                          className="object-cover"
+                        />
+                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Eye className="h-6 w-6 text-white"/>
+                        </div>
+                      </div>
+                      <CardContent className="p-2 text-center flex-grow flex flex-col justify-between">
+                        <div>
+                          <p className="text-xs font-medium truncate">{complement.name}</p>
+                          <p className="text-sm font-bold text-primary">
+                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </CarouselItem>
+                ))}
+                 <CarouselItem className="pl-2 basis-1/3 sm:basis-1/4 lg:basis-1/5">
+                   <Link href="/categories/complementos" className="h-full">
+                     <Card className="flex flex-col h-full items-center justify-center bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                        <PlusCircle className="h-8 w-8 mb-2" />
+                        <span className="text-sm font-semibold text-center">Ver más</span>
+                    </Card>
+                   </Link>
+                </CarouselItem>
+              </>
+            )}
           </CarouselContent>
           <CarouselPrevious className="absolute -left-2 top-1/2 -translate-y-1/2 hidden sm:flex" />
           <CarouselNext className="absolute -right-2 top-1/2 -translate-y-1/2 hidden sm:flex" />
