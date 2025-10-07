@@ -16,7 +16,7 @@ interface ItemParams {
   customPhotoUrl: string | null;
   deliveryDate: string | null;
   deliveryTimeSlot: string | null;
-  customPhotoId?: string | null; // Hecho opcional
+  customPhotoId?: string | null;
 }
 
 interface GetContentsParams {
@@ -64,20 +64,17 @@ export const cartService = {
         p_session_id: sessionId,
         p_product_id: productId,
         p_variant_id: variantId,
-        p_quantity: quantity,
-        p_unit_price: unitPrice || 0,
+        p_custom_photo_id: null,
         p_is_complement: isComplement ? 1 : 0,
         p_parent_cart_item_id: parentCartItemId ? parseInt(parentCartItemId, 10) : null,
+        p_quantity: quantity,
+        p_unit_price: unitPrice || 0,
         p_custom_photo_url: customPhotoUrl,
         p_delivery_date: deliveryDate,
         p_delivery_time_slot: deliveryTimeSlot,
     };
     
     const result = await cartRepository.upsertItem(repoParams);
-    
-    if (result.result <= 0) {
-      throw new Error(result.message);
-    }
     
     return result;
   },
@@ -104,7 +101,6 @@ export const cartService = {
         customPhotoUrl: item.custom_photo_url,
         deliveryDate: item.delivery_date,
         deliveryTimeSlot: item.delivery_time_slot,
-        customPhotoId: null, // Ya no se usa
       });
     }
     await cartRepository.revalidateCoupons(identity);

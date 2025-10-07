@@ -50,7 +50,6 @@ export async function POST(req: NextRequest) {
     };
 
     if (customPhotoFile && sessionId) {
-        // saveCartPhoto ahora solo devuelve la ruta, el ID ya no es necesario
         const { filePath } = await saveCartPhoto(customPhotoFile, sessionId, productId);
         photoData.customPhotoUrl = filePath;
     }

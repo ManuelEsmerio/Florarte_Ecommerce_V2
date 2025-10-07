@@ -7,10 +7,11 @@ type UpsertParams = {
     p_session_id: string | null;
     p_product_id: number;
     p_variant_id: number | null;
-    p_quantity: number;
-    p_unit_price: number;
+    p_custom_photo_id: string | null;
     p_is_complement: number;
     p_parent_cart_item_id: number | null;
+    p_quantity: number;
+    p_unit_price: number;
     p_custom_photo_url: string | null;
     p_delivery_date: string | null;
     p_delivery_time_slot: string | null;
@@ -21,8 +22,6 @@ type UpsertResult = {
     cart_rows: number;
     subtotal: number;
     total: number;
-    result: number;
-    message: string;
 };
 
 type GetContentsParams = {
@@ -112,16 +111,20 @@ export const cartRepository = {
    * Llama al SP para añadir/actualizar un PRODUCTO en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { p_user_id, p_session_id, p_product_id, p_variant_id, p_is_complement, p_parent_cart_item_id, p_quantity, p_unit_price, p_custom_photo_url, p_delivery_date, p_delivery_time_slot } = params;
+    const { 
+      p_user_id, p_session_id, p_product_id, p_variant_id, p_custom_photo_id, p_is_complement, 
+      p_parent_cart_item_id, p_quantity, p_unit_price, p_custom_photo_url, 
+      p_delivery_date, p_delivery_time_slot 
+    } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_item_id, @o_cart_rows, @o_subtotal, @o_total, @o_result, @o_message)';
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_item_id, @o_cart_rows, @o_subtotal, @o_total)';
     
     const queryParams = [
         p_user_id,
         p_session_id,
         p_product_id,
         p_variant_id,
-        null, // p_custom_photo_id es ahora NULL
+        p_custom_photo_id,
         p_is_complement,
         p_parent_cart_item_id,
         p_quantity,
@@ -133,15 +136,15 @@ export const cartRepository = {
     
     await db.query(sql, queryParams);
     
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_item_id as item_id, @o_cart_rows as cart_rows, @o_subtotal as subtotal, @o_total as total, @o_result as result, @o_message as message');
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_item_id as item_id, @o_cart_rows as cart_rows, @o_subtotal as subtotal, @o_total as total');
     
+    if (!result) throw new Error("E1: Error SQL al upsert carrito");
+
     return {
         item_id: result.item_id,
         cart_rows: Number(result.cart_rows || 0),
         subtotal: Number(result.subtotal || 0),
         total: Number(result.total || 0),
-        result: Number(result.result),
-        message: result.message,
     };
   },
 
