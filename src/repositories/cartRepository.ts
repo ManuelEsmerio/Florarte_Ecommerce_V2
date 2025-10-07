@@ -110,7 +110,7 @@ export const cartRepository = {
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
     const { mode, sessionId, userId, productId, variantId, quantity, unitPrice, customPhotoUrl, customPhotoId } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem_Lite(?, ?, ?, ?, ?, ?, ?, ?, ?, @o_cart_item_id, @o_quantity, @o_result, @o_message)';
+    const sql = 'CALL sp_Cart_Upsert(?, ?, ?, ?, ?, ?, ?, ?, ?, @o_cart_item_id, @o_quantity, @o_result, @o_message)';
     await db.query(sql, [
         sessionId,
         userId,
