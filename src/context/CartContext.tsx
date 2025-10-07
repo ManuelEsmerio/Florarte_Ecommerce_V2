@@ -183,13 +183,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
     setUpdatingItemId(cartItemId);
     try {
-      if (newQuantity < 1) {
+      const quantityAsNumber = parseInt(String(newQuantity), 10);
+      if (quantityAsNumber < 1) {
           await removeFromCart(cartItemId);
           return;
       }
       await handleApiResponse(await apiFetch(`/api/cart/update/${cartItemId}`, {
         method: 'POST',
-        body: JSON.stringify({ quantity: newQuantity })
+        body: JSON.stringify({ quantity: quantityAsNumber })
       }));
       fetchCart();
     } catch (error: any) {
