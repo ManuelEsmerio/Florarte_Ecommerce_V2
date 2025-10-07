@@ -45,15 +45,14 @@ export async function POST(req: NextRequest) {
         unitPrice = product.sale_price;
     }
 
-    let photoData: { customPhotoUrl: string | null, customPhotoId: string | null } = {
+    let photoData: { customPhotoUrl: string | null } = {
         customPhotoUrl: null,
-        customPhotoId: null,
     };
 
     if (customPhotoFile && sessionId) {
-        const { filePath, fileUUID } = await saveCartPhoto(customPhotoFile, sessionId, productId);
+        // saveCartPhoto ahora solo devuelve la ruta, el ID ya no es necesario
+        const { filePath } = await saveCartPhoto(customPhotoFile, sessionId, productId);
         photoData.customPhotoUrl = filePath;
-        photoData.customPhotoId = fileUUID;
     }
 
     const result = await cartService.upsertItem({
@@ -67,7 +66,7 @@ export async function POST(req: NextRequest) {
       parentCartItemId,
       deliveryDate,
       deliveryTimeSlot,
-      ...photoData,
+      customPhotoUrl: photoData.customPhotoUrl,
     });
 
     return successResponse(result, 200);

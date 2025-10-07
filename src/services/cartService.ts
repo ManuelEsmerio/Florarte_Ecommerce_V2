@@ -16,7 +16,7 @@ interface ItemParams {
   customPhotoUrl: string | null;
   deliveryDate: string | null;
   deliveryTimeSlot: string | null;
-  customPhotoId: string | null;
+  customPhotoId?: string | null; // Hecho opcional
 }
 
 interface GetContentsParams {
@@ -53,7 +53,7 @@ export const cartService = {
    * Usado para AÑADIR o ESTABLECER la cantidad de productos.
    */
   async upsertItem(params: ItemParams) {
-    const { sessionId, userId, productId, variantId, quantity, unitPrice, isComplement, parentCartItemId, customPhotoUrl, deliveryDate, deliveryTimeSlot, customPhotoId } = params;
+    const { sessionId, userId, productId, variantId, quantity, unitPrice, isComplement, parentCartItemId, customPhotoUrl, deliveryDate, deliveryTimeSlot } = params;
 
     if (!sessionId && !userId) {
       throw new Error('Se requiere una sesión o un usuario para modificar el carrito.');
@@ -65,10 +65,9 @@ export const cartService = {
         p_product_id: productId,
         p_variant_id: variantId,
         p_quantity: quantity,
-        p_unit_price: unitPrice,
+        p_unit_price: unitPrice || 0,
         p_is_complement: isComplement ? 1 : 0,
         p_parent_cart_item_id: parentCartItemId ? parseInt(parentCartItemId, 10) : null,
-        p_custom_photo_id: customPhotoId,
         p_custom_photo_url: customPhotoUrl,
         p_delivery_date: deliveryDate,
         p_delivery_time_slot: deliveryTimeSlot,
@@ -105,7 +104,7 @@ export const cartService = {
         customPhotoUrl: item.custom_photo_url,
         deliveryDate: item.delivery_date,
         deliveryTimeSlot: item.delivery_time_slot,
-        customPhotoId: item.custom_photo_id,
+        customPhotoId: null, // Ya no se usa
       });
     }
     await cartRepository.revalidateCoupons(identity);
