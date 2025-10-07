@@ -1,3 +1,4 @@
+
 // src/repositories/cartRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -12,6 +13,8 @@ type UpsertParams = {
     unitPrice: number;
     customPhotoUrl: string | null;
     customPhotoId: string | null;
+    isComplement?: boolean;
+    parentCartItemId?: string | null;
 }
 
 type UpsertResult = {
@@ -108,9 +111,9 @@ export const cartRepository = {
    * Llama al SP para añadir/actualizar un PRODUCTO en el carrito.
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
-    const { mode, sessionId, userId, productId, variantId, quantity, unitPrice, customPhotoUrl, customPhotoId } = params;
+    const { mode, sessionId, userId, productId, variantId, quantity, unitPrice, customPhotoUrl, customPhotoId, isComplement, parentCartItemId } = params;
     
-    const sql = 'CALL sp_Cart_Upsert(?, ?, ?, ?, ?, ?, ?, ?, ?, @o_cart_item_id, @o_quantity, @o_result, @o_message)';
+    const sql = 'CALL sp_Cart_Upsert(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_cart_item_id, @o_quantity, @o_result, @o_message)';
     await db.query(sql, [
         sessionId,
         userId,
@@ -120,7 +123,9 @@ export const cartRepository = {
         unitPrice,
         mode || 'add',
         customPhotoUrl,
-        customPhotoId
+        customPhotoId,
+        isComplement || false,
+        parentCartItemId || null
     ]);
     const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_cart_item_id as cart_item_id, @o_quantity as quantity, @o_result as result, @o_message as message');
     

@@ -1,3 +1,4 @@
+
 // src/services/cartService.ts
 import { cartRepository } from '../repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '../mappers/cartMapper';
@@ -91,7 +92,6 @@ export const cartService = {
     if (newQuantity < 1) {
       await this.removeItem(cartItemId, identity);
     } else {
-      // Necesitamos el precio para llamar a la nueva versión Lite
       const item = await cartRepository.findItemById(cartItemId);
       if(!item) throw new Error("Artículo no encontrado en el carrito.");
 
