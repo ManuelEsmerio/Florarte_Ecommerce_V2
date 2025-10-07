@@ -1,4 +1,3 @@
-
 // src/services/cartService.ts
 import { cartRepository } from '../repositories/cartRepository';
 import { mapDbCartItemToCartItem } from '../mappers/cartMapper';
@@ -12,9 +11,11 @@ interface ItemParams {
   productId: number;
   variantId: number | null;
   quantity: number;
-  unitPrice: number;
+  unitPrice?: number;
   customPhotoUrl: string | null;
   customPhotoFile?: File | null;
+  isComplement?: boolean;
+  parentCartItemId?: string;
 }
 
 interface GetContentsParams {
@@ -69,6 +70,7 @@ export const cartService = {
     
     const repoParams = {
         ...params,
+        unitPrice: params.unitPrice || 0, // Asegurarse de que el precio unitario se pase correctamente
         customPhotoUrl: finalPhotoUrl,
         customPhotoId: customPhotoId,
         mode: params.mode || 'add'
