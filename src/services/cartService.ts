@@ -15,8 +15,6 @@ interface ItemParams {
   unitPrice: number;
   customPhotoUrl: string | null;
   customPhotoFile?: File | null;
-  isComplement?: boolean;
-  parentCartItemId?: string | null;
 }
 
 interface GetContentsParams {
