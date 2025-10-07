@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -19,15 +18,13 @@ interface AddToCartParams {
   deliveryTime?: string;
   photoOption?: 'Sin Foto' | 'Con Foto';
   customPhotoFile?: File | null;
-  isComplement?: boolean;
-  parentCartItemId?: string;
 }
 
 interface CartContextType {
   cart: CartItem[];
   isLoading: boolean;
   fetchCart: () => Promise<void>;
-  addToCart: (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>) => Promise<string | null>;
+  addToCart: (params: AddToCartParams) => Promise<string | null>;
   toggleComplement: (complement: Product, parentCartItemId?: string) => Promise<void>;
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string) => void;
@@ -106,11 +103,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [fetchCart, authLoading]);
 
-  const addToCart = useCallback(async (params: Omit<AddToCartParams, 'isComplement'|'parentCartItemId'>): Promise<string | null> => {
+  const addToCart = useCallback(async (params: AddToCartParams): Promise<string | null> => {
     setIsAddingToCart(true);
     let newCartItemId = null;
     try {
-      const { product, quantity, photoOption, customPhotoFile } = params;
+      const { product, quantity, customPhotoFile, deliveryDate, deliveryTime } = params;
       
       const formData = new FormData();
       formData.append('productId', String(product.id));
@@ -122,6 +119,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       if (customPhotoFile) {
         formData.append('customPhotoFile', customPhotoFile);
       }
+      if (deliveryDate) formData.append('deliveryDate', deliveryDate);
+      if (deliveryTime) formData.append('deliveryTimeSlot', deliveryTime);
+
 
       const res = await apiFetch('/api/cart/add', {
         method: 'POST',
@@ -129,12 +129,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       });
 
       const result = await handleApiResponse(res);
-      setCart(prevCart => {
-          // Lógica para actualizar el carrito de forma optimista si es necesario
-          // Por ahora, confiamos en el fetchCart para la consistencia
-          return prevCart;
-      });
-      newCartItemId = result.cart_item_id?.toString() || null;
+      newCartItemId = result.item_id?.toString() || null;
       
       toast({
         title: '¡Agregado al carrito!',

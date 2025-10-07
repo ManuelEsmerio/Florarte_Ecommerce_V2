@@ -4,6 +4,7 @@ import { cartService } from '@/services/cartService';
 import { getIdentity, toIntOrThrow, toIntOrNull } from '@/utils/request-utils';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { productService } from '@/services/productService';
+import { saveCartPhoto } from '@/services/file.service';
 
 /**
  * POST /api/cart/add
@@ -26,25 +27,33 @@ export async function POST(req: NextRequest) {
     const isComplement = formData.get('isComplement') === 'true';
     const parentCartItemId = formData.get('parentCartItemId') as string | null;
     const customPhotoFile = formData.get('customPhotoFile') as File | null;
+    const deliveryDate = formData.get('deliveryDate') as string | null;
+    const deliveryTimeSlot = formData.get('deliveryTimeSlot') as string | null;
     
     if (quantity < 1) {
       throw new Error('La cantidad debe ser al menos 1.');
     }
 
-    // Obtener el producto para saber su precio
     const product = await productService.getCompleteProductDetailsById(productId);
-    if (!product) {
-      throw new Error('Producto no encontrado.');
-    }
+    if (!product) throw new Error('Producto no encontrado.');
     
     let unitPrice = product.price;
     if (variantId) {
       const variant = product.variants?.find(v => v.id === variantId);
-      if (variant) {
-        unitPrice = variant.sale_price ?? variant.price;
-      }
+      if (variant) unitPrice = variant.sale_price ?? variant.price;
     } else if (product.sale_price) {
         unitPrice = product.sale_price;
+    }
+
+    let photoData: { customPhotoUrl: string | null, customPhotoId: string | null } = {
+        customPhotoUrl: null,
+        customPhotoId: null,
+    };
+
+    if (customPhotoFile && sessionId) {
+        const { filePath, fileUUID } = await saveCartPhoto(customPhotoFile, sessionId, productId);
+        photoData.customPhotoUrl = filePath;
+        photoData.customPhotoId = fileUUID;
     }
 
     const result = await cartService.upsertItem({
@@ -54,20 +63,17 @@ export async function POST(req: NextRequest) {
       variantId,
       quantity,
       unitPrice,
-      customPhotoUrl: null,
-      customPhotoFile: customPhotoFile,
       isComplement,
-      parentCartItemId
+      parentCartItemId,
+      deliveryDate,
+      deliveryTimeSlot,
+      ...photoData,
     });
 
-    // El resultado ahora es más simple, se ajusta a lo que devuelve el SP Lite
-    return successResponse({
-        cart_item_id: result.cart_item_id,
-        quantity: result.quantity,
-        message: result.message,
-    }, 200);
+    return successResponse(result, 200);
 
   } catch (error: any) {
+    console.error('[API_CART_ADD_ERROR]', error);
     return errorHandler(error, 400);
   }
 }

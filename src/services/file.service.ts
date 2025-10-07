@@ -104,7 +104,7 @@ export async function saveCartPhoto(file: File, sessionId: string, productId: nu
     await fs.writeFile(filePath, webpBuffer);
 
     const relativePath = `images/carts/${sessionId}/${uniqueFilename}`;
-    return { filePath: relativePath, fileUUID: fileUUID };
+    return { filePath: relativePath, fileUUID };
 }
 
 

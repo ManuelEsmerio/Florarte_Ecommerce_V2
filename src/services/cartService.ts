@@ -5,17 +5,18 @@ import type { CartItem, Product } from '@/lib/definitions';
 import { saveCartPhoto } from './file.service';
 
 interface ItemParams {
-  mode?: 'add' | 'set';
   sessionId: string | null;
   userId: number | null;
   productId: number;
   variantId: number | null;
   quantity: number;
-  unitPrice?: number;
+  unitPrice: number;
+  isComplement: boolean;
+  parentCartItemId: string | null;
   customPhotoUrl: string | null;
-  customPhotoFile?: File | null;
-  isComplement?: boolean;
-  parentCartItemId?: string;
+  deliveryDate: string | null;
+  deliveryTimeSlot: string | null;
+  customPhotoId: string | null;
 }
 
 interface GetContentsParams {
@@ -49,31 +50,28 @@ export const cartService = {
 
   /**
    * Llama al repositorio para realizar una operación de upsert en el carrito.
-   * Usado principalmente para AÑADIR nuevos productos.
+   * Usado para AÑADIR o ESTABLECER la cantidad de productos.
    */
   async upsertItem(params: ItemParams) {
-    if (!params.sessionId && !params.userId) {
+    const { sessionId, userId, productId, variantId, quantity, unitPrice, isComplement, parentCartItemId, customPhotoUrl, deliveryDate, deliveryTimeSlot, customPhotoId } = params;
+
+    if (!sessionId && !userId) {
       throw new Error('Se requiere una sesión o un usuario para modificar el carrito.');
     }
     
-    let finalPhotoUrl = params.customPhotoUrl;
-    let customPhotoId: string | null = null;
-
-    if (params.customPhotoFile) {
-        const sessionId = params.sessionId || `user_${params.userId}`;
-        if (!sessionId) throw new Error('No se pudo determinar un identificador de sesión para guardar la foto.');
-        
-        const {filePath, fileUUID} = await saveCartPhoto(params.customPhotoFile, sessionId, params.productId);
-        finalPhotoUrl = filePath;
-        customPhotoId = fileUUID;
-    }
-    
     const repoParams = {
-        ...params,
-        unitPrice: params.unitPrice || 0, // Asegurarse de que el precio unitario se pase correctamente
-        customPhotoUrl: finalPhotoUrl,
-        customPhotoId: customPhotoId,
-        mode: params.mode || 'add'
+        p_user_id: userId,
+        p_session_id: sessionId,
+        p_product_id: productId,
+        p_variant_id: variantId,
+        p_quantity: quantity,
+        p_unit_price: unitPrice,
+        p_is_complement: isComplement ? 1 : 0,
+        p_parent_cart_item_id: parentCartItemId ? parseInt(parentCartItemId, 10) : null,
+        p_custom_photo_id: customPhotoId,
+        p_custom_photo_url: customPhotoUrl,
+        p_delivery_date: deliveryDate,
+        p_delivery_time_slot: deliveryTimeSlot,
     };
     
     const result = await cartRepository.upsertItem(repoParams);
@@ -102,8 +100,12 @@ export const cartService = {
         variantId: item.variant_id,
         quantity: newQuantity,
         unitPrice: item.unit_price,
+        isComplement: !!item.is_complement,
+        parentCartItemId: item.parent_cart_item_id,
         customPhotoUrl: item.custom_photo_url,
-        mode: 'set'
+        deliveryDate: item.delivery_date,
+        deliveryTimeSlot: item.delivery_time_slot,
+        customPhotoId: item.custom_photo_id,
       });
     }
     await cartRepository.revalidateCoupons(identity);
@@ -135,21 +137,7 @@ export const cartService = {
       return { merged: 0, items: userCart.totalItems, subtotal: userCart.subtotal };
     }
 
-    for (const item of guestItems) {
-      await this.upsertItem({
-        sessionId: null, // Pasamos null para que el SP se base en el userId
-        userId,
-        productId: item.product_id,
-        variantId: item.variant_id,
-        quantity: item.quantity,
-        unitPrice: item.unit_price, // Necesitamos el precio
-        customPhotoUrl: item.custom_photo_url,
-        mode: 'add'
-      });
-    }
-
-    // Después de transferir todos los artículos, marcamos los items del carrito de invitado como eliminados.
-    // No se borran físicamente para mantener un historial si fuera necesario.
+    // El SP de merge se encargará de esto en la BD
     await cartRepository.assignToUser(sessionId, userId);
     await cartRepository.revalidateCoupons({ userId, sessionId: null });
     
