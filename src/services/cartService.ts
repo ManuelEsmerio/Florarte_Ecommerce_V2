@@ -10,13 +10,14 @@ interface ItemParams {
   productId: number;
   variantId: number | null;
   quantity: number;
-  unitPrice: number;
+  unitPrice?: number; // Hacemos opcional, ya que puede recalcularse
   isComplement: boolean;
   parentCartItemId: string | null;
   customPhotoUrl: string | null;
   deliveryDate: string | null;
   deliveryTimeSlot: string | null;
   customPhotoId?: string | null;
+  mode?: 'add' | 'set';
 }
 
 interface GetContentsParams {
@@ -53,7 +54,7 @@ export const cartService = {
    * Usado para AÑADIR o ESTABLECER la cantidad de productos.
    */
   async upsertItem(params: ItemParams) {
-    const { sessionId, userId, productId, variantId, quantity, unitPrice, isComplement, parentCartItemId, customPhotoUrl, deliveryDate, deliveryTimeSlot } = params;
+    const { sessionId, userId, productId, variantId, quantity, unitPrice, isComplement, parentCartItemId, customPhotoUrl, deliveryDate, deliveryTimeSlot, mode = 'add' } = params;
 
     if (!sessionId && !userId) {
       throw new Error('Se requiere una sesión o un usuario para modificar el carrito.');
@@ -64,17 +65,17 @@ export const cartService = {
         p_session_id: sessionId,
         p_product_id: productId,
         p_variant_id: variantId,
-        p_custom_photo_id: null,
+        p_quantity: quantity,
+        p_unit_price: unitPrice || 0, // El SP espera un precio, si no se provee, default a 0
         p_is_complement: isComplement ? 1 : 0,
         p_parent_cart_item_id: parentCartItemId ? parseInt(parentCartItemId, 10) : null,
-        p_quantity: quantity,
-        p_unit_price: unitPrice || 0,
         p_custom_photo_url: customPhotoUrl,
         p_delivery_date: deliveryDate,
         p_delivery_time_slot: deliveryTimeSlot,
+        p_mode: mode
     };
     
-    const result = await cartRepository.upsertItem(repoParams);
+    const result = await cartRepository.upsertItem(repoParams as any);
     
     return result;
   },
@@ -85,24 +86,28 @@ export const cartService = {
   async updateQuantity(cartItemId: number, newQuantity: number, identity: GetContentsParams) {
     if (newQuantity < 1) {
       await this.removeItem(cartItemId, identity);
-    } else {
-      const item = await cartRepository.findItemById(cartItemId);
-      if(!item) throw new Error("Artículo no encontrado en el carrito.");
+      return;
+    } 
 
-      await this.upsertItem({
-        sessionId: identity.sessionId,
-        userId: identity.userId,
-        productId: item.product_id,
-        variantId: item.variant_id,
-        quantity: newQuantity,
-        unitPrice: item.unit_price,
-        isComplement: !!item.is_complement,
-        parentCartItemId: item.parent_cart_item_id,
-        customPhotoUrl: item.custom_photo_url,
-        deliveryDate: item.delivery_date,
-        deliveryTimeSlot: item.delivery_time_slot,
-      });
-    }
+    const item = await cartRepository.findItemById(cartItemId);
+    if(!item) throw new Error("Artículo no encontrado en el carrito.");
+    
+    // Llamamos a upsertItem con el modo 'set'
+    await this.upsertItem({
+      sessionId: identity.sessionId,
+      userId: identity.userId,
+      productId: item.product_id,
+      variantId: item.variant_id,
+      quantity: newQuantity,
+      unitPrice: item.unit_price,
+      isComplement: !!item.is_complement,
+      parentCartItemId: item.parent_cart_item_id,
+      customPhotoUrl: item.custom_photo_url,
+      deliveryDate: item.delivery_date,
+      deliveryTimeSlot: item.delivery_time_slot,
+      mode: 'set',
+    });
+
     await cartRepository.revalidateCoupons(identity);
   },
 

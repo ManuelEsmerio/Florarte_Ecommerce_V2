@@ -7,12 +7,12 @@ type UpsertParams = {
     p_session_id: string | null;
     p_product_id: number;
     p_variant_id: number | null;
-    p_custom_photo_id: string | null;
-    p_is_complement: number;
-    p_parent_cart_item_id: number | null;
     p_quantity: number;
     p_unit_price: number;
+    p_mode: 'add' | 'set';
     p_custom_photo_url: string | null;
+    p_is_complement: number;
+    p_parent_cart_item_id: number | null;
     p_delivery_date: string | null;
     p_delivery_time_slot: string | null;
 };
@@ -112,19 +112,19 @@ export const cartRepository = {
    */
   async upsertItem(params: UpsertParams): Promise<UpsertResult> {
     const { 
-      p_user_id, p_session_id, p_product_id, p_variant_id, p_custom_photo_id, p_is_complement, 
-      p_parent_cart_item_id, p_quantity, p_unit_price, p_custom_photo_url, 
-      p_delivery_date, p_delivery_time_slot 
+      p_user_id, p_session_id, p_product_id, p_variant_id, 
+      p_quantity, p_unit_price, p_mode, p_custom_photo_url,
+      p_is_complement, p_parent_cart_item_id, p_delivery_date, p_delivery_time_slot 
     } = params;
     
-    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_item_id, @o_cart_rows, @o_subtotal, @o_total)';
+    const sql = 'CALL sp_Cart_UpsertItem(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_item_id, @o_rows, @o_subtotal, @o_total)';
     
     const queryParams = [
         p_user_id,
         p_session_id,
         p_product_id,
         p_variant_id,
-        p_custom_photo_id,
+        null, // p_custom_photo_id, que se eliminó
         p_is_complement,
         p_parent_cart_item_id,
         p_quantity,
