@@ -1,69 +1,33 @@
 // src/components/ProductCarousel.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { Product } from '@/lib/definitions';
 import { ProductCard } from './ProductCard';
 import { ProductCardSkeleton } from './ProductCardSkeleton';
-import { handleApiResponse } from '@/utils/handleApiResponse';
-import { useAuth } from '@/context/AuthContext';
 
 // Dynamically import QuickView to avoid including it in the main bundle,
 // as it's only loaded when a user interacts with a product.
 const QuickView = dynamic(() => import('@/components/QuickView'));
 
-type RecommendationContext = 'home' | 'pdp-similar' | 'pdp-bought-together' | 'cart';
-
 interface ProductCarouselProps {
     title: string;
     subtitle: string;
-    context: RecommendationContext;
-    productId?: number;
-    categoryId?: number;
-    limit?: number;
+    products: Product[];
+    isLoading?: boolean;
     cardVariant?: 'default' | 'compact';
 }
 
 const ProductCarousel = ({ 
     title, 
     subtitle, 
-    context,
-    productId,
-    categoryId,
-    limit = 8,
+    products,
+    isLoading = false,
     cardVariant = 'default' 
 }: ProductCarouselProps) => {
-  const { user } = useAuth();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-
-  useEffect(() => {
-    const fetchRecommendations = async () => {
-      setIsLoading(true);
-      try {
-        const params = new URLSearchParams({
-          context,
-          limit: String(limit),
-        });
-        if (user) params.append('userId', String(user.id));
-        if (productId) params.append('productId', String(productId));
-        if (categoryId) params.append('categoryId', String(categoryId));
-
-        const res = await fetch(`/api/recommendations?${params.toString()}`);
-        const data = await handleApiResponse(res, []);
-        setProducts(data);
-      } catch (error) {
-        console.error(`Error fetching recommendations for context "${context}":`, error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchRecommendations();
-  }, [context, user, productId, categoryId, limit]);
 
   const handleQuickViewOpen = (product: Product) => {
     setSelectedProduct(product);

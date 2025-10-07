@@ -2,13 +2,20 @@
 'use client';
 
 import ProductCarousel from './ProductCarousel';
+import { Product } from '@/lib/definitions';
 
-export function RecommendedProducts() {
+interface RecommendedProductsProps {
+  products: Product[];
+  isLoading?: boolean;
+}
+
+export function RecommendedProducts({ products, isLoading }: RecommendedProductsProps) {
   return (
     <ProductCarousel
       title="Recomendaciones para Ti"
       subtitle="Descubre los arreglos y ramos más populares entre nuestros clientes."
-      context="home"
+      products={products}
+      isLoading={isLoading}
     />
   );
 }

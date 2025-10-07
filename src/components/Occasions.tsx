@@ -10,14 +10,14 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
-import { Card, CardContent } from './ui/card';
-import { ArrowRight } from 'lucide-react';
-import { Button } from './ui/button';
+import { Card } from './ui/card';
 import { Skeleton } from './ui/skeleton';
-import { useEffect, useState } from 'react';
 import { Occasion } from '@/lib/definitions';
-import { useAuth } from '@/context/AuthContext';
-import { handleApiResponse } from '@/utils/handleApiResponse';
+
+interface OccasionsProps {
+  occasions: Occasion[];
+  isLoading?: boolean;
+}
 
 const OccasionSkeleton = () => (
     <CarouselItem className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
@@ -25,26 +25,7 @@ const OccasionSkeleton = () => (
     </CarouselItem>
 )
 
-export function Occasions() {
-  const [occasions, setOccasions] = useState<Occasion[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchOccasions = async () => {
-      try {
-        // Usar el nuevo endpoint público
-        const res = await fetch('/api/occasions');
-        const data = await handleApiResponse(res, []);
-        setOccasions(data);
-      } catch (error) {
-        console.error("Failed to fetch occasions", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchOccasions();
-  }, []);
-  
+export function Occasions({ occasions, isLoading }: OccasionsProps) {
   const homeOccasions = occasions.filter(o => o.show_on_home);
 
   if (!isLoading && homeOccasions.length === 0) {
@@ -68,8 +49,7 @@ export function Occasions() {
             {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => <OccasionSkeleton key={i} />)
             ) : (
-                <>
-                {homeOccasions.map((occasion) => (
+                homeOccasions.map((occasion) => (
                 <CarouselItem key={occasion.id} className="md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-4">
                     <Link href={`/products/all?occasion=${occasion.slug}`} passHref className="group relative block h-full">
                     <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
@@ -86,8 +66,7 @@ export function Occasions() {
                     </Card>
                     </Link>
                 </CarouselItem>
-                ))}
-                </>
+                ))
             )}
           </CarouselContent>
           <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden sm:flex" />
