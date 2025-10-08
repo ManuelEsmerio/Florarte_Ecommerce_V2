@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
       roles,
     });
     
-    return successResponse({data: users});
+    return successResponse(users);
 
   } catch (error) {
     console.error('[API_ADMIN_USERS_GET_ERROR]', error);
