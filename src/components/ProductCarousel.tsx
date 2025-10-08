@@ -34,7 +34,7 @@ const ProductCarousel = ({
     setIsQuickViewOpen(true);
   };
   
-  if (!isLoading && products.length === 0) {
+  if (!isLoading && (!products || products.length === 0)) {
     return null; // Don't render the section if there are no products
   }
 
