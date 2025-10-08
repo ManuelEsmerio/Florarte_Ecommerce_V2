@@ -1,4 +1,3 @@
-
 // src/components/checkout/StepAddress.tsx
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
@@ -44,9 +43,10 @@ interface StepAddressProps {
   isActive: boolean;
   setActiveStep: (step: number) => void;
   setShippingCost: (cost: number | null) => void;
+  disabled?: boolean;
 }
 
-export function StepAddress({ isActive, setActiveStep, setShippingCost }: StepAddressProps) {
+export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled = false }: StepAddressProps) {
   const { control, watch, setValue, trigger } = useFormContext<CheckoutFormValues>();
   const { user, shippingZones, addAddress, updateAddress, deleteAddress, loading: authLoading } = useAuth();
   const { selectedCity } = useCart();
@@ -114,7 +114,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost }: StepAd
   };
 
   return (
-    <Card>
+    <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
       <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && isCompleted && setActiveStep(2)}>
         <div className="flex items-center gap-4">
           <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>

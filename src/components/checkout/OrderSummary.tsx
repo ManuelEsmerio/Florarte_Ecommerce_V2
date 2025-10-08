@@ -1,4 +1,3 @@
-
 // src/components/checkout/OrderSummary.tsx
 'use client';
 
@@ -10,13 +9,15 @@ import { Separator } from "@/components/ui/separator";
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo } from "react";
+import CheckoutItem from "../CheckoutItem"; // Importar el nuevo componente
 
 interface OrderSummaryProps {
   shippingCost: number | null;
+  validationIssues?: { cartItemId: string }[];
 }
 
-export function OrderSummary({ shippingCost }: OrderSummaryProps) {
-  const { cart, subtotal, getDiscountAmount, appliedCoupon } = useCart();
+export function OrderSummary({ shippingCost, validationIssues = [] }: OrderSummaryProps) {
+  const { cart, subtotal, getDiscountAmount, appliedCoupon, removeFromCart } = useCart();
   const { watch } = useFormContext<CheckoutFormValues>();
   const addressId = watch("addressId");
 
@@ -69,15 +70,12 @@ export function OrderSummary({ shippingCost }: OrderSummaryProps) {
           </div>
           <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
             {cart.map(item => (
-              <div key={item.cartItemId} className="flex items-center gap-3 text-sm">
-                <Image src={item.image} alt={item.name} width={50} height={50} className="rounded-md" />
-                <div className="flex-1">
-                  <p className="font-medium">{item.name}</p>
-                  <p className="text-muted-foreground">Cantidad: {item.quantity}</p>
-                  <p className="text-muted-foreground">SKU: {item.code}</p>
-                </div>
-                <p className="font-semibold">{formatCurrency(item.price * item.quantity)}</p>
-              </div>
+              <CheckoutItem 
+                key={item.cartItemId}
+                item={item}
+                isOutOfStock={validationIssues.some(issue => issue.cartItemId === item.cartItemId)}
+                onRemove={() => removeFromCart(item.cartItemId)}
+              />
             ))}
           </div>
         </div>

@@ -15,9 +15,10 @@ import { MessageSquare, CheckCircle } from 'lucide-react';
 interface StepDedicationProps {
   isActive: boolean;
   setActiveStep: (step: number) => void;
+  disabled?: boolean;
 }
 
-export function StepDedication({ isActive, setActiveStep }: StepDedicationProps) {
+export function StepDedication({ isActive, setActiveStep, disabled = false }: StepDedicationProps) {
   const { control, watch, setValue, formState } = useFormContext<CheckoutFormValues>();
   const { user } = useAuth();
   const isAnonymous = watch('isAnonymous');
@@ -33,7 +34,7 @@ export function StepDedication({ isActive, setActiveStep }: StepDedicationProps)
   }, [isAnonymous, setValue]);
 
   return (
-    <Card>
+    <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
        <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && isCompleted && setActiveStep(4)}>
         <div className="flex items-center gap-4">
           <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>

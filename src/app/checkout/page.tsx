@@ -1,4 +1,3 @@
-
 // src/app/checkout/page.tsx
 'use client';
 
@@ -17,8 +16,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { Lock, Loader2 } from 'lucide-react';
-import { useEffect, useState, useCallback } from 'react';
+import { Lock, Loader2, AlertCircle, Trash2 } from 'lucide-react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,6 +35,8 @@ import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import CheckoutItem from '@/components/CheckoutItem';
 
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
@@ -56,8 +57,16 @@ const checkoutSchema = z.object({
 
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
+interface ValidationIssue {
+    cartItemId: string;
+    productId: number;
+    name: string;
+    reason: 'out_of_stock' | 'not_published' | 'not_found';
+    message: string;
+}
+
 const CheckoutPageContent = () => {
-  const { cart, cartItemCount, clearCart, appliedCoupon, deliveryDate } = useCart();
+  const { cart, cartItemCount, clearCart, appliedCoupon, deliveryDate, removeFromCart } = useCart();
   const { user, loading: authLoading, apiFetch } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -70,6 +79,9 @@ const CheckoutPageContent = () => {
   
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
   const [paypalOrderId, setPaypalOrderId] = useState<string | null>(null);
+
+  const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
+  const [isValidating, setIsValidating] = useState(true);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -89,6 +101,47 @@ const CheckoutPageContent = () => {
   
   const gateway = form.watch('gateway');
 
+  // --- Validación de Existencias ---
+  const validateCart = useCallback(async () => {
+    if (cart.length === 0) {
+        setValidationIssues([]);
+        setIsValidating(false);
+        return;
+    }
+    setIsValidating(true);
+    try {
+        const response = await apiFetch('/api/cart/validate', { method: 'POST' });
+        const issues = await handleApiResponse(response, []);
+        setValidationIssues(issues);
+        if (issues.length > 0) {
+            toast({
+                title: 'Problemas en tu carrito',
+                description: 'Algunos productos no están disponibles. Por favor, revísalos.',
+                variant: 'destructive',
+            });
+        }
+    } catch (error: any) {
+        toast({
+            title: 'Error de validación',
+            description: 'No se pudo verificar la disponibilidad de los productos.',
+            variant: 'destructive',
+        });
+    } finally {
+        setIsValidating(false);
+    }
+  }, [apiFetch, toast, cart.length]);
+
+  useEffect(() => {
+    validateCart();
+  }, [cart]); // Se re-valida cada vez que el carrito cambia
+
+  const handleRemoveAndRevalidate = async (cartItemId: string) => {
+    await removeFromCart(cartItemId);
+    // `validateCart` se disparará automáticamente por el `useEffect` que observa `cart`.
+  };
+
+  const hasValidationIssues = validationIssues.length > 0;
+
   useEffect(() => {
     if (!authLoading) {
       if (!user) {
@@ -106,7 +159,7 @@ const CheckoutPageContent = () => {
   }, [user, authLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
   
    const initializePayment = useCallback(async () => {
-    if (activeStep !== 5 || !form.formState.isValid) return;
+    if (activeStep !== 5 || !form.formState.isValid || hasValidationIssues) return;
 
     // Reset previous payment intents
     setStripeClientSecret(null);
@@ -149,7 +202,7 @@ const CheckoutPageContent = () => {
     } finally {
       setIsProcessing(false);
     }
-  }, [activeStep, form, apiFetch, gateway, toast]);
+  }, [activeStep, form, apiFetch, gateway, toast, hasValidationIssues]);
   
   // Efecto para iniciar el pago cuando se llega al paso 5
   useEffect(() => {
@@ -174,11 +227,11 @@ const CheckoutPageContent = () => {
   }
 
   const steps = [
-    { id: 1, component: StepPhone, props: { setActiveStep } },
-    { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost } },
-    { id: 3, component: StepTimeSlot, props: { setActiveStep } },
-    { id: 4, component: StepDedication, props: { setActiveStep } },
-    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, paypalOrderId, onPaymentSuccess, orderId: lastOrderId } },
+    { id: 1, component: StepPhone, props: { setActiveStep, disabled: hasValidationIssues } },
+    { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost, disabled: hasValidationIssues } },
+    { id: 3, component: StepTimeSlot, props: { setActiveStep, disabled: hasValidationIssues } },
+    { id: 4, component: StepDedication, props: { setActiveStep, disabled: hasValidationIssues } },
+    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, paypalOrderId, onPaymentSuccess, orderId: lastOrderId, disabled: hasValidationIssues } },
   ];
 
   return (
@@ -200,12 +253,36 @@ const CheckoutPageContent = () => {
             <FormProvider {...form}>
                 <form className="grid lg:grid-cols-3 gap-8 items-start">
                     <div className="lg:col-span-2 space-y-4">
+                        {hasValidationIssues && (
+                            <Alert variant="destructive">
+                                <AlertCircle className="h-4 w-4" />
+                                <AlertTitle>Problemas con tu pedido</AlertTitle>
+                                <AlertDescription className="space-y-2 mt-2">
+                                    <p>Algunos productos en tu carrito no están disponibles. Por favor, elimínalos para continuar.</p>
+                                    <ul className="list-disc pl-5">
+                                        {validationIssues.map(issue => (
+                                            <li key={issue.cartItemId} className="flex items-center justify-between gap-2">
+                                                <span>{issue.name} - <strong>{issue.message}</strong></span>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="border-destructive text-destructive hover:bg-destructive/10 h-auto p-1.5"
+                                                    onClick={() => handleRemoveAndRevalidate(issue.cartItemId)}
+                                                >
+                                                   <Trash2 className="w-4 h-4 mr-1"/> Eliminar
+                                                </Button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </AlertDescription>
+                            </Alert>
+                        )}
                        {steps.map(({ id, component: Component, props }) => (
                             <Component key={id} isActive={activeStep === id} {...props} />
                         ))}
                     </div>
                     <div className="lg:col-span-1 space-y-6">
-                        <OrderSummary shippingCost={shippingCost} />
+                        <OrderSummary shippingCost={shippingCost} validationIssues={validationIssues} />
                          {activeStep === 5 && isProcessing && (
                             <div className="flex items-center justify-center text-muted-foreground">
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

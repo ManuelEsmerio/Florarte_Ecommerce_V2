@@ -1,4 +1,3 @@
-
 // src/components/checkout/StepPayment.tsx
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Lock, CreditCard, CheckCircle, Loader2 } from 'lucide-react';
@@ -19,6 +18,7 @@ interface StepPaymentProps {
   paypalOrderId: string | null;
   orderId: number | null;
   onPaymentSuccess: (orderId: number) => void;
+  disabled?: boolean;
 }
 
 export function StepPayment({ 
@@ -27,7 +27,8 @@ export function StepPayment({
     stripeClientSecret,
     paypalOrderId,
     orderId,
-    onPaymentSuccess
+    onPaymentSuccess,
+    disabled = false,
 }: StepPaymentProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -73,7 +74,7 @@ export function StepPayment({
   }, [orderId, onPaymentSuccess, toast]);
 
   return (
-    <Card>
+    <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
       <CardHeader className={cn("flex-row justify-between items-center")}>
         <div className="flex items-center gap-4">
           <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", !isActive && "bg-muted text-muted-foreground")}>

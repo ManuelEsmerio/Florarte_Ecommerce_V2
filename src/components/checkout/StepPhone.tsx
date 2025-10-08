@@ -1,4 +1,3 @@
-
 // src/components/checkout/StepPhone.tsx
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,9 +11,10 @@ import { CheckCircle, Phone } from 'lucide-react';
 interface StepPhoneProps {
   isActive: boolean;
   setActiveStep: (step: number) => void;
+  disabled?: boolean;
 }
 
-export function StepPhone({ isActive, setActiveStep }: StepPhoneProps) {
+export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPhoneProps) {
   const { control, trigger, getValues } = useFormContext<CheckoutFormValues>();
   const phone = getValues('phone');
   const isCompleted = !!phone && phone.length >= 10;
@@ -27,7 +27,7 @@ export function StepPhone({ isActive, setActiveStep }: StepPhoneProps) {
   };
 
   return (
-    <Card>
+    <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
       <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && setActiveStep(1)}>
         <div className="flex items-center gap-4">
           <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>

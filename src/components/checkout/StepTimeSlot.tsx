@@ -1,4 +1,3 @@
-
 // src/components/checkout/StepTimeSlot.tsx
 import { useState, useEffect } from 'react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
@@ -15,9 +14,10 @@ import { useCart } from '@/context/CartContext';
 interface StepTimeSlotProps {
   isActive: boolean;
   setActiveStep: (step: number) => void;
+  disabled?: boolean;
 }
 
-export function StepTimeSlot({ isActive, setActiveStep }: StepTimeSlotProps) {
+export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: StepTimeSlotProps) {
   const { control, trigger, watch, setValue, formState } = useFormContext<CheckoutFormValues>();
   const { setDeliveryDate: setGlobalDeliveryDate } = useCart();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -54,7 +54,7 @@ export function StepTimeSlot({ isActive, setActiveStep }: StepTimeSlotProps) {
   };
 
   return (
-    <Card>
+    <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
       <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && isCompleted && setActiveStep(3)}>
         <div className="flex items-center gap-4">
            <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>

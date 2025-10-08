@@ -1,4 +1,4 @@
-
+// src/components/CheckoutItem.tsx
 'use client';
 
 import Image from 'next/image';
@@ -16,15 +16,15 @@ interface CheckoutItemProps {
 
 const CheckoutItem = ({ item, isOutOfStock, onRemove }: CheckoutItemProps) => {
     const itemTotal = item.price * item.quantity;
-    const isComplement = item.category.slug === 'complemento';
-    const hasPhoto = item.photoOption === 'Con Foto' && item.customPhotoUrl;
+    const isComplement = item.category?.slug === 'complementos';
+    const hasPhoto = !!item.customPhotoUrl;
 
   return (
     <div className={cn(
-        "flex justify-between items-center bg-muted/50 p-4 rounded-lg transition-opacity",
+        "flex justify-between items-start bg-muted/50 p-4 rounded-lg transition-opacity",
         isOutOfStock && "opacity-60 bg-destructive/10"
     )}>
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <Image
           src={item.image}
           alt={item.name}
@@ -32,28 +32,20 @@ const CheckoutItem = ({ item, isOutOfStock, onRemove }: CheckoutItemProps) => {
           height={64}
           className="rounded-md"
         />
-        <div>
+        <div className="flex-1">
           <p className="font-semibold">{item.name} {hasPhoto && <span className="font-normal text-primary">(con Mini Foto)</span>}</p>
-          {!isComplement && !isOutOfStock && (
-            <div className="text-sm text-muted-foreground flex flex-col md:flex-row items-start md:items-center gap-x-4 gap-y-1 mt-1">
-                <div className="flex items-center gap-1.5">
-                    <CalendarIcon className="w-4 h-4" />
-                    <span>{item.deliveryDate}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                    <ClockIcon className="w-4 h-4" />
-                    <span>{item.deliveryTime}</span>
-                </div>
-            </div>
-           )}
+          <div className="text-sm text-muted-foreground mt-1 space-y-1">
+              <p>Cantidad: {item.quantity}</p>
+              <p className="font-mono">SKU: {item.code}</p>
+          </div>
            {isOutOfStock && (
-                <div className="mt-1 flex flex-col sm:flex-row gap-2">
+                <div className="mt-2 flex flex-col sm:flex-row gap-2">
                     <Badge variant="destructive" className="items-center gap-1.5">
                         <AlertTriangle className="w-4 h-4" />
-                        Sin existencias
+                        No disponible
                     </Badge>
-                     <Button variant="destructive" size="sm" className="h-auto p-1.5" onClick={onRemove}>
-                        <Trash2 className="w-4 h-4 mr-1" />
+                     <Button variant="link" size="sm" className="text-destructive h-auto p-0" onClick={onRemove}>
+                        <Trash2 className="w-3 h-3 mr-1" />
                         Eliminar
                     </Button>
                 </div>
@@ -62,7 +54,6 @@ const CheckoutItem = ({ item, isOutOfStock, onRemove }: CheckoutItemProps) => {
       </div>
       <div className='text-right'>
         <p className="font-semibold">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(itemTotal)}</p>
-        <p className="text-sm text-muted-foreground">Cant: {item.quantity}</p>
       </div>
     </div>
   );
