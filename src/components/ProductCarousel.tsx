@@ -58,7 +58,7 @@ const ProductCarousel = ({
           ) : (
             products.map((product, index) => (
               <ProductCard
-                key={product.id}
+                key={product.variantId ? `v-${product.id}-${product.variantId}` : `p-${product.id}`}
                 product={product}
                 index={index}
                 onQuickViewOpen={handleQuickViewOpen}
