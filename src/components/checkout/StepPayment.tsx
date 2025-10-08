@@ -2,10 +2,9 @@
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Lock, CreditCard, CheckCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '../ui/button';
 import { useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js';
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useFormContext } from 'react-hook-form';
 import { CheckoutFormValues } from '@/app/checkout/page';
@@ -14,31 +13,17 @@ import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 interface StepPaymentProps {
   isProcessing: boolean;
   isActive: boolean;
-  stripeClientSecret: string | null;
-  initializePayment: () => Promise<{ success: boolean, clientSecret?: string | undefined, orderId?: number | undefined }>;
-  paypalOrderId: string | null;
-  orderId: number | null;
-  onPaymentSuccess: (orderId: number) => void;
   disabled?: boolean;
 }
 
 export function StepPayment({ 
     isProcessing, 
     isActive, 
-    stripeClientSecret,
-    initializePayment,
-    paypalOrderId,
-    orderId,
-    onPaymentSuccess,
     disabled = false,
 }: StepPaymentProps) {
   const stripe = useStripe();
   const elements = useElements();
-  const { toast } = useToast();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const { watch, setValue } = useFormContext<CheckoutFormValues>();
-
-  const gateway = watch('gateway');
+  const { formState: { isSubmitting } } = useFormContext<CheckoutFormValues>();
   
   return (
     <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
@@ -60,21 +45,13 @@ export function StepPayment({
                     Toda tu información de pago es procesada de forma segura por Stripe. Nosotros nunca vemos los datos de tu tarjeta.
                 </AlertDescription>
             </Alert>
-            <Tabs value={gateway} onValueChange={(val) => setValue('gateway', val)} className="w-full">
-                <TabsList className="grid w-full grid-cols-1">
-                    <TabsTrigger value="stripe">
-                        <CreditCard className="mr-2 h-4 w-4" /> Tarjeta de Crédito/Débito
-                    </TabsTrigger>
-                </TabsList>
-                <TabsContent value="stripe">
-                    <div className='p-6 border rounded-lg bg-muted/50'>
-                        <PaymentElement />
-                        <Button type="submit" className="w-full mt-6" size="lg" disabled={isProcessing || !stripe || !elements}>
-                            {isProcessing ? "Procesando..." : `Pagar y confirmar`}
-                        </Button>
-                    </div>
-                </TabsContent>
-            </Tabs>
+            
+            <div className='p-6 border rounded-lg bg-muted/50'>
+                <PaymentElement />
+                <Button type="submit" className="w-full mt-6" size="lg" disabled={isProcessing || isSubmitting || !stripe || !elements}>
+                    {isProcessing || isSubmitting ? "Procesando..." : `Pagar y confirmar`}
+                </Button>
+            </div>
         </CardContent>
       )}
     </Card>
