@@ -181,11 +181,8 @@ export const orderService = {
         p_currency: currency || 'mxn',
     };
     
-    // sp_Checkout_Init devuelve un resultset, no variables de salida.
-    const results = await orderRepository.initializeCheckout(spParams);
+    const result = await orderRepository.initializeCheckout(spParams);
     
-    const result = results[0]; // El primer (y único) objeto en el array del resultset
-
     if (result.result <= 0 || !result.order_id || result.amount_total === null) {
         throw new Error(result.message || 'Error desconocido al iniciar el checkout.');
     }
@@ -193,8 +190,8 @@ export const orderService = {
     return { 
         orderId: result.order_id, 
         total: result.amount_total, // El SP debe devolverlo en centavos
-        customerEmail: result.customer_email,
-        orderToken: result.order_token,
+        customerEmail: result.customer_email || '',
+        orderToken: result.order_token || '',
     };
   },
   

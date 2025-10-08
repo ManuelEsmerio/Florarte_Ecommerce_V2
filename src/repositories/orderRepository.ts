@@ -213,13 +213,14 @@ export const orderRepository = {
   /**
    * Llama al SP para iniciar el proceso de checkout.
    */
-  async initializeCheckout(params: InitializeCheckoutParams): Promise<InitializeCheckoutResult[]> {
+  async initializeCheckout(params: InitializeCheckoutParams): Promise<InitializeCheckoutResult> {
     const { 
         p_session_id, p_user_id, p_address_id, p_coupon_code_opt, p_delivery_date, 
         p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, 
         p_delivery_notes, p_gateway, p_currency 
     } = params;
     
+    // La llamada al SP ahora incluye los 12 parámetros de entrada
     const sql = 'CALL sp_Checkout_Init(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
     
     const queryParams = [
@@ -229,8 +230,9 @@ export const orderRepository = {
     ];
 
     const [rows] = await db.query<RowDataPacket[]>(sql, queryParams);
-    // El SP devuelve un resultset, no variables de salida
-    return rows[0] as InitializeCheckoutResult[];
+    
+    // El SP devuelve un resultset con los datos
+    return (rows[0] as InitializeCheckoutResult[])[0];
   },
   
   /**
