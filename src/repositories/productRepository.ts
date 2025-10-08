@@ -1,6 +1,6 @@
 // src/repositories/productRepository.ts
 import db from '@/lib/db';
-import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag } from '@/lib/definitions';
+import type { DbProduct, ProductStatus, ProductVariant, Occasion, Tag, Product } from '@/lib/definitions';
 import { errorHandler } from '@/utils/api-utils';
 import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
@@ -219,20 +219,48 @@ export const productRepository = {
   },
   
   /**
-   * Encuentra todos los productos que son complementos (categoría 'complementos' o sus hijas).
+   * Obtiene todos los productos de la categoría 'complementos' o sus subcategorías.
+   * Aplana los productos con variantes, mostrando cada variante como un producto individual.
    */
-  async findComplements(): Promise<DbProduct[]> {
-    const sql = `
-      SELECT p.*
+  async findComplements(mainProduct?: Product): Promise<any[]> {
+    const baseQuery = `
       FROM products p
       JOIN categories c ON p.category_id = c.id
       WHERE 
         (c.slug = 'complementos' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complementos'))
-        AND p.status = 'publicado' AND p.stock > 0 AND p.is_deleted = 0
-      ORDER BY c.id, p.price;
+        AND p.status = 'publicado' AND p.is_deleted = 0
     `;
-    const [rows] = await db.query<RowDataPacket[]>(sql);
-    return rows as DbProduct[];
+
+    // Consulta para productos SIN variantes
+    const noVariantsSql = `
+      SELECT 
+        p.id, p.name, p.slug, p.sku_short as code, p.description, p.price, p.sale_price, p.stock,
+        c.id as category_id, c.name as category_name, c.slug as category_slug,
+        (SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as image_url
+      ${baseQuery}
+      AND p.has_variants = 0 AND p.stock > 0
+    `;
+
+    // Consulta para productos CON variantes (cada variante es una fila)
+    const withVariantsSql = `
+      SELECT 
+        pv.id, CONCAT(p.name, ' (', pv.name, ')') as name, p.slug, pv.sku_short as code, pv.description, pv.price, pv.sale_price, pv.stock,
+        c.id as category_id, c.name as category_name, c.slug as category_slug,
+        (SELECT image_url FROM product_variant_images WHERE variant_id = pv.id AND is_primary = 1 LIMIT 1) as image_url
+      FROM product_variants pv
+      JOIN products p ON pv.product_id = p.id
+      JOIN categories c ON p.category_id = c.id
+      WHERE 
+        (c.slug = 'complementos' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complementos'))
+        AND p.status = 'publicado' AND p.is_deleted = 0
+        AND pv.is_deleted = 0 AND pv.stock > 0
+    `;
+    
+    // Unimos ambas consultas
+    const finalSql = `${noVariantsSql} UNION ALL ${withVariantsSql} ORDER BY category_id, price;`;
+
+    const [rows] = await db.query<RowDataPacket[]>(finalSql);
+    return rows;
   },
   
   async findComplementsByProductTagsAndOccasions(mainProduct: Product, limit: number): Promise<DbProduct[]> {

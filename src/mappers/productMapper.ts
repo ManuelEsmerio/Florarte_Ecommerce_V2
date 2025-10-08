@@ -1,5 +1,6 @@
 // src/mappers/productMapper.ts
 import type { DbProduct, Product, Tag, ProductVariant } from '@/lib/definitions';
+import { getPublicUrlForPath } from '@/utils/file-utils';
 
 /**
  * Mapea una fila de la tabla `products` a un objeto `Product` limpio.
@@ -76,4 +77,37 @@ export function mapDbVariantToVariant(row: any): ProductVariant {
         specifications: specifications,
         images: [],
     }
+}
+
+/**
+ * Mapea el resultado de la consulta de complementos a un objeto Product.
+ * Esta función es especial porque la consulta puede devolver un producto base
+ * o una variante aplanada como si fuera un producto.
+ */
+export function mapDbComplementToProduct(dbRow: any): Product {
+    const imageUrl = dbRow.image_url ? getPublicUrlForPath(dbRow.image_url) : '/placehold.webp';
+
+    return {
+        id: dbRow.id,
+        name: dbRow.name,
+        slug: dbRow.slug,
+        code: dbRow.code,
+        description: dbRow.description || null,
+        price: parseFloat(dbRow.price),
+        sale_price: dbRow.sale_price ? parseFloat(dbRow.sale_price) : null,
+        stock: parseInt(dbRow.stock, 10),
+        status: 'publicado',
+        has_variants: false, // Para complementos, siempre tratamos como si no tuvieran variantes
+        category: {
+            id: dbRow.category_id,
+            name: dbRow.category_name,
+            slug: dbRow.category_slug,
+            prefix: '',
+            description: '',
+            image_url: '',
+            show_on_home: false
+        },
+        image: imageUrl,
+        images: [{ src: imageUrl, alt: dbRow.name, is_primary: true }],
+    };
 }

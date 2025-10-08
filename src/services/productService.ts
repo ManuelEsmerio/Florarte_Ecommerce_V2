@@ -8,7 +8,7 @@ import { saveProductImage } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection } from 'mysql2/promise';
-import { mapDbProductToProduct } from '../mappers/productMapper';
+import { mapDbProductToProduct, mapDbComplementToProduct } from '../mappers/productMapper';
 
 // Helper function to enrich multiple products at once for performance
 async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
@@ -218,25 +218,8 @@ export const productService = {
   },
 
   async findComplementProducts(mainProduct: Product): Promise<Product[]> {
-    const MAX_COMPLEMENTS = 6;
-    // Obtener complementos por relevancia (etiquetas/ocasiones)
-    const relevantComplementsDb = await productRepository.findComplementsByProductTagsAndOccasions(mainProduct, MAX_COMPLEMENTS);
-    
-    let allComplements = await enrichProducts(relevantComplementsDb);
-    
-    // Si no tenemos suficientes, rellenamos con otros complementos al azar
-    if (allComplements.length < MAX_COMPLEMENTS) {
-      const allComplementsGeneralDb = await productRepository.findComplements();
-      const existingIds = new Set(allComplements.map(p => p.id));
-      const remainingNeeded = MAX_COMPLEMENTS - allComplements.length;
-      
-      const additionalComplementsDb = allComplementsGeneralDb.filter(p => !existingIds.has(p.id)).slice(0, remainingNeeded);
-      const additionalComplements = await enrichProducts(additionalComplementsDb);
-      
-      allComplements = [...allComplements, ...additionalComplements];
-    }
-    
-    return allComplements;
+    const dbComplements = await productRepository.findComplements(mainProduct);
+    return dbComplements.map(mapDbComplementToProduct);
   },
 
   async getPublishedProducts(page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
@@ -293,8 +276,8 @@ export const productService = {
   },
 
   async getComplementProducts(): Promise<Product[]> {
-    const dbProducts = await productRepository.findComplements();
-    return enrichProducts(dbProducts);
+    const dbRows = await productRepository.findComplements();
+    return dbRows.map(mapDbComplementToProduct);
   },
 
   async updateProductStatus(slug: string, status: ProductStatus, editorId: number): Promise<boolean> {
