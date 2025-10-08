@@ -8,31 +8,19 @@ interface RouteParams {
   params: { cartItemId: string };
 }
 
-/**
- * POST /api/cart/update/[cartItemId]
- * Endpoint para establecer una cantidad específica de un artículo en el carrito.
- */
 export async function POST(req: NextRequest, { params }: RouteParams) {
   try {
     const { userId, sessionId } = await getIdentity(req);
     const body = await req.json();
     const cartItemId = parseInt(params.cartItemId, 10);
 
-    if (isNaN(cartItemId)) {
-        throw new Error("ID de artículo inválido.");
-    }
+    if (isNaN(cartItemId)) throw new Error("ID de artículo inválido.");
 
     const quantity = toIntOrThrow(body.quantity, 'quantity'); 
 
-    if (quantity < 0) {
-      throw new Error('La cantidad no puede ser negativa.');
-    }
+    if (quantity < 0) throw new Error('La cantidad no puede ser negativa.');
+    if (!sessionId && !userId) throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
 
-    if (!sessionId && !userId) {
-        throw new Error("Se requiere una sesión o un usuario para modificar el carrito.");
-    }
-
-    // El servicio updateQuantity ahora maneja tanto la actualización como la eliminación si quantity es 0.
     await cartService.updateQuantity(cartItemId, quantity, { userId, sessionId });
     
     const finalCart = await cartService.getCartContents({userId, sessionId});
