@@ -1,4 +1,3 @@
-
 // src/components/checkout/DeliveryDateTimeModal.tsx
 'use client';
 
@@ -42,19 +41,23 @@ export function DeliveryDateTimeModal({
   const form = useForm<ModalFormValues>({
     resolver: zodResolver(modalSchema),
     defaultValues: {
-      deliveryDate: currentDate ? parseISO(currentDate) : new Date(),
-      deliveryTimeSlot: currentTimeSlot || '',
+      deliveryDate: undefined,
+      deliveryTimeSlot: '',
     },
   });
 
-  const { handleSubmit, control, watch, setValue, formState: { errors } } = form;
+  const { handleSubmit, control, watch, setValue } = form;
   const watchedDate = watch('deliveryDate');
 
   useEffect(() => {
     if (isOpen) {
-      const initialDate = currentDate ? parseISO(currentDate) : new Date();
-      setValue('deliveryDate', isValid(initialDate) ? initialDate : new Date());
-      setValue('deliveryTimeSlot', currentTimeSlot || '');
+        const initialDate = currentDate ? parseISO(currentDate) : undefined;
+        if (initialDate && isValid(initialDate)) {
+            setValue('deliveryDate', initialDate);
+        } else {
+            setValue('deliveryDate', undefined as any); // Forzar a undefined
+        }
+        setValue('deliveryTimeSlot', currentTimeSlot || '');
     }
   }, [isOpen, currentDate, currentTimeSlot, setValue]);
 
@@ -101,7 +104,7 @@ export function DeliveryDateTimeModal({
                          <TimeSlotPicker
                            control={control}
                            name="deliveryTimeSlot"
-                           deliveryDate={watchedDate && isValid(watchedDate) ? format(watchedDate, 'yyyy-MM-dd') : ''}
+                           deliveryDate={watchedDate}
                          />
                       )}
                     />
