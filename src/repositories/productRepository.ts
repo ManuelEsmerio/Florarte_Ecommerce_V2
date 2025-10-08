@@ -234,7 +234,7 @@ export const productRepository = {
     // Consulta para productos SIN variantes
     const noVariantsSql = `
       SELECT 
-        p.id, p.name, p.slug, p.sku_short as code, p.description, p.price, p.sale_price, p.stock,
+        p.id, p.name COLLATE utf8mb4_unicode_ci as name, p.slug, p.sku_short as code, p.description, p.price, p.sale_price, p.stock,
         c.id as category_id, c.name as category_name, c.slug as category_slug,
         (SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as image_url
       ${baseQuery}
@@ -244,7 +244,7 @@ export const productRepository = {
     // Consulta para productos CON variantes (cada variante es una fila)
     const withVariantsSql = `
       SELECT 
-        pv.id, CONCAT(p.name, ' (', pv.name, ')') as name, p.slug, pv.sku_short as code, pv.description, pv.price, pv.sale_price, pv.stock,
+        pv.id, CONCAT(p.name, ' (', pv.name, ')') COLLATE utf8mb4_unicode_ci as name, p.slug, pv.sku_short as code, pv.description, pv.price, pv.sale_price, pv.stock,
         c.id as category_id, c.name as category_name, c.slug as category_slug,
         (SELECT image_url FROM product_variant_images WHERE variant_id = pv.id AND is_primary = 1 LIMIT 1) as image_url
       FROM product_variants pv
