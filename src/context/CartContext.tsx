@@ -201,13 +201,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [toast, removeFromCart, fetchCart]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
-    const tempId = `comp-${complement.id}`;
+    const tempId = `comp-${complement.id}-${complement.variantId || 'base'}`;
     setUpdatingItemId(tempId);
     setIsTogglingComplement(true);
 
     try {
         const existingComplement = cart.find(item => 
-            item.id === complement.id && 
+            item.id === complement.id &&
+            item.variantId == complement.variantId && // Doble igual para comparar number con string
             item.isComplement && 
             (parentCartItemId ? item.parentCartItemId?.toString() === parentCartItemId : true)
         );
@@ -218,16 +219,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         } else {
             const formData = new FormData();
             formData.append('productId', String(complement.id));
+            if (complement.variantId) {
+                formData.append('variantId', String(complement.variantId));
+            }
             formData.append('quantity', '1');
             formData.append('isComplement', 'true');
             if(parentCartItemId) {
               formData.append('parentCartItemId', parentCartItemId);
             }
             
-            await apiFetch('/api/cart/add', {
+            await handleApiResponse(await apiFetch('/api/cart/add', {
               method: 'POST',
               body: formData,
-            });
+            }));
 
             await fetchCart();
             toast({ title: 'Complemento agregado', description: `${complement.name} ha sido agregado a tu pedido.`});

@@ -80,7 +80,7 @@ export function mapDbVariantToVariant(row: any): ProductVariant {
 }
 
 /**
- * Mapea el resultado de la consulta de complementos a un objeto Product.
+ * Mapea el resultado de la vista `v_complement_products` a un objeto Product.
  * Esta función es especial porque la consulta puede devolver un producto base
  * o una variante aplanada como si fuera un producto.
  */
@@ -88,7 +88,8 @@ export function mapDbComplementToProduct(dbRow: any): Product {
     const imageUrl = dbRow.image_url ? getPublicUrlForPath(dbRow.image_url) : '/placehold.webp';
 
     return {
-        id: dbRow.id,
+        id: dbRow.id, // Este es el product_id
+        variantId: dbRow.variant_id, // Este es el id de la variante, o NULL
         name: dbRow.name,
         slug: dbRow.slug,
         code: dbRow.code,
@@ -97,7 +98,7 @@ export function mapDbComplementToProduct(dbRow: any): Product {
         sale_price: dbRow.sale_price ? parseFloat(dbRow.sale_price) : null,
         stock: parseInt(dbRow.stock, 10),
         status: 'publicado',
-        has_variants: false, // Para complementos, siempre tratamos como si no tuvieran variantes
+        has_variants: !!dbRow.variant_id,
         category: {
             id: dbRow.category_id,
             name: dbRow.category_name,
