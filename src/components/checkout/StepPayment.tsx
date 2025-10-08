@@ -40,41 +40,6 @@ export function StepPayment({
 
   const gateway = watch('gateway');
   
-  const handleStripeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!stripe || !elements) return;
-
-    setIsSubmitting(true);
-    
-    // Primero, llamamos a initializePayment para obtener el clientSecret
-    const { success, clientSecret, orderId: finalOrderId } = await initializePayment();
-
-    if (!success || !clientSecret || !finalOrderId) {
-        toast({ title: 'Error', description: 'No se pudo inicializar la transacción. Por favor, intenta de nuevo.', variant: 'destructive'});
-        setIsSubmitting(false);
-        return;
-    }
-    
-    // Una vez tenemos el clientSecret, confirmamos el pago
-    const { error } = await stripe.confirmPayment({
-      elements,
-      clientSecret,
-      redirect: 'if_required',
-    });
-
-    if (error) {
-      if (error.type === "card_error" || error.type === "validation_error") {
-        toast({ title: 'Error en el pago', description: error.message, variant: 'destructive'});
-      } else {
-        toast({ title: 'Error inesperado', description: 'Ocurrió un error al procesar tu pago. Intenta de nuevo.', variant: 'destructive'});
-      }
-      setIsSubmitting(false);
-    } else {
-      // El webhook de `payment_intent.succeeded` se encargará de la lógica de negocio.
-      onPaymentSuccess(finalOrderId);
-    }
-  };
-
   return (
     <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
       <CardHeader className={cn("flex-row justify-between items-center")}>
@@ -103,12 +68,10 @@ export function StepPayment({
                 </TabsList>
                 <TabsContent value="stripe">
                     <div className='p-6 border rounded-lg bg-muted/50'>
-                        <form onSubmit={handleStripeSubmit}>
-                            <PaymentElement />
-                            <Button className="w-full mt-6" size="lg" disabled={isSubmitting || !stripe || !elements}>
-                                {isSubmitting ? "Procesando..." : `Pagar y confirmar`}
-                            </Button>
-                        </form>
+                        <PaymentElement />
+                        <Button type="submit" className="w-full mt-6" size="lg" disabled={isProcessing || !stripe || !elements}>
+                            {isProcessing ? "Procesando..." : `Pagar y confirmar`}
+                        </Button>
                     </div>
                 </TabsContent>
             </Tabs>

@@ -33,7 +33,7 @@ import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
 import { loadStripe, Stripe } from '@stripe/stripe-js';
-import { Elements } from '@stripe/react-stripe-js';
+import { Elements, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import CheckoutItem from '@/components/CheckoutItem';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -84,6 +84,9 @@ const CheckoutPageContent = () => {
   const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
   const [isValidating, setIsValidating] = useState(true);
 
+  const stripe = useStripe();
+  const elements = useElements();
+
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
@@ -102,7 +105,6 @@ const CheckoutPageContent = () => {
   
   const gateway = form.watch('gateway');
 
-  // --- Validación de Existencias ---
   const validateCart = useCallback(async () => {
     if (isCartLoading) return;
     setIsValidating(true);
@@ -111,7 +113,7 @@ const CheckoutPageContent = () => {
         const issues = await handleApiResponse(response, []);
         setValidationIssues(issues);
     } catch (error: any) {
-        // El toast de error general no es necesario aquí, las alertas son suficientes.
+        // El toast se maneja en el componente ahora
     } finally {
         setIsValidating(false);
     }
@@ -127,7 +129,6 @@ const CheckoutPageContent = () => {
     await validateCart();
   };
 
-
   const hasValidationIssues = validationIssues.length > 0;
 
   useEffect(() => {
@@ -135,7 +136,6 @@ const CheckoutPageContent = () => {
       router.push('/login?redirect=/checkout');
       return;
     }
-    // Modificado para esperar a que el carrito cargue
     if (!isCartLoading && cartItemCount === 0 && !isProcessing) {
       router.push('/');
       return;
@@ -148,9 +148,7 @@ const CheckoutPageContent = () => {
   }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
   
    const initializePayment = useCallback(async (): Promise<{success: boolean, clientSecret?: string, orderId?: number}> => {
-    if (activeStep !== 5 || !form.formState.isValid || hasValidationIssues) {
-      return { success: false };
-    };
+    if (hasValidationIssues) return { success: false };
 
     setIsProcessing(true);
     setStripeClientSecret(null);
@@ -182,19 +180,56 @@ const CheckoutPageContent = () => {
         description: error.message,
         variant: 'destructive',
       });
-      setActiveStep(4); // Regresar al paso anterior si hay un error
+      setActiveStep(4);
       return { success: false };
     } finally {
       setIsProcessing(false);
     }
-  }, [activeStep, form, apiFetch, toast, hasValidationIssues]);
+  }, [form, apiFetch, toast, hasValidationIssues]);
   
+  const handleStripeSubmit = async () => {
+    if (!stripe || !elements || hasValidationIssues) return;
+
+    setIsProcessing(true);
+    
+    const { success, clientSecret, orderId: finalOrderId } = await initializePayment();
+
+    if (!success || !clientSecret || !finalOrderId) {
+        toast({ title: 'Error', description: 'No se pudo inicializar la transacción. Por favor, intenta de nuevo.', variant: 'destructive'});
+        setIsProcessing(false);
+        return;
+    }
+    
+    const { error } = await stripe.confirmPayment({
+      elements,
+      clientSecret,
+      redirect: 'if_required',
+    });
+
+    if (error) {
+      if (error.type === "card_error" || error.type === "validation_error") {
+        toast({ title: 'Error en el pago', description: error.message, variant: 'destructive'});
+      } else {
+        toast({ title: 'Error inesperado', description: 'Ocurrió un error al procesar tu pago. Intenta de nuevo.', variant: 'destructive'});
+      }
+      setIsProcessing(false);
+    } else {
+      onPaymentSuccess(finalOrderId);
+    }
+  };
+
+  const handleFormSubmit = async () => {
+      if (activeStep === 5) {
+          await handleStripeSubmit();
+      }
+  };
+
+
   const onPaymentSuccess = (orderId: number) => {
     setLastOrderId(orderId);
     setIsSuccessModalOpen(true);
     if(clearCart) clearCart();
   }
-
 
   if (authLoading || !user) {
     return (
@@ -229,7 +264,7 @@ const CheckoutPageContent = () => {
             <h1 className="text-3xl font-bold font-headline mb-8">Proceso de compra</h1>
             
             <FormProvider {...form}>
-                <form className="grid lg:grid-cols-3 gap-8 items-start">
+                <form onSubmit={form.handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
                     <div className="lg:col-span-2 space-y-4">
                         {isValidating && validationIssues.length === 0 ? (
                             <Skeleton className="h-24 w-full" />
@@ -286,23 +321,40 @@ const CheckoutPageContent = () => {
 
 
 export default function CheckoutPage() {
-  const renderWithProviders = (children: React.ReactNode) => {
-    if (!STRIPE_PUBLISHABLE_KEY || !stripePromise) {
-      return children;
+  const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
+  
+  useEffect(() => {
+    if (STRIPE_PUBLISHABLE_KEY) {
+      setStripePromise(loadStripe(STRIPE_PUBLISHABLE_KEY));
     }
-    
-    return (
-      <Elements stripe={stripePromise}>
-        {children}
-      </Elements>
-    );
-  };
+  }, []);
 
-  return renderWithProviders(
+  if (!STRIPE_PUBLISHABLE_KEY) {
+    // Puedes renderizar un mensaje indicando que el pago no está configurado
+    return (
+       <div className="flex min-h-screen flex-col bg-background">
+          <Header />
+            <main className="flex-grow flex items-center justify-center text-center">
+              <Alert variant="destructive" className="max-w-md">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error de Configuración</AlertTitle>
+                <AlertDescription>
+                  La pasarela de pago no está configurada. Por favor, contacta al administrador del sitio.
+                </AlertDescription>
+              </Alert>
+            </main>
+          <Footer />
+      </div>
+    )
+  }
+
+  return (
+    <Elements stripe={stripePromise}>
       <div className="flex min-h-screen flex-col bg-background">
           <Header />
           <CheckoutPageContent />
           <Footer />
       </div>
+    </Elements>
   );
 }
