@@ -124,7 +124,7 @@ const CheckoutPageContent = () => {
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
     setIsValidating(true); 
     await removeFromCart(cartItemId);
-    // La validación se disparará automáticamente por el cambio en el `cart`
+    await validateCart();
   };
 
 
@@ -147,11 +147,13 @@ const CheckoutPageContent = () => {
     }
   }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
   
-   const initializePayment = useCallback(async () => {
-    if (activeStep !== 5 || !form.formState.isValid || hasValidationIssues) return;
+   const initializePayment = useCallback(async (): Promise<{success: boolean, clientSecret?: string, orderId?: number}> => {
+    if (activeStep !== 5 || !form.formState.isValid || hasValidationIssues) {
+      return { success: false };
+    };
 
-    setStripeClientSecret(null);
     setIsProcessing(true);
+    setStripeClientSecret(null);
 
     try {
       const data = form.getValues();
@@ -172,6 +174,7 @@ const CheckoutPageContent = () => {
       
       setLastOrderId(orderId);
       setStripeClientSecret(clientSecret);
+      return { success: true, clientSecret, orderId };
 
     } catch (error: any) {
       toast({
@@ -180,16 +183,11 @@ const CheckoutPageContent = () => {
         variant: 'destructive',
       });
       setActiveStep(4); // Regresar al paso anterior si hay un error
+      return { success: false };
     } finally {
       setIsProcessing(false);
     }
   }, [activeStep, form, apiFetch, toast, hasValidationIssues]);
-  
-  useEffect(() => {
-    if (activeStep === 5) {
-      initializePayment();
-    }
-  }, [activeStep, initializePayment]);
   
   const onPaymentSuccess = (orderId: number) => {
     setLastOrderId(orderId);
@@ -211,7 +209,7 @@ const CheckoutPageContent = () => {
     { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost, disabled: hasValidationIssues } },
     { id: 3, component: StepTimeSlot, props: { setActiveStep, disabled: hasValidationIssues } },
     { id: 4, component: StepDedication, props: { setActiveStep, disabled: hasValidationIssues } },
-    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, paypalOrderId: null, onPaymentSuccess, orderId: lastOrderId, disabled: hasValidationIssues } },
+    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, initializePayment, paypalOrderId: null, onPaymentSuccess, orderId: lastOrderId, disabled: hasValidationIssues } },
   ];
 
   return (
@@ -290,8 +288,6 @@ const CheckoutPageContent = () => {
 export default function CheckoutPage() {
   const renderWithProviders = (children: React.ReactNode) => {
     if (!STRIPE_PUBLISHABLE_KEY || !stripePromise) {
-      // Si no hay clave de Stripe, no renderizamos el provider de Elements
-      // pero sí el resto de la página. El componente de pago se encargará de mostrar un mensaje.
       return children;
     }
     

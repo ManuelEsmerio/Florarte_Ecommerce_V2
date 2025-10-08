@@ -15,6 +15,7 @@ interface StepPaymentProps {
   isProcessing: boolean;
   isActive: boolean;
   stripeClientSecret: string | null;
+  initializePayment: () => Promise<{ success: boolean, clientSecret?: string | undefined, orderId?: number | undefined }>;
   paypalOrderId: string | null;
   orderId: number | null;
   onPaymentSuccess: (orderId: number) => void;
@@ -25,6 +26,7 @@ export function StepPayment({
     isProcessing, 
     isActive, 
     stripeClientSecret,
+    initializePayment,
     paypalOrderId,
     orderId,
     onPaymentSuccess,
@@ -40,13 +42,24 @@ export function StepPayment({
   
   const handleStripeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stripe || !elements || !stripeClientSecret) return;
+    if (!stripe || !elements) return;
 
     setIsSubmitting(true);
     
+    // Primero, llamamos a initializePayment para obtener el clientSecret
+    const { success, clientSecret, orderId: finalOrderId } = await initializePayment();
+
+    if (!success || !clientSecret || !finalOrderId) {
+        toast({ title: 'Error', description: 'No se pudo inicializar la transacción. Por favor, intenta de nuevo.', variant: 'destructive'});
+        setIsSubmitting(false);
+        return;
+    }
+    
+    // Una vez tenemos el clientSecret, confirmamos el pago
     const { error } = await stripe.confirmPayment({
       elements,
-      redirect: 'if_required', // Evita la redirección automática
+      clientSecret,
+      redirect: 'if_required',
     });
 
     if (error) {
@@ -58,10 +71,7 @@ export function StepPayment({
       setIsSubmitting(false);
     } else {
       // El webhook de `payment_intent.succeeded` se encargará de la lógica de negocio.
-      // Aquí solo mostramos el éxito y limpiamos.
-      if (orderId) {
-        onPaymentSuccess(orderId);
-      }
+      onPaymentSuccess(finalOrderId);
     }
   };
 
@@ -93,15 +103,12 @@ export function StepPayment({
                 </TabsList>
                 <TabsContent value="stripe">
                     <div className='p-6 border rounded-lg bg-muted/50'>
-                        {isProcessing && <div className="text-center p-4 text-muted-foreground"><Loader2 className="inline-block mr-2 h-4 w-4 animate-spin" />Cargando formulario de pago...</div>}
-                        {stripeClientSecret ? (
-                            <form onSubmit={handleStripeSubmit}>
-                                <PaymentElement />
-                                <Button className="w-full mt-6" size="lg" disabled={isSubmitting || !stripe || !elements}>
-                                    {isSubmitting ? "Procesando..." : `Pagar y confirmar`}
-                                </Button>
-                            </form>
-                        ) : !isProcessing && <p className="text-center text-destructive">No se pudo iniciar el pago con Stripe.</p>}
+                        <form onSubmit={handleStripeSubmit}>
+                            <PaymentElement />
+                            <Button className="w-full mt-6" size="lg" disabled={isSubmitting || !stripe || !elements}>
+                                {isSubmitting ? "Procesando..." : `Pagar y confirmar`}
+                            </Button>
+                        </form>
                     </div>
                 </TabsContent>
             </Tabs>
