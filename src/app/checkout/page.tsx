@@ -41,7 +41,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
-const PAYPAL_CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || 'sb';
+const PAYPAL_CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
 
 
 const checkoutSchema = z.object({
@@ -104,7 +104,7 @@ const CheckoutPageContent = () => {
 
   // --- Validación de Existencias ---
   const validateCart = useCallback(async () => {
-    if (cart.length === 0) {
+    if (cart.length === 0 && !isCartLoading) {
         setValidationIssues([]);
         setIsValidating(false);
         return;
@@ -114,9 +114,6 @@ const CheckoutPageContent = () => {
         const response = await apiFetch('/api/cart/validate', { method: 'POST' });
         const issues = await handleApiResponse(response, []);
         setValidationIssues(issues);
-        if (issues.length > 0) {
-            // Toast removido, la notificación ahora es visual con el Alert
-        }
     } catch (error: any) {
         toast({
             title: 'Error de validación',
@@ -126,20 +123,17 @@ const CheckoutPageContent = () => {
     } finally {
         setIsValidating(false);
     }
-  }, [apiFetch, cart.length]);
+  }, [apiFetch, cart.length, isCartLoading, toast]);
 
   useEffect(() => {
-    // Solo validar si el carrito no está cargando
     if (!isCartLoading) {
       validateCart();
     }
   }, [isCartLoading, cart, validateCart]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
-    setIsValidating(true); // Inicia el estado de carga
+    setIsValidating(true); 
     await removeFromCart(cartItemId);
-    // `validateCart` se disparará automáticamente por el `useEffect` que observa `cart`,
-    // pero lo llamamos explícitamente para asegurar la re-validación inmediata.
     await validateCart();
   };
 
@@ -152,7 +146,6 @@ const CheckoutPageContent = () => {
         router.push('/login?redirect=/checkout');
         return;
       }
-      // Solo redirige si el carrito ha cargado y está realmente vacío.
       if (!isCartLoading && cartItemCount === 0 && !isProcessing) {
         router.push('/');
         return;
@@ -166,7 +159,6 @@ const CheckoutPageContent = () => {
    const initializePayment = useCallback(async () => {
     if (activeStep !== 5 || !form.formState.isValid || hasValidationIssues) return;
 
-    // Reset previous payment intents
     setStripeClientSecret(null);
     setPaypalOrderId(null);
     setIsProcessing(true);
@@ -203,13 +195,12 @@ const CheckoutPageContent = () => {
         description: error.message,
         variant: 'destructive',
       });
-      setActiveStep(4); // Regresar a un paso anterior
+      setActiveStep(4);
     } finally {
       setIsProcessing(false);
     }
   }, [activeStep, form, apiFetch, gateway, toast, hasValidationIssues]);
   
-  // Efecto para iniciar el pago cuando se llega al paso 5
   useEffect(() => {
     if (activeStep === 5) {
       initializePayment();
@@ -289,7 +280,7 @@ const CheckoutPageContent = () => {
                         ))}
                     </div>
                     <div className="lg:col-span-1 space-y-6">
-                        <OrderSummary shippingCost={shippingCost} validationIssues={validationIssues} />
+                        <OrderSummary shippingCost={shippingCost} validationIssues={validationIssues} isValidating={isValidating} />
                          {activeStep === 5 && isProcessing && (
                             <div className="flex items-center justify-center text-muted-foreground">
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -313,15 +304,26 @@ const CheckoutPageContent = () => {
 
 
 export default function CheckoutPage() {
+    const renderWithPayPal = (children: React.ReactNode) => {
+        if (!PAYPAL_CLIENT_ID) {
+            return children;
+        }
+        return (
+            <PayPalScriptProvider options={{ "client-id": PAYPAL_CLIENT_ID, currency: "MXN", intent: "capture" }}>
+                {children}
+            </PayPalScriptProvider>
+        );
+    };
+
     return (
         <Elements stripe={stripePromise}>
-            <PayPalScriptProvider options={{ "client-id": PAYPAL_CLIENT_ID, currency: "MXN", intent: "capture" }}>
+            {renderWithPayPal(
                 <div className="flex min-h-screen flex-col bg-background">
                     <Header />
                     <CheckoutPageContent />
                     <Footer />
                 </div>
-            </PayPalScriptProvider>
+            )}
         </Elements>
-    )
+    );
 }
