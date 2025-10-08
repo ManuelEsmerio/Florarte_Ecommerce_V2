@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Product } from '@/lib/definitions';
+import { Product, ProductRow } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import { Heart, Eye, Zap } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -23,9 +23,9 @@ import {
 import { useRef } from 'react';
 
 interface ProductCardProps {
-  product: Product;
+  product: ProductRow;
   index?: number;
-  onQuickViewOpen?: (product: Product) => void;
+  onQuickViewOpen?: (product: ProductRow) => void;
   variant?: 'default' | 'compact';
 }
 
@@ -121,7 +121,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             <Carousel className="w-full" opts={{ loop: productImages.length > 1 }}>
                 <CarouselContent>
                 {productImages.map((image, idx) => (
-                    <CarouselItem key={idx}>
+                    <CarouselItem key={image?.id || idx}>
                          <Link href={`/products/${product.slug}`} passHref>
                             <div className="aspect-square w-full h-full relative">
                                 <Image

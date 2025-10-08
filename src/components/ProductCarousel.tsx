@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { Product } from '@/lib/definitions';
+import type { Product, ProductRow } from '@/lib/definitions';
 import { ProductCard } from './ProductCard';
 import { ProductCardSkeleton } from './ProductCardSkeleton';
 
@@ -14,7 +14,7 @@ const QuickView = dynamic(() => import('@/components/QuickView'));
 interface ProductCarouselProps {
     title: string;
     subtitle: string;
-    products: Product[];
+    products: ProductRow[];
     isLoading?: boolean;
     cardVariant?: 'default' | 'compact';
 }
@@ -27,9 +27,9 @@ const ProductCarousel = ({
     cardVariant = 'default' 
 }: ProductCarouselProps) => {
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<ProductRow | null>(null);
 
-  const handleQuickViewOpen = (product: Product) => {
+  const handleQuickViewOpen = (product: ProductRow) => {
     setSelectedProduct(product);
     setIsQuickViewOpen(true);
   };
@@ -58,7 +58,7 @@ const ProductCarousel = ({
           ) : (
             products.map((product, index) => (
               <ProductCard
-                key={product.slug}
+                key={product.isVariant ? `${product.slug}-${product.variantId}` : product.slug}
                 product={product}
                 index={index}
                 onQuickViewOpen={handleQuickViewOpen}

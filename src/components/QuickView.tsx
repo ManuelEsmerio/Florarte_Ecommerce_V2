@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { Product, ProductVariant } from '@/lib/definitions';
+import type { Product, ProductVariant, ProductRow } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
 import DateTimePicker from './DateTimePicker';
 import { Table, TableBody, TableCell, TableRow } from './ui/table';
@@ -20,7 +20,7 @@ import { ComplementSlider } from './ComplementSlider';
 interface QuickViewProps {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
-    product: Product;
+    product: ProductRow;
 }
 
 const InfoCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
