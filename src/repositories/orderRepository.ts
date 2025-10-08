@@ -1,4 +1,3 @@
-
 // src/repositories/orderRepository.ts
 import db from '@/lib/db';
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
@@ -19,13 +18,18 @@ type InitializeCheckoutParams = {
 }
 
 type InitializeCheckoutResult = {
-    orderId: number | null;
-    total: number | null;
+    order_id: number | null;
+    order_token: string | null;
+    amount_subtotal: number | null;
+    amount_total: number | null;
+    currency: string | null;
+    customer_email: string | null;
     result: number;
     message: string;
 }
 
 type FinalizePaymentParams = {
+    p_order_id_opt: number | null;
     p_gateway: string;
     p_intent_id_opt: string | null;
     p_transaction_id_opt: string | null;
@@ -34,7 +38,6 @@ type FinalizePaymentParams = {
     p_fee_amount_opt: number | null;
     p_currency: string;
     p_raw_event_json: string;
-    p_order_id_opt: number | null;
 }
 
 type FinalizePaymentResult = {
@@ -210,40 +213,24 @@ export const orderRepository = {
   /**
    * Llama al SP para iniciar el proceso de checkout.
    */
-  async initializeCheckout(params: InitializeCheckoutParams): Promise<InitializeCheckoutResult> {
+  async initializeCheckout(params: InitializeCheckoutParams): Promise<InitializeCheckoutResult[]> {
     const { 
         p_session_id, p_user_id, p_address_id, p_coupon_code_opt, p_delivery_date, 
         p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, 
         p_delivery_notes, p_gateway, p_currency 
     } = params;
     
-    const sql = 'CALL sp_Checkout_Init(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_order_id, @o_total, @o_result, @o_message)';
+    const sql = 'CALL sp_Checkout_Init(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
     
     const queryParams = [
-        p_session_id,
-        p_user_id,
-        p_address_id,
-        p_coupon_code_opt,
-        p_delivery_date,
-        p_delivery_time_slot,
-        p_dedication,
-        p_is_anonymous,
-        p_signature,
-        p_delivery_notes,
-        p_gateway,
-        p_currency
+        p_session_id, p_user_id, p_address_id, p_coupon_code_opt, p_delivery_date,
+        p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, 
+        p_delivery_notes, p_gateway, p_currency
     ];
 
-    await db.query(sql, queryParams);
-    
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_order_id as orderId, @o_total as total, @o_result as result, @o_message as message');
-    
-    return {
-      orderId: result.orderId,
-      total: result.total,
-      result: Number(result.result),
-      message: result.message,
-    };
+    const [rows] = await db.query<RowDataPacket[]>(sql, queryParams);
+    // El SP devuelve un resultset, no variables de salida
+    return rows[0] as InitializeCheckoutResult[];
   },
   
   /**
@@ -256,20 +243,22 @@ export const orderRepository = {
         p_order_id_opt
     } = params;
 
-    const sql = 'CALL sp_Payment_Finalize(?, ?, ?, ?, ?, ?, ?, ?, ?, @o_order_id, @o_result, @o_message)';
+    const sql = 'CALL sp_Checkout_Run(?, ?, ?, ?, ?, @o_result, @o_message)';
     
     const queryParams = [
-        p_gateway, p_intent_id_opt, p_transaction_id_opt, p_status,
-        p_amount_captured, p_fee_amount_opt, p_currency, p_raw_event_json,
-        p_order_id_opt
+        p_order_id_opt, // p_order_id
+        p_gateway,      // p_payment_method
+        p_intent_id_opt,// p_transaction_id
+        p_amount_captured, // p_amount
+        p_status        // p_status_code
     ];
 
     await db.query(sql, queryParams);
     
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_order_id as orderId, @o_result as result, @o_message as message');
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_result as result, @o_message as message');
     
     return {
-      orderId: result.orderId,
+      orderId: p_order_id_opt,
       result: Number(result.result),
       message: result.message,
     };

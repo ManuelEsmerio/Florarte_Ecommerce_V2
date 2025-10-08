@@ -3,13 +3,13 @@ import type {NextConfig} from 'next';
 
 const ContentSecurityPolicy = `
   default-src 'self';
-  script-src 'self' 'unsafe-eval' 'unsafe-inline' *.googletagmanager.com;
+  script-src 'self' 'unsafe-eval' 'unsafe-inline' *.googletagmanager.com https://js.stripe.com;
   child-src 'self' *.google.com;
   style-src 'self' 'unsafe-inline' fonts.googleapis.com;
-  img-src 'self' https://placehold.co https://picsum.photos data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com;
+  img-src 'self' https://placehold.co https://picsum.photos data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com https://*.stripe.com;
   font-src 'self' fonts.gstatic.com;
-  connect-src 'self' *.googleapis.com *.google.com *;
-  frame-src 'self' *.google.com;
+  connect-src 'self' *.googleapis.com *.google.com * https://api.stripe.com https://r.stripe.com https://m.stripe.network;
+  frame-src 'self' *.google.com https://js.stripe.com https://hooks.stripe.com;
 `;
 
 const securityHeaders = [

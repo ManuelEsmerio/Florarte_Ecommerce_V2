@@ -10,16 +10,15 @@ import { ZodError } from 'zod';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2024-06-20',
+  typescript: true,
 });
 
-// Implementa la lógica para crear una orden de PayPal aquí si es necesario
-// const paypalClient = ...
 
 /**
  * POST /api/checkout/init
  * Inicia el proceso de checkout. Llama al SP para validar el carrito,
  * crear la orden en estado 'pendiente_pago', y luego crea un PaymentIntent
- * de Stripe o una Order de PayPal.
+ * de Stripe.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -35,48 +34,44 @@ export async function POST(req: NextRequest) {
         userId: session.dbId,
         sessionId,
         ...body,
-        currency: body.currency || 'MXN',
+        gateway: 'stripe',
+        currency: 'mxn',
     };
     
-    const { orderId, total } = await orderService.initializeCheckout(orderInput);
+    // 1. Llama al SP para validar y crear la orden preliminar
+    const { orderId, total, customerEmail, orderToken } = await orderService.initializeCheckout(orderInput);
     
-    let stripeClientSecret: string | null = null;
-    let stripePaymentIntentId: string | null = null;
-    let payPalOrderId: string | null = null;
-
-    if (body.gateway === 'stripe') {
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(total * 100), // Stripe usa centavos
-        currency: 'mxn',
-        metadata: {
-          order_id: orderId,
-          user_id: session.dbId,
-        },
-      });
-      stripeClientSecret = paymentIntent.client_secret;
-      stripePaymentIntentId = paymentIntent.id;
-
-      // Aquí deberías actualizar tu tabla de `payments` con el paymentIntent.id
-      // await paymentRepository.updateIntentId(orderId, paymentIntent.id);
-
-    } else if (body.gateway === 'paypal') {
-      // Lógica para crear una orden de PayPal
-      // const payPalOrder = await createPayPalOrder(total);
-      // payPalOrderId = payPalOrder.id;
-      // await paymentRepository.updateIntentId(orderId, payPalOrder.id);
+    if(!orderId || !total || !customerEmail || !orderToken) {
+        throw new Error("No se pudo inicializar la orden en la base de datos.");
     }
     
+    // 2. Crea un PaymentIntent en Stripe
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: total, // El SP debe devolverlo en centavos
+      currency: 'mxn',
+      automatic_payment_methods: { enabled: true },
+      metadata: {
+        order_id: orderId,
+        order_token: orderToken, // Para trazabilidad
+        user_id: session.dbId,
+      }
+    }, {
+      idempotencyKey: `pi_init_${orderToken}`,
+    });
+    
+    // 3. Responde solo con el clientSecret y el orderId
     return successResponse({ 
-      orderId, 
-      total, 
-      stripeClientSecret,
-      stripePaymentIntentId,
-      payPalOrderId 
+      clientSecret: paymentIntent.client_secret,
+      orderId: orderId,
     }, 201);
 
   } catch (error) {
     if (error instanceof ZodError) {
       return errorHandler(error, 400);
+    }
+    // Si el SP lanza un error de stock/validación, puede que el servicio lo propague.
+    if (error instanceof Error && error.message.includes("inventario")) {
+        return errorHandler(error, 409); // 409 Conflict
     }
     console.error('[API_CHECKOUT_INIT_ERROR]', error);
     return errorHandler(error);

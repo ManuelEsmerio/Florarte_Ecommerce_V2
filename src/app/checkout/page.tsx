@@ -34,13 +34,11 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
 import { loadStripe, Stripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
-import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import CheckoutItem from '@/components/CheckoutItem';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-const PAYPAL_CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
 
 let stripePromise: Promise<Stripe | null> | null = null;
 if (STRIPE_PUBLISHABLE_KEY) {
@@ -82,7 +80,6 @@ const CheckoutPageContent = () => {
   const [lastOrderId, setLastOrderId] = useState<number | null>(null);
   
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
-  const [paypalOrderId, setPaypalOrderId] = useState<string | null>(null);
 
   const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
   const [isValidating, setIsValidating] = useState(true);
@@ -114,7 +111,7 @@ const CheckoutPageContent = () => {
         const issues = await handleApiResponse(response, []);
         setValidationIssues(issues);
     } catch (error: any) {
-        // toast de error eliminado para evitar duplicados
+        // El toast de error general no es necesario aquí, las alertas son suficientes.
     } finally {
         setIsValidating(false);
     }
@@ -134,18 +131,19 @@ const CheckoutPageContent = () => {
   const hasValidationIssues = validationIssues.length > 0;
 
   useEffect(() => {
-    if (!authLoading) {
-      if (!user) {
-        router.push('/login?redirect=/checkout');
-        return;
-      }
-      if (!isCartLoading && cartItemCount === 0 && !isProcessing) {
-        router.push('/');
-        return;
-      }
-      
-      form.setValue('phone', user.phone || '');
-      form.setValue('deliveryDate', deliveryDate || '');
+    if (!authLoading && !user) {
+      router.push('/login?redirect=/checkout');
+      return;
+    }
+    // Modificado para esperar a que el carrito cargue
+    if (!isCartLoading && cartItemCount === 0 && !isProcessing) {
+      router.push('/');
+      return;
+    }
+    
+    if (user) {
+        form.setValue('phone', user.phone || '');
+        form.setValue('deliveryDate', deliveryDate || '');
     }
   }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
   
@@ -153,7 +151,6 @@ const CheckoutPageContent = () => {
     if (activeStep !== 5 || !form.formState.isValid || hasValidationIssues) return;
 
     setStripeClientSecret(null);
-    setPaypalOrderId(null);
     setIsProcessing(true);
 
     try {
@@ -168,19 +165,13 @@ const CheckoutPageContent = () => {
           dedication: data.dedication,
           isAnonymous: data.isAnonymous,
           signature: data.signature,
-          gateway,
         }),
       });
 
-      const { orderId, total, stripeClientSecret: sSecret, payPalOrderId: pId } = await handleApiResponse(response);
+      const { orderId, clientSecret } = await handleApiResponse(response);
       
       setLastOrderId(orderId);
-      
-      if (gateway === 'stripe' && sSecret) {
-        setStripeClientSecret(sSecret);
-      } else if (gateway === 'paypal' && pId) {
-        setPaypalOrderId(pId);
-      }
+      setStripeClientSecret(clientSecret);
 
     } catch (error: any) {
       toast({
@@ -188,11 +179,11 @@ const CheckoutPageContent = () => {
         description: error.message,
         variant: 'destructive',
       });
-      setActiveStep(4);
+      setActiveStep(4); // Regresar al paso anterior si hay un error
     } finally {
       setIsProcessing(false);
     }
-  }, [activeStep, form, apiFetch, gateway, toast, hasValidationIssues]);
+  }, [activeStep, form, apiFetch, toast, hasValidationIssues]);
   
   useEffect(() => {
     if (activeStep === 5) {
@@ -220,7 +211,7 @@ const CheckoutPageContent = () => {
     { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost, disabled: hasValidationIssues } },
     { id: 3, component: StepTimeSlot, props: { setActiveStep, disabled: hasValidationIssues } },
     { id: 4, component: StepDedication, props: { setActiveStep, disabled: hasValidationIssues } },
-    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, paypalOrderId, onPaymentSuccess, orderId: lastOrderId, disabled: hasValidationIssues } },
+    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, paypalOrderId: null, onPaymentSuccess, orderId: lastOrderId, disabled: hasValidationIssues } },
   ];
 
   return (
@@ -297,35 +288,25 @@ const CheckoutPageContent = () => {
 
 
 export default function CheckoutPage() {
-    const renderWithProviders = (children: React.ReactNode) => {
-        let content = children;
-        
-        if (PAYPAL_CLIENT_ID) {
-            content = (
-                <PayPalScriptProvider options={{ "client-id": PAYPAL_CLIENT_ID, currency: "MXN", intent: "capture" }}>
-                    {content}
-                </PayPalScriptProvider>
-            );
-        }
-        
-        if (stripePromise) {
-            content = (
-                <Elements stripe={stripePromise}>
-                    {content}
-                </Elements>
-            );
-        }
-
-        return content;
-    };
-
+  const renderWithProviders = (children: React.ReactNode) => {
+    if (!STRIPE_PUBLISHABLE_KEY || !stripePromise) {
+      // Si no hay clave de Stripe, no renderizamos el provider de Elements
+      // pero sí el resto de la página. El componente de pago se encargará de mostrar un mensaje.
+      return children;
+    }
+    
     return (
-        renderWithProviders(
-            <div className="flex min-h-screen flex-col bg-background">
-                <Header />
-                <CheckoutPageContent />
-                <Footer />
-            </div>
-        )
+      <Elements stripe={stripePromise}>
+        {children}
+      </Elements>
     );
+  };
+
+  return renderWithProviders(
+      <div className="flex min-h-screen flex-col bg-background">
+          <Header />
+          <CheckoutPageContent />
+          <Footer />
+      </div>
+  );
 }

@@ -158,9 +158,9 @@ export const orderService = {
    * Inicia el proceso de checkout llamando al SP correspondiente.
    * Este es el primer paso del flujo de pago de 2 fases.
    * @param params - Los datos necesarios para iniciar el checkout.
-   * @returns Una promesa que resuelve al ID de la nueva orden y el total a pagar.
+   * @returns Una promesa que resuelve a los datos devueltos por el SP.
    */
-  async initializeCheckout(params: InitializeCheckoutParams): Promise<{ orderId: number, total: number }> {
+  async initializeCheckout(params: InitializeCheckoutParams): Promise<{ orderId: number, total: number, customerEmail: string, orderToken: string }> {
     const { 
         userId, addressId, sessionId, deliveryDate, deliveryTimeSlot, dedication, isAnonymous,
         signature, deliveryNotes, couponCode, gateway, currency
@@ -178,47 +178,62 @@ export const orderService = {
         p_signature: signature,
         p_delivery_notes: deliveryNotes || '',
         p_gateway: gateway,
-        p_currency: currency || 'MXN',
+        p_currency: currency || 'mxn',
     };
     
-    const result = await orderRepository.initializeCheckout(spParams);
+    // sp_Checkout_Init devuelve un resultset, no variables de salida.
+    const results = await orderRepository.initializeCheckout(spParams);
     
-    if (result.result <= 0 || !result.orderId || result.total === null) {
+    const result = results[0]; // El primer (y único) objeto en el array del resultset
+
+    if (result.result <= 0 || !result.order_id || result.amount_total === null) {
         throw new Error(result.message || 'Error desconocido al iniciar el checkout.');
     }
 
-    return { orderId: result.orderId, total: result.total };
+    return { 
+        orderId: result.order_id, 
+        total: result.amount_total, // El SP debe devolverlo en centavos
+        customerEmail: result.customer_email,
+        orderToken: result.order_token,
+    };
   },
   
   /**
    * Finaliza una orden desde un webhook de pago.
    */
   async finalizeOrderFromWebhook(params: {
+    orderId: number;
     gateway: string;
-    intentId: string;
     transactionId: string | null;
-    status: string;
+    status: 'exitoso' | 'fallido';
     amountCaptured: number;
     currency: string;
     rawEvent: string;
   }) {
-    const { gateway, intentId, transactionId, status, amountCaptured, currency, rawEvent } = params;
+    const { orderId, gateway, transactionId, status, amountCaptured, currency, rawEvent } = params;
 
     const result = await orderRepository.finalizePayment({
+      p_order_id_opt: orderId,
       p_gateway: gateway,
-      p_intent_id_opt: intentId,
-      p_transaction_id_opt: transactionId,
+      p_intent_id_opt: transactionId, // El ID de la transacción principal
+      p_transaction_id_opt: transactionId, // Puede ser el mismo o un ID de cargo específico
       p_status: status,
-      p_amount_captured: amountCaptured,
+      p_amount_captured: amountCaptured, // El SP espera centavos
       p_fee_amount_opt: null, // Podría calcularse o venir del evento
       p_currency: currency,
       p_raw_event_json: rawEvent,
-      p_order_id_opt: null, // El SP debería poder encontrarlo por el intentId
     });
 
     if (result.result <= 0) {
-      throw new Error(`Error al finalizar el pago: ${result.message}`);
+      // El SP ya tiene lógica de idempotencia, así que un resultado de -1 (ya procesado) no es un error fatal.
+      if (result.result === -1) {
+        console.log(`Webhook para order_id ${orderId} ya fue procesado. Ignorando.`);
+        return { success: true, orderId: result.orderId, message: result.message };
+      }
+      throw new Error(`Error al finalizar el pago (sp_Checkout_Run): ${result.message}`);
     }
+
+    // Aquí se podrían disparar efectos secundarios como el envío de correos de confirmación.
 
     return { success: true, orderId: result.orderId, message: result.message };
   },
