@@ -32,17 +32,20 @@ import { StepPayment } from '@/components/checkout/StepPayment';
 import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
-import { loadStripe } from '@stripe/stripe-js';
+import { loadStripe, Stripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import CheckoutItem from '@/components/CheckoutItem';
 import { Skeleton } from '@/components/ui/skeleton';
 
-
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
+const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const PAYPAL_CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
 
+let stripePromise: Promise<Stripe | null> | null = null;
+if (STRIPE_PUBLISHABLE_KEY) {
+  stripePromise = loadStripe(STRIPE_PUBLISHABLE_KEY);
+}
 
 const checkoutSchema = z.object({
   phone: z.string().min(10, 'El teléfono debe tener 10 dígitos.'),
@@ -104,37 +107,27 @@ const CheckoutPageContent = () => {
 
   // --- Validación de Existencias ---
   const validateCart = useCallback(async () => {
-    if (cart.length === 0 && !isCartLoading) {
-        setValidationIssues([]);
-        setIsValidating(false);
-        return;
-    }
+    if (isCartLoading) return;
     setIsValidating(true);
     try {
         const response = await apiFetch('/api/cart/validate', { method: 'POST' });
         const issues = await handleApiResponse(response, []);
         setValidationIssues(issues);
     } catch (error: any) {
-        toast({
-            title: 'Error de validación',
-            description: 'No se pudo verificar la disponibilidad de los productos.',
-            variant: 'destructive',
-        });
+        // toast de error eliminado para evitar duplicados
     } finally {
         setIsValidating(false);
     }
-  }, [apiFetch, cart.length, isCartLoading, toast]);
+  }, [apiFetch, isCartLoading]);
 
   useEffect(() => {
-    if (!isCartLoading) {
-      validateCart();
-    }
-  }, [isCartLoading, cart, validateCart]);
+    validateCart();
+  }, [cart, validateCart]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
     setIsValidating(true); 
     await removeFromCart(cartItemId);
-    await validateCart();
+    // La validación se disparará automáticamente por el cambio en el `cart`
   };
 
 
@@ -249,7 +242,7 @@ const CheckoutPageContent = () => {
             <FormProvider {...form}>
                 <form className="grid lg:grid-cols-3 gap-8 items-start">
                     <div className="lg:col-span-2 space-y-4">
-                        {isValidating ? (
+                        {isValidating && validationIssues.length === 0 ? (
                             <Skeleton className="h-24 w-full" />
                         ) : hasValidationIssues && (
                             <Alert variant="destructive">
@@ -304,26 +297,35 @@ const CheckoutPageContent = () => {
 
 
 export default function CheckoutPage() {
-    const renderWithPayPal = (children: React.ReactNode) => {
-        if (!PAYPAL_CLIENT_ID) {
-            return children;
+    const renderWithProviders = (children: React.ReactNode) => {
+        let content = children;
+        
+        if (PAYPAL_CLIENT_ID) {
+            content = (
+                <PayPalScriptProvider options={{ "client-id": PAYPAL_CLIENT_ID, currency: "MXN", intent: "capture" }}>
+                    {content}
+                </PayPalScriptProvider>
+            );
         }
-        return (
-            <PayPalScriptProvider options={{ "client-id": PAYPAL_CLIENT_ID, currency: "MXN", intent: "capture" }}>
-                {children}
-            </PayPalScriptProvider>
-        );
+        
+        if (stripePromise) {
+            content = (
+                <Elements stripe={stripePromise}>
+                    {content}
+                </Elements>
+            );
+        }
+
+        return content;
     };
 
     return (
-        <Elements stripe={stripePromise}>
-            {renderWithPayPal(
-                <div className="flex min-h-screen flex-col bg-background">
-                    <Header />
-                    <CheckoutPageContent />
-                    <Footer />
-                </div>
-            )}
-        </Elements>
+        renderWithProviders(
+            <div className="flex min-h-screen flex-col bg-background">
+                <Header />
+                <CheckoutPageContent />
+                <Footer />
+            </div>
+        )
     );
 }
