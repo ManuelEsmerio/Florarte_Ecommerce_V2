@@ -81,20 +81,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setSubtotal(data.subtotal || 0);
       setAppliedCoupon(data.coupon || null);
 
-      if (couponBeforeFetch && !data.coupon) {
-        toast({
-            variant: 'info',
-            title: 'Cupón desvinculado',
-            description: 'El cupón fue desvinculado porque los productos en tu carrito han cambiado y ya no cumple con las condiciones.',
-        });
-      }
+      // No mostrar toast aquí, se maneja en la página de carrito
+      // if (couponBeforeFetch && !data.coupon) {
+      // }
 
     } catch (error) {
       //
     } finally {
         setIsLoading(false);
     }
-  }, [appliedCoupon, toast]);
+  }, [appliedCoupon]);
 
   useEffect(() => {
     if (!authLoading && !fetchInitiated.current) {
@@ -302,6 +298,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
+    // Adicionalmente, podemos forzar una re-validación del carrito para asegurar consistencia
+    fetchCart();
   }
 
   const getDiscountAmount = (currentSubtotal: number): number => {

@@ -14,9 +14,10 @@ import CheckoutItem from "../CheckoutItem"; // Importar el nuevo componente
 interface OrderSummaryProps {
   shippingCost: number | null;
   validationIssues?: { cartItemId: string }[];
+  isValidating?: boolean;
 }
 
-export function OrderSummary({ shippingCost, validationIssues = [] }: OrderSummaryProps) {
+export function OrderSummary({ shippingCost, validationIssues = [], isValidating = false }: OrderSummaryProps) {
   const { cart, subtotal, getDiscountAmount, appliedCoupon, removeFromCart } = useCart();
   const { watch } = useFormContext<CheckoutFormValues>();
   const addressId = watch("addressId");
@@ -75,6 +76,7 @@ export function OrderSummary({ shippingCost, validationIssues = [] }: OrderSumma
                 item={item}
                 isOutOfStock={validationIssues.some(issue => issue.cartItemId === item.cartItemId)}
                 onRemove={() => removeFromCart(item.cartItemId)}
+                isValidating={isValidating}
               />
             ))}
           </div>

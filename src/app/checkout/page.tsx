@@ -37,6 +37,7 @@ import { Elements } from '@stripe/react-stripe-js';
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import CheckoutItem from '@/components/CheckoutItem';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
@@ -66,7 +67,7 @@ interface ValidationIssue {
 }
 
 const CheckoutPageContent = () => {
-  const { cart, cartItemCount, clearCart, appliedCoupon, deliveryDate, removeFromCart } = useCart();
+  const { cart, isLoading: isCartLoading, cartItemCount, clearCart, appliedCoupon, deliveryDate, removeFromCart } = useCart();
   const { user, loading: authLoading, apiFetch } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -114,11 +115,7 @@ const CheckoutPageContent = () => {
         const issues = await handleApiResponse(response, []);
         setValidationIssues(issues);
         if (issues.length > 0) {
-            toast({
-                title: 'Problemas en tu carrito',
-                description: 'Algunos productos no están disponibles. Por favor, revísalos.',
-                variant: 'destructive',
-            });
+            // Toast removido, la notificación ahora es visual con el Alert
         }
     } catch (error: any) {
         toast({
@@ -129,16 +126,23 @@ const CheckoutPageContent = () => {
     } finally {
         setIsValidating(false);
     }
-  }, [apiFetch, toast, cart.length]);
+  }, [apiFetch, cart.length]);
 
   useEffect(() => {
-    validateCart();
-  }, [cart]); // Se re-valida cada vez que el carrito cambia
+    // Solo validar si el carrito no está cargando
+    if (!isCartLoading) {
+      validateCart();
+    }
+  }, [isCartLoading, cart, validateCart]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
+    setIsValidating(true); // Inicia el estado de carga
     await removeFromCart(cartItemId);
-    // `validateCart` se disparará automáticamente por el `useEffect` que observa `cart`.
+    // `validateCart` se disparará automáticamente por el `useEffect` que observa `cart`,
+    // pero lo llamamos explícitamente para asegurar la re-validación inmediata.
+    await validateCart();
   };
+
 
   const hasValidationIssues = validationIssues.length > 0;
 
@@ -148,7 +152,8 @@ const CheckoutPageContent = () => {
         router.push('/login?redirect=/checkout');
         return;
       }
-      if (cartItemCount === 0 && !isProcessing) {
+      // Solo redirige si el carrito ha cargado y está realmente vacío.
+      if (!isCartLoading && cartItemCount === 0 && !isProcessing) {
         router.push('/');
         return;
       }
@@ -156,7 +161,7 @@ const CheckoutPageContent = () => {
       form.setValue('phone', user.phone || '');
       form.setValue('deliveryDate', deliveryDate || '');
     }
-  }, [user, authLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
+  }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
   
    const initializePayment = useCallback(async () => {
     if (activeStep !== 5 || !form.formState.isValid || hasValidationIssues) return;
@@ -253,7 +258,9 @@ const CheckoutPageContent = () => {
             <FormProvider {...form}>
                 <form className="grid lg:grid-cols-3 gap-8 items-start">
                     <div className="lg:col-span-2 space-y-4">
-                        {hasValidationIssues && (
+                        {isValidating ? (
+                            <Skeleton className="h-24 w-full" />
+                        ) : hasValidationIssues && (
                             <Alert variant="destructive">
                                 <AlertCircle className="h-4 w-4" />
                                 <AlertTitle>Problemas con tu pedido</AlertTitle>
