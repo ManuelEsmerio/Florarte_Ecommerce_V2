@@ -69,43 +69,37 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
     });
 }
 
-const buildSaveParams = (productData: any, originalProductData?: any) => {
+const buildUpsertParams = (productData: any, originalProductData?: Product | null) => {
     const isUpdate = !!(originalProductData && productData.id);
     const changes: Record<string, any> = {};
 
-    const simpleFields: (keyof Product)[] = ['name', 'description', 'short_description', 'care', 'category_id', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
-
-    if (!isUpdate) {
-        // Para creación, todos los campos se envían.
+    // For updates, we only send fields that have changed.
+    if (isUpdate) {
+        // Simple fields
+        const simpleFields: (keyof Product)[] = ['name', 'description', 'short_description', 'care', 'category_id', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
         simpleFields.forEach(field => {
-            changes[field] = productData[field];
-        });
-        changes.specifications = productData.specifications;
-        changes.tag_ids_json = productData.tag_ids;
-        changes.occasion_ids_json = productData.occasion_ids;
-        changes.images_json = productData.images;
-        changes.variants_json = productData.variants;
-    } else {
-        // Para actualización, solo se envían los campos que han cambiado.
-        simpleFields.forEach(field => {
-            if (!_.isEqual(productData[field], originalProductData[field])) {
+            if (!_.isEqual(productData[field], originalProductData[field as keyof Product])) {
                 changes[field] = productData[field];
             }
         });
+
+        // Complex fields (JSON)
         if (!_.isEqual(productData.specifications, originalProductData.specifications)) changes.specifications = productData.specifications;
-        if (!_.isEqual(productData.tag_ids, originalProductData.tag_ids)) changes.tag_ids_json = productData.tag_ids;
-        if (!_.isEqual(productData.occasion_ids, originalProductData.occasion_ids)) changes.occasion_ids_json = productData.occasion_ids;
-        if (!_.isEqual(productData.images, originalProductData.images)) changes.images_json = productData.images;
-        if (!_.isEqual(productData.variants, originalProductData.variants)) changes.variants_json = productData.variants;
+        if (!_.isEqual(productData.tag_ids, originalProductData.tags?.map(t => t.id))) changes.p_tag_ids_json = JSON.stringify(productData.tag_ids || []);
+        if (!_.isEqual(productData.occasion_ids, originalProductData.occasions?.map(o => o.id))) changes.p_occasion_ids_json = JSON.stringify(productData.occasion_ids || []);
+        
+        // Deep comparison for images and variants
+        if (!_.isEqual(productData.images, originalProductData.images)) changes.p_images_json = JSON.stringify(productData.images || []);
+        if (!_.isEqual(productData.variants, originalProductData.variants)) changes.p_variants_json = JSON.stringify(productData.variants || []);
     }
-    
-    // El SP espera NULL si un campo no se toca durante la actualización
+
     const nullify = (value: any) => (value === 0 ? 0 : value || null);
+    const nullifyPrice = (value: any) => (value === null || value === undefined || value === 0) ? null : value;
 
     return {
         p_product_id: productData.id || 0,
         p_name: isUpdate ? changes.name ?? null : productData.name,
-        p_slug_opt: null, // Dejar que el SP lo maneje
+        p_slug_opt: null,
         p_description: isUpdate ? changes.description ?? null : productData.description,
         p_short_description: isUpdate ? changes.short_description ?? null : productData.short_description,
         p_care_instructions: isUpdate ? changes.care ?? null : productData.care,
@@ -113,15 +107,15 @@ const buildSaveParams = (productData: any, originalProductData?: any) => {
         p_allow_photo: isUpdate ? (changes.allow_photo === undefined ? null : (changes.allow_photo ? 1 : 0)) : (productData.allow_photo ? 1 : 0),
         p_photo_price: isUpdate ? nullify(changes.photo_price) : nullify(productData.photo_price),
         p_price: isUpdate ? nullify(changes.price) : nullify(productData.price),
-        p_sale_price: isUpdate ? (changes.sale_price === 0 ? null : nullify(changes.sale_price)) : (productData.sale_price === 0 ? null : nullify(productData.sale_price)),
+        p_sale_price: isUpdate ? nullifyPrice(changes.sale_price) : nullifyPrice(productData.sale_price),
         p_stock: isUpdate ? nullify(changes.stock) : nullify(productData.stock),
         p_has_variants: isUpdate ? (changes.has_variants === undefined ? null : (changes.has_variants ? 1 : 0)) : (productData.has_variants ? 1 : 0),
         p_status: isUpdate ? changes.status ?? null : productData.status,
-        p_specifications: isUpdate ? (changes.specifications === undefined ? null : JSON.stringify(changes.specifications)) : JSON.stringify(productData.specifications || []),
-        p_tag_ids_json: changes.tag_ids_json === undefined ? null : JSON.stringify(changes.tag_ids_json || []),
-        p_occasion_ids_json: changes.occasion_ids_json === undefined ? null : JSON.stringify(changes.occasion_ids_json || []),
-        p_images_json: changes.images_json === undefined ? null : JSON.stringify(changes.images_json || []),
-        p_variants_json: changes.variants_json === undefined ? null : JSON.stringify(changes.variants_json || []),
+        p_specifications: isUpdate ? (changes.specifications === undefined ? null : JSON.stringify(changes.specifications || [])) : JSON.stringify(productData.specifications || []),
+        p_tag_ids_json: isUpdate ? changes.p_tag_ids_json : JSON.stringify(productData.tag_ids || []),
+        p_occasion_ids_json: isUpdate ? changes.p_occasion_ids_json : JSON.stringify(productData.occasion_ids || []),
+        p_images_json: isUpdate ? changes.p_images_json : JSON.stringify(productData.images || []),
+        p_variants_json: isUpdate ? changes.p_variants_json : JSON.stringify(productData.variants || []),
     };
 };
 
@@ -146,35 +140,37 @@ export const productService = {
   },
 
   async createProduct(productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, creatorId: number): Promise<UpsertResult> {
+    // 1. Guardar imágenes nuevas y obtener sus rutas
     const mainImageUrls = await Promise.all(
-      imageFiles.main.map((file) => saveProductImage(file, `new-${Date.now()}`))
+        imageFiles.main.map(file => saveProductImage(file, `new-${Date.now()}`))
     );
-
     const mainImagesForDb = mainImageUrls.map((url, index) => ({
-      id: 0, image_url: url, alt_text: productData.name, display_order: index + 1
+        id: 0, image_url: url, alt_text: productData.name, display_order: index + 1, is_primary: index === 0
     }));
-    
+
     const variantsWithImages = await Promise.all(
-      (productData.variants || []).map(async (variant: any, index: number) => {
-        const variantImgData = imageFiles.variants.find(v => v.index === index);
-        const newImageUrls = await Promise.all(
-          (variantImgData?.files || []).map(file => saveProductImage(file, `new-var-${index}-${Date.now()}`))
-        );
-        const newImages = newImageUrls.map((url, imgIndex) => ({
-          id: 0, image_url: url, alt_text: variant.name, display_order: imgIndex + 1
-        }));
-        return { ...variant, images: newImages };
-      })
+        (productData.variants || []).map(async (variant: any, index: number) => {
+            const variantImgData = imageFiles.variants.find(v => v.index === index);
+            const newImageUrls = await Promise.all(
+                (variantImgData?.files || []).map(file => saveProductImage(file, `new-var-${index}-${Date.now()}`))
+            );
+            const newImages = newImageUrls.map((url, imgIndex) => ({
+                id: 0, image_url: url, alt_text: variant.name, display_order: imgIndex + 1, is_primary: imgIndex === 0
+            }));
+            return { ...variant, images: newImages };
+        })
     );
 
     const finalProductData = {
-      ...productData,
-      images: mainImagesForDb,
-      variants: variantsWithImages,
+        ...productData,
+        images: mainImagesForDb,
+        variants: variantsWithImages,
     };
     
-    const spParams = buildSaveParams(finalProductData);
+    // 2. Construir los parámetros para el SP
+    const spParams = buildUpsertParams(finalProductData);
     
+    // 3. Llamar al SP
     const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
       return productRepository.saveFull(conn, spParams);
     });
@@ -187,15 +183,19 @@ export const productService = {
   },
 
   async updateProduct(originalProduct: Product, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<UpsertResult> {
+    // 1. Guardar las nuevas imágenes y obtener sus URLs
     const mainImageUrls = await Promise.all(
         imageFiles.main.map(file => saveProductImage(file, `${originalProduct.slug}-main-${Date.now()}`))
     );
-
     const newMainImages = mainImageUrls.map((url, index) => ({
-      id: 0, image_url: url, alt_text: productData.name, display_order: (productData.main_images?.length || 0) + index + 1
+        id: 0, image_url: url, alt_text: productData.name, display_order: (productData.images?.length || 0) + index + 1
     }));
-
-    const finalMainImages = [...productData.main_images.filter((img: any) => !img.isNew), ...newMainImages];
+    
+    // Filtramos las imágenes que son realmente nuevas (las que tienen un 'file' asociado) y las que se conservan
+    const finalMainImages = [
+        ...(productData.images || []).filter((img: any) => !img.isNew),
+        ...newMainImages,
+    ];
 
     const variantsWithImages = await Promise.all(
       (productData.variants || []).map(async (variant: any, index: number) => {
@@ -207,19 +207,21 @@ export const productService = {
           id: 0, image_url: url, alt_text: variant.name, display_order: (variant.images?.filter((img:any) => !img.isNew).length || 0) + imgIndex + 1
         }));
         
-        const existingImages = variant.images?.filter((img:any) => !img.isNew) || [];
+        const existingImages = (variant.images || []).filter((img: any) => !img.isNew);
         return { ...variant, images: [...existingImages, ...newImages] };
       })
     );
 
     const finalProductData = {
-      ...productData,
-      images: finalMainImages,
-      variants: variantsWithImages,
+        ...productData,
+        images: finalMainImages,
+        variants: variantsWithImages,
     };
     
-    const spParams = buildSaveParams(finalProductData, originalProduct);
+    // 2. Construir el payload solo con los campos que cambiaron
+    const spParams = buildUpsertParams(finalProductData, originalProduct);
     
+    // 3. Llamar al SP
     const result = await dbWithAudit(editorId, async conn => {
         return productRepository.saveFull(conn, spParams);
     });
