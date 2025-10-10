@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import MultiSelect from '@/components/MultiSelect';
 import _ from 'lodash';
+import { Badge } from '@/components/ui/badge';
 
 // --- ZOD Schemas ---
 const imageSchema = z.object({
