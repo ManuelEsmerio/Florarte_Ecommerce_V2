@@ -14,66 +14,34 @@ export interface UpsertResult {
   id: number;
   code: string;
   slug: string;
-  result: number;
+  result: string;
   message: string;
 }
 
 export const productRepository = {
-  /**
-   * Obtiene todos los productos para el panel de administración, sin filtrar por estado.
-   */
   async findAllForAdmin(): Promise<DbProduct[]> {
     const sql = `SELECT * FROM products WHERE is_deleted = 0 ORDER BY created_at DESC;`;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows as DbProduct[];
   },
 
-  /**
-   * Obtiene todos los productos publicados con paginación.
-   */
   async findAllPublished(limit: number, offset: number): Promise<DbProduct[]> {
     const sql = `
-      SELECT * FROM products p
-      WHERE
-        p.status = 'publicado' AND p.is_deleted = 0 AND (
-          (p.has_variants = 0 AND p.stock > 0)
-          OR
-          (p.has_variants = 1 AND EXISTS (
-            SELECT 1 FROM product_variants pv 
-            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
-          ))
-        )
-      ORDER BY p.created_at DESC
+      SELECT p.*
+      FROM products p
+      WHERE p.status = 'publicado' AND p.is_deleted = 0
       LIMIT ? OFFSET ?;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [limit, offset]);
     return rows as DbProduct[];
   },
 
-  /**
-   * Cuenta el total de productos publicados.
-   */
   async countAllPublished(): Promise<number> {
-    const sql = `
-      SELECT COUNT(p.id) as total
-      FROM products p
-      WHERE
-        p.status = 'publicado' AND p.is_deleted = 0 AND (
-          (p.has_variants = 0 AND p.stock > 0)
-          OR
-          (p.has_variants = 1 AND EXISTS (
-            SELECT 1 FROM product_variants pv 
-            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
-          ))
-        );
-    `;
+    const sql = `SELECT COUNT(id) as total FROM v_products_catalog`;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows[0].total;
   },
-  
-  /**
-   * Obtiene productos recomendados, excluyendo opcionalmente un slug específico.
-   */
+
   async findRecommended(limit: number = 4, excludeSlug?: string): Promise<DbProduct[]> {
     let sql = `
       SELECT p.*
@@ -94,9 +62,6 @@ export const productRepository = {
     return rows as DbProduct[];
   },
 
-  /**
-   * Obtiene productos relacionados de la misma categoría, excluyendo el actual.
-   */
   async findRelated(categoryId: number, excludeProductId: number, limit: number = 6): Promise<DbProduct[]> {
     const sql = `
         SELECT * 
@@ -117,10 +82,7 @@ export const productRepository = {
     const [rows] = await db.query<RowDataPacket[]>(sql, [id]);
     return (rows[0] as DbProduct) || null;
   },
-  
-  /**
-   * Encuentra un producto por su slug.
-   */
+
   async findBySlug(slug: string): Promise<DbProduct | null> {
     const sql = `SELECT * FROM products WHERE slug = ? AND is_deleted = 0 LIMIT 1`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [slug]);
@@ -136,14 +98,14 @@ export const productRepository = {
 
   async findImagesByProductIds(productIds: number[]): Promise<ImageRow[]> {
     if (productIds.length === 0) return [];
-    const sql = `SELECT product_id, id, image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id IN (?) AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
+    const sql = `SELECT product_id, id, image_url as src, alt_text as alt, is_primary FROM product_images WHERE product_id IN (?) AND is_deleted = 0 ORDER BY display_order ASC, id ASC`;
     const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
     return rows as ImageRow[];
   },
 
   async findImagesForVariantIds(variantIds: number[]): Promise<VariantImageRow[]> {
       if (variantIds.length === 0) return [];
-      const sql = `SELECT variant_id, id, image_url as src, alt_text as alt, is_primary FROM product_variant_images WHERE variant_id IN (?) AND is_deleted = 0 ORDER BY is_primary DESC, id ASC`;
+      const sql = `SELECT variant_id, id, image_url as src, alt_text as alt, is_primary FROM product_variant_images WHERE variant_id IN (?) AND is_deleted = 0 ORDER BY display_order ASC, id ASC`;
       const [rows] = await db.query<RowDataPacket[]>(sql, [variantIds]);
       return rows as VariantImageRow[];
   },
@@ -171,150 +133,85 @@ export const productRepository = {
     const [rows] = await db.query<RowDataPacket[]>(sql, [productIds]);
     return rows as OccasionRow[];
   },
-
-
-  /**
-   * Encuentra todos los productos de una categoría específica (o varias) que están publicados, con paginación.
-   */
-  async findByCategorySlug(categorySlugs: string | string[], limit: number, offset: number): Promise<DbProduct[]> {
+  
+  async findByCategorySlug(categorySlugs: string | string[], limit: number, offset: number): Promise<any[]> {
     const slugs = Array.isArray(categorySlugs) ? categorySlugs : [categorySlugs];
     const sql = `
-      SELECT p.*
-      FROM products p
-      JOIN categories c ON p.category_id = c.id
-      WHERE
-        c.slug IN (?) AND
-        p.status = 'publicado' AND p.is_deleted = 0 AND (
-          (p.has_variants = 0 AND p.stock > 0)
-          OR
-          (p.has_variants = 1 AND EXISTS (
-            SELECT 1 FROM product_variants pv 
-            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
-          ))
-        )
-      ORDER BY p.created_at DESC
+      SELECT *
+      FROM v_products_catalog
+      WHERE category_slug IN (?)
+      ORDER BY id DESC
       LIMIT ? OFFSET ?;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [slugs, limit, offset]);
-    return rows as DbProduct[];
+    return rows;
   },
 
   async countByCategorySlug(categorySlugs: string | string[]): Promise<number> {
     const slugs = Array.isArray(categorySlugs) ? categorySlugs : [categorySlugs];
     const sql = `
-        SELECT COUNT(p.id) as total
-        FROM products p
-        JOIN categories c ON p.category_id = c.id
-        WHERE c.slug IN (?) AND p.status = 'publicado' AND p.is_deleted = 0 AND (
-          (p.has_variants = 0 AND p.stock > 0)
-          OR
-          (p.has_variants = 1 AND EXISTS (
-            SELECT 1 FROM product_variants pv 
-            WHERE pv.product_id = p.id AND pv.stock > 0 AND pv.is_deleted = 0
-          ))
-        );
+        SELECT COUNT(id) as total
+        FROM v_products_catalog
+        WHERE category_slug IN (?);
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [slugs]);
     return rows[0].total;
   },
   
-  /**
-   * Obtiene todos los productos de la categoría 'complementos' o sus subcategorías.
-   * Utiliza la vista `v_complement_products` que ya aplana los productos con variantes.
-   */
   async findComplements(mainProduct?: Product): Promise<any[]> {
     const sql = `
       SELECT * 
-      FROM v_complement_products
+      FROM v_products_catalog
+      WHERE category_slug = 'complementos' OR category_slug IN (SELECT slug FROM categories WHERE parent_id = (SELECT id FROM categories WHERE slug = 'complementos'))
       ORDER BY category_id, price;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql);
     return rows;
   },
-  
-  async findComplementsByProductTagsAndOccasions(mainProduct: Product, limit: number): Promise<DbProduct[]> {
-    const tagIds = mainProduct.tags?.map(t => t.id) || [];
-    const occasionIds = mainProduct.occasions?.map(o => o.id) || [];
-    const sql = `
-      SELECT p.*,
-        (
-          (SELECT COUNT(*) FROM product_tags pt WHERE pt.product_id = p.id AND pt.tag_id IN (?)) * 2 +
-          (SELECT COUNT(*) FROM product_occasions po WHERE po.product_id = p.id AND po.occasion_id IN (?))
-        ) as relevance_score
-      FROM products p
-      JOIN categories c ON p.category_id = c.id
-      WHERE 
-        (c.slug = 'complementos' OR c.parent_id = (SELECT id FROM categories WHERE slug = 'complementos'))
-        AND p.id != ?
-        AND p.status = 'publicado' AND p.stock > 0 AND p.is_deleted = 0
-      ORDER BY relevance_score DESC, p.id
-      LIMIT ?;
-    `;
-    const params = [
-      tagIds.length > 0 ? tagIds : [0], // Evita IN (NULL)
-      occasionIds.length > 0 ? occasionIds : [0],
-      mainProduct.id,
-      limit
+
+  async saveFull(connection: PoolConnection, params: any): Promise<UpsertResult> {
+    const sql = 'CALL sp_Product_SaveFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    
+    const queryParams = [
+        params.p_product_id,
+        params.p_name,
+        params.p_slug_opt,
+        params.p_description,
+        params.p_short_description,
+        params.p_care_instructions,
+        params.p_category_id,
+        params.p_allow_photo,
+        params.p_photo_price,
+        params.p_price,
+        params.p_sale_price,
+        params.p_stock,
+        params.p_has_variants,
+        params.p_status,
+        params.p_specifications,
+        params.p_tag_ids_json,
+        params.p_occasion_ids_json,
+        params.p_images_json,
+        params.p_variants_json
     ];
-    const [rows] = await db.query<RowDataPacket[]>(sql, params);
-    return rows as DbProduct[];
+    
+    // El SP ahora tiene 24 parámetros (19 IN y 5 OUT)
+    const outParamsSetup = 'SET @o_id=NULL, @o_sku=NULL, @o_slug=NULL, @o_res=NULL, @o_msg=NULL;';
+    const spCall = `CALL sp_Product_SaveFull(${queryParams.map(() => '?').join(',')}, @o_id, @o_sku, @o_slug, @o_res, @o_msg);`;
+    const selectOutParams = 'SELECT @o_id as id, @o_sku as code, @o_slug as slug, @o_res as result, @o_msg as message;';
+    
+    await connection.query(outParamsSetup);
+    await connection.query(spCall, queryParams);
+    const [[outParams]] = await connection.query<RowDataPacket[]>(selectOutParams);
+    
+    return outParams as UpsertResult;
   },
 
-   /**
-   * Crea o actualiza un producto y sus relaciones usando el SP sp_Product_UpsertFull.
-   */
-  async upsertFull(connection: PoolConnection, params: any): Promise<UpsertResult> {
-      const sql = 'CALL sp_Product_UpsertFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @o_product_id, @o_sku_short, @o_slug, @o_result, @o_message)';
-      
-      const queryParams = [
-          params.p_product_id,
-          params.p_name,
-          params.p_slug_opt,
-          params.p_sku_short_prefix,
-          params.p_sku_long_prefix,
-          params.p_description,
-          params.p_short_description,
-          params.p_care_instructions,
-          params.p_category_id,
-          params.p_allow_photo,
-          params.p_photo_price,
-          params.p_price,
-          params.p_sale_price,
-          params.p_stock,
-          params.p_has_variants,
-          params.p_status,
-          params.p_specifications,
-          params.p_tag_ids_json,
-          params.p_occasion_ids_json,
-          params.p_images_json,
-          params.p_variants_json
-      ];
-
-      await connection.query(sql, queryParams);
-      
-      const [[outParams]] = await connection.query<RowDataPacket[]>('SELECT @o_product_id AS id, @o_sku_short AS code, @o_slug AS slug, @o_result as result, @o_message as message');
-      
-      return {
-        id: outParams.id,
-        code: outParams.code,
-        slug: outParams.slug,
-        result: outParams.result,
-        message: outParams.message,
-      };
-  },
-  
-  /**
-   * Actualiza el estado de un único producto por su slug.
-   */
   async updateStatus(connection: PoolConnection, slug: string, status: ProductStatus): Promise<boolean> {
     const sql = 'UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?';
     const [result] = await connection.query<ResultSetHeader>(sql, [status, slug]);
     return result.affectedRows > 0;
   },
 
-  /**
-   * Realiza un borrado lógico de un producto.
-   */
   async softDelete(connection: PoolConnection, productId: number): Promise<boolean> {
     const [result] = await connection.query<ResultSetHeader>(
         'UPDATE products SET is_deleted = 1, status = "oculto" WHERE id = ?',
@@ -323,31 +220,20 @@ export const productRepository = {
     return result.affectedRows > 0;
   },
   
-  /**
-   * Realiza un borrado lógico de múltiples productos.
-   */
   async bulkSoftDelete(connection: PoolConnection, productIds: number[]): Promise<number> {
     if (productIds.length === 0) return 0;
-    
     const placeholders = productIds.map(() => '?').join(',');
     const sql = `UPDATE products SET is_deleted = 1, status = 'oculto' WHERE id IN (${placeholders})`;
-    
     const [result] = await connection.query<ResultSetHeader>(sql, productIds);
     return result.affectedRows;
   },
   
-  /**
-   * Actualiza el estado de múltiples productos por sus slugs.
-   */
   async bulkUpdateStatus(connection: PoolConnection, slugs: string[], status: ProductStatus): Promise<number> {
     const sql = 'UPDATE products SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE slug IN (?)';
     const [result] = await connection.query<ResultSetHeader>(sql, [status, slugs]);
     return result.affectedRows;
   },
   
-  /**
-   * Busca productos por un array de IDs.
-   */
   async findProductsByIds(productIds: number[]): Promise<DbProduct[]> {
     if (productIds.length === 0) return [];
     const placeholders = productIds.map(() => '?').join(',');

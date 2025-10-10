@@ -18,13 +18,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useProductContext } from '@/context/ProductContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 
-
 export default function ProductsPage() {
   const { apiFetch } = useAuth();
   const { toast } = useToast();
   const { 
     products,
-    setProducts,
     categories, 
     occasions,
     tags,
@@ -33,7 +31,6 @@ export default function ProductsPage() {
   } = useProductContext();
 
   const [isLoading, setIsLoading] = useState(true);
-
   const [isSaving, setIsSaving] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -53,7 +50,6 @@ export default function ProductsPage() {
     setIsLoading(isContextLoading);
   }, [isContextLoading]);
 
-
   const flattenedProducts = useMemo((): ProductRow[] => {
     return products.flatMap(p => {
       const parentRow: ProductRow = { ...p, isVariant: false };
@@ -63,14 +59,10 @@ export default function ProductsPage() {
       
       const variantRows: ProductRow[] = p.variants.map(v => ({
         ...p, // Inherit parent data
-        // Overwrite with variant-specific data
-        name: p.name, // Keep parent name for grouping, variant name is separate
         price: v.price,
         sale_price: v.sale_price,
         stock: v.stock,
         code: v.code || 'N/A',
-        // dimensions: v.dimensions,
-        // Add variant-specific properties
         isVariant: true,
         variantName: v.name,
         variantId: v.id
@@ -131,9 +123,7 @@ export default function ProductsPage() {
         });
         
         await handleApiResponse(response);
-        
         await fetchAppData();
-        
         toast({ title: '¡Estado Actualizado!', description: `El estado del producto ha sido cambiado a ${newStatus}.`, variant: 'success' });
     } catch (error: any) {
         toast({ title: 'Error', description: error.message || 'No se pudo actualizar el estado.', variant: 'destructive' });
@@ -142,46 +132,26 @@ export default function ProductsPage() {
     }
   }, [apiFetch, toast, fetchAppData]);
 
-  const handleSaveProduct = useCallback(async (productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }) => {
+  const handleSaveProduct = useCallback(async (productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, originalProduct?: Product | null) => {
     setIsSaving(true);
     
     const formData = new FormData();
     formData.append('productData', JSON.stringify(productData));
-    
-    // Adjuntar imágenes principales
-    imageFiles.main.forEach(file => {
-        formData.append('images', file);
-    });
-
-    // Adjuntar imágenes de variantes
+    imageFiles.main.forEach(file => formData.append('images', file));
     imageFiles.variants.forEach(variantImages => {
-        variantImages.files.forEach(file => {
-            // El nombre del archivo indica a qué variante pertenece
-            formData.append(`variant_${variantImages.index}_images`, file);
-        });
+        variantImages.files.forEach(file => formData.append(`variant_${variantImages.index}_images`, file));
     });
 
-    const isEditing = !!productData.id && !isCopyMode;
-    const url = isEditing ? `/api/admin/products/${productData.slug}` : '/api/admin/products';
+    const isEditing = !!originalProduct && !isCopyMode;
+    const url = isEditing ? `/api/admin/products/${originalProduct.slug}` : '/api/admin/products';
     const method = isEditing ? 'PUT' : 'POST';
 
     try {
-        const response = await apiFetch(url, {
-            method: method,
-            body: formData,
-        });
-        
+        const response = await apiFetch(url, { method, body: formData });
         const result = await handleApiResponse(response);
-
-        toast({
-            title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!',
-            description: result.message || `El producto "${productData.name}" se ha guardado exitosamente.`,
-            variant: 'success'
-        });
-        
+        toast({ title: isEditing ? '¡Producto Actualizado!' : '¡Producto Creado!', description: result.message || `El producto se ha guardado exitosamente.`, variant: 'success' });
         setIsFormOpen(false);
         await fetchAppData();
-
     } catch (error: any) {
         toast({ title: 'Error al Guardar', description: error.message, variant: 'destructive' });
     } finally {
@@ -214,21 +184,14 @@ export default function ProductsPage() {
           const variantNameMatch = product.isVariant && product.variantName?.toLowerCase().includes(searchTerm);
           return nameMatch || codeMatch || variantNameMatch;
         }
-
         if (columnId === 'status') {
-          if (Array.isArray(filterValue) && filterValue.length > 0) {
-            return filterValue.includes(product.status);
-          }
+          if (Array.isArray(filterValue) && filterValue.length > 0) return filterValue.includes(product.status);
           return true;
         }
-
         if (columnId === 'category') {
-            if (Array.isArray(filterValue) && filterValue.length > 0 && product.category) {
-                return filterValue.includes(product.category.slug);
-            }
+            if (Array.isArray(filterValue) && filterValue.length > 0 && product.category) return filterValue.includes(product.category.slug);
             return true;
         }
-
         return true;
       });
     });
@@ -274,13 +237,8 @@ export default function ProductsPage() {
                 body: JSON.stringify({ slugs: selectedSlugs, status: newStatus }),
             });
         }
-
        await handleApiResponse(response);
-       toast({
-        title: '¡Acción en lote exitosa!',
-        description: `${selectedSlugs.length} productos se han actualizado.`,
-        variant: 'success'
-      });
+       toast({ title: '¡Acción en lote exitosa!', description: `${selectedSlugs.length} productos se han actualizado.`, variant: 'success' });
       table.resetRowSelection();
       await fetchAppData();
     } catch (error: any) {
@@ -295,12 +253,7 @@ export default function ProductsPage() {
        <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">
             <h2 className="text-3xl font-bold tracking-tight">Productos</h2>
-            <div className="flex items-center space-x-2">
-                <Button disabled>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Agregar Producto
-                </Button>
-            </div>
+            <div className="flex items-center space-x-2"><Button disabled><PlusCircle className="mr-2 h-4 w-4" />Agregar Producto</Button></div>
         </div>
         <DataTableSkeleton columnCount={8} />
       </div>
@@ -311,41 +264,12 @@ export default function ProductsPage() {
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">
         <h2 className="text-3xl font-bold tracking-tight">Productos</h2>
-        <div className="flex items-center space-x-2">
-          <Button onClick={handleAddProduct}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Agregar Producto
-          </Button>
-        </div>
+        <div className="flex items-center space-x-2"><Button onClick={handleAddProduct}><PlusCircle className="mr-2 h-4 w-4" />Agregar Producto</Button></div>
       </div>
       
-      <ProductForm
-        isOpen={isFormOpen}
-        onOpenChange={setIsFormOpen}
-        onSave={handleSaveProduct}
-        product={selectedProduct}
-        isCopyMode={isCopyMode}
-        categories={categories}
-        occasions={occasions}
-        tags={tags}
-        isSaving={isSaving}
-      />
-      
-      {selectedProduct && (
-        <ProductDetailModal
-            isOpen={isDetailModalOpen}
-            onOpenChange={setIsDetailModalOpen}
-            product={selectedProduct}
-        />
-      )}
-      
-      <DataTable 
-        table={table} 
-        columns={tableColumns} 
-        data={filteredProducts} 
-        toolbar={<ProductTableToolbar table={table} categories={categories} onBulkAction={handleBulkAction} isDeleting={isDeleting}/>} 
-        isLoading={isLoading}
-      />
+      <ProductForm isOpen={isFormOpen} onOpenChange={setIsFormOpen} onSave={handleSaveProduct} product={selectedProduct} isCopyMode={isCopyMode} categories={categories} occasions={occasions} tags={tags} isSaving={isSaving} />
+      {selectedProduct && <ProductDetailModal isOpen={isDetailModalOpen} onOpenChange={setIsDetailModalOpen} product={selectedProduct} />}
+      <DataTable table={table} columns={tableColumns} data={filteredProducts} toolbar={<ProductTableToolbar table={table} categories={categories} onBulkAction={handleBulkAction} isDeleting={isDeleting}/>} isLoading={isLoading} />
     </div>
   );
 }

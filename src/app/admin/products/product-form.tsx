@@ -1,5 +1,4 @@
 // src/app/admin/products/product-form.tsx
-
 import React, { useEffect, useState, useMemo } from 'react';
 import { useForm, FormProvider, useFormContext, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,8 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Check, GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, ImageIcon, Camera, PlusCircle, Copy } from 'lucide-react';
+import { GripVertical, Trash2, X, UploadCloud, Info, DollarSign, List, Camera, PlusCircle, Copy } from 'lucide-react';
 import { DndContext, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -24,15 +22,17 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import MultiSelect from '@/components/MultiSelect';
-
+import _ from 'lodash';
 
 // --- ZOD Schemas ---
 const imageSchema = z.object({
-  id: z.string(),
+  id: z.number().optional(),
   file: z.instanceof(File).optional(),
   src: z.string(),
   alt: z.string().optional(),
   isNew: z.boolean(),
+  display_order: z.number().optional(),
+  is_deleted: z.boolean().optional(),
 });
 
 const variantSchema = z.object({
@@ -42,10 +42,10 @@ const variantSchema = z.object({
   sale_price: z.coerce.number().optional().nullable(),
   stock: z.coerce.number({invalid_type_error: "El stock es requerido."}).int().min(0, "El stock no puede ser negativo."),
   code: z.string().optional().nullable(),
-  short_description: z.string().optional().nullable(),
-  specifications: z.array(z.object({ key: z.string(), value: z.string() })).optional().nullable(),
   description: z.string().optional().nullable(),
-  images: z.array(imageSchema).optional().default([]), // Nuevo campo para imágenes
+  specifications: z.array(z.object({ key: z.string(), value: z.string() })).optional().nullable(),
+  images: z.array(imageSchema).optional().default([]),
+  is_deleted: z.boolean().optional(),
 });
 
 const productFormSchema = z.object({
@@ -60,7 +60,7 @@ const productFormSchema = z.object({
   occasion_ids: z.array(z.number()).optional().default([]),
   tag_ids: z.array(z.number()).optional().default([]),
   
-  main_images: z.array(imageSchema).optional().default([]),
+  images: z.array(imageSchema).optional().default([]),
 
   has_variants: z.boolean().default(false),
   price: z.coerce.number().optional(),
@@ -71,9 +71,10 @@ const productFormSchema = z.object({
   care: z.string().optional(),
   allow_photo: z.boolean().default(false),
   photo_price: z.coerce.number().optional(),
+  status: z.string().optional().default('publicado'),
 }).superRefine((data, ctx) => {
     if (data.has_variants) {
-        if (!data.variants || data.variants.length === 0) {
+        if (!data.variants || data.variants.filter(v => !v.is_deleted).length === 0) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Debes agregar al menos una variante.", path: ["variants"] });
         }
     } else {
@@ -95,11 +96,28 @@ type ImageObject = z.infer<typeof imageSchema>;
 
 // --- SUB-COMPONENTS for FORM STEPS ---
 function Step1_Info({ categories, occasions, tags }: { categories: ProductCategory[], occasions: Occasion[], tags: Tag[] }) {
-    const { control } = useFormContext<ProductFormValues>();
+    const { control, watch } = useFormContext<ProductFormValues>();
     const mainCategories = useMemo(() => categories.filter(cat => !cat.parent_id), [categories]);
+    const status = watch('status');
     return (
         <div className="space-y-4">
-            <FormField control={control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto <span className="text-destructive">*</span></FormLabel><FormControl><Input placeholder="Ramo de 12 Rosas Rojas" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField control={control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre del Producto <span className="text-destructive">*</span></FormLabel><FormControl><Input placeholder="Ramo de 12 Rosas Rojas" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={control} name="status" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Estado del Producto</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un estado" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                                <SelectItem value="publicado">Publicado</SelectItem>
+                                <SelectItem value="oculto">Oculto</SelectItem>
+                                <SelectItem value="borrador">Borrador</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+            </div>
             <FormField control={control} name="short_description" render={({ field }) => (<FormItem><FormLabel>Descripción Corta (SEO)</FormLabel><FormControl><Input placeholder="Breve descripción para buscadores..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción Completa</FormLabel><FormControl><Textarea placeholder="Describe tu producto a detalle..." {...field} /></FormControl><FormMessage /></FormItem>)} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -158,7 +176,7 @@ function Step2_PriceAndMedia() {
     return (
         <div className="space-y-6">
             <PriceFields />
-            {!hasVariants && <MediaFields isSaving={false} />}
+            {!hasVariants && <MediaFields isSaving={false} fieldName="images" label="Imágenes Principales" />}
         </div>
     );
 }
@@ -194,7 +212,6 @@ function Step3_Details() {
 }
 
 // --- HELPER COMPONENTS for Form Fields ---
-
 function PriceFields() {
     const { control, watch, formState: { errors } } = useFormContext<ProductFormValues>();
     const hasVariants = watch('has_variants');
@@ -248,12 +265,12 @@ function SpecificationsField({ name, label }: { name: any, label: string }) {
 
 function VariantsField() {
     const { control, getValues, setValue } = useFormContext<ProductFormValues>();
-    const { fields, append, remove } = useFieldArray({ control, name: "variants" });
+    const { fields, append, remove, update } = useFieldArray({ control, name: "variants" });
     const { toast } = useToast();
 
     const copySpecsToAllVariants = () => {
         const variants = getValues('variants');
-        if (!variants || variants.length < 2) {
+        if (!variants || variants.filter(v => !v.is_deleted).length < 2) {
             toast({ title: "Acción no requerida", description: "Necesitas al menos dos variantes para copiar especificaciones.", variant: "info" });
             return;
         }
@@ -262,37 +279,34 @@ function VariantsField() {
             toast({ title: "Sin Especificaciones", description: "La primera variante no tiene especificaciones para copiar.", variant: "info" });
             return;
         }
-
-        const updatedVariants = variants.map((variant, index) =>
-            index === 0 ? variant : { ...variant, specifications: JSON.parse(JSON.stringify(sourceSpecs)) }
-        );
-        
-        setValue('variants', updatedVariants, { shouldDirty: true });
-
+        variants.forEach((variant, index) => {
+            if (index > 0 && !variant.is_deleted) {
+                update(index, { ...variant, specifications: _.cloneDeep(sourceSpecs) });
+            }
+        });
         toast({ title: "¡Copiado!", description: "Las especificaciones de la primera variante se han copiado a todas las demás." });
+    };
+    
+    const handleRemove = (index: number) => {
+      const variant = getValues(`variants.${index}`);
+      if (variant.id) {
+        update(index, { ...variant, is_deleted: true });
+      } else {
+        remove(index);
+      }
     };
 
     return (
         <div className="space-y-4 mt-4">
-             {fields.length > 1 && (
+             {fields.filter(v => !v.is_deleted).length > 1 && (
                 <div className="p-4 border rounded-lg space-y-2 bg-muted/50">
                     <div className="flex items-center justify-between">
                         <FormLabel>Copiado Rápido</FormLabel>
                         <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button type="button" variant="outline" size="sm"><Copy className="mr-2 h-4 w-4" />Copiar especificaciones a todas</Button>
-                            </AlertDialogTrigger>
+                            <AlertDialogTrigger asChild><Button type="button" variant="outline" size="sm"><Copy className="mr-2 h-4 w-4" />Copiar especificaciones a todas</Button></AlertDialogTrigger>
                             <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>¿Confirmar acción?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Esto sobrescribirá las especificaciones de todas las variantes (excepto la primera) con las de la primera variante. Esta acción no se puede deshacer.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction onClick={copySpecsToAllVariants}>Sí, copiar</AlertDialogAction>
-                                </AlertDialogFooter>
+                                <AlertDialogHeader><AlertDialogTitle>¿Confirmar acción?</AlertDialogTitle><AlertDialogDescription>Esto sobrescribirá las especificaciones de todas las variantes (excepto la primera) con las de la primera variante. Esta acción no se puede deshacer.</AlertDialogDescription></AlertDialogHeader>
+                                <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={copySpecsToAllVariants}>Sí, copiar</AlertDialogAction></AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
                     </div>
@@ -300,11 +314,13 @@ function VariantsField() {
                 </div>
              )}
 
-            {fields.map((variant, index) => (
+            {fields.map((variant, index) => {
+                if (variant.is_deleted) return null;
+                return (
                 <div key={variant.id} className="p-4 border rounded-md bg-muted/50">
                     <div className="flex justify-between items-center mb-4">
                         <p className="font-semibold">Variante #{index + 1}</p>
-                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="text-muted-foreground hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => handleRemove(index)} className="text-muted-foreground hover:bg-transparent hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                     </div>
                      <div className="flex-grow space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
@@ -313,75 +329,70 @@ function VariantsField() {
                            <FormField control={control} name={`variants.${index}.price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio <span className="text-destructive">*</span></FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} onChange={e => field.onChange(e.target.value === '' ? 0 : parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.sale_price`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Precio de Oferta</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? null : parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name={`variants.${index}.code`} render={({ field }) => (<FormItem><FormLabel className="text-xs">SKU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Se genera al guardar" disabled /></FormControl><FormMessage /></FormItem>)} />
-                           <FormField control={control} name={`variants.${index}.short_description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Desc. Corta (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Descripción breve de la variante" /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name={`variants.${index}.description`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Desc. Variante (Opcional)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Descripción específica de esta variante" /></FormControl><FormMessage /></FormItem>)} />
                         </div>
                         <div className="mt-4">
-                            <MediaFields isSaving={false} variantIndex={index} />
+                            <MediaFields isSaving={false} fieldName={`variants.${index}.images`} label="Imágenes de la Variante" />
                         </div>
                         <div className="mt-4">
                             <SpecificationsField name={`variants.${index}.specifications`} label="Especificaciones de la Variante" />
                         </div>
                     </div>
                 </div>
-            ))}
-            <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: 0, stock: 0, specifications: [], images: [] })}>Agregar Variante</Button>
+                )
+            })}
+            <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', price: 0, stock: 0, specifications: [], images: [], is_deleted: false })}>Agregar Variante</Button>
         </div>
     );
 }
 
-function MediaFields({ isSaving, variantIndex }: { isSaving: boolean, variantIndex?: number }) {
-    const { setValue, watch } = useFormContext<ProductFormValues>();
-    const isVariantField = typeof variantIndex === 'number';
-
-    const fieldName = isVariantField ? `variants.${variantIndex}.images` : 'main_images';
-    const currentImages = watch(fieldName as any) || [];
-    
-    const setImages = (newImages: ImageObject[]) => {
-        setValue(fieldName as any, newImages);
-    };
+function MediaFields({ isSaving, fieldName, label }: { isSaving: boolean, fieldName: any, label: string }) {
+    const { control, getValues, setValue, formState: { dirtyFields } } = useFormContext<ProductFormValues>();
+    const { fields: currentImages, append, remove } = useFieldArray({ control, name: fieldName });
 
     const handleFiles = (files: File[]) => {
         const newImageObjects = files.map(file => ({
-            id: `${file.name}-${Date.now()}`, file, src: URL.createObjectURL(file), alt: file.name, isNew: true,
+            id: undefined, file, src: URL.createObjectURL(file), alt: file.name, isNew: true, display_order: currentImages.length, is_deleted: false
         }));
-        setImages([...currentImages, ...newImageObjects]);
+        append(newImageObjects);
     };
     
-    const handleFileDrop = (e: React.DragEvent<HTMLLabelElement>) => {
-        e.preventDefault();
-        handleFiles(Array.from(e.dataTransfer.files));
-    };
-
-    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-        handleFiles(Array.from(e.target.files || []));
-    };
-
+    const handleFileDrop = (e: React.DragEvent<HTMLLabelElement>) => { e.preventDefault(); handleFiles(Array.from(e.dataTransfer.files)); };
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => { handleFiles(Array.from(e.target.files || [])); };
     const handleImageDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
         if (active.id !== over?.id) {
-            const oldIndex = currentImages.findIndex((item: ImageObject) => item.id === active.id);
-            const newIndex = currentImages.findIndex((item: ImageObject) => item.id === over!.id);
-            setImages(arrayMove(currentImages, oldIndex, newIndex));
+            const oldIndex = currentImages.findIndex((item) => item.id === active.id);
+            const newIndex = currentImages.findIndex((item) => item.id === over!.id);
+            const reordered = arrayMove(currentImages, oldIndex, newIndex).map((img, idx) => ({...img, display_order: idx + 1}));
+            setValue(fieldName, reordered, { shouldDirty: true });
         }
     };
     
-    const removeImage = (id: string) => {
-        setImages(currentImages.filter((img: ImageObject) => img.id !== id));
+    const removeImage = (index: number) => {
+        const image = getValues(`${fieldName}.${index}` as any);
+        if (image.isNew) {
+            remove(index);
+        } else {
+             setValue(`${fieldName}.${index}.is_deleted` as any, true, { shouldDirty: true });
+        }
     };
     
     const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 }}));
 
+    const visibleImages = currentImages.filter(img => !img.is_deleted);
+
     return (
         <div className="space-y-4">
-            <FormLabel>{isVariantField ? 'Imágenes de la Variante' : 'Imágenes Principales'}</FormLabel>
-            <FormDescription className="text-xs">{isVariantField ? 'Sube las imágenes específicas para esta variante.' : 'Estas son las imágenes principales de tu producto.'}</FormDescription>
-            <label onDragOver={e => e.preventDefault()} onDrop={handleFileDrop} className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted transition-colors"><div className="flex flex-col items-center justify-center pt-5 pb-6"><UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" /><p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click para subir</span> o arrastra y suelta</p><p className="text-xs text-muted-foreground">PNG, JPG o WEBP</p></div><input id={`dropzone-file-${isVariantField ? variantIndex : 'main'}`} type="file" className="hidden" multiple onChange={handleFileSelect} accept="image/png, image/jpeg, image/webp" disabled={isSaving} /></label>
-             {currentImages.length > 0 && (
+            <FormLabel>{label}</FormLabel>
+            <FormDescription className="text-xs">Estas son las imágenes de tu producto. Arrastra para reordenar.</FormDescription>
+            <label onDragOver={e => e.preventDefault()} onDrop={handleFileDrop} className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted transition-colors"><div className="flex flex-col items-center justify-center pt-5 pb-6"><UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" /><p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click para subir</span> o arrastra y suelta</p><p className="text-xs text-muted-foreground">PNG, JPG o WEBP</p></div><input id={`dropzone-${fieldName}`} type="file" className="hidden" multiple onChange={handleFileSelect} accept="image/png, image/jpeg, image/webp" disabled={isSaving} /></label>
+             {visibleImages.length > 0 && (
                  <DndContext sensors={sensors} onDragEnd={handleImageDragEnd}>
-                    <SortableContext items={currentImages.map((img: ImageObject) => img.id)}>
+                    <SortableContext items={visibleImages.map(img => img.id)}>
                         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
-                           {currentImages.map((imageObj: ImageObject, index: number) => (
-                                <SortableImageItem key={imageObj.id} imageObj={imageObj} index={index} onRemove={removeImage} />
+                           {visibleImages.map((imageObj, index) => (
+                                <SortableImageItem key={imageObj.id} imageObj={imageObj} index={index} onRemove={() => removeImage(currentImages.findIndex(img => img.id === imageObj.id))} />
                             ))}
                         </div>
                     </SortableContext>
@@ -391,15 +402,15 @@ function MediaFields({ isSaving, variantIndex }: { isSaving: boolean, variantInd
     );
 }
 
-function SortableImageItem({ imageObj, index, onRemove }: { imageObj: ImageObject; index: number; onRemove: (id: string) => void; }) {
-    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: imageObj.id });
+function SortableImageItem({ imageObj, index, onRemove }: { imageObj: ImageObject; index: number; onRemove: () => void; }) {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: imageObj.id! });
     const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 'auto', opacity: isDragging ? 0.5 : 1, };
     
     return (
         <div ref={setNodeRef} style={style} className="relative group aspect-square">
             <button type="button" {...attributes} {...listeners} className="absolute inset-0 bg-transparent cursor-grab touch-none p-2 flex items-start justify-start text-white"><GripVertical /></button>
             <Image src={imageObj.src} alt={imageObj.alt || `preview ${index}`} fill className="object-cover rounded-md -z-10" />
-            <Button type="button" variant="destructive" size="icon" onClick={() => onRemove(imageObj.id)} className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100"><X className="h-4 w-4" /></Button>
+            <Button type="button" variant="destructive" size="icon" onClick={onRemove} className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100"><X className="h-4 w-4" /></Button>
             {index === 0 && <Badge className="absolute bottom-1 left-1">Principal</Badge>}
         </div>
     );
@@ -409,7 +420,7 @@ function SortableImageItem({ imageObj, index, onRemove }: { imageObj: ImageObjec
 interface ProductFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (data: ProductFormValues, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }) => void;
+  onSave: (data: ProductFormValues, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, originalProduct?: Product | null) => void;
   product: Product | null;
   isCopyMode: boolean;
   categories: ProductCategory[];
@@ -421,15 +432,11 @@ interface ProductFormProps {
 export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode, categories, occasions, tags, isSaving }: ProductFormProps) {
     const isEditing = !!product && !isCopyMode;
     const { toast } = useToast();
+    const [originalProduct, setOriginalProduct] = useState<Product | null>(null);
   
-    const form = useForm<ProductFormValues & { main_images: ImageObject[] }>({
+    const form = useForm<ProductFormValues>({
       resolver: zodResolver(productFormSchema),
-      defaultValues: {
-        name: '', code: '', description: '', short_description: '', specifications: [],
-        category_id: 0, occasion_ids: [], tag_ids: [], has_variants: false,
-        price: 0, stock: 0, sale_price: undefined, variants: [], care: '',
-        allow_photo: false, photo_price: 0, main_images: [],
-      }
+      defaultValues: { name: '', code: '', description: '', short_description: '', specifications: [], category_id: 0, occasion_ids: [], tag_ids: [], has_variants: false, price: 0, stock: 0, sale_price: undefined, variants: [], care: '', allow_photo: false, photo_price: 0, images: [], status: 'publicado' }
     });
   
     const { handleSubmit, reset, trigger, formState: { errors } } = form;
@@ -440,6 +447,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
             let defaultValues: any;
 
             if (productToLoad) {
+                setOriginalProduct(_.cloneDeep(productToLoad));
                 defaultValues = {
                     id: productToLoad.id,
                     name: productToLoad.name,
@@ -453,44 +461,35 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                     tag_ids: productToLoad.tags?.map(t => t.id) || [],
                     has_variants: productToLoad.has_variants,
                     price: productToLoad.price || 0,
-                    sale_price: productToLoad.sale_price || undefined,
+                    sale_price: productToLoad.sale_price === 0 ? null : productToLoad.sale_price,
                     stock: productToLoad.stock ?? 0,
-                    variants: productToLoad.variants?.map(v => ({
-                        ...v,
-                        sale_price: v.sale_price || undefined,
-                        specifications: v.specifications || [],
-                        images: v.images?.map(img => ({ id: String(img.id || img.src), src: img.src, alt: img.alt, isNew: false })) || [],
-                    })) || [],
+                    variants: productToLoad.variants?.map(v => ({ ...v, sale_price: v.sale_price === 0 ? null : v.sale_price, specifications: v.specifications || [], images: v.images?.map(img => ({ id: img.id, src: img.src, alt: img.alt, isNew: false, display_order: img.is_primary ? 0 : 1 })) || [], is_deleted: false })) || [],
                     care: productToLoad.care || '',
                     allow_photo: productToLoad.allow_photo || false,
                     photo_price: productToLoad.photo_price || 0,
-                    main_images: productToLoad.images?.map(img => ({ id: String(img.id || img.src), src: img.src, alt: img.alt, isNew: false })) || [],
+                    images: productToLoad.images?.map(img => ({ id: img.id, src: img.src, alt: img.alt, isNew: false, display_order: img.is_primary ? 0 : 1 })) || [],
+                    status: productToLoad.status || 'publicado',
                 };
-
                 if (isCopyMode) {
+                    setOriginalProduct(null);
                     defaultValues.id = undefined;
                     defaultValues.slug = undefined;
                     defaultValues.code = '';
                     defaultValues.name = `${productToLoad.name} (Copia)`;
-                    if (defaultValues.variants) {
-                        defaultValues.variants = defaultValues.variants.map((v: any) => ({...v, id: undefined, code: ''}));
-                    }
+                    defaultValues.variants = defaultValues.variants?.map((v: any) => ({...v, id: undefined, code: ''}));
+                    defaultValues.images = defaultValues.images?.map((img: any) => ({...img, id: 0}));
                 }
             } else {
-                defaultValues = {
-                    name: '', slug: '', code: '', description: '', short_description: '', specifications: [],
-                    category_id: 0, occasion_ids: [], tag_ids: [], has_variants: false,
-                    price: 0, stock: 0, sale_price: undefined, variants: [], care: '',
-                    allow_photo: false, photo_price: 0, main_images: [],
-                };
+                setOriginalProduct(null);
+                defaultValues = { name: '', code: '', description: '', short_description: '', specifications: [], category_id: 0, occasion_ids: [], tag_ids: [], has_variants: false, price: 0, stock: 0, sale_price: undefined, variants: [], care: '', allow_photo: false, photo_price: 0, images: [], status: 'publicado' };
             }
             reset(defaultValues);
         }
     }, [product, isOpen, reset, isCopyMode]);
   
-    const onSubmit = (data: ProductFormValues & { main_images: ImageObject[] }) => {
+    const onSubmit = (data: ProductFormValues) => {
         const imageFiles = {
-            main: data.main_images.filter(img => img.isNew && img.file).map(imgObj => imgObj.file!),
+            main: data.images?.filter(img => img.isNew && img.file).map(imgObj => imgObj.file!) || [],
             variants: data.variants
                 ?.map((variant, index) => ({
                     index,
@@ -498,40 +497,22 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                 }))
                 .filter(v => v.files.length > 0) || [],
         };
-        
-        const finalData = { ...data };
-        finalData.existingImages = data.main_images.filter(img => !img.isNew).map(img => ({ src: img.src, alt: img.alt || data.name }));
-        if(finalData.variants) {
-            finalData.variants = finalData.variants.map(v => ({
-                ...v,
-                existingImages: v.images?.filter(img => !img.isNew).map(img => ({ src: img.src, alt: img.alt || v.name })) || []
-            }));
-        }
-
-        onSave(finalData, imageFiles as any);
+        onSave(data, imageFiles, originalProduct);
     };
   
     const steps = [
-        { label: "Información", icon: <Info className="h-5 w-5"/>, fields: ['name', 'category_id', 'description', 'short_description', 'occasion_ids', 'tag_ids'] }, 
-        { label: "Precio y Variantes", icon: <DollarSign className="h-5 w-5"/>, fields: ['price', 'sale_price', 'stock', 'variants', 'has_variants'] }, 
-        { label: "Detalles Adicionales", icon: <List className="h-5 w-5"/>, fields: ['care', 'allow_photo', 'photo_price', 'specifications'] }
+        { label: "Información", icon: <Info className="h-5 w-5"/>, fields: ['name', 'category_id', 'description', 'short_description', 'occasion_ids', 'tag_ids', 'status'] }, 
+        { label: "Precio y Medios", icon: <DollarSign className="h-5 w-5"/>, fields: ['price', 'sale_price', 'stock', 'variants', 'has_variants', 'images'] }, 
+        { label: "Detalles", icon: <List className="h-5 w-5"/>, fields: ['care', 'allow_photo', 'photo_price', 'specifications'] }
     ];
 
     const findErrorStep = (formErrors: typeof errors): number => {
-        const fieldErrorOrder: (keyof ProductFormValues)[] = [
-            'name', 'short_description', 'description', 'category_id', 'occasion_ids', 'tag_ids',
-            'price', 'sale_price', 'stock', 'variants', 'has_variants',
-            'specifications', 'care', 'allow_photo', 'photo_price'
-        ];
+        const fieldErrorOrder: (keyof ProductFormValues)[] = [ 'name', 'status', 'short_description', 'description', 'category_id', 'occasion_ids', 'tag_ids', 'has_variants', 'price', 'sale_price', 'stock', 'variants', 'images', 'specifications', 'care', 'allow_photo', 'photo_price' ];
         for (const field of fieldErrorOrder) {
             if (formErrors[field]) {
                 const stepIndex = steps.findIndex(step => step.fields.includes(field as any));
                 if (stepIndex !== -1) {
-                    toast({
-                        title: "Campo inválido",
-                        description: `Por favor, revisa el campo "${field}" en el paso "${steps[stepIndex].label}".`,
-                        variant: "destructive"
-                    });
+                    toast({ title: "Campo inválido", description: `Por favor, revisa el campo "${field}" en el paso "${steps[stepIndex].label}".`, variant: "destructive" });
                     return stepIndex;
                 }
             }
@@ -543,21 +524,15 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-3xl flex flex-col p-0 max-h-[90vh]">
           <DialogHeader className="p-6 pb-0 flex-shrink-0">
-            <DialogTitle className="font-headline text-2xl">
-              {isEditing ? "Editar Producto" : (isCopyMode ? "Copiar Producto" : "Crear Producto")}
-            </DialogTitle>
-            <DialogDescription>
-              Completa los pasos para {isEditing ? "modificar los detalles del" : (isCopyMode ? "copiar el" : "crear un nuevo")} producto.
-            </DialogDescription>
+            <DialogTitle className="font-headline text-2xl">{isEditing ? "Editar Producto" : (isCopyMode ? "Copiar Producto" : "Crear Producto")}</DialogTitle>
+            <DialogDescription>Completa los pasos para {isEditing ? "modificar los detalles del" : (isCopyMode ? "copiar el" : "crear un nuevo")} producto.</DialogDescription>
           </DialogHeader>
           <FormProvider {...form}>
             <form id="productForm" onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
                 <Stepper initialStep={0} steps={steps}>
                     {(stepperProps) => (
                     <>
-                        <div className="px-6 pt-4 pb-4 border-b flex-shrink-0">
-                            <Stepper.Navigation />
-                        </div>
+                        <div className="px-6 pt-4 pb-4 border-b flex-shrink-0"><Stepper.Navigation /></div>
                         <div className="flex-grow overflow-y-auto p-6 min-h-0">
                             <Stepper.Step index={0}><Step1_Info categories={categories} occasions={occasions} tags={tags} /></Stepper.Step>
                             <Stepper.Step index={1}><Step2_PriceAndMedia /></Stepper.Step>
@@ -566,12 +541,8 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                         <DialogFooter className="p-6 border-t flex-shrink-0 flex-col sm:flex-row sm:justify-between">
                             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving}>Cancelar</Button>
                             <div className="flex gap-2 sm:justify-end">
-                                {!stepperProps.isFirstStep && (
-                                <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>
-                                )}
-                                <Button
-                                    type="button"
-                                    disabled={isSaving}
+                                {!stepperProps.isFirstStep && (<Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>)}
+                                <Button type="button" disabled={isSaving}
                                     onClick={async () => {
                                         if (stepperProps.isLastStep) {
                                             handleSubmit(onSubmit, (formErrors) => {
@@ -583,9 +554,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                                         } else {
                                               const currentStepFields = steps[stepperProps.activeStep].fields as (keyof ProductFormValues)[];
                                               const isValid = await trigger(currentStepFields);
-                                              if (isValid) {
-                                                  stepperProps.nextStep();
-                                              }
+                                              if (isValid) stepperProps.nextStep();
                                         }
                                     }}
                                     loading={isSaving && stepperProps.isLastStep}

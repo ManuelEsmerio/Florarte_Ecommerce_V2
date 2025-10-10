@@ -4,11 +4,12 @@ import { categoryRepository } from '../repositories/categoryRepository';
 import { occasionRepository } from '../repositories/occasionRepository';
 import { tagRepository } from '../repositories/tagRepository';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
-import { saveProductImage } from './file.service';
+import { saveProductImage, deleteLocalFile } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 import { dbWithAudit } from '@/lib/db';
 import type { PoolConnection } from 'mysql2/promise';
 import { mapDbProductToProduct, mapDbComplementToProduct } from '../mappers/productMapper';
+import _ from 'lodash';
 
 // Helper function to enrich multiple products at once for performance
 async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
@@ -45,7 +46,6 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
         const tags = allTags.filter(t => t.product_id === dbProduct.id);
         const occasions = allOccasions.filter(o => o.product_id === dbProduct.id);
 
-
         const variants = allVariants
             .filter(v => v.product_id === dbProduct.id)
             .map(v => {
@@ -69,52 +69,63 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
     });
 }
 
+const buildSaveParams = (productData: any, originalProductData?: any) => {
+    const isUpdate = !!(originalProductData && productData.id);
+    const changes: Record<string, any> = {};
 
-const buildUpsertParams = (productData: any, mainImagesForDb: any[], variantImagesForDb: { index: number, images: any[] }[]) => {
-    const hasVariants = !!productData.has_variants;
+    const simpleFields: (keyof Product)[] = ['name', 'description', 'short_description', 'care', 'category_id', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
 
-    const variantsWithImages = productData.variants?.map((variant: any, index: number) => {
-        const variantImgData = variantImagesForDb.find(v => v.index === index);
-        const existingImages = variant.images?.filter((img:any) => !img.isNew).map((img:any) => ({ image_url: img.src, alt_text: img.alt, is_primary: img.is_primary })) || [];
-        const newImages = variantImgData?.images?.map((img:any) => ({ image_url: img.src, alt_text: img.alt, is_primary: img.is_primary })) || [];
-        
-        return {
-            ...variant,
-            images: [...existingImages, ...newImages]
-        };
-    }) || [];
-
-    const mainImagesData = mainImagesForDb.map(img => ({...img, image_url: img.src, alt_text: img.alt}));
+    if (!isUpdate) {
+        // Para creación, todos los campos se envían.
+        simpleFields.forEach(field => {
+            changes[field] = productData[field];
+        });
+        changes.specifications = productData.specifications;
+        changes.tag_ids_json = productData.tag_ids;
+        changes.occasion_ids_json = productData.occasion_ids;
+        changes.images_json = productData.images;
+        changes.variants_json = productData.variants;
+    } else {
+        // Para actualización, solo se envían los campos que han cambiado.
+        simpleFields.forEach(field => {
+            if (!_.isEqual(productData[field], originalProductData[field])) {
+                changes[field] = productData[field];
+            }
+        });
+        if (!_.isEqual(productData.specifications, originalProductData.specifications)) changes.specifications = productData.specifications;
+        if (!_.isEqual(productData.tag_ids, originalProductData.tag_ids)) changes.tag_ids_json = productData.tag_ids;
+        if (!_.isEqual(productData.occasion_ids, originalProductData.occasion_ids)) changes.occasion_ids_json = productData.occasion_ids;
+        if (!_.isEqual(productData.images, originalProductData.images)) changes.images_json = productData.images;
+        if (!_.isEqual(productData.variants, originalProductData.variants)) changes.variants_json = productData.variants;
+    }
+    
+    // El SP espera NULL si un campo no se toca durante la actualización
+    const nullify = (value: any) => (value === 0 ? 0 : value || null);
 
     return {
         p_product_id: productData.id || 0,
-        p_name: productData.name,
-        p_slug_opt: productData.slug || null,
-        p_sku_short_prefix: null,
-        p_sku_long_prefix: null,
-        p_description: productData.description || null,
-        p_short_description: productData.short_description || null,
-        p_care_instructions: productData.care || null,
-        p_category_id: productData.category_id,
-        p_allow_photo: productData.allow_photo ? 1 : 0,
-        p_photo_price: productData.allow_photo ? (productData.photo_price || 0) : 0,
-        p_price: hasVariants ? null : (productData.price || 0),
-        p_sale_price: hasVariants ? null : (productData.sale_price || null),
-        p_stock: hasVariants ? null : (productData.stock || 0),
-        p_has_variants: hasVariants ? 1 : 0,
-        p_status: productData.status || 'publicado',
-        p_specifications: JSON.stringify(productData.specifications || []),
-        p_tag_ids_json: JSON.stringify(productData.tag_ids || []),
-        p_occasion_ids_json: JSON.stringify(productData.occasion_ids || []),
-        p_images_json: JSON.stringify(mainImagesData),
-        p_variants_json: hasVariants ? JSON.stringify(variantsWithImages) : JSON.stringify([])
+        p_name: isUpdate ? changes.name ?? null : productData.name,
+        p_slug_opt: null, // Dejar que el SP lo maneje
+        p_description: isUpdate ? changes.description ?? null : productData.description,
+        p_short_description: isUpdate ? changes.short_description ?? null : productData.short_description,
+        p_care_instructions: isUpdate ? changes.care ?? null : productData.care,
+        p_category_id: isUpdate ? changes.category_id ?? null : productData.category_id,
+        p_allow_photo: isUpdate ? (changes.allow_photo === undefined ? null : (changes.allow_photo ? 1 : 0)) : (productData.allow_photo ? 1 : 0),
+        p_photo_price: isUpdate ? nullify(changes.photo_price) : nullify(productData.photo_price),
+        p_price: isUpdate ? nullify(changes.price) : nullify(productData.price),
+        p_sale_price: isUpdate ? (changes.sale_price === 0 ? null : nullify(changes.sale_price)) : (productData.sale_price === 0 ? null : nullify(productData.sale_price)),
+        p_stock: isUpdate ? nullify(changes.stock) : nullify(productData.stock),
+        p_has_variants: isUpdate ? (changes.has_variants === undefined ? null : (changes.has_variants ? 1 : 0)) : (productData.has_variants ? 1 : 0),
+        p_status: isUpdate ? changes.status ?? null : productData.status,
+        p_specifications: isUpdate ? (changes.specifications === undefined ? null : JSON.stringify(changes.specifications)) : JSON.stringify(productData.specifications || []),
+        p_tag_ids_json: changes.tag_ids_json === undefined ? null : JSON.stringify(changes.tag_ids_json || []),
+        p_occasion_ids_json: changes.occasion_ids_json === undefined ? null : JSON.stringify(changes.occasion_ids_json || []),
+        p_images_json: changes.images_json === undefined ? null : JSON.stringify(changes.images_json || []),
+        p_variants_json: changes.variants_json === undefined ? null : JSON.stringify(changes.variants_json || []),
     };
-}
+};
 
 export const productService = {
-  /**
-   * Obtiene la lista completa de productos para el panel de administración.
-   */
   async getAdminProductList() {
     const [dbProducts, dbCategories, dbOccasions, dbTags] = await Promise.all([
       productRepository.findAllForAdmin(),
@@ -134,79 +145,92 @@ export const productService = {
     return { products, categories, occasions: dbOccasions, tags: dbTags };
   },
 
-  /**
-   * Crea un nuevo producto, sube sus imágenes y guarda las relaciones.
-   */
   async createProduct(productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, creatorId: number): Promise<UpsertResult> {
-    
     const mainImageUrls = await Promise.all(
-      imageFiles.main.map((file, index) => saveProductImage(file, `new-${Date.now()}-${index}`))
+      imageFiles.main.map((file) => saveProductImage(file, `new-${Date.now()}`))
     );
+
     const mainImagesForDb = mainImageUrls.map((url, index) => ({
-      src: url, alt: productData.name, is_primary: index === 0
+      id: 0, image_url: url, alt_text: productData.name, display_order: index + 1
     }));
-
-    const variantImagesForDb = await Promise.all(
-        imageFiles.variants.map(async v => ({
-            index: v.index,
-            images: await Promise.all(v.files.map(async (file, imgIndex) => {
-                const url = await saveProductImage(file, `new-var-${v.index}-${Date.now()}-${imgIndex}`);
-                return { src: url, alt: productData.variants[v.index].name, is_primary: imgIndex === 0 };
-            }))
-        }))
+    
+    const variantsWithImages = await Promise.all(
+      (productData.variants || []).map(async (variant: any, index: number) => {
+        const variantImgData = imageFiles.variants.find(v => v.index === index);
+        const newImageUrls = await Promise.all(
+          (variantImgData?.files || []).map(file => saveProductImage(file, `new-var-${index}-${Date.now()}`))
+        );
+        const newImages = newImageUrls.map((url, imgIndex) => ({
+          id: 0, image_url: url, alt_text: variant.name, display_order: imgIndex + 1
+        }));
+        return { ...variant, images: newImages };
+      })
     );
 
-    const spParams = buildUpsertParams({ ...productData, id: 0 }, mainImagesForDb, variantImagesForDb);
+    const finalProductData = {
+      ...productData,
+      images: mainImagesForDb,
+      variants: variantsWithImages,
+    };
+    
+    const spParams = buildSaveParams(finalProductData);
     
     const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
-      return productRepository.upsertFull(conn, spParams);
+      return productRepository.saveFull(conn, spParams);
     });
     
-    if (result.result <= 0) {
+    if (result.result !== 'ok') {
       throw new Error(result.message);
     }
     
     return result;
   },
 
-  /**
-   * Actualiza un producto existente.
-   */
-  async updateProduct(slug: string, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<UpsertResult> {
-    const existingProduct = await productRepository.findBySlug(slug);
-    if (!existingProduct) throw new Error("Producto no encontrado para actualizar.");
-    
+  async updateProduct(originalProduct: Product, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<UpsertResult> {
     const mainImageUrls = await Promise.all(
-        imageFiles.main.map((file, index) => saveProductImage(file, `${slug}-main-${Date.now()}-${index}`))
+        imageFiles.main.map(file => saveProductImage(file, `${originalProduct.slug}-main-${Date.now()}`))
     );
-    const mainImagesForDb = [...(productData.main_images?.filter((img:any) => !img.isNew) || []), ...mainImageUrls.map((url, index) => ({
-      src: url, alt: productData.name
-    }))].map((img, index) => ({ ...img, is_primary: index === 0 }));
-    
 
-    const variantImagesForDb = await Promise.all(
-        imageFiles.variants.map(async v => ({
-            index: v.index,
-            images: await Promise.all(v.files.map(async (file, imgIndex) => {
-                const url = await saveProductImage(file, `${slug}-var-${v.index}-${Date.now()}-${imgIndex}`);
-                return { src: url, alt: productData.variants[v.index].name, is_primary: imgIndex === 0 };
-            }))
-        }))
+    const newMainImages = mainImageUrls.map((url, index) => ({
+      id: 0, image_url: url, alt_text: productData.name, display_order: (productData.main_images?.length || 0) + index + 1
+    }));
+
+    const finalMainImages = [...productData.main_images.filter((img: any) => !img.isNew), ...newMainImages];
+
+    const variantsWithImages = await Promise.all(
+      (productData.variants || []).map(async (variant: any, index: number) => {
+        const variantImgData = imageFiles.variants.find(v => v.index === index);
+        const newImageUrls = await Promise.all(
+          (variantImgData?.files || []).map(file => saveProductImage(file, `${originalProduct.slug}-var-${index}-${Date.now()}`))
+        );
+        const newImages = newImageUrls.map((url, imgIndex) => ({
+          id: 0, image_url: url, alt_text: variant.name, display_order: (variant.images?.filter((img:any) => !img.isNew).length || 0) + imgIndex + 1
+        }));
+        
+        const existingImages = variant.images?.filter((img:any) => !img.isNew) || [];
+        return { ...variant, images: [...existingImages, ...newImages] };
+      })
     );
+
+    const finalProductData = {
+      ...productData,
+      images: finalMainImages,
+      variants: variantsWithImages,
+    };
     
-    const spParams = buildUpsertParams({ ...productData, id: existingProduct.id }, mainImagesForDb, variantImagesForDb);
+    const spParams = buildSaveParams(finalProductData, originalProduct);
     
     const result = await dbWithAudit(editorId, async conn => {
-        return productRepository.upsertFull(conn, spParams);
+        return productRepository.saveFull(conn, spParams);
     });
 
-    if (result.result <= 0) {
+    if (result.result !== 'ok') {
       throw new Error(result.message);
     }
 
     return result;
   },
-
+  
   async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {
     const dbProducts = await productRepository.findRecommended(limit, excludeSlug);
     return enrichProducts(dbProducts);
@@ -224,10 +248,8 @@ export const productService = {
 
   async getPublishedProducts(page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
     const offset = (page - 1) * limit;
-    const [dbProducts, total] = await Promise.all([
-      productRepository.findAllPublished(limit, offset),
-      productRepository.countAllPublished()
-    ]);
+    const dbProducts = await productRepository.findAllPublished(limit, offset);
+    const total = await productRepository.countAllPublished();
     const products = await enrichProducts(dbProducts);
     return { products, total };
   },
@@ -293,7 +315,6 @@ export const productService = {
     if (!product) {
         throw new Error('Producto no encontrado para eliminar.');
     }
-    // El SP ya establece is_deleted = 1, status = 'oculto' y registra en auditoría.
     return dbWithAudit(deleterId, conn => 
       productRepository.softDelete(conn, product.id)
     );
@@ -313,7 +334,6 @@ export const productService = {
     
     let deletedCount = 0;
     for (const productId of productIds) {
-        // Llamamos al SP para cada producto para asegurar la auditoría individual.
         const success = await dbWithAudit(deleterId, conn => 
             productRepository.softDelete(conn, productId)
         );
@@ -323,6 +343,7 @@ export const productService = {
     }
     return deletedCount;
   },
+
    async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
     const updatedCount = await dbWithAudit(editorId, async (conn) => {
         let count = 0;
