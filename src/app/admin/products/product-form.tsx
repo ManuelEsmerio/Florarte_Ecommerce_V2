@@ -353,7 +353,7 @@ function MediaFields({ isSaving, fieldName, label }: { isSaving: boolean, fieldN
 
     const handleFiles = (files: File[]) => {
         const newImageObjects = files.map(file => ({
-            id: undefined, file, src: URL.createObjectURL(file), alt: file.name, isNew: true, display_order: currentImages.length, is_deleted: false
+            id: Date.now() + Math.random(), file, src: URL.createObjectURL(file), alt: file.name, isNew: true, display_order: currentImages.length, is_deleted: false
         }));
         append(newImageObjects);
     };
@@ -498,7 +498,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                 }))
                 .filter(v => v.files.length > 0) || [],
         };
-        onSave(data, imageFiles, originalProduct);
+        onSave(data, imageFiles, originalProduct || undefined);
     };
   
     const steps = [

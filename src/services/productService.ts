@@ -73,49 +73,67 @@ const buildUpsertParams = (productData: any, originalProductData?: Product | nul
     const isUpdate = !!(originalProductData && productData.id);
     const changes: Record<string, any> = {};
 
-    // For updates, we only send fields that have changed.
+    // Helper to determine if a field has changed
+    const hasChanged = (key: keyof Product, original: Product, current: any) => {
+        const originalValue = original[key as keyof Product];
+        const currentValue = current[key];
+        return !_.isEqual(originalValue, currentValue);
+    };
+
     if (isUpdate) {
-        // Simple fields
-        const simpleFields: (keyof Product)[] = ['name', 'description', 'short_description', 'care', 'category_id', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
-        simpleFields.forEach(field => {
-            if (!_.isEqual(productData[field], originalProductData[field as keyof Product])) {
+        // Build a changes object
+        const fieldsToCompare: (keyof Product)[] = ['name', 'description', 'short_description', 'care', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
+        fieldsToCompare.forEach(field => {
+            if (hasChanged(field, originalProductData, productData)) {
                 changes[field] = productData[field];
             }
         });
+        
+        if (productData.category_id !== originalProductData.category.id) {
+            changes.category_id = productData.category_id;
+        }
 
-        // Complex fields (JSON)
         if (!_.isEqual(productData.specifications, originalProductData.specifications)) changes.specifications = productData.specifications;
         if (!_.isEqual(productData.tag_ids, originalProductData.tags?.map(t => t.id))) changes.p_tag_ids_json = JSON.stringify(productData.tag_ids || []);
         if (!_.isEqual(productData.occasion_ids, originalProductData.occasions?.map(o => o.id))) changes.p_occasion_ids_json = JSON.stringify(productData.occasion_ids || []);
         
-        // Deep comparison for images and variants
-        if (!_.isEqual(productData.images, originalProductData.images)) changes.p_images_json = JSON.stringify(productData.images || []);
-        if (!_.isEqual(productData.variants, originalProductData.variants)) changes.p_variants_json = JSON.stringify(productData.variants || []);
+        // Deep comparison for images and variants is complex, so we send them if they exist in the payload
+        // The SP's logic for replacement is sufficient.
+        if (productData.images) changes.p_images_json = JSON.stringify(productData.images);
+        if (productData.variants) changes.p_variants_json = JSON.stringify(productData.variants);
+        
+        if (Object.keys(changes).length === 0) {
+            throw new Error("No se detectaron cambios para guardar.");
+        }
+
     }
 
     const nullify = (value: any) => (value === 0 ? 0 : value || null);
     const nullifyPrice = (value: any) => (value === null || value === undefined || value === 0) ? null : value;
+    
+    // For updates, we pass null for unchanged fields
+    const payload = isUpdate ? changes : productData;
 
     return {
         p_product_id: productData.id || 0,
-        p_name: isUpdate ? changes.name ?? null : productData.name,
-        p_slug_opt: null,
-        p_description: isUpdate ? changes.description ?? null : productData.description,
-        p_short_description: isUpdate ? changes.short_description ?? null : productData.short_description,
-        p_care_instructions: isUpdate ? changes.care ?? null : productData.care,
-        p_category_id: isUpdate ? changes.category_id ?? null : productData.category_id,
-        p_allow_photo: isUpdate ? (changes.allow_photo === undefined ? null : (changes.allow_photo ? 1 : 0)) : (productData.allow_photo ? 1 : 0),
-        p_photo_price: isUpdate ? nullify(changes.photo_price) : nullify(productData.photo_price),
-        p_price: isUpdate ? nullify(changes.price) : nullify(productData.price),
-        p_sale_price: isUpdate ? nullifyPrice(changes.sale_price) : nullifyPrice(productData.sale_price),
-        p_stock: isUpdate ? nullify(changes.stock) : nullify(productData.stock),
-        p_has_variants: isUpdate ? (changes.has_variants === undefined ? null : (changes.has_variants ? 1 : 0)) : (productData.has_variants ? 1 : 0),
-        p_status: isUpdate ? changes.status ?? null : productData.status,
-        p_specifications: isUpdate ? (changes.specifications === undefined ? null : JSON.stringify(changes.specifications || [])) : JSON.stringify(productData.specifications || []),
-        p_tag_ids_json: isUpdate ? changes.p_tag_ids_json : JSON.stringify(productData.tag_ids || []),
-        p_occasion_ids_json: isUpdate ? changes.p_occasion_ids_json : JSON.stringify(productData.occasion_ids || []),
-        p_images_json: isUpdate ? changes.p_images_json : JSON.stringify(productData.images || []),
-        p_variants_json: isUpdate ? changes.p_variants_json : JSON.stringify(productData.variants || []),
+        p_name: payload.name ?? null,
+        p_slug_opt: payload.slug ?? null,
+        p_description: payload.description ?? null,
+        p_short_description: payload.short_description ?? null,
+        p_care_instructions: payload.care ?? null,
+        p_category_id: payload.category_id ?? null,
+        p_allow_photo: payload.allow_photo === undefined ? null : (payload.allow_photo ? 1 : 0),
+        p_photo_price: nullify(payload.photo_price),
+        p_price: nullify(payload.price),
+        p_sale_price: nullifyPrice(payload.sale_price),
+        p_stock: nullify(payload.stock),
+        p_has_variants: payload.has_variants === undefined ? null : (payload.has_variants ? 1 : 0),
+        p_status: payload.status ?? null,
+        p_specifications: payload.specifications ? JSON.stringify(payload.specifications) : null,
+        p_tag_ids_json: payload.p_tag_ids_json ?? (productData.tag_ids ? JSON.stringify(productData.tag_ids) : null),
+        p_occasion_ids_json: payload.p_occasion_ids_json ?? (productData.occasion_ids ? JSON.stringify(productData.occasion_ids) : null),
+        p_images_json: payload.p_images_json ?? (productData.images ? JSON.stringify(productData.images) : null),
+        p_variants_json: payload.p_variants_json ?? (productData.variants ? JSON.stringify(productData.variants) : null),
     };
 };
 
@@ -165,12 +183,13 @@ export const productService = {
         ...productData,
         images: mainImagesForDb,
         variants: variantsWithImages,
+        sale_price: productData.sale_price === 0 ? null : productData.sale_price,
+        variants: variantsWithImages.map((v: any) => ({...v, sale_price: v.sale_price === 0 ? null : v.sale_price})),
     };
     
-    // 2. Construir los parámetros para el SP
     const spParams = buildUpsertParams(finalProductData);
+    spParams.p_product_id = 0; // Ensure it's a create operation
     
-    // 3. Llamar al SP
     const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
       return productRepository.saveFull(conn, spParams);
     });
@@ -187,11 +206,12 @@ export const productService = {
     const mainImageUrls = await Promise.all(
         imageFiles.main.map(file => saveProductImage(file, `${originalProduct.slug}-main-${Date.now()}`))
     );
-    const newMainImages = mainImageUrls.map((url, index) => ({
-        id: 0, image_url: url, alt_text: productData.name, display_order: (productData.images?.length || 0) + index + 1
-    }));
     
-    // Filtramos las imágenes que son realmente nuevas (las que tienen un 'file' asociado) y las que se conservan
+    let displayOrderCounter = (productData.images?.filter((img: any) => !img.isNew).length || 0);
+    const newMainImages = mainImageUrls.map((url, index) => ({
+        id: 0, image_url: url, alt_text: productData.name, display_order: displayOrderCounter + index + 1, is_primary: false, isNew: true
+    }));
+
     const finalMainImages = [
         ...(productData.images || []).filter((img: any) => !img.isNew),
         ...newMainImages,
@@ -203,12 +223,14 @@ export const productService = {
         const newImageUrls = await Promise.all(
           (variantImgData?.files || []).map(file => saveProductImage(file, `${originalProduct.slug}-var-${index}-${Date.now()}`))
         );
+
+        let variantDisplayOrderCounter = (variant.images?.filter((img: any) => !img.isNew).length || 0);
         const newImages = newImageUrls.map((url, imgIndex) => ({
-          id: 0, image_url: url, alt_text: variant.name, display_order: (variant.images?.filter((img:any) => !img.isNew).length || 0) + imgIndex + 1
+          id: 0, image_url: url, alt_text: variant.name, display_order: variantDisplayOrderCounter + imgIndex + 1, is_primary: false, isNew: true
         }));
         
         const existingImages = (variant.images || []).filter((img: any) => !img.isNew);
-        return { ...variant, images: [...existingImages, ...newImages] };
+        return { ...variant, sale_price: variant.sale_price === 0 ? null : variant.sale_price, images: [...existingImages, ...newImages] };
       })
     );
 
@@ -216,12 +238,11 @@ export const productService = {
         ...productData,
         images: finalMainImages,
         variants: variantsWithImages,
+        sale_price: productData.sale_price === 0 ? null : productData.sale_price,
     };
     
-    // 2. Construir el payload solo con los campos que cambiaron
     const spParams = buildUpsertParams(finalProductData, originalProduct);
     
-    // 3. Llamar al SP
     const result = await dbWithAudit(editorId, async conn => {
         return productRepository.saveFull(conn, spParams);
     });
@@ -265,18 +286,8 @@ export const productService = {
   async getPublishedProductsByCategory(categorySlug: string, page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
     const offset = (page - 1) * limit;
 
-    const parentCategory = await categoryRepository.findBySlug(categorySlug);
-    let slugsToFetch: string[] = [categorySlug];
-
-    if (parentCategory && !parentCategory.parent_id) {
-        const subcategories = await categoryRepository.findSubcategories(parentCategory.id);
-        slugsToFetch = [categorySlug, ...subcategories.map(s => s.slug)];
-    }
-    
-    const [dbProducts, total] = await Promise.all([
-      productRepository.findByCategorySlug(slugsToFetch, limit, offset),
-      productRepository.countByCategorySlug(slugsToFetch)
-    ]);
+    const dbProducts = await productRepository.findByCategorySlug(categorySlug, limit, offset);
+    const total = await productRepository.countByCategorySlug(categorySlug);
     const products = await enrichProducts(dbProducts);
     return { products, total };
   },

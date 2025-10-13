@@ -27,9 +27,8 @@ export const productRepository = {
 
   async findAllPublished(limit: number, offset: number): Promise<DbProduct[]> {
     const sql = `
-      SELECT p.*
-      FROM products p
-      WHERE p.status = 'publicado' AND p.is_deleted = 0
+      SELECT *
+      FROM v_products_catalog
       LIMIT ? OFFSET ?;
     `;
     const [rows] = await db.query<RowDataPacket[]>(sql, [limit, offset]);
@@ -134,27 +133,25 @@ export const productRepository = {
     return rows as OccasionRow[];
   },
   
-  async findByCategorySlug(categorySlugs: string | string[], limit: number, offset: number): Promise<any[]> {
-    const slugs = Array.isArray(categorySlugs) ? categorySlugs : [categorySlugs];
+  async findByCategorySlug(categorySlug: string, limit: number, offset: number): Promise<any[]> {
     const sql = `
       SELECT *
       FROM v_products_catalog
-      WHERE category_slug IN (?)
+      WHERE category_slug = ?
       ORDER BY id DESC
       LIMIT ? OFFSET ?;
     `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [slugs, limit, offset]);
+    const [rows] = await db.query<RowDataPacket[]>(sql, [categorySlug, limit, offset]);
     return rows;
   },
 
-  async countByCategorySlug(categorySlugs: string | string[]): Promise<number> {
-    const slugs = Array.isArray(categorySlugs) ? categorySlugs : [categorySlugs];
+  async countByCategorySlug(categorySlug: string): Promise<number> {
     const sql = `
         SELECT COUNT(id) as total
         FROM v_products_catalog
-        WHERE category_slug IN (?);
+        WHERE category_slug = ?;
     `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [slugs]);
+    const [rows] = await db.query<RowDataPacket[]>(sql, [categorySlug]);
     return rows[0].total;
   },
   
@@ -191,10 +188,9 @@ export const productRepository = {
         params.p_tag_ids_json,
         params.p_occasion_ids_json,
         params.p_images_json,
-        params.p_variants_json
+        params.p_variants_json,
     ];
     
-    // El SP ahora tiene 24 parámetros (19 IN y 5 OUT)
     const outParamsSetup = 'SET @o_id=NULL, @o_sku=NULL, @o_slug=NULL, @o_res=NULL, @o_msg=NULL;';
     const spCall = `CALL sp_Product_SaveFull(${queryParams.map(() => '?').join(',')}, @o_id, @o_sku, @o_slug, @o_res, @o_msg);`;
     const selectOutParams = 'SELECT @o_id as id, @o_sku as code, @o_slug as slug, @o_res as result, @o_msg as message;';
