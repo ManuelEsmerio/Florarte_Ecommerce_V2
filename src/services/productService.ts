@@ -69,6 +69,7 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
     });
 }
 
+
 const buildUpsertParams = (productData: any, originalProductData?: Product | null) => {
     const isUpdate = !!(originalProductData && productData.id);
     const changes: Record<string, any> = {};
@@ -80,7 +81,7 @@ const buildUpsertParams = (productData: any, originalProductData?: Product | nul
         return !_.isEqual(originalValue, currentValue);
     };
 
-    if (isUpdate) {
+    if (isUpdate && originalProductData) {
         const fieldsToCompare: (keyof Product)[] = ['name', 'slug', 'description', 'short_description', 'care', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
         fieldsToCompare.forEach(field => {
             if (hasChanged(field, originalProductData, productData)) {
@@ -94,7 +95,6 @@ const buildUpsertParams = (productData: any, originalProductData?: Product | nul
 
         if (!_.isEqual(productData.specifications, originalProductData.specifications)) changes.specifications = productData.specifications;
         
-        // Comprobación segura de tags y ocasiones
         const originalTagIds = originalProductData.tags?.map(t => t.id) ?? [];
         if (!_.isEqual(productData.tag_ids, originalTagIds)) {
             changes.p_tag_ids_json = JSON.stringify(productData.tag_ids || []);
@@ -105,6 +105,7 @@ const buildUpsertParams = (productData: any, originalProductData?: Product | nul
             changes.p_occasion_ids_json = JSON.stringify(productData.occasion_ids || []);
         }
         
+        // Always send images and variants if they exist, SP handles logic.
         if (productData.images) changes.p_images_json = JSON.stringify(productData.images);
         if (productData.variants) changes.p_variants_json = JSON.stringify(productData.variants);
         
@@ -113,11 +114,11 @@ const buildUpsertParams = (productData: any, originalProductData?: Product | nul
         }
     }
 
+    const payload = isUpdate ? changes : productData;
+
     const nullify = (value: any) => (value === 0 ? 0 : (value === null || value === undefined) ? null : value);
     const nullifyPrice = (value: any) => (value === null || value === undefined || value === 0) ? null : value;
     
-    const payload = isUpdate ? changes : productData;
-
     return {
         p_product_id: productData.id || 0,
         p_name: payload.name ?? null,
@@ -162,7 +163,6 @@ export const productService = {
   },
 
   async createProduct(productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, creatorId: number): Promise<UpsertResult> {
-    // 1. Guardar imágenes nuevas y obtener sus rutas
     const mainImageUrls = await Promise.all(
         imageFiles.main.map(file => saveProductImage(file, `new-${Date.now()}`))
     );
@@ -193,7 +193,7 @@ export const productService = {
     const spParams = buildUpsertParams(finalProductData);
     if (!spParams) throw new Error("No data provided for product creation.");
 
-    spParams.p_product_id = 0; // Ensure it's a create operation
+    spParams.p_product_id = 0;
     
     const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
       return productRepository.saveFull(conn, spParams);
@@ -207,12 +207,11 @@ export const productService = {
   },
 
   async updateProduct(originalProduct: Product, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<UpsertResult> {
-    // 1. Guardar las nuevas imágenes y obtener sus URLs
     const mainImageUrls = await Promise.all(
-        imageFiles.main.map(file => saveProductImage(file, `${originalProduct.slug}-main-${Date.now()}`))
+        (imageFiles.main || []).map(file => saveProductImage(file, `${originalProduct.slug}-main-${Date.now()}`))
     );
     
-    const existingMainImages = productData.images?.filter((img: any) => !img.isNew) || [];
+    const existingMainImages = (productData.images || []).filter((img: any) => !img.isNew);
     let displayOrderCounter = existingMainImages.length;
     
     const newMainImages = mainImageUrls.map((url, index) => ({
@@ -228,7 +227,7 @@ export const productService = {
           (variantImgData?.files || []).map(file => saveProductImage(file, `${originalProduct.slug}-var-${index}-${Date.now()}`))
         );
 
-        const existingVariantImages = variant.images?.filter((img: any) => !img.isNew) || [];
+        const existingVariantImages = (variant.images || []).filter((img: any) => !img.isNew);
         let variantDisplayOrderCounter = existingVariantImages.length;
 
         const newImages = newImageUrls.map((url, imgIndex) => ({
