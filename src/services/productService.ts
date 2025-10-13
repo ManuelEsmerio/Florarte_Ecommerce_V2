@@ -81,37 +81,41 @@ const buildUpsertParams = (productData: any, originalProductData?: Product | nul
     };
 
     if (isUpdate) {
-        // Build a changes object
-        const fieldsToCompare: (keyof Product)[] = ['name', 'description', 'short_description', 'care', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
+        const fieldsToCompare: (keyof Product)[] = ['name', 'slug', 'description', 'short_description', 'care', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
         fieldsToCompare.forEach(field => {
             if (hasChanged(field, originalProductData, productData)) {
                 changes[field] = productData[field];
             }
         });
         
-        if (productData.category_id !== originalProductData.category.id) {
+        if (productData.category_id !== originalProductData.category?.id) {
             changes.category_id = productData.category_id;
         }
 
         if (!_.isEqual(productData.specifications, originalProductData.specifications)) changes.specifications = productData.specifications;
-        if (!_.isEqual(productData.tag_ids, originalProductData.tags?.map(t => t.id))) changes.p_tag_ids_json = JSON.stringify(productData.tag_ids || []);
-        if (!_.isEqual(productData.occasion_ids, originalProductData.occasions?.map(o => o.id))) changes.p_occasion_ids_json = JSON.stringify(productData.occasion_ids || []);
         
-        // Deep comparison for images and variants is complex, so we send them if they exist in the payload
-        // The SP's logic for replacement is sufficient.
+        // Comprobación segura de tags y ocasiones
+        const originalTagIds = originalProductData.tags?.map(t => t.id) ?? [];
+        if (!_.isEqual(productData.tag_ids, originalTagIds)) {
+            changes.p_tag_ids_json = JSON.stringify(productData.tag_ids || []);
+        }
+
+        const originalOccasionIds = originalProductData.occasions?.map(o => o.id) ?? [];
+        if (!_.isEqual(productData.occasion_ids, originalOccasionIds)) {
+            changes.p_occasion_ids_json = JSON.stringify(productData.occasion_ids || []);
+        }
+        
         if (productData.images) changes.p_images_json = JSON.stringify(productData.images);
         if (productData.variants) changes.p_variants_json = JSON.stringify(productData.variants);
         
         if (Object.keys(changes).length === 0) {
-            throw new Error("No se detectaron cambios para guardar.");
+           return null;
         }
-
     }
 
-    const nullify = (value: any) => (value === 0 ? 0 : value || null);
+    const nullify = (value: any) => (value === 0 ? 0 : (value === null || value === undefined) ? null : value);
     const nullifyPrice = (value: any) => (value === null || value === undefined || value === 0) ? null : value;
     
-    // For updates, we pass null for unchanged fields
     const payload = isUpdate ? changes : productData;
 
     return {
@@ -182,12 +186,13 @@ export const productService = {
     const finalProductData = {
         ...productData,
         images: mainImagesForDb,
-        variants: variantsWithImages,
-        sale_price: productData.sale_price === 0 ? null : productData.sale_price,
         variants: variantsWithImages.map((v: any) => ({...v, sale_price: v.sale_price === 0 ? null : v.sale_price})),
+        sale_price: productData.sale_price === 0 ? null : productData.sale_price,
     };
     
     const spParams = buildUpsertParams(finalProductData);
+    if (!spParams) throw new Error("No data provided for product creation.");
+
     spParams.p_product_id = 0; // Ensure it's a create operation
     
     const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
@@ -207,15 +212,14 @@ export const productService = {
         imageFiles.main.map(file => saveProductImage(file, `${originalProduct.slug}-main-${Date.now()}`))
     );
     
-    let displayOrderCounter = (productData.images?.filter((img: any) => !img.isNew).length || 0);
+    const existingMainImages = productData.images?.filter((img: any) => !img.isNew) || [];
+    let displayOrderCounter = existingMainImages.length;
+    
     const newMainImages = mainImageUrls.map((url, index) => ({
         id: 0, image_url: url, alt_text: productData.name, display_order: displayOrderCounter + index + 1, is_primary: false, isNew: true
     }));
 
-    const finalMainImages = [
-        ...(productData.images || []).filter((img: any) => !img.isNew),
-        ...newMainImages,
-    ];
+    const finalMainImages = [...existingMainImages, ...newMainImages];
 
     const variantsWithImages = await Promise.all(
       (productData.variants || []).map(async (variant: any, index: number) => {
@@ -224,13 +228,14 @@ export const productService = {
           (variantImgData?.files || []).map(file => saveProductImage(file, `${originalProduct.slug}-var-${index}-${Date.now()}`))
         );
 
-        let variantDisplayOrderCounter = (variant.images?.filter((img: any) => !img.isNew).length || 0);
+        const existingVariantImages = variant.images?.filter((img: any) => !img.isNew) || [];
+        let variantDisplayOrderCounter = existingVariantImages.length;
+
         const newImages = newImageUrls.map((url, imgIndex) => ({
           id: 0, image_url: url, alt_text: variant.name, display_order: variantDisplayOrderCounter + imgIndex + 1, is_primary: false, isNew: true
         }));
         
-        const existingImages = (variant.images || []).filter((img: any) => !img.isNew);
-        return { ...variant, sale_price: variant.sale_price === 0 ? null : variant.sale_price, images: [...existingImages, ...newImages] };
+        return { ...variant, sale_price: variant.sale_price === 0 ? null : variant.sale_price, images: [...existingVariantImages, ...newImages] };
       })
     );
 
@@ -242,6 +247,10 @@ export const productService = {
     };
     
     const spParams = buildUpsertParams(finalProductData, originalProduct);
+
+    if (!spParams) {
+        return { id: originalProduct.id, code: originalProduct.code, slug: originalProduct.slug, result: 'ok', message: 'No se detectaron cambios.' };
+    }
     
     const result = await dbWithAudit(editorId, async conn => {
         return productRepository.saveFull(conn, spParams);
