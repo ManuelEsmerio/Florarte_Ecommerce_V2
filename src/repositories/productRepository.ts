@@ -167,10 +167,8 @@ export const productRepository = {
   },
 
   async saveFull(connection: PoolConnection, params: any): Promise<UpsertResult> {
-    const sql = 'CALL sp_Product_SaveFull(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-    
-    const queryParams = [
-        params.p_product_id,
+    const spParams = [
+        params.p_product_id ?? 0,
         params.p_name,
         params.p_slug_opt,
         params.p_description,
@@ -190,16 +188,28 @@ export const productRepository = {
         params.p_images_json,
         params.p_variants_json,
     ];
-    
+
     const outParamsSetup = 'SET @o_id=NULL, @o_sku=NULL, @o_slug=NULL, @o_res=NULL, @o_msg=NULL;';
-    const spCall = `CALL sp_Product_SaveFull(${queryParams.map(() => '?').join(',')}, @o_id, @o_sku, @o_slug, @o_res, @o_msg);`;
+    const spCall = `CALL sp_Product_SaveFull(${spParams.map(() => '?').join(',')}, @o_id, @o_sku, @o_slug, @o_res, @o_msg);`;
     const selectOutParams = 'SELECT @o_id as id, @o_sku as code, @o_slug as slug, @o_res as result, @o_msg as message;';
     
     await connection.query(outParamsSetup);
-    await connection.query(spCall, queryParams);
+    await connection.query(spCall, spParams);
     const [[outParams]] = await connection.query<RowDataPacket[]>(selectOutParams);
     
-    return outParams as UpsertResult;
+    const result: UpsertResult = {
+        id: outParams.id,
+        code: outParams.code,
+        slug: outParams.slug,
+        result: outParams.result,
+        message: outParams.message
+    };
+    
+    if (result.result.toString() !== '1') {
+      throw new Error(result.message);
+    }
+    
+    return result;
   },
 
   async updateStatus(connection: PoolConnection, slug: string, status: ProductStatus): Promise<boolean> {

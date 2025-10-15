@@ -70,75 +70,77 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
 }
 
 
-const buildUpsertParams = (productData: any, originalProductData?: Product | null) => {
-    const isUpdate = !!(originalProductData && productData.id);
-    const changes: Record<string, any> = {};
+const buildUpsertParams = (productData: any, originalProduct?: Product | null) => {
+    const isUpdate = !!originalProduct;
 
-    // Helper to determine if a field has changed
-    const hasChanged = (key: keyof Product, original: Product, current: any) => {
-        const originalValue = original[key as keyof Product];
-        const currentValue = current[key];
-        return !_.isEqual(originalValue, currentValue);
-    };
+    // Si es una actualización, construimos un objeto solo con los campos que cambiaron
+    if (isUpdate && originalProduct) {
+        const changes: { [key: string]: any } = { p_product_id: originalProduct.id };
 
-    if (isUpdate && originalProductData) {
-        const fieldsToCompare: (keyof Product)[] = ['name', 'slug', 'description', 'short_description', 'care', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
-        fieldsToCompare.forEach(field => {
-            if (hasChanged(field, originalProductData, productData)) {
+        // Compara campos simples
+        const simpleFields: (keyof Product)[] = ['name', 'description', 'short_description', 'care', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
+        simpleFields.forEach(field => {
+            if (!_.isEqual(productData[field], originalProduct[field as keyof Product])) {
                 changes[field] = productData[field];
             }
         });
-        
-        if (productData.category_id !== originalProductData.category?.id) {
+
+        // Compara campos anidados
+        if (productData.category_id !== originalProduct.category?.id) {
             changes.category_id = productData.category_id;
         }
+        if (!_.isEqual(productData.specifications, originalProduct.specifications)) {
+            changes.p_specifications = productData.specifications;
+        }
 
-        if (!_.isEqual(productData.specifications, originalProductData.specifications)) changes.specifications = productData.specifications;
-        
-        const originalTagIds = originalProductData.tags?.map(t => t.id) ?? [];
-        if (!_.isEqual(productData.tag_ids, originalTagIds)) {
+        const originalTagIds = originalProduct.tags?.map(t => t.id) ?? [];
+        if (!_.isEqual(productData.tag_ids?.sort(), originalTagIds.sort())) {
             changes.p_tag_ids_json = JSON.stringify(productData.tag_ids || []);
         }
 
-        const originalOccasionIds = originalProductData.occasions?.map(o => o.id) ?? [];
-        if (!_.isEqual(productData.occasion_ids, originalOccasionIds)) {
+        const originalOccasionIds = originalProduct.occasions?.map(o => o.id) ?? [];
+        if (!_.isEqual(productData.occasion_ids?.sort(), originalOccasionIds.sort())) {
             changes.p_occasion_ids_json = JSON.stringify(productData.occasion_ids || []);
         }
-        
-        // Always send images and variants if they exist, SP handles logic.
-        if (productData.images) changes.p_images_json = JSON.stringify(productData.images);
-        if (productData.variants) changes.p_variants_json = JSON.stringify(productData.variants);
-        
-        if (Object.keys(changes).length === 0) {
+
+        // Siempre envía imágenes y variantes si existen, el SP maneja la lógica de reemplazo
+        if (productData.images) {
+            changes.p_images_json = JSON.stringify(productData.images);
+        }
+        if (productData.variants) {
+            changes.p_variants_json = JSON.stringify(productData.variants);
+        }
+
+        // Si no hay cambios, no hacemos nada
+        if (Object.keys(changes).length <= 1) {
            return null;
         }
+        
+        return changes;
     }
 
-    const payload = isUpdate ? changes : productData;
-
-    const nullify = (value: any) => (value === 0 ? 0 : (value === null || value === undefined) ? null : value);
+    // Si es creación, devolvemos el objeto completo
     const nullifyPrice = (value: any) => (value === null || value === undefined || value === 0) ? null : value;
-    
     return {
-        p_product_id: productData.id || 0,
-        p_name: payload.name ?? null,
-        p_slug_opt: payload.slug ?? null,
-        p_description: payload.description ?? null,
-        p_short_description: payload.short_description ?? null,
-        p_care_instructions: payload.care ?? null,
-        p_category_id: payload.category_id ?? null,
-        p_allow_photo: payload.allow_photo === undefined ? null : (payload.allow_photo ? 1 : 0),
-        p_photo_price: nullify(payload.photo_price),
-        p_price: nullify(payload.price),
-        p_sale_price: nullifyPrice(payload.sale_price),
-        p_stock: nullify(payload.stock),
-        p_has_variants: payload.has_variants === undefined ? null : (payload.has_variants ? 1 : 0),
-        p_status: payload.status ?? null,
-        p_specifications: payload.specifications ? JSON.stringify(payload.specifications) : null,
-        p_tag_ids_json: payload.p_tag_ids_json ?? (productData.tag_ids ? JSON.stringify(productData.tag_ids) : null),
-        p_occasion_ids_json: payload.p_occasion_ids_json ?? (productData.occasion_ids ? JSON.stringify(productData.occasion_ids) : null),
-        p_images_json: payload.p_images_json ?? (productData.images ? JSON.stringify(productData.images) : null),
-        p_variants_json: payload.p_variants_json ?? (productData.variants ? JSON.stringify(productData.variants) : null),
+        p_product_id: 0,
+        p_name: productData.name,
+        p_slug_opt: productData.slug,
+        p_description: productData.description,
+        p_short_description: productData.short_description,
+        p_care_instructions: productData.care,
+        p_category_id: productData.category_id,
+        p_allow_photo: productData.allow_photo ? 1 : 0,
+        p_photo_price: productData.photo_price,
+        p_price: productData.price,
+        p_sale_price: nullifyPrice(productData.sale_price),
+        p_stock: productData.stock,
+        p_has_variants: productData.has_variants ? 1 : 0,
+        p_status: productData.status,
+        p_specifications: productData.specifications ? JSON.stringify(productData.specifications) : null,
+        p_tag_ids_json: productData.tag_ids ? JSON.stringify(productData.tag_ids) : null,
+        p_occasion_ids_json: productData.occasion_ids ? JSON.stringify(productData.occasion_ids) : null,
+        p_images_json: productData.images ? JSON.stringify(productData.images) : null,
+        p_variants_json: productData.variants ? JSON.stringify(productData.variants) : null,
     };
 };
 
@@ -192,8 +194,6 @@ export const productService = {
     
     const spParams = buildUpsertParams(finalProductData);
     if (!spParams) throw new Error("No data provided for product creation.");
-
-    spParams.p_product_id = 0;
     
     const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
       return productRepository.saveFull(conn, spParams);
