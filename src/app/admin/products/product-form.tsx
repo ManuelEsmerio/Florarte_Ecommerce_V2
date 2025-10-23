@@ -437,6 +437,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
   
     const form = useForm<ProductFormValues>({
       resolver: zodResolver(productFormSchema),
+      mode: 'onTouched', // Re-validar en cuanto el usuario cambia un campo "tocado"
       defaultValues: { name: '', code: '', description: '', short_description: '', specifications: [], category_id: 0, occasion_ids: [], tag_ids: [], has_variants: false, price: 0, stock: 0, sale_price: undefined, variants: [], care: '', allow_photo: false, photo_price: 0, images: [], status: 'publicado' }
     });
   
@@ -545,25 +546,26 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                                 {!stepperProps.isFirstStep && (<Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving}>Atrás</Button>)}
                                 <Button type="button" disabled={isSaving}
                                     onClick={async () => {
-                                        if (stepperProps.isLastStep) {
-                                            handleSubmit(onSubmit, (formErrors) => {
-                                                const errorStep = findErrorStep(formErrors);
-                                                if (errorStep !== -1 && errorStep !== stepperProps.activeStep) {
-                                                    stepperProps.setStep(errorStep);
-                                                }
-                                            })();
+                                        const currentStepFields = steps[stepperProps.activeStep].fields as (keyof ProductFormValues)[];
+                                        const isValid = await trigger(currentStepFields);
+                                        
+                                        if (isValid) {
+                                            if (stepperProps.isLastStep) {
+                                                handleSubmit(onSubmit, (formErrors) => {
+                                                    const errorStep = findErrorStep(formErrors);
+                                                    if (errorStep !== -1 && errorStep !== stepperProps.activeStep) {
+                                                        stepperProps.setStep(errorStep);
+                                                    }
+                                                })();
+                                            } else {
+                                                stepperProps.nextStep();
+                                            }
                                         } else {
-                                              const currentStepFields = steps[stepperProps.activeStep].fields as (keyof ProductFormValues)[];
-                                              const isValid = await trigger(currentStepFields);
-                                              if (isValid) {
-                                                  stepperProps.nextStep();
-                                              } else {
-                                                  toast({
-                                                      title: "Campos incompletos",
-                                                      description: "Por favor, revisa los campos marcados en rojo antes de continuar.",
-                                                      variant: "destructive",
-                                                  });
-                                              }
+                                             toast({
+                                                title: "Campos incompletos o inválidos",
+                                                description: "Por favor, revisa los campos marcados en rojo antes de continuar.",
+                                                variant: "destructive",
+                                            });
                                         }
                                     }}
                                     loading={isSaving && stepperProps.isLastStep}
