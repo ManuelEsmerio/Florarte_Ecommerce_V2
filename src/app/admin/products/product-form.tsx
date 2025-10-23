@@ -555,7 +555,15 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                                         } else {
                                               const currentStepFields = steps[stepperProps.activeStep].fields as (keyof ProductFormValues)[];
                                               const isValid = await trigger(currentStepFields);
-                                              if (isValid) stepperProps.nextStep();
+                                              if (isValid) {
+                                                  stepperProps.nextStep();
+                                              } else {
+                                                  toast({
+                                                      title: "Campos incompletos",
+                                                      description: "Por favor, revisa los campos marcados en rojo antes de continuar.",
+                                                      variant: "destructive",
+                                                  });
+                                              }
                                         }
                                     }}
                                     loading={isSaving && stepperProps.isLastStep}
