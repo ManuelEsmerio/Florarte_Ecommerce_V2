@@ -277,8 +277,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         });
         const { coupon } = await handleApiResponse(response);
         
-        await fetchCart();
         setAppliedCoupon(coupon);
+        await fetchCart();
         
         toast({
             title: '¡Cupón aplicado!',

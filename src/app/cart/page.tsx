@@ -225,7 +225,7 @@ const CartPageSkeleton = () => (
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, deliveryDate, setDeliveryDate, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading } = useCart();
+  const { cart, updateQuantity, removeFromCart, getCartTotal, deliveryDate, setDeliveryDate, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading, subtotal } = useCart();
   const { shippingZones } = useAuth();
   const [isClient, setIsClient] = useState(false);
   const [isShippingDateModalOpen, setIsShippingDateModalOpen] = useState(false);
@@ -240,11 +240,10 @@ export default function CartPage() {
 
   useEffect(() => {
     setIsClient(true);
-    // Reiniciar cupón al cargar la página del carrito
-    if (removeCoupon) {
+    if (removeCoupon && appliedCoupon) {
       removeCoupon();
     }
-  }, [removeCoupon]);
+  }, []);
 
   const firstItem = cart?.length > 0 ? cart[0] : null;
 
@@ -317,11 +316,14 @@ export default function CartPage() {
     router.push('/checkout');
   };
   
-  const subtotal = parseFloat(getCartTotal().replace(/[^0-9.-]+/g,""));
   const discountAmount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   const total = useMemo(() => {
-    return (subtotal - discountAmount) + (shippingCost || 0);
-  }, [subtotal, discountAmount, shippingCost]);
+    const safeSubtotal = Number(subtotal) || 0;
+    const safeTotalDiscount = Number(couponDiscountAmount) || 0;
+    const safeShipping = Number(shippingCost) || 0;
+    const finalTotal = safeSubtotal - safeTotalDiscount + safeShipping;
+    return finalTotal < 0 ? 0 : finalTotal;
+  }, [subtotal, shippingCost, couponDiscountAmount]);
 
 
   const renderCartItem = (item: any) => {
