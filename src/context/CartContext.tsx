@@ -1,4 +1,3 @@
-
 // src/context/CartContext.tsx
 "use client";
 
@@ -30,6 +29,7 @@ interface CartContextType {
   editCartItem?: (cartItemId: string, params: AddToCartParams) => void;
   updateShippingDetails?: (deliveryDate: string) => void;
   removeFromCart: (cartItemId: string) => void;
+  removeFromCartByProductId?: (productId: number, variantId?: number) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
   cartItemCount: number;
@@ -158,6 +158,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [toast, cart]);
 
+   const removeFromCartByProductId = useCallback(async (productId: number, variantId?: number) => {
+      try {
+        await handleApiResponse(await apiFetch('/api/cart/remove', {
+            method: 'POST',
+            body: JSON.stringify({ productId, variantId })
+        }));
+        await fetchCart();
+      } catch (error: any) {
+        toast({ title: "Error", description: `No se pudo eliminar el producto del carrito. ${error.message}`, variant: "destructive" });
+      }
+    }, [fetchCart, toast]);
+
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
     setUpdatingItemId(cartItemId);
@@ -253,6 +265,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cart, toast]);
 
   const applyCoupon = async (code: string): Promise<boolean> => {
+    if (!deliveryDate) {
+      toast({ title: 'Fecha requerida', description: 'Por favor, selecciona una fecha de entrega para aplicar un cupón.', variant: 'info'});
+      return false;
+    }
     try {
         const response = await apiFetch('/api/coupons/validate', {
             method: 'POST',
@@ -309,6 +325,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     editCartItem,
     updateShippingDetails,
     removeFromCart,
+    removeFromCartByProductId,
     updateQuantity,
     clearCart,
     cartItemCount,
