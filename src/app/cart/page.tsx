@@ -243,7 +243,7 @@ export default function CartPage() {
     if (removeCoupon && appliedCoupon) {
       removeCoupon();
     }
-  }, []);
+  }, [removeCoupon]);
 
   const firstItem = cart?.length > 0 ? cart[0] : null;
 
@@ -272,7 +272,7 @@ export default function CartPage() {
     try {
       // Reemplazar guiones con diagonales para una correcta interpretación como fecha local
       const safeDate = new Date(dateString.replace(/-/g, '/'));
-      // Añadir una comprobación para asegurarse de que la fecha es válida
+      // Añadir una comprobación para que la fecha sea válida
       if (isNaN(safeDate.getTime())) return dateString;
       return format(safeDate, "EEEE d 'de' MMMM", { locale: es });
     } catch (error) {

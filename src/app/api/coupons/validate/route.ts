@@ -8,7 +8,7 @@ import { ZodError } from 'zod';
 
 /**
  * POST /api/coupons/validate
- * Aplica un cupón al carrito del usuario/sesión.
+ * Valida un cupón contra el carrito actual sin aplicarlo permanentemente.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -23,22 +23,21 @@ export async function POST(req: NextRequest) {
       return errorHandler(new Error('No se pudo identificar el carrito.'), 400);
     }
     
-    await couponService.applyCouponToCart({
+    // Nueva función de servicio que solo valida
+    const validCoupon = await couponService.validateCouponForCart({
       couponCode,
       userId,
       sessionId,
       deliveryDate
     });
 
-    const updatedCart = await cartService.getCartContents({ userId, sessionId });
-    
-    // Asumimos que si la aplicación fue exitosa, el cupón es válido.
-    // El SP ya hizo la validación. Lo buscamos para devolver sus detalles.
-    const dbCoupon = await couponService.findValidCouponByCode(couponCode, deliveryDate);
+    if (!validCoupon) {
+        throw new Error('El cupón no es válido para tu compra actual.');
+    }
 
+    // Devuelve el cupón validado para que el frontend lo use
     return successResponse({
-        cart: updatedCart,
-        coupon: dbCoupon
+        coupon: validCoupon
     });
 
   } catch (error) {
