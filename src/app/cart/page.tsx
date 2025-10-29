@@ -285,12 +285,18 @@ export default function CartPage() {
       toast({ title: 'Ingresa un código de cupón.', variant: 'info' });
       return;
     }
+    if (!deliveryDate) {
+        toast({ title: 'Fecha requerida', description: 'Por favor, selecciona una fecha de envío antes de aplicar un cupón.', variant: 'destructive' });
+        return;
+    }
     if (applyCoupon) {
       setIsApplyingCoupon(true);
-      await applyCoupon(couponCode);
+      const success = await applyCoupon(couponCode);
+      if (success) {
+        setIsCouponModalOpen(false);
+        setCouponCode('');
+      }
       setIsApplyingCoupon(false);
-      setIsCouponModalOpen(false);
-      setCouponCode('');
     }
   };
 

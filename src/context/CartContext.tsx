@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -35,7 +36,7 @@ interface CartContextType {
   subtotal: number;
   getCartTotal: () => string;
   appliedCoupon: Coupon | null;
-  applyCoupon: (code: string) => Promise<void>;
+  applyCoupon: (code: string) => Promise<boolean>;
   removeCoupon: () => void;
   getDiscountAmount: (subtotal: number) => number;
   getTotalWithDiscount: (subtotal: number, shippingCost: number) => number;
@@ -78,10 +79,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [], subtotal: 0, coupon: null });
       setCart(data.items || []); // Ensure cart is always an array
       setSubtotal(data.subtotal || 0);
-      
-      // La validación del cupón ahora se maneja en el frontend
-      // setAppliedCoupon(data.coupon || null);
-
     } catch (error) {
       //
     } finally {
@@ -266,7 +263,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cart, toast]);
 
-  const applyCoupon = async (code: string) => {
+  const applyCoupon = async (code: string): Promise<boolean> => {
     try {
         const response = await apiFetch('/api/coupons/validate', {
             method: 'POST',
@@ -284,9 +281,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             description: `Se aplicó el cupón ${coupon.code}.`,
             variant: 'success'
         });
+        return true;
     } catch (error: any) {
         toast({ title: 'Cupón no válido', description: error.message, variant: 'destructive' });
         setAppliedCoupon(null);
+        return false;
     }
   };
 
