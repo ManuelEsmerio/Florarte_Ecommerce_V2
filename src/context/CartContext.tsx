@@ -277,8 +277,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         });
         const { coupon } = await handleApiResponse(response);
         
+        await fetchCart();
         setAppliedCoupon(coupon);
-        await fetchCart(); // Forzar la recarga del carrito para obtener los totales actualizados del backend
+        
         toast({
             title: '¡Cupón aplicado!',
             description: `Se aplicó el cupón ${coupon.code}.`,
@@ -293,11 +294,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
 
-  const removeCoupon = () => {
-    // This now only operates on the local state, backend interaction is not needed to just remove it for recalculation.
+  const removeCoupon = async () => {
+    if (!appliedCoupon) return;
     setAppliedCoupon(null);
-    // No fetchCart needed here, as we are just clearing a local simulation value.
-    // The next action (like proceeding to checkout) will use the state without a coupon.
+    try {
+        await apiFetch('/api/coupons/remove', { method: 'POST' });
+        await fetchCart(); // Recargar el estado del carrito desde el backend
+    } catch (error: any) {
+        toast({ title: 'Error', description: 'No se pudo quitar el cupón.', variant: 'destructive' });
+        // Si falla, es posible que el estado se desincronice, una recarga completa podría ser necesaria
+        await fetchCart();
+    }
   }
 
   const getDiscountAmount = (currentSubtotal: number): number => {

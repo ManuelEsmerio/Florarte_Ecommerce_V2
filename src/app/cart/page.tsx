@@ -240,6 +240,7 @@ export default function CartPage() {
 
   useEffect(() => {
     setIsClient(true);
+    // Reiniciar cupón al cargar la página del carrito
     if (removeCoupon) {
       removeCoupon();
     }
@@ -454,7 +455,10 @@ export default function CartPage() {
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between"><span>Subtotal:</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span></div>
                       {discountAmount > 0 && (
-                        <div className="flex justify-between text-green-600"><span>Descuento ({appliedCoupon?.code}):</span><span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span></div>
+                        <div className="flex justify-between text-green-600">
+                          <span>Descuento ({appliedCoupon?.code}):</span>
+                          <span>-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span>
+                        </div>
                       )}
                       <div className="flex justify-between"><span>Envío:</span><span>{shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Al ingresar la dirección"}</span></div>
                       <div className="flex justify-between font-bold text-base"><span>Total</span><span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}</span></div>
