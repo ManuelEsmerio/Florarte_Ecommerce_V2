@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PlusCircle } from 'lucide-react';
 import { columns, type ProductRow } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
-import { ProductTableToolbar } from '@/components/admin/products/product-table-toolbar';
+import { ProductTableToolbar } from './product-table-toolbar';
 import { useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel, getFilteredRowModel, SortingState, ColumnFiltersState, VisibilityState, RowSelectionState, PaginationState } from '@tanstack/react-table';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { ProductDetailModal } from './product-detail-modal';
@@ -144,7 +144,7 @@ export default function ProductsPage() {
 
     const isEditing = !!originalProduct && !isCopyMode;
     const url = isEditing ? `/api/admin/products/${originalProduct.slug}` : '/api/admin/products';
-    const method = isEditing ? 'PUT' : 'POST';
+    const method = 'POST'; // Usar POST para simplificar el manejo de FormData con PUT/POST en Next.js
 
     try {
         const response = await apiFetch(url, { method, body: formData });

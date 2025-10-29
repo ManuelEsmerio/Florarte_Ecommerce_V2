@@ -437,7 +437,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
   
     const form = useForm<ProductFormValues>({
       resolver: zodResolver(productFormSchema),
-      mode: 'onTouched', // Re-validar en cuanto el usuario cambia un campo "tocado"
+      mode: 'onTouched',
       defaultValues: { name: '', code: '', description: '', short_description: '', specifications: [], category_id: 0, occasion_ids: [], tag_ids: [], has_variants: false, price: 0, stock: 0, sale_price: undefined, variants: [], care: '', allow_photo: false, photo_price: 0, images: [], status: 'publicado' }
     });
   
@@ -499,7 +499,7 @@ export function ProductForm({ isOpen, onOpenChange, onSave, product, isCopyMode,
                 }))
                 .filter(v => v.files.length > 0) || [],
         };
-        onSave(data, imageFiles, originalProduct || undefined);
+        onSave(data, imageFiles, isEditing ? originalProduct : undefined);
     };
   
     const steps = [

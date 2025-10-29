@@ -206,7 +206,10 @@ export const productService = {
     return result;
   },
 
-  async updateProduct(originalProduct: Product, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<UpsertResult> {
+  async updateProduct(slug: string, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<UpsertResult> {
+    const originalProduct = await this.getCompleteProductDetailsBySlug(slug);
+    if(!originalProduct) throw new Error('Producto original no encontrado para la actualización');
+
     const mainImageUrls = await Promise.all(
         (imageFiles.main || []).map(file => saveProductImage(file, `${originalProduct.slug}-main-${Date.now()}`))
     );
