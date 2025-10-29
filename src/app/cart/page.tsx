@@ -1,3 +1,4 @@
+
 // src/app/cart/page.tsx
 'use client';
 
@@ -317,13 +318,14 @@ export default function CartPage() {
   };
   
   const discountAmount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
+
   const total = useMemo(() => {
     const safeSubtotal = Number(subtotal) || 0;
-    const safeTotalDiscount = Number(couponDiscountAmount) || 0;
+    const safeTotalDiscount = Number(discountAmount) || 0;
     const safeShipping = Number(shippingCost) || 0;
     const finalTotal = safeSubtotal - safeTotalDiscount + safeShipping;
     return finalTotal < 0 ? 0 : finalTotal;
-  }, [subtotal, shippingCost, couponDiscountAmount]);
+  }, [subtotal, shippingCost, discountAmount]);
 
 
   const renderCartItem = (item: any) => {
