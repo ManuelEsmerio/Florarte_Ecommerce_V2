@@ -8,7 +8,7 @@ import type { Product } from '@/lib/definitions';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 
 export default function FrequentlyBoughtTogether() {
-  const { cart } = useCart();
+  const { cart, cartItemCount } = useCart();
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   

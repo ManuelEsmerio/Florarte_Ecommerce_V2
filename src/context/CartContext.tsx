@@ -74,23 +74,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   
   const fetchCart = useCallback(async () => {
     setIsLoading(true);
-    const couponBeforeFetch = appliedCoupon;
     try {
       const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [], subtotal: 0, coupon: null });
       setCart(data.items || []); // Ensure cart is always an array
       setSubtotal(data.subtotal || 0);
-      setAppliedCoupon(data.coupon || null);
-
-      // No mostrar toast aquí, se maneja en la página de carrito
-      // if (couponBeforeFetch && !data.coupon) {
-      // }
+      
+      // La validación del cupón ahora se maneja en el frontend
+      // setAppliedCoupon(data.coupon || null);
 
     } catch (error) {
       //
     } finally {
         setIsLoading(false);
     }
-  }, [appliedCoupon]);
+  }, []);
 
   useEffect(() => {
     if (!authLoading && !fetchInitiated.current) {
@@ -278,15 +275,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
                 deliveryDate: deliveryDate // Enviar la fecha de entrega para validación
             })
         });
-        const data = await handleApiResponse(response);
+        const { coupon } = await handleApiResponse(response);
         
-        setCart(data.cart.items || []);
-        setSubtotal(data.cart.subtotal || 0);
-        setAppliedCoupon(data.coupon);
+        setAppliedCoupon(coupon);
 
         toast({
             title: '¡Cupón aplicado!',
-            description: `Se aplicó el cupón ${data.coupon.code}.`,
+            description: `Se aplicó el cupón ${coupon.code}.`,
             variant: 'success'
         });
     } catch (error: any) {
@@ -298,8 +293,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
-    // Adicionalmente, podemos forzar una re-validación del carrito para asegurar consistencia
-    fetchCart();
   }
 
   const getDiscountAmount = (currentSubtotal: number): number => {
