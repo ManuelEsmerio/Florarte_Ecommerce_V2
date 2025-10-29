@@ -78,7 +78,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [], subtotal: 0, coupon: null });
       setCart(data.items || []); // Ensure cart is always an array
       setSubtotal(data.subtotal || 0);
-      setAppliedCoupon(data.coupon || null);
+      // No establecer el cupón aquí para evitar sobreescribir el estado local
+      // setAppliedCoupon(data.coupon || null);
     } catch (error) {
       //
     } finally {
@@ -278,7 +279,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         const { coupon } = await handleApiResponse(response);
         
         setAppliedCoupon(coupon);
-        await fetchCart();
         
         toast({
             title: '¡Cupón aplicado!',
@@ -299,11 +299,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setAppliedCoupon(null);
     try {
         await apiFetch('/api/coupons/remove', { method: 'POST' });
-        await fetchCart(); // Recargar el estado del carrito desde el backend
     } catch (error: any) {
-        toast({ title: 'Error', description: 'No se pudo quitar el cupón.', variant: 'destructive' });
-        // Si falla, es posible que el estado se desincronice, una recarga completa podría ser necesaria
-        await fetchCart();
+        toast({ title: 'Error', description: 'No se pudo quitar el cupón del servidor.', variant: 'destructive' });
     }
   }
 
