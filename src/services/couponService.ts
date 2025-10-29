@@ -15,7 +15,7 @@ type GetAllParams = {
   withDetails?: boolean;
 };
 
-type ApplyCouponParams = {
+type ValidateCouponParams = {
   couponCode: string;
   userId: number | null;
   sessionId: string | null;
@@ -67,17 +67,35 @@ export const couponService = {
     return dbCoupons.map(mapDbCouponToCoupon);
   },
 
-  async findValidCouponByCode(code: string, deliveryDate: string | null): Promise<Coupon | null> {
-    const dbCoupon = await couponRepository.findByCode(code);
-    if (!dbCoupon) return null;
+  async validateCoupon({ couponCode, userId, sessionId, deliveryDate }: ValidateCouponParams): Promise<Coupon> {
     
-    // Aquí puedes añadir validaciones adicionales si es necesario, 
-    // como comprobar la fecha pico aquí también.
-    // Por ahora, asumimos que si el SP lo aceptó, es válido.
-    const coupon = mapDbCouponToCoupon(dbCoupon);
-    if (coupon.status !== 'vigente') return null;
+    const validationResult = await couponRepository.validateForCart({
+      couponCode, userId, sessionId, deliveryDate
+    });
 
-    return coupon;
+    if (validationResult.o_applicable !== 1) {
+      // Mapear los códigos de razón a mensajes legibles
+      const reasonMessages: { [key: string]: string } = {
+        'CUPON_NO_ENCONTRADO': 'El código de cupón no existe.',
+        'FUERA_DE_VIGENCIA': 'Este cupón ha expirado o aún no está activo.',
+        'SIN_EXISTENCIAS_USOS': 'Este cupón ha alcanzado su límite de usos.',
+        'RESTRINGIDO_POR_DIA_PICO': 'Los cupones no son válidos para esta fecha de alta demanda.',
+        'USUARIO_NO_ELEGIBLE': 'Este cupón no es válido para tu cuenta.',
+        'CATEGORIA_NO_ELEGIBLE': 'Tu carrito no contiene productos de las categorías válidas para este cupón.',
+        'PRODUCTO_NO_ELEGIBLE': 'Tu carrito no contiene los productos válidos para este cupón.',
+        'CARRITO_VACIO': 'Tu carrito está vacío.',
+        'FALTA_USER_O_SESSION': 'No se pudo identificar tu carrito.',
+        'SCOPE_DESCONOCIDO': 'El cupón tiene una configuración no válida.',
+        'DEFAULT': 'El cupón no es aplicable a tu compra actual.'
+      };
+      throw new Error(reasonMessages[validationResult.o_reason] || reasonMessages['DEFAULT']);
+    }
+
+    // Si es aplicable, construimos el objeto Coupon para devolverlo
+    const dbCoupon = await couponRepository.findById(validationResult.o_coupon_id);
+    if(!dbCoupon) throw new Error('Error interno: no se encontró el cupón después de validarlo.');
+
+    return mapDbCouponToCoupon(dbCoupon);
   },
 
   async createCoupon(data: any, creatorId: number, existingConnection?: PoolConnection): Promise<Coupon> {
@@ -165,18 +183,4 @@ export const couponService = {
     );
   },
 
-  async applyCouponToCart({ couponCode, userId, sessionId, deliveryDate }: ApplyCouponParams) {
-    const result = await couponRepository.applyToCart({
-      couponCode,
-      userId,
-      sessionId,
-      deliveryDate
-    });
-
-    if (result.result <= 0) {
-      throw new Error(result.message);
-    }
-    
-    return { success: true, message: result.message };
-  }
 };

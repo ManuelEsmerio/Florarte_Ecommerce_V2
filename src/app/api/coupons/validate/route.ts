@@ -24,16 +24,12 @@ export async function POST(req: NextRequest) {
     }
     
     // Nueva función de servicio que solo valida
-    const validCoupon = await couponService.validateCouponForCart({
+    const validCoupon = await couponService.validateCoupon({
       couponCode,
       userId,
       sessionId,
       deliveryDate
     });
-
-    if (!validCoupon) {
-        throw new Error('El cupón no es válido para tu compra actual.');
-    }
 
     // Devuelve el cupón validado para que el frontend lo use
     return successResponse({

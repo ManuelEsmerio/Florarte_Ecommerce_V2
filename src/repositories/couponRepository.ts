@@ -26,16 +26,21 @@ type CreateCouponParams = {
 
 type UpdateCouponParams = CreateCouponParams & { p_coupon_id: number; };
 
-type ApplyToCartParams = {
+type ValidateCartParams = {
   couponCode: string;
-  sessionId: string | null;
   userId: number | null;
+  sessionId: string | null;
   deliveryDate: string | null;
 };
 
-type ApplyToCartResult = {
-  result: number;
-  message: string;
+type ValidateCartResult = {
+  o_coupon_id: number;
+  o_scope: string;
+  o_discount_type: string;
+  o_discount_value: number;
+  o_applicable: number;
+  o_reason: string;
+  o_matched_items: number;
 }
 
 
@@ -223,14 +228,19 @@ export const couponRepository = {
     return rows as Pick<ProductCategory, 'id' | 'name'>[];
   },
 
-  async applyToCart(params: ApplyToCartParams): Promise<ApplyToCartResult> {
-    const sql = 'CALL sp_Cart_ApplyCoupon(?, ?, ?, ?, @p_out_result, @p_out_message)';
-    await db.query(sql, [params.sessionId, params.userId, params.couponCode, params.deliveryDate]);
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @p_out_result as result, @p_out_message as message');
+  async validateForCart(params: ValidateCartParams): Promise<ValidateCartResult> {
+    const sql = 'CALL sp_Coupon_Validate_FromCart(?, ?, ?, ?, @o_coupon_id, @o_scope, @o_discount_type, @o_discount_value, @o_applicable, @o_reason, @o_matched_items)';
+    await db.query(sql, [params.couponCode, params.userId, params.sessionId, params.deliveryDate]);
+    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_coupon_id AS o_coupon_id, @o_scope AS o_scope, @o_discount_type AS o_discount_type, @o_discount_value AS o_discount_value, @o_applicable AS o_applicable, @o_reason AS o_reason, @o_matched_items AS o_matched_items');
     
     return {
-      result: Number(result.result),
-      message: result.message,
+      o_coupon_id: Number(result.o_coupon_id),
+      o_scope: result.o_scope,
+      o_discount_type: result.o_discount_type,
+      o_discount_value: Number(result.o_discount_value),
+      o_applicable: Number(result.o_applicable),
+      o_reason: result.o_reason,
+      o_matched_items: Number(result.o_matched_items),
     };
   }
 };
