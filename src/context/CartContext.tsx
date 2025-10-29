@@ -51,7 +51,6 @@ interface CartContextType {
   setShippingCost: React.Dispatch<React.SetStateAction<number | null>>;
   deliveryDate: string | null;
   setDeliveryDate: React.Dispatch<React.SetStateAction<string | null>>;
-  removeFromCartByProductId?: (productId: number, variantId?: number) => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -158,16 +157,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         setUpdatingItemId(null);
     }
   }, [toast, cart]);
-  
-  const removeFromCartByProductId = async (productId: number, variantId?: number) => {
-    const itemToRemove = cart.find(item => 
-        item.id === productId && 
-        (variantId ? item.variants?.some(v => v.id === variantId) : !item.has_variants)
-    );
-    if(itemToRemove) {
-        await removeFromCart(itemToRemove.cartItemId);
-    }
-  };
 
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
@@ -191,14 +180,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [toast, removeFromCart, fetchCart]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
-    const tempId = `comp-${complement.id}-${complement.variantId || 'base'}`;
+    const tempId = `comp-${complement.id}-${(complement as any).variantId || 'base'}`;
     setUpdatingItemId(tempId);
     setIsTogglingComplement(true);
 
     try {
         const existingComplement = cart.find(item => 
             item.id === complement.id &&
-            item.variantId == complement.variantId && // Doble igual para comparar number con string
+            item.variantId == (complement as any).variantId && // Doble igual para comparar number con string
             item.isComplement && 
             (parentCartItemId ? item.parentCartItemId?.toString() === parentCartItemId : true)
         );
@@ -209,8 +198,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         } else {
             const formData = new FormData();
             formData.append('productId', String(complement.id));
-            if (complement.variantId) {
-                formData.append('variantId', String(complement.variantId));
+            if ((complement as any).variantId) {
+                formData.append('variantId', String((complement as any).variantId));
             }
             formData.append('quantity', '1');
             formData.append('isComplement', 'true');
@@ -269,7 +258,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             method: 'POST',
             body: JSON.stringify({ 
                 couponCode: code,
-                deliveryDate: deliveryDate // Enviar la fecha de entrega para validación
+                deliveryDate: deliveryDate
             })
         });
         const { coupon } = await handleApiResponse(response);
@@ -341,7 +330,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setShippingCost,
     deliveryDate,
     setDeliveryDate,
-    removeFromCartByProductId
   };
 
   return (

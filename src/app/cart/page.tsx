@@ -285,10 +285,6 @@ export default function CartPage() {
       toast({ title: 'Ingresa un código de cupón.', variant: 'info' });
       return;
     }
-    if (!deliveryDate) {
-        toast({ title: 'Fecha requerida', description: 'Por favor, selecciona una fecha de envío antes de aplicar un cupón.', variant: 'destructive' });
-        return;
-    }
     if (applyCoupon) {
       setIsApplyingCoupon(true);
       const success = await applyCoupon(couponCode);
@@ -418,10 +414,30 @@ export default function CartPage() {
                         </Button>
                       </div>
                     ) : (
-                      <button className="flex items-center justify-between w-full text-left p-3 rounded-md border" onClick={() => setIsCouponModalOpen(true)}>
-                          <span className="flex items-center gap-3"><TicketIcon className="w-5 h-5 text-muted-foreground" />Cupón de descuento</span>
-                          <span className="text-sm font-semibold text-primary flex items-center">Aplicar <ChevronRightIcon className="w-4 h-4" /></span>
-                      </button>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="w-full">
+                                <button 
+                                    className={cn(
+                                        "flex items-center justify-between w-full text-left p-3 rounded-md border transition-colors",
+                                        !isShippingInfoComplete && "cursor-not-allowed opacity-50 bg-muted"
+                                    )}
+                                    onClick={() => isShippingInfoComplete && setIsCouponModalOpen(true)}
+                                    disabled={!isShippingInfoComplete}
+                                >
+                                    <span className="flex items-center gap-3"><TicketIcon className="w-5 h-5 text-muted-foreground" />Cupón de descuento</span>
+                                    <span className="text-sm font-semibold text-primary flex items-center">Aplicar <ChevronRightIcon className="w-4 h-4" /></span>
+                                </button>
+                            </div>
+                          </TooltipTrigger>
+                          {!isShippingInfoComplete && (
+                            <TooltipContent>
+                              <p>Para agregar un cupón, debes seleccionar una fecha de envío.</p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                      </TooltipProvider>
                     )}
 
                     <Separator />
