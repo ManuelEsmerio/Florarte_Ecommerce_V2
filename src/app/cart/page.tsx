@@ -240,6 +240,9 @@ export default function CartPage() {
 
   useEffect(() => {
     setIsClient(true);
+    if (removeCoupon && appliedCoupon) {
+      removeCoupon();
+    }
   }, []);
 
   const firstItem = cart?.length > 0 ? cart[0] : null;
