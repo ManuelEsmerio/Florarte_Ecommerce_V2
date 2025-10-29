@@ -78,6 +78,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [], subtotal: 0, coupon: null });
       setCart(data.items || []); // Ensure cart is always an array
       setSubtotal(data.subtotal || 0);
+      setAppliedCoupon(data.coupon || null);
     } catch (error) {
       //
     } finally {
@@ -148,6 +149,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const result = await handleApiResponse(res);
       setCart(result.items || []);
       setSubtotal(result.subtotal || 0);
+      setAppliedCoupon(result.coupon || null);
 
     } catch (error: any) {
       // Revert if API call fails
@@ -265,10 +267,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cart, toast]);
 
   const applyCoupon = async (code: string): Promise<boolean> => {
-    if (!deliveryDate) {
-      toast({ title: 'Fecha requerida', description: 'Por favor, selecciona una fecha de entrega para aplicar un cupón.', variant: 'info'});
-      return false;
-    }
     try {
         const response = await apiFetch('/api/coupons/validate', {
             method: 'POST',
@@ -280,7 +278,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         const { coupon } = await handleApiResponse(response);
         
         setAppliedCoupon(coupon);
-
+        await fetchCart(); // Forzar la recarga del carrito para obtener los totales actualizados del backend
         toast({
             title: '¡Cupón aplicado!',
             description: `Se aplicó el cupón ${coupon.code}.`,
@@ -296,7 +294,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
   const removeCoupon = () => {
+    // This now only operates on the local state, backend interaction is not needed to just remove it for recalculation.
     setAppliedCoupon(null);
+    // No fetchCart needed here, as we are just clearing a local simulation value.
+    // The next action (like proceeding to checkout) will use the state without a coupon.
   }
 
   const getDiscountAmount = (currentSubtotal: number): number => {

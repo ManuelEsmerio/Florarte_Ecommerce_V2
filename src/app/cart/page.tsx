@@ -240,7 +240,7 @@ export default function CartPage() {
 
   useEffect(() => {
     setIsClient(true);
-    if (removeCoupon && appliedCoupon) {
+    if (removeCoupon) {
       removeCoupon();
     }
   }, [removeCoupon]);
@@ -281,6 +281,14 @@ export default function CartPage() {
   };
 
   const handleApplyCoupon = async () => {
+    if (!isShippingInfoComplete) {
+        toast({
+            title: 'Fecha requerida',
+            description: 'Para agregar un cupón, debes de seleccionar una fecha de envío.',
+            variant: 'info'
+        });
+        return;
+    }
     if (!couponCode.trim()) {
       toast({ title: 'Ingresa un código de cupón.', variant: 'info' });
       return;
