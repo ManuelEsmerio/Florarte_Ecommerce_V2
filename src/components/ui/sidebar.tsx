@@ -71,8 +71,6 @@ const SidebarProvider = React.forwardRef<
     const isMobile = useIsMobile()
     const [openMobile, setOpenMobile] = React.useState(false)
 
-    // This is the internal state of the sidebar.
-    // We use openProp and setOpenProp for control from outside the component.
     const [_open, _setOpen] = React.useState(defaultOpen)
     const open = openProp ?? _open
     const setOpen = React.useCallback(
@@ -84,20 +82,17 @@ const SidebarProvider = React.forwardRef<
           _setOpen(openState)
         }
 
-        // This sets the cookie to keep the sidebar state.
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       },
       [setOpenProp, open]
     )
 
-    // Helper to toggle the sidebar.
     const toggleSidebar = React.useCallback(() => {
       return isMobile
         ? setOpenMobile((open) => !open)
         : setOpen((open) => !open)
     }, [isMobile, setOpen, setOpenMobile])
 
-    // Adds a keyboard shortcut to toggle the sidebar.
     React.useEffect(() => {
       const handleKeyDown = (event: KeyboardEvent) => {
         if (
@@ -113,8 +108,6 @@ const SidebarProvider = React.forwardRef<
       return () => window.removeEventListener("keydown", handleKeyDown)
     }, [toggleSidebar])
 
-    // We add a state so that we can do data-state="expanded" or "collapsed".
-    // This makes it easier to style the sidebar with Tailwind classes.
     const state = open ? "expanded" : "collapsed"
 
     const contextValue = React.useMemo<SidebarContext>(
@@ -218,7 +211,7 @@ const Sidebar = React.forwardRef<
       <aside
         ref={ref}
         className={cn(
-            "group/sidebar hidden md:flex flex-col text-sidebar-foreground transition-all duration-300 ease-in-out",
+            "hidden md:flex flex-col text-sidebar-foreground transition-all duration-300 ease-in-out",
             state === 'expanded' ? "w-[var(--sidebar-width)]" : "w-[var(--sidebar-width-icon)]",
             "border-r border-sidebar-border bg-sidebar-background",
             className
@@ -312,13 +305,15 @@ const SidebarContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div">
 >(({ className, ...props }, ref) => {
+  const { state } = useSidebar();
   return (
     <div
       ref={ref}
       data-sidebar="content"
+      data-state={state}
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden p-2",
-        "group-data-[state=collapsed]:p-2",
+        "data-[state=collapsed]:p-2",
         className
       )}
       {...props}
@@ -355,7 +350,7 @@ const SidebarMenuItem = React.forwardRef<
 SidebarMenuItem.displayName = "SidebarMenuItem"
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left outline-none ring-sidebar-ring transition-colors duration-200 focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-[[data-sidebar=menu-action]]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-primary data-[active=true]:font-medium data-[active=true]:text-sidebar-primary-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[state=collapsed]:justify-center group-data-[state=collapsed]:p-2 group-data-[state=collapsed]:text-lg group-data-[state=collapsed]:sm:text-sm [&>span]:group-data-[state=collapsed]:hidden [&>svg]:size-5 [&>svg]:shrink-0 group-data-[state=collapsed]:[&>svg]:size-5",
+  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left outline-none ring-sidebar-ring transition-colors duration-200 focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-[[data-sidebar=menu-action]]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-primary data-[active=true]:font-medium data-[active=true]:text-sidebar-primary-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground data-[state=collapsed]:justify-center data-[state=collapsed]:p-2 data-[state=collapsed]:text-lg data-[state=collapsed]:sm:text-sm [&>svg]:size-5 [&>svg]:shrink-0 data-[state=collapsed]:[&>svg]:size-5",
   {
     variants: {
       variant: {
@@ -367,7 +362,7 @@ const sidebarMenuButtonVariants = cva(
       size: {
         default: "h-10 text-sm",
         sm: "h-7 text-xs",
-        lg: "h-12 text-base group-data-[collapsible=icon]:h-10",
+        lg: "h-12 text-base data-[collapsible=icon]:h-10",
       },
     },
     defaultVariants: {
@@ -407,6 +402,7 @@ const SidebarMenuButton = React.forwardRef<
         data-sidebar="menu-button"
         data-size={size}
         data-active={isActive}
+        data-state={state}
         className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
         {...props}
       >
@@ -439,7 +435,6 @@ const SidebarMenuButton = React.forwardRef<
 )
 SidebarMenuButton.displayName = "SidebarMenuButton"
 
-// Submenu components
 const SidebarSubMenu = React.forwardRef<
     React.ElementRef<typeof Collapsible.Root>,
     React.ComponentProps<typeof Collapsible.Root>
@@ -455,7 +450,7 @@ const SidebarSubMenuTrigger = React.forwardRef<
     const { state } = useSidebar();
     return (
         <Collapsible.Trigger asChild>
-            <SidebarMenuButton ref={ref} className={cn("group-data-[state=collapsed]:[>*:last-child]:hidden", className)} {...props}>
+            <SidebarMenuButton ref={ref} className={cn("data-[state=collapsed]:[>*:last-child]:hidden", className)} {...props}>
                 {children}
             </SidebarMenuButton>
         </Collapsible.Trigger>
@@ -467,13 +462,15 @@ const SidebarSubMenuContent = React.forwardRef<
     React.ElementRef<typeof Collapsible.Content>,
     React.ComponentProps<typeof Collapsible.Content>
 >(({ children, className, ...props }, ref) => {
+    const { state } = useSidebar();
     return (
         <Collapsible.Content
             ref={ref}
             className={cn(
-                "overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down group-data-[state=collapsed]:hidden",
+                "overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down data-[state=collapsed]:hidden",
                 className
             )}
+            data-state={state}
             {...props}
         >
             <SidebarMenu className="ml-4 border-l border-sidebar-border pl-2 my-1">

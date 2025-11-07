@@ -1,3 +1,4 @@
+
 // src/app/admin/layout.tsx
 
 'use client';
@@ -16,6 +17,7 @@ import {
   SidebarSubMenu,
   SidebarSubMenuContent,
   SidebarSubMenuTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import {
   Users,
@@ -60,6 +62,7 @@ import { ThemeCustomizer } from './ThemeCustomizer';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { ProductProvider } from '@/context/ProductContext';
 import { Progress } from '@/components/ui/progress';
+import { cn } from '@/lib/utils';
 
 
 function PageLoader() {
@@ -103,6 +106,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isClient, setIsClient] = useState(false);
+  const { state: sidebarState } = useSidebar();
   
   useEffect(() => {
     setIsClient(true);
@@ -155,14 +159,17 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const adminLinks = allAdminLinks.filter(link => link.href !== pathname);
 
   return (
-      <SidebarProvider>
+      <>
           <div className='flex min-h-screen bg-background text-foreground'>
             <Sidebar>
               <SidebarHeader>
                  <div className="flex flex-col items-center p-4 text-center">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Avatar className="mb-2 h-16 w-16 cursor-pointer transition-all duration-300 group-data-[state=collapsed]:h-10 group-data-[state=collapsed]:w-10 group-data-[state=collapsed]:mb-0">
+                      <Avatar className={cn(
+                          "mb-2 h-16 w-16 cursor-pointer transition-all duration-300",
+                          sidebarState === 'collapsed' && "h-10 w-10 mb-0"
+                      )}>
                         <AvatarImage src={user.profilePic} />
                         <AvatarFallback>
                           {user.name.charAt(0).toUpperCase()}
@@ -191,8 +198,10 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-
-                   <div className="transition-opacity duration-200 group-data-[state=collapsed]:h-0 group-data-[state=collapsed]:opacity-0 group-data-[state=collapsed]:invisible">
+                   <div className={cn(
+                      "transition-opacity duration-200",
+                      sidebarState === 'collapsed' && "opacity-0 h-0 invisible"
+                   )}>
                     <span className="text-base font-semibold">{user.name}</span>
                     <span className="block text-xs text-muted-foreground">
                       {user.email}
@@ -212,7 +221,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                       >
                         <Link href={item.href}>
                           <item.icon className="h-5 w-5" />
-                          <span>{item.label}</span>
+                          <span className="data-[state=collapsed]:hidden">{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -222,8 +231,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                      <SidebarSubMenu key={item.label} >
                         <SidebarSubMenuTrigger tooltip={item.label}>
                             <item.icon className="h-5 w-5" />
-                            <span>{item.label}</span>
-                            <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=collapsed]:hidden group-data-[state=open]:rotate-180" />
+                            <span className="data-[state=collapsed]:hidden">{item.label}</span>
+                            <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-200 data-[state=collapsed]:hidden data-[state=open]:rotate-180" />
                         </SidebarSubMenuTrigger>
                         <SidebarSubMenuContent>
                             {item.subItems.map(subItem => (
@@ -251,7 +260,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                     >
                       <Link href="/">
                         <Home />
-                        <span>Ver Tienda</span>
+                        <span className="data-[state=collapsed]:hidden">Ver Tienda</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -262,7 +271,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                       className="bg-destructive/90 text-destructive-foreground hover:bg-destructive hover:text-secondary"
                     >
                       <LogOut />
-                      <span>Cerrar Sesión</span>
+                      <span className="data-[state=collapsed]:hidden">Cerrar Sesión</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>
@@ -318,7 +327,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
               <main className="flex-1 overflow-auto bg-background">{children}</main>
             </div>
           </div>
-      </SidebarProvider>
+      </>
   );
 }
 
@@ -328,7 +337,6 @@ const AdminLayout = ({
   children: React.ReactNode;
 }) => {
   useEffect(() => {
-    // This logic ensures the color theme class is applied from localStorage on mount.
     const savedTheme = localStorage.getItem('admin-color-theme') || 'theme-default';
     document.body.className.split(' ').forEach(c => {
       if(c.startsWith('theme-')) {
@@ -346,10 +354,12 @@ const AdminLayout = ({
       storageKey="admin-ui-theme"
     >
       <ProductProvider>
+        <SidebarProvider>
           <Suspense fallback={null}>
               <PageLoader />
           </Suspense>
           <AdminLayoutContent>{children}</AdminLayoutContent>
+        </SidebarProvider>
       </ProductProvider>
     </ThemeProvider>
   );
