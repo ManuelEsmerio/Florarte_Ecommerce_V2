@@ -43,8 +43,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import React, { useEffect, useState, Suspense } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -59,6 +59,43 @@ import {
 import { ThemeCustomizer } from './ThemeCustomizer';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { ProductProvider } from '@/context/ProductContext';
+import { Progress } from '@/components/ui/progress';
+
+
+function PageLoader() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [progress, setProgress] = useState(0);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    setProgress(0);
+    setIsVisible(true);
+    
+    const timer = setTimeout(() => setProgress(30), 10);
+    const timer2 = setTimeout(() => setProgress(70), 250);
+
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(timer2);
+      setProgress(100);
+      setTimeout(() => setIsVisible(false), 300);
+    };
+  }, [pathname, searchParams]);
+
+  if (!isVisible) return null;
+
+  return (
+    <Progress 
+      value={progress} 
+      className="fixed top-0 left-0 right-0 h-0.5 w-full z-50 bg-transparent"
+      style={{
+        transition: 'width 0.2s ease-out, opacity 0.3s ease-out',
+        opacity: progress < 100 ? 1 : 0
+      }}
+    />
+  );
+}
 
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
@@ -192,7 +229,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                         <SidebarSubMenuContent>
                             {item.subItems.map(subItem => (
                                 <SidebarMenuItem key={subItem.href}>
-                                     <SidebarMenuButton asChild className="h-10">
+                                     <SidebarMenuButton isActive={pathname === subItem.href} asChild className="h-10">
                                         <Link href={subItem.href}>
                                             <subItem.icon className="mr-2 h-4 w-4" />
                                             {subItem.label}
@@ -309,10 +346,15 @@ const AdminLayout = ({
       storageKey="admin-ui-theme"
     >
       <ProductProvider>
-        <AdminLayoutContent>{children}</AdminLayoutContent>
+          <Suspense fallback={null}>
+              <PageLoader />
+          </Suspense>
+          <AdminLayoutContent>{children}</AdminLayoutContent>
       </ProductProvider>
     </ThemeProvider>
   );
 }
 
 export default AdminLayout;
+
+    
