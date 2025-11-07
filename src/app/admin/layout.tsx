@@ -159,7 +159,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           <div className='flex min-h-screen bg-background text-foreground'>
             <Sidebar>
               <SidebarHeader>
-                <div className="flex flex-col items-center p-4 text-center transition-all duration-300 group-data-[state=collapsed]:p-2 group-data-[state=collapsed]:-space-y-4">
+                 <div className="flex flex-col items-center p-4 text-center transition-all duration-300 group-data-[state=collapsed]:p-2 group-data-[state=collapsed]:-space-y-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Avatar className="mb-2 h-16 w-16 cursor-pointer transition-all duration-300 group-data-[state=collapsed]:h-10 group-data-[state=collapsed]:w-10 group-data-[state=collapsed]:mb-0">
@@ -192,7 +192,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                     </DropdownMenuContent>
                   </DropdownMenu>
 
-                  <div className="transition-opacity duration-200 group-data-[state=collapsed]:h-0 group-data-[state=collapsed]:opacity-0 group-data-[state=collapsed]:hidden">
+                   <div className="transition-opacity duration-200 group-data-[state=collapsed]:h-0 group-data-[state=collapsed]:opacity-0 group-data-[state=collapsed]:invisible">
                     <span className="text-base font-semibold">{user.name}</span>
                     <span className="block text-xs text-muted-foreground">
                       {user.email}
@@ -248,6 +248,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       asChild
+                      tooltip="Ver Tienda"
                       className="h-12 justify-start group-data-[state=collapsed]:justify-center"
                     >
                       <Link href="/" className="link-underline">
@@ -259,6 +260,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       onClick={logout}
+                      tooltip="Cerrar Sesión"
                       className="h-12 justify-start bg-destructive/90 text-destructive-foreground hover:bg-destructive hover:text-secondary group-data-[state=collapsed]:justify-center"
                     >
                       <LogOut />
@@ -356,5 +358,3 @@ const AdminLayout = ({
 }
 
 export default AdminLayout;
-
-    
