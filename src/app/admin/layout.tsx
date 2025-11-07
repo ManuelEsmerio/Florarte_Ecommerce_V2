@@ -209,11 +209,10 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                         isActive={pathname === item.href}
                         asChild
                         tooltip={item.label}
-                        className="h-12 justify-start group-data-[state=collapsed]:justify-center"
                       >
-                        <Link href={item.href} className="link-underline">
+                        <Link href={item.href}>
                           <item.icon className="h-5 w-5" />
-                          <span className="text-base group-data-[state=collapsed]:hidden">{item.label}</span>
+                          <span>{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -221,15 +220,15 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                    <SidebarSeparator />
                    {advancedMenuItems.map((item) => 
                      <SidebarSubMenu key={item.label} >
-                        <SidebarSubMenuTrigger className="h-12 justify-start group-data-[state=collapsed]:justify-center" tooltip={item.label}>
+                        <SidebarSubMenuTrigger tooltip={item.label}>
                             <item.icon className="h-5 w-5" />
-                            <span className="text-base group-data-[state=collapsed]:hidden">{item.label}</span>
+                            <span>{item.label}</span>
                             <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=collapsed]:hidden group-data-[state=open]:rotate-180" />
                         </SidebarSubMenuTrigger>
                         <SidebarSubMenuContent>
                             {item.subItems.map(subItem => (
                                 <SidebarMenuItem key={subItem.href}>
-                                     <SidebarMenuButton isActive={pathname === subItem.href} asChild className="h-10">
+                                     <SidebarMenuButton isActive={pathname === subItem.href} asChild>
                                         <Link href={subItem.href}>
                                             <subItem.icon className="mr-2 h-4 w-4" />
                                             {subItem.label}
@@ -249,11 +248,10 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                     <SidebarMenuButton
                       asChild
                       tooltip="Ver Tienda"
-                      className="h-12 justify-start group-data-[state=collapsed]:justify-center"
                     >
-                      <Link href="/" className="link-underline">
+                      <Link href="/">
                         <Home />
-                        <span className="group-data-[state=collapsed]:hidden">Ver Tienda</span>
+                        <span>Ver Tienda</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -261,10 +259,10 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                     <SidebarMenuButton
                       onClick={logout}
                       tooltip="Cerrar Sesión"
-                      className="h-12 justify-start bg-destructive/90 text-destructive-foreground hover:bg-destructive hover:text-secondary group-data-[state=collapsed]:justify-center"
+                      className="bg-destructive/90 text-destructive-foreground hover:bg-destructive hover:text-secondary"
                     >
                       <LogOut />
-                      <span className="group-data-[state=collapsed]:hidden">Cerrar Sesión</span>
+                      <span>Cerrar Sesión</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>
