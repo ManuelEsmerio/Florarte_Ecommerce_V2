@@ -1,3 +1,4 @@
+
 // src/app/admin/layout.tsx
 
 'use client';
@@ -159,7 +160,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           <div className='flex min-h-screen bg-background text-foreground'>
             <Sidebar>
               <SidebarHeader>
-                 <div className="flex flex-col items-center p-4 text-center transition-all duration-300 group-data-[state=collapsed]:p-2 group-data-[state=collapsed]:-space-y-1">
+                 <div className="flex flex-col items-center p-4 text-center">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Avatar className="mb-2 h-16 w-16 cursor-pointer transition-all duration-300 group-data-[state=collapsed]:h-10 group-data-[state=collapsed]:w-10 group-data-[state=collapsed]:mb-0">
