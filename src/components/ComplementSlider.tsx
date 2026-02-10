@@ -56,26 +56,26 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
 
   return (
     <>
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="flex justify-between items-center">
-            <h3 className="text-base font-semibold">Complementa tu regalo</h3>
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Complementa tu regalo</h3>
             {showMoreCard && (
-                 <Button variant="link" className="text-primary p-0 h-auto" onClick={() => setIsCategoryModalOpen(true)}>Ver más</Button>
+                 <Button variant="link" className="text-xs text-primary p-0 h-auto" onClick={() => setIsCategoryModalOpen(true)}>Ver todo</Button>
             )}
         </div>
-        <div className="relative -mx-2">
+        <div className="relative">
             <Carousel opts={{ align: 'start', skipSnaps: true }} className="w-full">
                 <CarouselContent className="-ml-2">
                     {isLoading ? (
                         Array.from({ length: 4 }).map((_, index) => (
-                           <CarouselItem key={index} className="pl-2 basis-2/5 sm:basis-1/3 lg:basis-1/4">
+                           <CarouselItem key={index} className="pl-2 basis-1/3 sm:basis-1/4">
                                 <ComplementCardSkeleton />
                             </CarouselItem>
                         ))
                     ) : (
                         <>
                         {itemsToShow.map((complement) => (
-                           <CarouselItem key={complement.id} className="pl-2 basis-2/5 sm:basis-1/3 lg:basis-1/4">
+                           <CarouselItem key={complement.id} className="pl-2 basis-1/3 sm:basis-1/4">
                                 <ComplementCard
                                     complement={complement}
                                     onQuickView={() => handleQuickView(complement)}
@@ -83,21 +83,9 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                                 />
                             </CarouselItem>
                         ))}
-                        {showMoreCard && (
-                           <CarouselItem className="pl-2 basis-2/5 sm:basis-1/3 lg:basis-1/4">
-                                <Card className="h-full flex items-center justify-center bg-secondary hover:bg-muted transition-colors cursor-pointer" onClick={() => setIsCategoryModalOpen(true)}>
-                                    <div className="text-center p-2">
-                                        <p className="font-bold text-primary">Ver más</p>
-                                        <p className="text-xs text-muted-foreground">Explora todos</p>
-                                    </div>
-                                </Card>
-                            </CarouselItem>
-                        )}
                         </>
                     )}
                 </CarouselContent>
-                <CarouselPrevious className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
-                <CarouselNext className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 hidden sm:flex bg-background/50 hover:bg-background/80" />
             </Carousel>
         </div>
       </div>

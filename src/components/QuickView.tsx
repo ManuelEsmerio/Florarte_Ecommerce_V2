@@ -2,20 +2,29 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import type { Product, ProductVariant, ProductRow } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
-import DateTimePicker from './DateTimePicker';
 import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, Heart, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+import { Flower2, Heart, RefreshCw, ShieldCheck, Truck, X, Share2, CalendarIcon, Gift, PlusCircle, Check, Loader2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import ShippingPolicyDisplay from './ShippingPolicyDisplay';
 import SubstitutionPolicyDisplay from './SubstitutionPolicyDisplay';
 import { ComplementSlider } from './ComplementSlider';
-
+import { Button } from './ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar } from './ui/calendar';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -23,38 +32,35 @@ interface QuickViewProps {
     product: ProductRow;
 }
 
-const InfoCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
-    <div className="flex items-start gap-4 p-4 rounded-lg bg-muted/50 border border-border/50">
-        <div className="flex-shrink-0 text-primary mt-1">{icon}</div>
-        <div>
-            <h4 className="font-semibold">{title}</h4>
-            <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
-    </div>
-);
-
 const QuickViewSkeleton = () => (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-        <div className="w-full grid grid-cols-1 md:grid-cols-5 gap-4">
-            <div className="hidden md:flex flex-col gap-2 col-span-1">
-                <Skeleton className="w-full aspect-square rounded-md" />
-                <Skeleton className="w-full aspect-square rounded-md" />
-                <Skeleton className="w-full aspect-square rounded-md" />
-            </div>
-            <div className="col-span-1 md:col-span-4">
-                <Skeleton className="w-full aspect-square rounded-lg" />
-            </div>
-            <div className="flex md:hidden gap-2 col-span-1">
-                <Skeleton className="w-full aspect-square rounded-md" />
-                <Skeleton className="w-full aspect-square rounded-md" />
-                <Skeleton className="w-full aspect-square rounded-md" />
+    <div className="grid grid-cols-1 md:flex md:flex-row h-full">
+        <div className="w-full md:w-[45%] p-6 space-y-3">
+            <Skeleton className="w-full aspect-square rounded-xl" />
+            <div className="flex gap-2">
+                <Skeleton className="w-16 h-16 rounded-lg" />
+                <Skeleton className="w-16 h-16 rounded-lg" />
+                <Skeleton className="w-16 h-16 rounded-lg" />
             </div>
         </div>
-        <div className="space-y-4">
-            <Skeleton className="h-10 w-3/4" />
-            <Skeleton className="h-8 w-1/2" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-14 w-full" />
+        <div className="w-full md:w-[55%] p-6 flex flex-col bg-muted/30">
+            <div className="space-y-4">
+                <Skeleton className="h-8 w-3/4" />
+                <Skeleton className="h-5 w-1/4" />
+                <Skeleton className="h-10 w-1/2" />
+            </div>
+            <div className="space-y-4 mt-6">
+                <Skeleton className="h-6 w-1/3" />
+                <Skeleton className="h-10 w-full" />
+            </div>
+             <div className="space-y-4 mt-6">
+                <Skeleton className="h-6 w-1/3" />
+                <Skeleton className="h-10 w-full" />
+            </div>
+             <div className="flex-grow"></div>
+             <div className="mt-auto pt-4 border-t space-y-3">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-4 w-1/2 mx-auto" />
+             </div>
         </div>
     </div>
 );
@@ -62,7 +68,6 @@ const QuickViewSkeleton = () => (
 const SpecificationsTable = ({ specifications, className }: { specifications?: { key: string, value: string }[] | null, className?: string }) => {
     const groupedSpecs = useMemo(() => {
         if (!specifications || specifications.length === 0) return new Map<string, string[]>();
-        
         return specifications.reduce((acc, spec) => {
             const values = acc.get(spec.key) || [];
             values.push(spec.value);
@@ -79,10 +84,10 @@ const SpecificationsTable = ({ specifications, className }: { specifications?: {
                 <TableBody>
                     {Array.from(groupedSpecs.entries()).map(([key, values]) => (
                         <TableRow key={key}>
-                            <TableCell className="font-medium">{key}</TableCell>
-                            <TableCell>
+                            <TableCell className="font-medium text-xs">{key}</TableCell>
+                            <TableCell className="text-xs">
                                 {values.length > 1 ? (
-                                    <ul className="list-disc pl-5">
+                                    <ul className="list-disc pl-4">
                                         {values.map((val, index) => <li key={index}>{val}</li>)}
                                     </ul>
                                 ) : (
@@ -100,10 +105,15 @@ const SpecificationsTable = ({ specifications, className }: { specifications?: {
 const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewProps) => {
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const { cart } = useCart();
-
+    const { toast } = useToast();
+    const router = useRouter();
+    
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
-
+    const [date, setDate] = useState<Date | undefined>();
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    
+    const { cart, addToCart, isAddingToCart, deliveryDate: globalDeliveryDate, setDeliveryDate } = useCart();
+    
     useEffect(() => {
         const fetchDetailedProduct = async () => {
             if (isOpen && initialProduct) {
@@ -117,116 +127,188 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                     
                     if (productData.has_variants && productData.variants && productData.variants.length > 0) {
                         const sortedVariants = [...productData.variants].sort((a: ProductVariant, b: ProductVariant) => a.price - b.price);
-                        const defaultVariant = sortedVariants.find((v: ProductVariant) => v.stock > 0) || null;
-                        setSelectedVariant(defaultVariant);
-                    } else {
-                        setSelectedVariant(null);
+                        setSelectedVariant(sortedVariants.find((v: ProductVariant) => v.stock > 0) || null);
                     }
+                    if (globalDeliveryDate) setDate(parseISO(globalDeliveryDate));
+
                 } catch (error) {
                     console.error("Failed to fetch detailed product for QuickView", error);
+                    toast({ title: 'Error', description: 'No se pudo cargar el producto.', variant: 'destructive'});
+                    onOpenChange(false);
                 } finally {
                     setIsLoading(false);
                 }
             }
         };
         fetchDetailedProduct();
-    }, [isOpen, initialProduct]);
-    
-    const displaySpecifications = selectedVariant?.specifications || detailedProduct?.specifications;
+    }, [isOpen, initialProduct, toast, onOpenChange, globalDeliveryDate]);
+
+    const handleDateSelect = (selectedDate: Date | undefined) => {
+        setDate(selectedDate);
+        if(selectedDate && setDeliveryDate) {
+            setDeliveryDate(format(selectedDate, 'yyyy-MM-dd'));
+        }
+        setIsCalendarOpen(false);
+    };
+
+    const handleAddToCart = async () => {
+        if (!detailedProduct || !date) {
+            toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha de envío.', variant: 'info'});
+            return;
+        }
+        if (detailedProduct.has_variants && !selectedVariant) {
+            toast({ title: '¡Selecciona una opción!', description: 'Por favor, elige una de las variantes del producto.', variant: 'info'});
+            return;
+        }
+
+        const productForCart = { ...detailedProduct, variants: selectedVariant ? [selectedVariant] : [] };
+
+        await addToCart({
+            product: productForCart,
+            quantity: 1,
+            deliveryDate: format(date, 'yyyy-MM-dd')
+        });
+
+        onOpenChange(false);
+    };
 
     const imagesToShow = useMemo(() => {
         if (!detailedProduct) return [];
-        // Si hay una variante seleccionada y tiene imágenes, úsalas.
-        if (selectedVariant && selectedVariant.images && selectedVariant.images.length > 0) {
-            return selectedVariant.images;
-        }
-        // Si no, usa las imágenes principales del producto.
-        if (detailedProduct.images && detailedProduct.images.length > 0) {
-            return detailedProduct.images;
-        }
-        // Fallback
-        return [{ src: detailedProduct.image, alt: detailedProduct.name }];
+        if (selectedVariant && selectedVariant.images && selectedVariant.images.length > 0) return selectedVariant.images;
+        if (detailedProduct.images && detailedProduct.images.length > 0) return detailedProduct.images;
+        return [{ src: detailedProduct.image, alt: detailedProduct.name, is_primary: true }];
     }, [detailedProduct, selectedVariant]);
+    
+    const displayPrice = useMemo(() => selectedVariant ? selectedVariant.price : detailedProduct?.price, [detailedProduct, selectedVariant]);
+    const displaySalePrice = useMemo(() => selectedVariant ? selectedVariant.sale_price : detailedProduct?.sale_price, [detailedProduct, selectedVariant]);
+    const priceToShow = displaySalePrice ?? displayPrice;
 
+    const renderInfoTabs = () => (
+        <div className="mt-4 border-t border-border pt-4">
+            <Tabs defaultValue="description" className="w-full">
+                <TabsList className="grid w-full grid-cols-3 bg-transparent p-0 h-auto">
+                    <TabsTrigger value="description" className="text-xs data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:bg-transparent rounded-none">Descripción</TabsTrigger>
+                    <TabsTrigger value="shipping" className="text-xs data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:bg-transparent rounded-none">Envíos</TabsTrigger>
+                    <TabsTrigger value="substitution" className="text-xs data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:bg-transparent rounded-none">Sustitución</TabsTrigger>
+                </TabsList>
+                <div className="pt-4 text-xs text-muted-foreground leading-relaxed">
+                    <TabsContent value="description">
+                        <p>{detailedProduct?.description}</p>
+                        {selectedVariant?.specifications && <SpecificationsTable specifications={selectedVariant.specifications} />}
+                    </TabsContent>
+                    <TabsContent value="shipping"><ShippingPolicyDisplay /></TabsContent>
+                    <TabsContent value="substitution"><SubstitutionPolicyDisplay /></TabsContent>
+                </div>
+            </Tabs>
+        </div>
+    );
+    
+     const renderInfoAccordion = () => (
+        <Accordion type="single" collapsible className="w-full">
+          <AccordionItem value="description">
+            <AccordionTrigger>Descripción</AccordionTrigger>
+            <AccordionContent className="text-xs text-muted-foreground leading-relaxed">
+                <p>{detailedProduct?.description}</p>
+                {selectedVariant?.specifications && <SpecificationsTable specifications={selectedVariant.specifications} />}
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="shipping">
+            <AccordionTrigger>Políticas de Envío</AccordionTrigger>
+            <AccordionContent><ShippingPolicyDisplay /></AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="substitution">
+            <AccordionTrigger>Políticas de Sustitución</AccordionTrigger>
+            <AccordionContent><SubstitutionPolicyDisplay /></AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      );
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 sm:p-0">
-                 <DialogHeader className="p-6 pb-0">
-                    <DialogTitle className="sr-only">{initialProduct.name}</DialogTitle>
+            <DialogContent className="max-w-5xl w-full p-0 flex flex-col max-h-[90vh] rounded-2xl">
+                <DialogClose className="absolute right-4 top-4 z-50 rounded-full p-1 bg-background/50 hover:bg-muted transition-colors opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Cerrar</span>
+                </DialogClose>
+                 <DialogHeader className="p-6 pb-0 sr-only">
+                    <DialogTitle>{initialProduct.name}</DialogTitle>
                 </DialogHeader>
-                <div className="flex-grow overflow-y-auto px-6 pb-6">
-                    {isLoading ? (
+
+                <div className="overflow-y-auto">
+                     {isLoading || !detailedProduct ? (
                         <QuickViewSkeleton />
-                    ) : !detailedProduct ? (
-                         <div className="text-center py-10">No se pudo cargar la información del producto.</div>
-                    ) : (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-                           <ProductImageCarousel images={imagesToShow} />
-                            <div className="space-y-6">
-                                <DateTimePicker 
-                                    product={detailedProduct}
-                                    selectedVariant={selectedVariant}
-                                    setSelectedVariant={setSelectedVariant}
-                                    onProductAdded={() => onOpenChange(false)}
-                                />
+                     ) : (
+                        <div className="flex flex-col md:flex-row h-full">
+                            {/* Left Pane */}
+                            <div className="w-full md:w-[45%] p-4 md:p-6 flex flex-col gap-3">
+                                <ProductImageCarousel images={imagesToShow} />
+                                <div className="hidden md:block">
+                                    {renderInfoTabs()}
+                                </div>
                             </div>
-                             <div className="lg:col-span-2 pt-8 border-t">
-                                <Tabs defaultValue="details" className="w-full">
-                                    <TabsList className="grid w-full grid-cols-3">
-                                        <TabsTrigger value="details">Detalles</TabsTrigger>
-                                        <TabsTrigger value="shipping">Políticas de Envío</TabsTrigger>
-                                        <TabsTrigger value="substitution">Políticas de Sustitución</TabsTrigger>
-                                    </TabsList>
-                                    <TabsContent value="details" className="mt-6">
-                                        <div className="space-y-8">
-                                            <div>
-                                                <h3 className="font-bold text-lg mb-2">Descripción</h3>
-                                                <p className="text-base text-muted-foreground">{detailedProduct.description}</p>
-                                            </div>
-                                            {selectedVariant?.description && (
-                                                <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
-                                                    <h4 className="font-bold text-primary mb-1">Detalles de la opción: {selectedVariant.name}</h4>
-                                                    <p className="text-sm text-primary/90">{selectedVariant.description}</p>
-                                                    {selectedVariant.specifications && selectedVariant.specifications.length > 0 && (
-                                                        <div className="mt-4">
-                                                            <SpecificationsTable specifications={selectedVariant.specifications} className="bg-transparent" />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-                                            {displaySpecifications && displaySpecifications.length > 0 && !selectedVariant?.description && (
-                                                <div>
-                                                    <h3 className="font-bold text-lg mb-2">Características</h3>
-                                                    <SpecificationsTable specifications={displaySpecifications} />
-                                                </div>
-                                            )}
-                                             {detailedProduct.care && (
-                                                <div>
-                                                    <h3 className="font-bold text-lg mb-2">Cuidados del Producto</h3>
-                                                    <div className="flex items-start gap-3 text-muted-foreground p-4 bg-muted/50 rounded-lg">
-                                                        <Flower2 className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
-                                                        <p>{detailedProduct.care}</p>
-                                                    </div>
-                                                </div>
-                                             )}
+
+                            {/* Right Pane */}
+                            <div className="w-full md:w-[55%] p-4 md:p-6 flex flex-col md:border-l border-border bg-muted/30">
+                                <div className="flex-grow space-y-4">
+                                    <div className="flex justify-between items-start">
+                                        <div>
+                                            <h1 className="text-2xl font-headline font-bold text-foreground leading-tight">{detailedProduct.name}</h1>
+                                            <p className="text-[10px] text-muted-foreground mt-1 font-bold uppercase tracking-wider">SKU: {selectedVariant?.code || detailedProduct.code}</p>
                                         </div>
-                                    </TabsContent>
-                                    <TabsContent value="shipping" className="mt-6">
-                                        <ShippingPolicyDisplay />
-                                    </TabsContent>
-                                    <TabsContent value="substitution" className="mt-6">
-                                        <SubstitutionPolicyDisplay />
-                                    </TabsContent>
-                                </Tabs>
-                             </div>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"><Share2 className="h-4 w-4"/></Button>
+                                    </div>
+
+                                    <div className="flex items-baseline gap-3">
+                                        <span className="text-3xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}</span>
+                                        {displaySalePrice && <span className="text-lg text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}</span>}
+                                        <span className="text-xs font-medium text-primary/80">MXN</span>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        {detailedProduct.has_variants && detailedProduct.variants && (
+                                            <div>
+                                                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Cantidad</h3>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {detailedProduct.variants.map((variant) => (<Button key={variant.id} size="sm" variant={selectedVariant?.id === variant.id ? "default" : "outline"} onClick={() => setSelectedVariant(variant)} disabled={variant.stock <= 0}>{variant.name}</Button>))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        <div>
+                                            <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Fecha Envío</h3>
+                                            <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+                                                <PopoverTrigger asChild>
+                                                    <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !date && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{date ? format(date, 'PPP', { locale: es }) : <span>Selecciona una fecha</span>}</Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0 z-[60]"><Calendar mode="single" selected={date} onSelect={handleDateSelect} disabled={{ before: new Date() }} initialFocus locale={es} /></PopoverContent>
+                                            </Popover>
+                                        </div>
+                                    </div>
+                                    
+                                     <div className="pt-2">
+                                        <ComplementSlider product={detailedProduct} />
+                                     </div>
+                                </div>
+                                
+                                <div className="pt-4 border-t border-border mt-4 space-y-3">
+                                    <Button onClick={handleAddToCart} size="lg" className="w-full font-bold text-base" disabled={isAddingToCart}>
+                                        {isAddingToCart ? <Loader2 className="animate-spin" /> : "Agregar al Carrito"}
+                                    </Button>
+                                    <div className="flex items-center justify-center gap-2 text-muted-foreground text-xs uppercase tracking-wider">
+                                        <Gift className="h-3 w-3" />
+                                        <span>Incluye dedicatoria gratis</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="md:hidden p-6 bg-background border-t">
+                                {renderInfoAccordion()}
+                            </div>
                         </div>
-                    )}
+                     )}
                 </div>
             </DialogContent>
         </Dialog>
     );
 };
-
 
 export default QuickView;

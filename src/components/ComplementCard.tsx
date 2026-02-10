@@ -33,55 +33,49 @@ export function ComplementCard({ complement, parentCartItemId, onQuickView }: Co
   };
 
   return (
-    <Card className="relative group overflow-hidden transition-all h-full flex flex-col">
-      <CardContent className="p-0 flex-grow flex flex-col">
-        <div className="relative cursor-pointer" onClick={onQuickView}>
-          <Image
-            src={complement.image || '/placehold.webp'}
-            alt={complement.name}
-            width={150}
-            height={150}
-            className="w-full h-auto object-cover aspect-square"
-          />
+    <div 
+        className="bg-muted/40 rounded-xl p-2 border border-transparent hover:border-primary/40 transition-all text-center cursor-pointer h-full flex flex-col"
+        onClick={onQuickView}
+    >
+        <div className="rounded-lg mb-1.5 overflow-hidden aspect-square relative">
+            <Image
+                src={complement.image || '/placehold.webp'}
+                alt={complement.name}
+                fill
+                className="w-full h-full object-cover"
+            />
+            <Button
+                size="icon"
+                className={cn(
+                    "absolute top-1 right-1 h-6 w-6 rounded-full transition-all duration-200",
+                    isSelected ? "bg-green-500 hover:bg-green-600 text-white" : "bg-primary text-primary-foreground hover:bg-primary/90"
+                )}
+                onClick={handleToggle}
+                disabled={isTogglingComplement}
+                aria-label={isSelected ? "Quitar complemento" : "Agregar complemento"}
+            >
+                {isUpdatingThis ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                ) : isSelected ? (
+                    <Check className="h-3 w-3" />
+                ) : (
+                    <PlusCircle className="h-3 w-3" />
+                )}
+            </Button>
         </div>
-        <div className="p-2 text-center bg-background flex-grow flex flex-col justify-between">
-          <p className="text-xs leading-tight font-medium mb-1">{complement.name}</p>
-          <p className="text-sm font-bold text-primary">
-            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}
-          </p>
-        </div>
-        <Button
-          size="icon"
-          className={cn(
-            "absolute top-1 right-1 h-7 w-7 rounded-full transition-all duration-200 opacity-0 group-hover:opacity-100",
-            isSelected ? "bg-green-500 hover:bg-green-600 text-white" : "bg-primary text-primary-foreground hover:bg-primary/90"
-          )}
-          onClick={handleToggle}
-          disabled={isTogglingComplement}
-          aria-label={isSelected ? "Quitar complemento" : "Agregar complemento"}
-        >
-          {isUpdatingThis ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : isSelected ? (
-            <Check className="h-3.5 w-3.5" />
-          ) : (
-            <PlusCircle className="h-3.5 w-3.5" />
-          )}
-        </Button>
-      </CardContent>
-    </Card>
+        <h4 className="text-[10px] font-bold text-muted-foreground uppercase truncate leading-tight">{complement.name}</h4>
+        <p className="text-xs font-bold text-primary">+{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}</p>
+    </div>
   );
 }
 
 
 export const ComplementCardSkeleton = () => (
-    <Card className="flex flex-col h-full overflow-hidden">
-        <Skeleton className="w-full aspect-square" />
-        <CardContent className="p-2 text-center flex-grow flex flex-col justify-center">
-            <div className="space-y-2 flex-grow">
-                <Skeleton className="h-3 w-3/4 mx-auto" />
-                <Skeleton className="h-4 w-1/2 mx-auto" />
-            </div>
-        </CardContent>
-    </Card>
+    <div className="bg-muted/40 rounded-xl p-2 h-full flex flex-col">
+        <Skeleton className="w-full aspect-square rounded-lg mb-1.5" />
+        <div className="space-y-1">
+            <Skeleton className="h-3 w-3/4 mx-auto" />
+            <Skeleton className="h-4 w-1/2 mx-auto" />
+        </div>
+    </div>
 );
