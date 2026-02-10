@@ -41,10 +41,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/context/AuthContext'; // Import useAuth to use apiFetch
+import { useAuth } from '@/context/AuthContext';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
-const PRODUCT_LIMIT = 25;
+const PRODUCT_LIMIT = 999; // Set a high limit to fetch all products for client-side filtering
 
 interface CategoryPageClientProps {
   categorySlug?: string | null;
@@ -61,21 +61,17 @@ export function CategoryPageClient({
   const occasionSlugFromUrl = searchParams.get('occasion');
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [totalProducts, setTotalProducts] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
   const [allOccasions, setAllOccasions] = useState<Occasion[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [showFilters, setShowFilters] = useState(true);
 
   const fetchInitialData = useCallback(async () => {
     setIsLoading(true);
-    setCurrentPage(1); 
     try {
-        let productsUrl = `/api/products?page=1&limit=${PRODUCT_LIMIT}`;
+        let productsUrl = `/api/products?limit=${PRODUCT_LIMIT}`;
         if (pageType === 'category' && categorySlug) {
             productsUrl += `&category=${categorySlug}`;
         }
@@ -89,7 +85,6 @@ export function CategoryPageClient({
         const homeData = await handleApiResponse(homeDataRes);
         
         setAllProducts(productsData.products || []);
-        setTotalProducts(productsData.total || 0);
         setAllCategories(homeData.categories || productsData.categories || []);
         setAllOccasions(homeData.occasions || []);
         setAllTags(homeData.tags || []);
@@ -102,30 +97,6 @@ export function CategoryPageClient({
     }
   }, [pageType, categorySlug, apiFetch]);
   
-  const loadMoreProducts = async () => {
-    if (isLoadingMore || allProducts.length >= totalProducts) return;
-    
-    setIsLoadingMore(true);
-    const nextPage = currentPage + 1;
-    try {
-        let productsUrl = `/api/products?page=${nextPage}&limit=${PRODUCT_LIMIT}`;
-        if (pageType === 'category' && categorySlug) {
-            productsUrl += `&category=${categorySlug}`;
-        }
-        const res = await apiFetch(productsUrl);
-        const data = await handleApiResponse(res);
-        
-        setAllProducts(prev => [...prev, ...(data.products || [])]);
-        setCurrentPage(nextPage);
-
-    } catch (error) {
-        console.error("Failed to load more products:", error);
-    } finally {
-        setIsLoadingMore(false);
-    }
-  };
-
-
   useEffect(() => {
     fetchInitialData();
   }, [fetchInitialData]);
@@ -206,8 +177,8 @@ export function CategoryPageClient({
                 categoryMatch = categoriesToFilter.includes(product.category.slug);
             }
             
-            const occasionMatch = selectedOccasions.length === 0 || product.occasions?.some(o => selectedOccasions.includes(o.slug));
-            const tagMatch = selectedTags.length === 0 || product.tags?.some(t => selectedTags.includes(t.name));
+            const occasionMatch = selectedOccasions.length === 0 || (product.occasions || []).some(o => selectedOccasions.includes(o.slug));
+            const tagMatch = selectedTags.length === 0 || (product.tags || []).some(t => selectedTags.includes(t.name));
 
             return searchMatch && priceMatch && categoryMatch && occasionMatch && tagMatch;
         });
@@ -547,7 +518,6 @@ export function CategoryPageClient({
                         {Array.from({ length: 9 }).map((_, index) => <ProductCardSkeleton key={index} />)}
                     </div>
                  ) : itemsWithAds.length > 0 ? (
-                    <>
                     <div className={cn("product-grid", !showFilters && 'product-grid-4-cols')}>
                        {itemsWithAds.map((item, index) => 
                            'isAd' in item && item.isAd ? (
@@ -562,19 +532,6 @@ export function CategoryPageClient({
                            ) : null
                         )}
                     </div>
-                    {allProducts.length < totalProducts && (
-                      <div className="mt-12 text-center">
-                        <Button 
-                          size="lg" 
-                          onClick={loadMoreProducts}
-                          loading={isLoadingMore}
-                          disabled={isLoadingMore}
-                        >
-                          Ver más productos
-                        </Button>
-                      </div>
-                    )}
-                    </>
                  ) : (
                   <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground animate-fade-in py-16">
                     <p className="text-lg">No se encontraron productos que coincidan con tu búsqueda.</p>
