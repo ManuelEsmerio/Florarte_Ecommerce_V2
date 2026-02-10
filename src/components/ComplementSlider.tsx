@@ -3,8 +3,8 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent } from '@/components/ui/card';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { PlusCircle } from 'lucide-react';
+import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
 import type { Product } from '@/lib/definitions';
 import { handleApiResponse } from '@/utils/handleApiResponse';
@@ -23,7 +23,6 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [activeComplement, setActiveComplement] = useState<Product | null>(null);
-  const router = useRouter();
 
   useEffect(() => {
     const fetchComplements = async () => {
@@ -51,18 +50,13 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
     return null;
   }
 
-  const itemsToShow = complements.slice(0, 4);
-  const showMoreCard = complements.length > 4;
+  const itemsToShow = complements.slice(0, 3);
+  const hasMoreItems = complements.length > 0;
 
   return (
     <>
       <div className="space-y-3">
-        <div className="flex justify-between items-center">
-            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Complementa tu regalo</h3>
-            {showMoreCard && (
-                 <Button variant="link" className="text-xs text-primary p-0 h-auto" onClick={() => setIsCategoryModalOpen(true)}>Ver todo</Button>
-            )}
-        </div>
+        <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Complementa tu regalo</h3>
         <div className="relative">
             <Carousel opts={{ align: 'start', skipSnaps: true }} className="w-full">
                 <CarouselContent className="-ml-2">
@@ -83,6 +77,19 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                                 />
                             </CarouselItem>
                         ))}
+                        {hasMoreItems && (
+                            <CarouselItem className="pl-2 basis-1/3 sm:basis-1/4">
+                                <div 
+                                    className="bg-muted/40 rounded-xl p-2 border border-dashed hover:border-primary/40 transition-all text-center h-full flex flex-col items-center justify-center cursor-pointer"
+                                    onClick={() => setIsCategoryModalOpen(true)}
+                                    role="button"
+                                    aria-label="Ver más complementos"
+                                >
+                                    <PlusCircle className="h-6 w-6 text-muted-foreground mb-2"/>
+                                    <p className="text-xs font-bold text-muted-foreground uppercase">Ver más</p>
+                                </div>
+                            </CarouselItem>
+                        )}
                         </>
                     )}
                 </CarouselContent>
