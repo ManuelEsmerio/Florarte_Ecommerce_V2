@@ -20,12 +20,12 @@ export async function GET(req: NextRequest) {
     const fetchAll = searchParams.get('all') === 'true';
 
     if (fetchAll) {
-      // Devuelve todos los productos activos para la funcionalidad de búsqueda.
+      // Devuelve todos los productos activos y publicados para la funcionalidad de búsqueda.
       const adminProductData = await productService.getAdminProductList();
-      const activeProducts = adminProductData.products.filter(p => !p.is_deleted);
+      const activeAndPublished = adminProductData.products.filter(p => !p.is_deleted && p.status === 'publicado');
       return successResponse({
-        products: activeProducts,
-        total: activeProducts.length,
+        products: activeAndPublished,
+        total: activeAndPublished.length,
         categories: adminProductData.categories, 
       });
     }

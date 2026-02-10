@@ -123,6 +123,7 @@ export const allProducts: Product[] = [
     variants: [],
     tags: [],
     occasions: [],
+    allow_photo: false,
   },
   {
     id: 6,
@@ -142,6 +143,27 @@ export const allProducts: Product[] = [
     variants: [],
     tags: [],
     occasions: [],
+    allow_photo: false,
+  },
+  {
+    id: 7,
+    name: 'Paquete de Celebración',
+    slug: 'paquete-de-celebracion',
+    code: 'PAQ-CEL-001',
+    description: 'El paquete perfecto para celebrar. Incluye un ramo de flores de temporada, un peluche y una caja de chocolates.',
+    short_description: 'Paquete completo con flores, peluche y chocolates. Ideal para cumpleaños y aniversarios.',
+    price: 1500,
+    sale_price: 1399,
+    stock: 5,
+    has_variants: false,
+    status: 'publicado',
+    category: findCat(4),
+    image: 'images/products/7/main.webp',
+    images: [],
+    variants: [],
+    tags: [findTag(1)],
+    occasions: [findOcc(1), findOcc(2)],
+    allow_photo: false,
   },
   {
     id: 101,
@@ -160,6 +182,7 @@ export const allProducts: Product[] = [
     variants: [],
     tags: [],
     occasions: [],
+    allow_photo: false,
   },
   {
     id: 102,
@@ -178,6 +201,7 @@ export const allProducts: Product[] = [
     variants: [],
     tags: [],
     occasions: [],
+    allow_photo: false,
   },
 ].map(p => ({ ...p, is_deleted: false, created_at: new Date(), updated_at: new Date() } as any));
 
