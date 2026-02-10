@@ -33,24 +33,32 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { useSearchParams } from 'next/navigation';
+
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 const PRODUCT_LIMIT = 999; // Set a high limit to fetch all products for client-side filtering
 
 interface CategoryPageClientProps {
   categorySlug?: string | null;
-  pageType: 'category' | 'all';
+  pageType: 'category' | 'all' | 'occasion';
+  occasionSlug?: string | null;
 }
 
 export function CategoryPageClient({ 
     categorySlug,
-    pageType 
+    pageType,
+    occasionSlug
 }: CategoryPageClientProps) {
   
   const { apiFetch } = useAuth();
+  const searchParams = useSearchParams();
+  const initialOccasionSlug = searchParams.get('occasion');
+
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
+  const [allOccasions, setAllOccasions] = useState<Occasion[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -72,8 +80,8 @@ export function CategoryPageClient({
         const homeData = await handleApiResponse(homeDataRes);
         
         setAllProducts(productsData.products || []);
-        // Prioritize the full category list from the products API call
         setAllCategories(productsData.categories || homeData.categories || []);
+        setAllOccasions(homeData.occasions || []);
         setAnnouncements(homeData.announcements || []);
 
     } catch (error) {
@@ -98,7 +106,7 @@ export function CategoryPageClient({
 
   const { currentCategory, subcategories } = useMemo(() => {
     let currentCategory: ProductCategory | null = null;
-    if (categorySlug) {
+    if (pageType === 'category' && categorySlug) {
       currentCategory = allCategories.find(c => c.slug === categorySlug) || null;
     }
   
@@ -107,7 +115,14 @@ export function CategoryPageClient({
       : [];
   
     return { currentCategory, subcategories };
-  }, [categorySlug, allCategories]);
+  }, [pageType, categorySlug, allCategories]);
+
+  const currentOccasion = useMemo(() => {
+    if (pageType === 'occasion' && (occasionSlug || initialOccasionSlug)) {
+        return allOccasions.find(o => o.slug === (occasionSlug || initialOccasionSlug)) || null;
+    }
+    return null;
+  }, [pageType, occasionSlug, initialOccasionSlug, allOccasions]);
   
   const maxPrice = useMemo(() => {
     if (allProducts.length === 0) return 5000;
@@ -120,7 +135,7 @@ export function CategoryPageClient({
   useEffect(() => {
     setPriceRange([maxPrice]);
     setSelectedCategories([]);
-  }, [maxPrice, currentCategory, subcategories, pageType]);
+  }, [maxPrice, currentCategory, subcategories, pageType, currentOccasion]);
   
   useEffect(() => {
     const filterAndSortProducts = () => {
@@ -137,7 +152,7 @@ export function CategoryPageClient({
             categoriesToFilter = selectedCategories;
         }
         
-        const isFilteringSubcategories = pageType !== 'all' && categoriesToFilter.length > 0;
+        const isFilteringSubcategories = pageType === 'category' && categoriesToFilter.length > 0;
 
         let filtered = allProducts.filter(product => {
             const searchMatch =
@@ -159,7 +174,12 @@ export function CategoryPageClient({
                 categoryMatch = categoriesToFilter.includes(product.category.slug);
             }
 
-            return searchMatch && priceMatch && categoryMatch;
+            let occasionMatch = true;
+            if(pageType === 'occasion' && currentOccasion) {
+                occasionMatch = product.occasions?.some(o => o.id === currentOccasion.id) || false;
+            }
+
+            return searchMatch && priceMatch && categoryMatch && occasionMatch;
         });
 
         const sorted = [...filtered].sort((a, b) => {
@@ -185,7 +205,7 @@ export function CategoryPageClient({
     };
 
     filterAndSortProducts();
-  }, [searchTerm, priceRange, selectedCategories, sortOption, allProducts, allCategories, pageType]);
+  }, [searchTerm, priceRange, selectedCategories, sortOption, allProducts, allCategories, pageType, currentOccasion]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -264,12 +284,8 @@ export function CategoryPageClient({
   };
 
   const mainCategories = useMemo(() => {
-    if (pageType === 'category' && categorySlug === 'complementos') {
-      const complementosParent = allCategories.find(c => c.slug === 'complementos');
-      return complementosParent ? allCategories.filter(c => c.parent_id === complementosParent.id) : [];
-    }
     return allCategories.filter(c => !c.parent_id && c.slug !== 'complementos');
-  }, [allCategories, pageType, categorySlug]);
+  }, [allCategories]);
 
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
 
@@ -280,12 +296,18 @@ export function CategoryPageClient({
         pageDescription: currentCategory.description
       }
     }
+    if (pageType === 'occasion' && currentOccasion) {
+      return {
+        pageTitle: `Ocasión: ${currentOccasion.name}`,
+        pageDescription: currentOccasion.description
+      }
+    }
     // Default for /products/all
     return {
       pageTitle: 'Todos los Productos',
       pageDescription: 'Descubre toda la magia floral en un solo lugar. Explora nuestra colección completa de flores, arreglos y detalles que transforman cada momento en especial.'
     }
-  }, [pageType, currentCategory]);
+  }, [pageType, currentCategory, currentOccasion]);
 
   return (
     <>
@@ -295,25 +317,35 @@ export function CategoryPageClient({
                     <BreadcrumbItem>
                         <BreadcrumbLink href="/">Inicio</BreadcrumbLink>
                     </BreadcrumbItem>
-                    
-                    {pageType === 'category' && currentCategory ? (
+                    <BreadcrumbSeparator />
+                    {isLoading ? (
+                        <BreadcrumbItem>
+                            <Skeleton className="h-5 w-32" />
+                        </BreadcrumbItem>
+                    ) : pageType === 'category' && currentCategory ? (
                         <>
-                            <BreadcrumbSeparator />
                             <BreadcrumbItem>
                                 <BreadcrumbLink href="/products/all">Productos</BreadcrumbLink>
                             </BreadcrumbItem>
                             <BreadcrumbSeparator />
                             <BreadcrumbItem>
-                                <BreadcrumbPage>{isLoading ? <Skeleton className="h-5 w-32" /> : currentCategory.name}</BreadcrumbPage>
+                                <BreadcrumbPage>{currentCategory.name}</BreadcrumbPage>
+                            </BreadcrumbItem>
+                        </>
+                    ) : pageType === 'occasion' && currentOccasion ? (
+                        <>
+                            <BreadcrumbItem>
+                                <BreadcrumbPage>Ocasiones</BreadcrumbPage>
+                            </BreadcrumbItem>
+                             <BreadcrumbSeparator />
+                            <BreadcrumbItem>
+                                <BreadcrumbPage>{currentOccasion.name}</BreadcrumbPage>
                             </BreadcrumbItem>
                         </>
                     ) : (
-                        <>
-                            <BreadcrumbSeparator />
-                            <BreadcrumbItem>
-                                <BreadcrumbPage>Todos los Productos</BreadcrumbPage>
-                            </BreadcrumbItem>
-                        </>
+                        <BreadcrumbItem>
+                            <BreadcrumbPage>Todos los Productos</BreadcrumbPage>
+                        </BreadcrumbItem>
                     )}
                 </BreadcrumbList>
             </Breadcrumb>
@@ -387,7 +419,7 @@ export function CategoryPageClient({
                           />
                       </div>
                     
-                     {(pageType === 'all' || (pageType === 'category' && categorySlug === 'complementos')) ? (
+                     {pageType === 'all' && (
                        <div className="space-y-4">
                           <h3 className="font-semibold -mb-2">Categoría</h3>
                           <div className="space-y-2">
@@ -416,22 +448,6 @@ export function CategoryPageClient({
                              })}
                           </div>
                        </div>
-                     ) : subcategories.length > 0 && (
-                        <div className="space-y-4">
-                            <h3 className="font-semibold">{currentCategory?.name}</h3>
-                             <div className="space-y-2">
-                              {subcategories.map(sub => (
-                                  <div key={sub.id} className="flex items-center space-x-2">
-                                      <Checkbox 
-                                          id={sub.slug}
-                                          checked={selectedCategories.includes(sub.slug)}
-                                          onCheckedChange={() => handleCategoryChange(sub.slug)}
-                                      />
-                                      <Label htmlFor={sub.slug} className="font-normal">{sub.name}</Label>
-                                  </div>
-                              ))}
-                             </div>
-                        </div>
                      )}
 
                     <div>
