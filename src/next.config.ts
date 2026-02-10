@@ -3,13 +3,13 @@ import type {NextConfig} from 'next';
 
 const ContentSecurityPolicy = `
   default-src 'self';
-  script-src 'self' 'unsafe-eval' 'unsafe-inline' *.googletagmanager.com https://js.stripe.com;
+  script-src 'self' 'unsafe-eval' 'unsafe-inline' *.googletagmanager.com;
   child-src 'self' *.google.com;
   style-src 'self' 'unsafe-inline' fonts.googleapis.com;
-  img-src 'self' https://placehold.co https://picsum.photos data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com https://*.stripe.com;
+  img-src 'self' https://placehold.co https://picsum.photos data: blob:;
   font-src 'self' fonts.gstatic.com;
-  connect-src 'self' *.googleapis.com *.google.com * https://api.stripe.com https://r.stripe.com https://m.stripe.network;
-  frame-src 'self' *.google.com https://js.stripe.com https://hooks.stripe.com;
+  connect-src 'self' *.googleapis.com *.google.com;
+  frame-src 'self' *.google.com;
 `;
 
 const securityHeaders = [
@@ -49,10 +49,7 @@ const securityHeaders = [
 
 
 const nextConfig: NextConfig = {
-  experimental: {
-    // This is the fix for the cross-origin error in the development environment.
-    allowedDevOrigins: ["*"],
-  },
+  /* config options here */
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -70,24 +67,6 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'picsum.photos',
-        port: '',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'placekitten.com',
-        port: '',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'firebasestorage.googleapis.com',
-        port: '',
-        pathname: '/**',
-      },
-       {
-        protocol: 'https',
-        hostname: 'storage.googleapis.com',
         port: '',
         pathname: '/**',
       },

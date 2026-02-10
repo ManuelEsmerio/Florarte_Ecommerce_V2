@@ -1,3 +1,4 @@
+
 // src/context/CartContext.tsx
 "use client";
 
@@ -6,7 +7,6 @@ import type { CartItem, Coupon, Product, ProductVariant } from '@/lib/definition
 import { useToast } from '@/hooks/use-toast';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { apiFetch } from '@/app/api/apiFetch';
 import { useAuth } from './AuthContext';
 import type { SelectedCity } from '@/components/ShippingCityModal';
 
@@ -57,7 +57,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, apiFetch } = useAuth();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -85,7 +85,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } finally {
         setIsLoading(false);
     }
-  }, []);
+  }, [apiFetch]);
 
   useEffect(() => {
     if (!authLoading && !fetchInitiated.current) {
@@ -133,7 +133,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setIsAddingToCart(false);
     }
     return newCartItemId;
-  }, [toast, fetchCart]);
+  }, [toast, fetchCart, apiFetch]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     setUpdatingItemId(cartItemId);
@@ -159,7 +159,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } finally {
         setUpdatingItemId(null);
     }
-  }, [toast, cart]);
+  }, [toast, cart, apiFetch]);
 
    const removeFromCartByProductId = useCallback(async (productId: number, variantId?: number) => {
       try {
@@ -171,7 +171,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       } catch (error: any) {
         toast({ title: "Error", description: `No se pudo eliminar el producto del carrito. ${error.message}`, variant: "destructive" });
       }
-    }, [fetchCart, toast]);
+    }, [fetchCart, toast, apiFetch]);
 
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
@@ -192,7 +192,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setUpdatingItemId(null);
     }
-  }, [toast, removeFromCart, fetchCart]);
+  }, [toast, removeFromCart, fetchCart, apiFetch]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
     const tempId = `comp-${complement.id}-${(complement as any).variantId || 'base'}`;
@@ -236,7 +236,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         setUpdatingItemId(null);
         setIsTogglingComplement(false);
     }
-  }, [cart, removeFromCart, toast, fetchCart]);
+  }, [cart, removeFromCart, toast, fetchCart, apiFetch]);
 
   const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
     await fetchCart();
@@ -265,7 +265,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       setCart(originalCart); // Revert optimistic update
       // Optionally, retry or handle more gracefully
     }
-  }, [cart, toast]);
+  }, [cart, toast, apiFetch]);
 
   const applyCoupon = async (code: string): Promise<boolean> => {
     try {
