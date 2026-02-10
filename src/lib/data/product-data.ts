@@ -48,7 +48,7 @@ export const allProducts: Product[] = [
     stock: 15,
     has_variants: false,
     status: 'publicado',
-    category: findCat(7),
+    category: findCat(1), // Arreglo Floral
     tags: [findTag(1), findTag(5)],
     care: 'Mantener en un lugar iluminado sin sol directo. Añadir agua cada dos días para mantener el oasis húmedo.',
     image: 'images/products/2/main.webp',
@@ -71,7 +71,7 @@ export const allProducts: Product[] = [
     stock: 8,
     has_variants: true,
     status: 'publicado',
-    category: findCat(6),
+    category: findCat(1), // Arreglo Floral
     tags: [findTag(2), findTag(4)],
     care: 'Las rosas vienen en un oasis floral. Mantener hidratado añadiendo un poco de agua al centro cada dos días.',
     image: 'images/products/3/main.webp',
@@ -177,7 +177,7 @@ export const allProducts: Product[] = [
     stock: 30,
     has_variants: false,
     status: 'publicado',
-    category: findCat(9), // Peluches
+    category: findCat(5), // Complementos
     image: 'images/products/101/main.webp',
     images: [],
     variants: [],
@@ -196,7 +196,7 @@ export const allProducts: Product[] = [
     stock: 50,
     has_variants: false,
     status: 'publicado',
-    category: findCat(8), // Globos
+    category: findCat(5), // Complementos
     image: 'images/products/102/main.webp',
     images: [],
     variants: [],
@@ -304,16 +304,16 @@ export const allProducts: Product[] = [
   { id: 410, name: 'Paquete Condolencias', slug: 'paquete-condolencias', code: 'PAQ-CON-001', description: 'Arreglo de lilis blancas y una vela aromática de lavanda.', price: 1350, stock: 10, category: findCat(4), tags: [], image: 'https://placehold.co/400x400/d1d5db/4b5563?text=Condolencias', has_variants: false, status: 'publicado', occasions: [findOcc(6)]},
   { id: 411, name: 'Paquete Amistad Eterna', slug: 'paquete-amistad-eterna', code: 'PAQ-AMI-001', description: 'Dos plantas pequeñas (suculentas o cactus) en macetas a juego.', price: 650, stock: 25, category: findCat(4), tags: [], image: 'https://placehold.co/400x400/fde047/854d0e?text=Amistad', has_variants: false, status: 'publicado', occasions: []},
   // Complementos (10)
-  { id: 501, name: 'Caja de Chocolates Ferrero Rocher 16 pzas', slug: 'chocolates-ferrero-16', code: 'COM-DUL-001', description: 'Clásicos chocolates de avellana.', price: 250, stock: 50, category: findCat(10), image: 'https://placehold.co/400x400/b45309/ffffff?text=Choco', has_variants: false, status: 'publicado' },
-  { id: 502, name: 'Peluche de Jirafa', slug: 'peluche-jirafa', code: 'COM-PEL-002', description: 'Suave jirafa de peluche de 30cm.', price: 450, stock: 20, category: findCat(9), image: 'https://placehold.co/400x400/facc15/ffffff?text=Jirafa', has_variants: false, status: 'publicado' },
-  { id: 503, name: 'Globo "Feliz Cumpleaños"', slug: 'globo-feliz-cumpleanos', code: 'COM-GLO-002', description: 'Globo metálico de 18 pulgadas con diseño festivo.', price: 150, stock: 100, category: findCat(8), image: 'https://placehold.co/400x400/60a5fa/ffffff?text=Cumple', has_variants: false, status: 'publicado' },
-  { id: 504, name: 'Vino Tinto Merlot 750ml', slug: 'vino-tinto-merlot', code: 'COM-VIN-001', description: 'Botella de vino tinto Merlot de reserva.', price: 480, stock: 15, category: findCat(11), image: 'https://placehold.co/400x400/7f1d1d/ffffff?text=Vino', has_variants: false, status: 'publicado' },
-  { id: 505, name: 'Peluche de Elefante', slug: 'peluche-elefante', code: 'COM-PEL-003', description: 'Tierno elefante de peluche gris.', price: 400, stock: 25, category: findCat(9), image: 'https://placehold.co/400x400/9ca3af/ffffff?text=Elefante', has_variants: false, status: 'publicado' },
-  { id: 506, name: 'Globo "Felicidades Graduado"', slug: 'globo-graduado', code: 'COM-GLO-003', description: 'Globo metálico con birrete de graduación.', price: 180, stock: 40, category: findCat(8), image: 'https://placehold.co/400x400/1e40af/ffffff?text=Grad', has_variants: false, status: 'publicado' },
-  { id: 507, name: 'Caja de Macarons', slug: 'caja-macarons', code: 'COM-DUL-002', description: 'Caja con 6 macarons de sabores surtidos.', price: 280, stock: 30, category: findCat(10), image: 'https://placehold.co/400x400/f9a8d4/ffffff?text=Macarons', has_variants: false, status: 'publicado' },
-  { id: 508, name: 'Tequila Reposado Miniatura', slug: 'tequila-reposado-miniatura', code: 'COM-VIN-002', description: 'Botella miniatura (50ml) de Tequila Reposado artesanal.', price: 200, stock: 60, category: findCat(11), image: 'https://placehold.co/400x400/fcd34d/000000?text=Tequila', has_variants: false, status: 'publicado' },
-  { id: 509, name: 'Peluche de Dinosaurio', slug: 'peluche-dinosaurio', code: 'COM-PEL-004', description: 'Divertido T-Rex de peluche.', price: 380, stock: 22, category: findCat(9), image: 'https://placehold.co/400x400/16a34a/ffffff?text=Dino', has_variants: false, status: 'publicado' },
-  { id: 510, name: 'Globo de Corazón Rojo', slug: 'globo-corazon-rojo', code: 'COM-GLO-004', description: 'Globo metálico en forma de corazón rojo brillante.', price: 120, stock: 80, category: findCat(8), image: 'https://placehold.co/400x400/ef4444/ffffff?text=Corazón', has_variants: false, status: 'publicado' },
+  { id: 501, name: 'Caja de Chocolates Ferrero Rocher 16 pzas', slug: 'chocolates-ferrero-16', code: 'COM-DUL-001', description: 'Clásicos chocolates de avellana.', price: 250, stock: 50, category: findCat(5), image: 'https://placehold.co/400x400/b45309/ffffff?text=Choco', has_variants: false, status: 'publicado' },
+  { id: 502, name: 'Peluche de Jirafa', slug: 'peluche-jirafa', code: 'COM-PEL-002', description: 'Suave jirafa de peluche de 30cm.', price: 450, stock: 20, category: findCat(5), image: 'https://placehold.co/400x400/facc15/ffffff?text=Jirafa', has_variants: false, status: 'publicado' },
+  { id: 503, name: 'Globo "Feliz Cumpleaños"', slug: 'globo-feliz-cumpleanos', code: 'COM-GLO-002', description: 'Globo metálico de 18 pulgadas con diseño festivo.', price: 150, stock: 100, category: findCat(5), image: 'https://placehold.co/400x400/60a5fa/ffffff?text=Cumple', has_variants: false, status: 'publicado' },
+  { id: 504, name: 'Vino Tinto Merlot 750ml', slug: 'vino-tinto-merlot', code: 'COM-VIN-001', description: 'Botella de vino tinto Merlot de reserva.', price: 480, stock: 15, category: findCat(5), image: 'https://placehold.co/400x400/7f1d1d/ffffff?text=Vino', has_variants: false, status: 'publicado' },
+  { id: 505, name: 'Peluche de Elefante', slug: 'peluche-elefante', code: 'COM-PEL-003', description: 'Tierno elefante de peluche gris.', price: 400, stock: 25, category: findCat(5), image: 'https://placehold.co/400x400/9ca3af/ffffff?text=Elefante', has_variants: false, status: 'publicado' },
+  { id: 506, name: 'Globo "Felicidades Graduado"', slug: 'globo-graduado', code: 'COM-GLO-003', description: 'Globo metálico con birrete de graduación.', price: 180, stock: 40, category: findCat(5), image: 'https://placehold.co/400x400/1e40af/ffffff?text=Grad', has_variants: false, status: 'publicado' },
+  { id: 507, name: 'Caja de Macarons', slug: 'caja-macarons', code: 'COM-DUL-002', description: 'Caja con 6 macarons de sabores surtidos.', price: 280, stock: 30, category: findCat(5), image: 'https://placehold.co/400x400/f9a8d4/ffffff?text=Macarons', has_variants: false, status: 'publicado' },
+  { id: 508, name: 'Tequila Reposado Miniatura', slug: 'tequila-reposado-miniatura', code: 'COM-VIN-002', description: 'Botella miniatura (50ml) de Tequila Reposado artesanal.', price: 200, stock: 60, category: findCat(5), image: 'https://placehold.co/400x400/fcd34d/000000?text=Tequila', has_variants: false, status: 'publicado' },
+  { id: 509, name: 'Peluche de Dinosaurio', slug: 'peluche-dinosaurio', code: 'COM-PEL-004', description: 'Divertido T-Rex de peluche.', price: 380, stock: 22, category: findCat(5), image: 'https://placehold.co/400x400/16a34a/ffffff?text=Dino', has_variants: false, status: 'publicado' },
+  { id: 510, name: 'Globo de Corazón Rojo', slug: 'globo-corazon-rojo', code: 'COM-GLO-004', description: 'Globo metálico en forma de corazón rojo brillante.', price: 120, stock: 80, category: findCat(5), image: 'https://placehold.co/400x400/ef4444/ffffff?text=Corazón', has_variants: false, status: 'publicado' },
 ].map(p => ({ ...p, is_deleted: false, created_at: new Date(), updated_at: new Date() } as any));
 
 
