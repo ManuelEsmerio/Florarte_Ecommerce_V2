@@ -1,48 +1,47 @@
-
 // src/repositories/tagRepository.ts
-import db from '@/lib/db';
+import { allTags } from '@/lib/data/tag-data';
 import type { Tag } from '@/lib/definitions';
-import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
+import type { PoolConnection } from 'mysql2/promise';
 
+// Repositorio Mock para gestionar etiquetas en memoria
 export const tagRepository = {
-  /**
-   * Obtiene todas las etiquetas de la base de datos.
-   */
   async findAll(): Promise<Tag[]> {
-    const sql = `SELECT id, name FROM tags WHERE is_deleted = 0 ORDER BY name ASC;`;
-    const [rows] = await db.query<RowDataPacket[]>(sql);
-    return rows as Tag[];
+    return Promise.resolve([...allTags]);
   },
 
   async findById(id: number): Promise<Tag | null> {
-    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM tags WHERE id = ?', [id]);
-    return (rows[0] as Tag) || null;
+    const tag = allTags.find(t => t.id === id);
+    return Promise.resolve(tag || null);
   },
 
   async findByName(name: string): Promise<Tag | null> {
-    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM tags WHERE name = ? AND is_deleted = 0', [name]);
-    return (rows[0] as Tag) || null;
+    const tag = allTags.find(t => t.name.toLowerCase() === name.toLowerCase());
+    return Promise.resolve(tag || null);
   },
-  
+
   async create(connection: PoolConnection, data: Omit<Tag, 'id'>): Promise<number> {
-    const sql = 'INSERT INTO tags (name) VALUES (?)';
-    const [result] = await connection.query<ResultSetHeader>(sql, [data.name]);
-    return result.insertId;
+    const newId = Math.max(...allTags.map(t => t.id)) + 1;
+    const newTag: Tag = { id: newId, ...data };
+    allTags.push(newTag);
+    return Promise.resolve(newId);
   },
-  
+
   async update(connection: PoolConnection, id: number, data: Partial<Omit<Tag, 'id'>>): Promise<boolean> {
-    const sql = `UPDATE tags SET name = ? WHERE id = ?`;
-    const [result] = await connection.query<ResultSetHeader>(sql, [data.name, id]);
-    return result.affectedRows > 0;
+    const index = allTags.findIndex(t => t.id === id);
+    if (index === -1) return Promise.resolve(false);
+    allTags[index] = { ...allTags[index], ...data };
+    return Promise.resolve(true);
   },
-  
+
   async delete(connection: PoolConnection, id: number): Promise<boolean> {
-    const [result] = await connection.query<ResultSetHeader>('UPDATE tags SET is_deleted = 1, deleted_at = NOW() WHERE id = ?', [id]);
-    return result.affectedRows > 0;
+    const index = allTags.findIndex(t => t.id === id);
+    if (index === -1) return Promise.resolve(false);
+    allTags.splice(index, 1);
+    return Promise.resolve(true);
   },
   
   async hasProducts(id: number): Promise<boolean> {
-    const [rows] = await db.query<RowDataPacket[]>('SELECT COUNT(*) as count FROM product_tags WHERE tag_id = ?', [id]);
-    return rows[0].count > 0;
-  },
+    // Simplified mock
+    return Promise.resolve(false);
+  }
 };
