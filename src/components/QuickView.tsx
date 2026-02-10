@@ -25,6 +25,17 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { WhatsAppIcon } from './icons/whatsapp-icon';
+import { FacebookIcon } from './icons/facebook-icon';
+import { Link as LinkIcon } from 'lucide-react';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -129,11 +140,9 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                         const sortedVariants = [...productData.variants].sort((a: ProductVariant, b: ProductVariant) => a.price - b.price);
                         setSelectedVariant(sortedVariants.find((v: ProductVariant) => v.stock > 0) || null);
                     }
-                    if (globalDeliveryDate) {
+                    if (globalDeliveryDate && isValid(parseISO(globalDeliveryDate))) {
                         const parsedDate = parseISO(globalDeliveryDate);
-                        if (isValid(parsedDate)) {
-                            setDate(parsedDate);
-                        }
+                        setDate(parsedDate);
                     } else {
                         setDate(undefined);
                     }
@@ -149,6 +158,51 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
         fetchDetailedProduct();
     }, [isOpen, initialProduct, toast, onOpenChange, globalDeliveryDate]);
 
+    const productUrl = useMemo(() => {
+        if (typeof window !== 'undefined' && detailedProduct) {
+            return `${window.location.origin}/products/${detailedProduct.slug}`;
+        }
+        return '';
+    }, [detailedProduct]);
+
+    const shareText = useMemo(() => {
+        if (detailedProduct) {
+            return `¡Mira este increíble producto de Florarte: ${detailedProduct.name}!`;
+        }
+        return '¡Mira este increíble producto de Florarte!';
+    }, [detailedProduct]);
+
+
+    const handleShareWhatsApp = () => {
+        if (!productUrl) return;
+        const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${productUrl}`)}`;
+        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    };
+
+    const handleShareFacebook = () => {
+        if (!productUrl) return;
+        const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(productUrl)}`;
+        window.open(facebookUrl, '_blank', 'noopener,noreferrer');
+    };
+
+    const handleCopyLink = () => {
+        if (!productUrl) return;
+        navigator.clipboard.writeText(productUrl).then(() => {
+            toast({
+                title: '¡Enlace copiado!',
+                description: 'El enlace al producto ha sido copiado a tu portapapeles.',
+                variant: 'success'
+            });
+        }).catch(err => {
+            console.error('Failed to copy: ', err);
+            toast({
+                title: 'Error',
+                description: 'No se pudo copiar el enlace.',
+                variant: 'destructive'
+            });
+        });
+    };
+    
     const handleDateSelect = (selectedDate: Date | undefined) => {
         setDate(selectedDate);
         if(selectedDate && setDeliveryDate) {
@@ -258,12 +312,31 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                             {/* Right Pane */}
                             <div className="w-full md:w-[55%] p-4 md:p-6 flex flex-col bg-muted/30">
                                 <div className="flex-grow space-y-4">
-                                    <div className="flex justify-between items-start pr-12">
+                                    <div className="flex justify-between items-start">
                                         <div>
                                             <h1 className="text-2xl font-headline font-bold text-foreground leading-tight">{detailedProduct.name}</h1>
                                             <p className="text-[10px] text-muted-foreground mt-1 font-bold uppercase tracking-wider">SKU: {selectedVariant?.code || detailedProduct.code}</p>
                                         </div>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground flex-shrink-0"><Share2 className="h-4 w-4"/></Button>
+                                         <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground flex-shrink-0">
+                                                    <Share2 className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent>
+                                                <DropdownMenuLabel>Compartir</DropdownMenuLabel>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem onClick={handleShareWhatsApp}>
+                                                    <WhatsAppIcon className="mr-2 h-4 w-4" /> WhatsApp
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={handleShareFacebook}>
+                                                    <FacebookIcon className="mr-2 h-4 w-4" /> Facebook
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={handleCopyLink}>
+                                                    <LinkIcon className="mr-2 h-4 w-4" /> Copiar Enlace
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </div>
 
                                     <div className="flex items-baseline gap-3">
