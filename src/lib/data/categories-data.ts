@@ -12,4 +12,6 @@ export let productCategories: (ProductCategory & { is_deleted?: boolean, deleted
   { id: 7, name: 'Girasoles', slug: 'girasoles', prefix: 'GIR', description: 'Llenos de alegría y energía.', image_url: 'images/categories/7/placeholder.webp', parent_id: 1, show_on_home: false },
   { id: 8, name: 'Globos', slug: 'globos', prefix: 'GLO', description: 'Globos para celebrar.', image_url: 'images/categories/8/placeholder.webp', parent_id: 5, show_on_home: false },
   { id: 9, name: 'Peluches', slug: 'peluches', prefix: 'PEL', description: 'Compañeros suaves y tiernos.', image_url: 'images/categories/9/placeholder.webp', parent_id: 5, show_on_home: false },
+  { id: 10, name: 'Chocolates y Dulces', slug: 'chocolates-y-dulces', prefix: 'DUL', description: 'Endulza su día.', image_url: 'images/categories/10/placeholder.webp', parent_id: 5, show_on_home: false },
+  { id: 11, name: 'Vinos y Licores', slug: 'vinos-y-licores', prefix: 'VIN', description: 'Un brindis para la ocasión.', image_url: 'images/categories/11/placeholder.webp', parent_id: 5, show_on_home: false },
 ];
