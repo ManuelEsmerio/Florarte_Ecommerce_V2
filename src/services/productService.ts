@@ -6,10 +6,11 @@ import { tagRepository } from '../repositories/tagRepository';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
 import { saveProductImage, deleteLocalFile } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
-import { dbWithAudit } from '@/lib/db';
-import type { PoolConnection } from 'mysql2/promise';
+// import { dbWithAudit } from '@/lib/db';
 import { mapDbProductToProduct, mapDbComplementToProduct } from '../mappers/productMapper';
 import _ from 'lodash';
+
+const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
 
 // Helper function to enrich multiple products at once for performance
 async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
@@ -17,11 +18,9 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
 
     const productIds = dbProducts.map(p => p.id);
 
-    // 1. Get variants first, as their IDs are needed for variant images.
     const allVariants = await productRepository.findVariantsByProductIds(productIds);
     const variantIds = allVariants.map(v => v.id);
 
-    // 2. Get all other related data in parallel.
     const [
         allImages,
         allCategories,
@@ -73,74 +72,33 @@ async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
 const buildUpsertParams = (productData: any, originalProduct?: Product | null) => {
     const isUpdate = !!originalProduct;
 
-    // Si es una actualización, construimos un objeto solo con los campos que cambiaron
     if (isUpdate && originalProduct) {
-        const changes: { [key: string]: any } = { p_product_id: originalProduct.id };
-
-        // Compara campos simples
-        const simpleFields: (keyof Product)[] = ['name', 'description', 'short_description', 'care', 'allow_photo', 'photo_price', 'price', 'sale_price', 'stock', 'has_variants', 'status'];
-        simpleFields.forEach(field => {
-            if (!_.isEqual(productData[field], originalProduct[field as keyof Product])) {
-                changes[field] = productData[field];
-            }
-        });
-
-        // Compara campos anidados
-        if (productData.category_id !== originalProduct.category?.id) {
-            changes.category_id = productData.category_id;
-        }
-        if (!_.isEqual(productData.specifications, originalProduct.specifications)) {
-            changes.p_specifications = productData.specifications;
-        }
-
-        const originalTagIds = originalProduct.tags?.map(t => t.id) ?? [];
-        if (!_.isEqual(productData.tag_ids?.sort(), originalTagIds.sort())) {
-            changes.p_tag_ids_json = JSON.stringify(productData.tag_ids || []);
-        }
-
-        const originalOccasionIds = originalProduct.occasions?.map(o => o.id) ?? [];
-        if (!_.isEqual(productData.occasion_ids?.sort(), originalOccasionIds.sort())) {
-            changes.p_occasion_ids_json = JSON.stringify(productData.occasion_ids || []);
-        }
-
-        // Siempre envía imágenes y variantes si existen, el SP maneja la lógica de reemplazo
-        if (productData.images) {
-            changes.p_images_json = JSON.stringify(productData.images);
-        }
-        if (productData.variants) {
-            changes.p_variants_json = JSON.stringify(productData.variants);
-        }
-
-        // Si no hay cambios, no hacemos nada
-        if (Object.keys(changes).length <= 1) {
-           return null;
-        }
-        
-        return changes;
+        // En modo mock, simplemente devolvemos todos los datos para la actualización
+        return { ...productData, id: originalProduct.id };
     }
 
     // Si es creación, devolvemos el objeto completo
     const nullifyPrice = (value: any) => (value === null || value === undefined || value === 0) ? null : value;
     return {
-        p_product_id: 0,
-        p_name: productData.name,
-        p_slug_opt: productData.slug,
-        p_description: productData.description,
-        p_short_description: productData.short_description,
-        p_care_instructions: productData.care,
-        p_category_id: productData.category_id,
-        p_allow_photo: productData.allow_photo ? 1 : 0,
-        p_photo_price: productData.photo_price,
-        p_price: productData.price,
-        p_sale_price: nullifyPrice(productData.sale_price),
-        p_stock: productData.stock,
-        p_has_variants: productData.has_variants ? 1 : 0,
-        p_status: productData.status,
-        p_specifications: productData.specifications ? JSON.stringify(productData.specifications) : null,
-        p_tag_ids_json: productData.tag_ids ? JSON.stringify(productData.tag_ids) : null,
-        p_occasion_ids_json: productData.occasion_ids ? JSON.stringify(productData.occasion_ids) : null,
-        p_images_json: productData.images ? JSON.stringify(productData.images) : null,
-        p_variants_json: productData.variants ? JSON.stringify(productData.variants) : null,
+        id: Date.now(), // ID temporal para modo mock
+        name: productData.name,
+        slug: productData.slug,
+        description: productData.description,
+        short_description: productData.short_description,
+        care: productData.care,
+        category_id: productData.category_id,
+        allow_photo: productData.allow_photo ? 1 : 0,
+        photo_price: productData.photo_price,
+        price: productData.price,
+        sale_price: nullifyPrice(productData.sale_price),
+        stock: productData.stock,
+        has_variants: productData.has_variants ? 1 : 0,
+        status: productData.status,
+        specifications: productData.specifications,
+        tags: productData.tag_ids,
+        occasions: productData.occasion_ids,
+        images: productData.images,
+        variants: productData.variants,
     };
 };
 
@@ -169,7 +127,7 @@ export const productService = {
         imageFiles.main.map(file => saveProductImage(file, `new-${Date.now()}`))
     );
     const mainImagesForDb = mainImageUrls.map((url, index) => ({
-        id: 0, image_url: url, alt_text: productData.name, display_order: index + 1, is_primary: index === 0
+        id: Date.now() + index, image_url: url, alt_text: productData.name, display_order: index + 1, is_primary: index === 0
     }));
 
     const variantsWithImages = await Promise.all(
@@ -179,7 +137,7 @@ export const productService = {
                 (variantImgData?.files || []).map(file => saveProductImage(file, `new-var-${index}-${Date.now()}`))
             );
             const newImages = newImageUrls.map((url, imgIndex) => ({
-                id: 0, image_url: url, alt_text: variant.name, display_order: imgIndex + 1, is_primary: imgIndex === 0
+                id: Date.now() + index + imgIndex, image_url: url, alt_text: variant.name, display_order: imgIndex + 1, is_primary: imgIndex === 0
             }));
             return { ...variant, images: newImages };
         })
@@ -192,16 +150,11 @@ export const productService = {
         sale_price: productData.sale_price === 0 ? null : productData.sale_price,
     };
     
-    const spParams = buildUpsertParams(finalProductData);
-    if (!spParams) throw new Error("No data provided for product creation.");
+    const mockParams = buildUpsertParams(finalProductData);
     
-    const result = await dbWithAudit(creatorId, async (conn: PoolConnection) => {
-      return productRepository.saveFull(conn, spParams);
+    const result = await dbWithAudit(creatorId, async () => {
+      return productRepository.saveFull(mockParams);
     });
-    
-    if (result.result !== 'ok') {
-      throw new Error(result.message);
-    }
     
     return result;
   },
@@ -218,7 +171,7 @@ export const productService = {
     let displayOrderCounter = existingMainImages.length;
     
     const newMainImages = mainImageUrls.map((url, index) => ({
-        id: 0, image_url: url, alt_text: productData.name, display_order: displayOrderCounter + index + 1, is_primary: false, isNew: true
+        id: Date.now() + index, image_url: url, alt_text: productData.name, display_order: displayOrderCounter + index + 1, is_primary: false, isNew: true
     }));
 
     const finalMainImages = [...existingMainImages, ...newMainImages];
@@ -234,7 +187,7 @@ export const productService = {
         let variantDisplayOrderCounter = existingVariantImages.length;
 
         const newImages = newImageUrls.map((url, imgIndex) => ({
-          id: 0, image_url: url, alt_text: variant.name, display_order: variantDisplayOrderCounter + imgIndex + 1, is_primary: false, isNew: true
+          id: Date.now() + index + imgIndex, image_url: url, alt_text: variant.name, display_order: variantDisplayOrderCounter + imgIndex + 1, is_primary: false, isNew: true
         }));
         
         return { ...variant, sale_price: variant.sale_price === 0 ? null : variant.sale_price, images: [...existingVariantImages, ...newImages] };
@@ -248,19 +201,15 @@ export const productService = {
         sale_price: productData.sale_price === 0 ? null : productData.sale_price,
     };
     
-    const spParams = buildUpsertParams(finalProductData, originalProduct);
+    const mockParams = buildUpsertParams(finalProductData, originalProduct);
 
-    if (!spParams) {
+    if (!mockParams) {
         return { id: originalProduct.id, code: originalProduct.code, slug: originalProduct.slug, result: 'ok', message: 'No se detectaron cambios.' };
     }
     
-    const result = await dbWithAudit(editorId, async conn => {
-        return productRepository.saveFull(conn, spParams);
+    const result = await dbWithAudit(editorId, async () => {
+        return productRepository.saveFull(mockParams);
     });
-
-    if (result.result !== 'ok') {
-      throw new Error(result.message);
-    }
 
     return result;
   },
@@ -331,7 +280,7 @@ export const productService = {
     if (!product) {
       throw new Error('Producto no encontrado.');
     }
-    return dbWithAudit(editorId, conn => productRepository.updateStatus(conn, slug, status));
+    return dbWithAudit(editorId, () => productRepository.updateStatus(slug, status));
   },
 
   async softDeleteProduct(slug: string, deleterId: number): Promise<boolean> {
@@ -339,8 +288,8 @@ export const productService = {
     if (!product) {
         throw new Error('Producto no encontrado para eliminar.');
     }
-    return dbWithAudit(deleterId, conn => 
-      productRepository.softDelete(conn, product.id)
+    return dbWithAudit(deleterId, () => 
+      productRepository.softDelete(product.id)
     );
   },
   
@@ -358,8 +307,8 @@ export const productService = {
     
     let deletedCount = 0;
     for (const productId of productIds) {
-        const success = await dbWithAudit(deleterId, conn => 
-            productRepository.softDelete(conn, productId)
+        const success = await dbWithAudit(deleterId, () => 
+            productRepository.softDelete(productId)
         );
         if (success) {
             deletedCount++;
@@ -369,10 +318,10 @@ export const productService = {
   },
 
    async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
-    const updatedCount = await dbWithAudit(editorId, async (conn) => {
+    const updatedCount = await dbWithAudit(editorId, async () => {
         let count = 0;
         for (const slug of slugs) {
-            const success = await productRepository.updateStatus(conn, slug, status);
+            const success = await productRepository.updateStatus(slug, status);
             if (success) count++;
         }
         return count;

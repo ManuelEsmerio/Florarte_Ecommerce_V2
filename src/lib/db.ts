@@ -1,4 +1,25 @@
-// lib/db.ts
+// LEGACY DATABASE CONNECTION - DO NOT USE IN DEMO
+// =================================================
+// This file contains the original MySQL database connection logic. It has been
+// intentionally commented out to ensure the application runs in a fully mocked,
+// self-contained demo mode without any external database dependencies.
+//
+// WHY IS IT KEPT?
+// This file is preserved as a reference for developers who might want to
+// connect this application to a real MySQL database in the future.
+//
+// HOW TO REACTIVATE:
+// 1. Uncomment the code below.
+// 2. Install the MySQL driver: `npm install mysql2`.
+// 3. Set up the required environment variables (.env.local) for your database:
+//    - DB_HOST
+//    - DB_USER
+//    - DB_PASSWORD
+//    - DB_NAME
+// 4. Find and replace all imports from mock repositories (e.g., from '@/lib/data/..')
+//    with the original service logic that uses this database connection.
+
+/*
 import mysql from 'mysql2/promise'
 import type { Pool, PoolConnection } from 'mysql2/promise';
 
@@ -29,13 +50,6 @@ function getPool(): Pool {
   return global.pool;
 }
 
-/**
- * Ejecuta una consulta dentro de una conexión, asegurando que la variable
- * de sesión @audit_user_id esté establecida para los triggers de auditoría.
- * @param userId El ID del usuario que realiza la acción.
- * @param queryFn Una función que recibe la conexión y ejecuta la consulta.
- * @returns El resultado de la función queryFn.
- */
 export async function dbWithAudit<T>(
   userId: number,
   queryFn: (connection: PoolConnection) => Promise<T>
@@ -44,11 +58,8 @@ export async function dbWithAudit<T>(
   const currentPool = getPool();
   try {
     connection = await currentPool.getConnection();
-    // Establece el ID de usuario para la auditoría en esta sesión específica.
-    // Esta variable solo existe para esta conexión y no interfiere con otras.
     await connection.query('SET @audit_user_id = ?', [userId]);
     
-    // Ejecuta la lógica de la consulta principal.
     const result = await queryFn(connection);
     
     return result;
@@ -56,7 +67,6 @@ export async function dbWithAudit<T>(
     console.error("Error en la transacción auditada:", error);
     throw error;
   } finally {
-    // Limpia la variable de sesión y libera la conexión.
     if (connection) {
       await connection.query('SET @audit_user_id = NULL');
       connection.release();
@@ -69,3 +79,4 @@ export default {
     execute: (sql: string, params?: any[]) => getPool().execute(sql, params),
     getConnection: () => getPool().getConnection(),
 };
+*/

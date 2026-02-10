@@ -2,7 +2,7 @@
 import { peakDateRepository } from '../repositories/peakDateRepository';
 import type { PeakDate } from '@/lib/definitions';
 import { z } from 'zod';
-import { dbWithAudit } from '@/lib/db';
+// import { dbWithAudit } from '@/lib/db';
 import { addYears, getYear, format, isValid, parseISO } from 'date-fns';
 import { parseToUTCDate } from '@/lib/utils';
 
@@ -14,15 +14,14 @@ const peakDateSchema = z.object({
   repeat_annually: z.boolean().optional(),
 });
 
+const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
+
 export const peakDateService = {
-  /**
-   * Obtiene todas las fechas pico.
-   */
   async getAllPeakDates(): Promise<PeakDate[]> {
     const dbDates = await peakDateRepository.findAll();
     return dbDates.map(d => ({
         ...d,
-        peak_date: parseToUTCDate(d.peak_date) || new Date(), // Usar helper para parseo seguro
+        peak_date: parseToUTCDate(d.peak_date) || new Date(),
         is_coupon_restricted: Boolean(d.is_coupon_restricted)
     }));
   },
@@ -38,9 +37,6 @@ export const peakDateService = {
     return dbDates.length > 0;
   },
   
-  /**
-   * Crea una nueva fecha pico.
-   */
   async createPeakDate(data: any, creatorId: number): Promise<PeakDate> {
     const validatedData = peakDateSchema.parse(data);
     
@@ -48,24 +44,19 @@ export const peakDateService = {
         const baseDate = parseToUTCDate(validatedData.peak_date);
         if (!baseDate) throw new Error("Fecha base inválida para repetición.");
 
-        const datesToCreate = [];
         for (let i = 0; i < 5; i++) {
             const nextDate = addYears(baseDate, i);
-            datesToCreate.push({
+            await dbWithAudit(creatorId, () =>
+              peakDateRepository.create({
                 ...validatedData,
                 peak_date: format(nextDate, 'yyyy-MM-dd'),
-            });
+              })
+            );
         }
         
-        await dbWithAudit(creatorId, async (conn) => {
-            for (const dateData of datesToCreate) {
-                await peakDateRepository.create(conn, dateData);
-            }
-        });
-        
     } else {
-        await dbWithAudit(creatorId, conn =>
-          peakDateRepository.create(conn, validatedData)
+        await dbWithAudit(creatorId, () =>
+          peakDateRepository.create(validatedData)
         );
     }
     
@@ -77,20 +68,15 @@ export const peakDateService = {
     return newPeakDate;
   },
   
-  /**
-   * Actualiza una fecha pico existente.
-   * La lógica de repetición anual ha sido removida de la actualización.
-   */
   async updatePeakDate(id: number, data: any, editorId: number): Promise<PeakDate> {
     const validatedData = peakDateSchema.partial().parse(data);
     const originalPeakDate = await peakDateRepository.findById(id);
     if (!originalPeakDate) throw new Error('Fecha pico no encontrada');
     
-    await dbWithAudit(editorId, conn =>
-      peakDateRepository.update(conn, id, validatedData)
+    const updatedPeakDateRaw = await dbWithAudit(editorId, () =>
+      peakDateRepository.update(id, validatedData)
     );
     
-    const updatedPeakDateRaw = await peakDateRepository.findById(id);
     if(!updatedPeakDateRaw) throw new Error('No se pudo actualizar el registro.');
 
     return {
@@ -100,12 +86,9 @@ export const peakDateService = {
     };
   },
   
-  /**
-   * Elimina una fecha pico.
-   */
   async deletePeakDate(id: number, deleterId: number): Promise<void> {
-    await dbWithAudit(deleterId, conn =>
-      peakDateRepository.delete(conn, id)
+    await dbWithAudit(deleterId, () =>
+      peakDateRepository.delete(id)
     );
   }
 };

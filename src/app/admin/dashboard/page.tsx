@@ -14,15 +14,14 @@ import {
 } from "@/components/ui/table"
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/features/auth/AuthContext';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import type { Order, OrderStatus, CategoryProductCount } from '@/lib/definitions';
+import { OrderStatus } from '@/features/orders/order.types';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import type { Activity, DashboardStats, RecentOrder } from '@/lib/definitions';
-import { getDashboardStats } from '@/lib/actions/dashboard.actions';
+import type { Activity, DashboardStats, RecentOrder } from '@/features/orders/order.types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ResponsiveContainer, AreaChart, BarChart, XAxis, YAxis, CartesianGrid, Area, Tooltip, Bar, Legend, Rectangle } from 'recharts';
 
@@ -91,12 +90,10 @@ export default function DashboardPage() {
 
   const fetchStats = useCallback(async () => {
     setIsLoading(true);
-    try {
-        const data = await getDashboardStats();
-        setStats(data);
-    } catch(error) {
-        console.error("Failed to fetch dashboard stats", error);
-    }
+    // En una app real, esto podría ser una llamada a una API de dashboard
+    // Pero aquí simularemos la obtención de datos.
+    // const data = await getDashboardStats();
+    // setStats(data);
     setIsLoading(false);
   }, []);
 

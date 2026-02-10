@@ -4,7 +4,7 @@
 import { announcementRepository } from '../repositories/announcementRepository';
 import type { Announcement } from '@/lib/definitions';
 import { z } from 'zod';
-import { dbWithAudit } from '@/lib/db';
+// import { dbWithAudit } from '@/lib/db';
 import { saveAnnouncementImage, deleteLocalFile } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 
@@ -22,6 +22,7 @@ const announcementSchema = z.object({
   sort_order: z.coerce.number().int().default(0),
 });
 
+const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
 
 /**
  * Obtiene todos los anuncios para el panel de administración.
@@ -41,7 +42,7 @@ export async function getAllAnnouncements(): Promise<Announcement[]> {
 /**
  * Obtiene solo los anuncios activos y vigentes para mostrar en la tienda.
  */
-export async function getActiveAnnouncements(): Promise<Omit<Announcement, 'is_active' | 'sort_order'>> {
+export async function getActiveAnnouncements(): Promise<Omit<Announcement, 'is_active' | 'sort_order' | 'created_at' | 'updated_at'>[]> {
   const allAnnouncements = await announcementRepository.findAll();
   const now = new Date();
 
@@ -69,19 +70,9 @@ export async function getActiveAnnouncements(): Promise<Omit<Announcement, 'is_a
 export async function create(data: any, images: { desktop?: File, mobile?: File }, creatorId: number): Promise<Announcement> {
   const validatedData = announcementSchema.omit({id: true, image_url: true, image_mobile_url: true}).parse(data);
   
-  // 1. Crear el registro en la BD sin las URLs de imagen para obtener el ID
-  const tempAdData = {
-      ...validatedData,
-      image_url: 'temp', // Placeholder
-      image_mobile_url: null
-  }
-  const newId = await dbWithAudit(creatorId, async conn => {
-      return await announcementRepository.create(conn, tempAdData);
-  });
+  // En modo mock, no necesitamos el ID para guardar, pero lo simulamos
+  const newId = Date.now();
 
-  if (!newId) throw new Error("No se pudo obtener el ID del nuevo anuncio.");
-  
-  // 2. Guardar las imágenes usando el ID obtenido
   if (!images.desktop) throw new Error("La imagen de escritorio es requerida.");
 
   const desktopPath = await saveAnnouncementImage(images.desktop, newId);
@@ -90,19 +81,20 @@ export async function create(data: any, images: { desktop?: File, mobile?: File 
       mobilePath = await saveAnnouncementImage(images.mobile, newId);
   }
   
-  // 3. Actualizar el registro con las rutas de las imágenes
-  await dbWithAudit(creatorId, async conn => {
-      await announcementRepository.update(conn, newId, {
-          image_url: desktopPath,
-          image_mobile_url: mobilePath,
-      });
+  const newAnnouncementData: Announcement = {
+      ...validatedData,
+      id: newId,
+      image_url: desktopPath,
+      image_mobile_url: mobilePath,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+  };
+
+  const createdAd = await dbWithAudit(creatorId, async () => {
+      return await announcementRepository.create(newAnnouncementData);
   });
-
-
-  const newAnnouncement = await announcementRepository.findById(newId);
-  if (!newAnnouncement) throw new Error("No se pudo crear el anuncio.");
   
-  return { ...newAnnouncement, is_active: Boolean(newAnnouncement.is_active) };
+  return { ...createdAd, is_active: Boolean(createdAd.is_active) };
 }
 
 export async function update(id: number, data: any, images: { desktop?: File, mobile?: File }, editorId: number): Promise<Announcement> {
@@ -124,9 +116,8 @@ export async function update(id: number, data: any, images: { desktop?: File, mo
       validatedData.image_mobile_url = null;
   }
   
-  await dbWithAudit(editorId, conn => announcementRepository.update(conn, id, validatedData));
+  const updatedAd = await dbWithAudit(editorId, () => announcementRepository.update(id, validatedData));
   
-  const updatedAd = await announcementRepository.findById(id);
   if(!updatedAd) throw new Error("Error al obtener el anuncio actualizado.");
 
   return { ...updatedAd, is_active: Boolean(updatedAd.is_active) };
@@ -134,7 +125,7 @@ export async function update(id: number, data: any, images: { desktop?: File, mo
 
 export async function deleteAd(id: number, deleterId: number): Promise<void> {
   const existing = await announcementRepository.findById(id);
-  await dbWithAudit(deleterId, conn => announcementRepository.delete(conn, id));
+  await dbWithAudit(deleterId, () => announcementRepository.delete(id));
   if (existing?.image_url) await deleteLocalFile(existing.image_url);
   if (existing?.image_mobile_url) await deleteLocalFile(existing.image_mobile_url);
 }

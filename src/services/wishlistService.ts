@@ -3,12 +3,14 @@ import { wishlistRepository } from '../repositories/wishlistRepository';
 import { userRepository } from '../repositories/userRepository';
 import { productService } from './productService';
 import type { Product } from '@/lib/definitions';
-import { dbWithAudit } from '@/lib/db';
+// import { dbWithAudit } from '@/lib/db';
 
 type WishlistResponse = {
   wishlistItems: Product[];
   productIds: number[];
 };
+
+const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
 
 export const wishlistService = {
 
@@ -18,7 +20,6 @@ export const wishlistService = {
       return { wishlistItems: [], productIds: [] };
     }
     
-    // Usar el servicio de productos para enriquecer los datos en lote
     const { products } = await productService.getAdminProductList();
     const wishlistItems = products.filter(p => dbProducts.some(dp => dp.id === p.id));
     
@@ -30,8 +31,8 @@ export const wishlistService = {
     if (!productId) {
       throw new Error('El ID de producto es requerido.');
     }
-    await dbWithAudit(userId, (conn) =>
-      wishlistRepository.toggle(conn, userId, productId)
+    await dbWithAudit(userId, () =>
+      wishlistRepository.toggle(userId, productId)
     );
   },
 };

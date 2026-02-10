@@ -2,9 +2,8 @@
 import { couponRepository } from '../repositories/couponRepository';
 import { mapDbCouponToCoupon } from '../mappers/couponMapper';
 import type { Coupon } from '@/lib/definitions';
-import { dbWithAudit } from '@/lib/db';
+// import { dbWithAudit } from '@/lib/db';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
-import type { PoolConnection } from 'mysql2/promise';
 import { addMonths } from 'date-fns';
 
 type GetAllParams = {
@@ -22,12 +21,11 @@ type ValidateCouponParams = {
   deliveryDate: string | null;
 }
 
+const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
+
 export const couponService = {
   async getAllCoupons({ search, status, page, limit, withDetails = false }: GetAllParams) {
-    const [dbCoupons, total] = await Promise.all([
-      couponRepository.findAll({ search, status, page, limit }),
-      couponRepository.countAll({ search, status }),
-    ]);
+    const { coupons: dbCoupons, total } = await couponRepository.findAll({ search, status, page, limit });
 
     const coupons = await Promise.all(dbCoupons.map(async (dbCoupon) => {
         const coupon = mapDbCouponToCoupon(dbCoupon);
@@ -68,13 +66,11 @@ export const couponService = {
   },
 
   async validateCoupon({ couponCode, userId, sessionId, deliveryDate }: ValidateCouponParams): Promise<Coupon> {
-    
     const validationResult = await couponRepository.validateForCart({
       couponCode, userId, sessionId, deliveryDate
     });
 
     if (validationResult.o_applicable !== 1) {
-      // Mapear los códigos de razón a mensajes legibles
       const reasonMessages: { [key: string]: string } = {
         'CUPON_NO_ENCONTRADO': 'El código de cupón no existe.',
         'FUERA_DE_VIGENCIA': 'Este cupón ha expirado o aún no está activo.',
@@ -91,95 +87,42 @@ export const couponService = {
       throw new Error(reasonMessages[validationResult.o_reason] || reasonMessages['DEFAULT']);
     }
 
-    // Si es aplicable, construimos el objeto Coupon para devolverlo
     const dbCoupon = await couponRepository.findById(validationResult.o_coupon_id);
     if(!dbCoupon) throw new Error('Error interno: no se encontró el cupón después de validarlo.');
 
     return mapDbCouponToCoupon(dbCoupon);
   },
 
-  async createCoupon(data: any, creatorId: number, existingConnection?: PoolConnection): Promise<Coupon> {
-    const generateCouponCode = () => {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-        let result = '';
-        for (let i = 0; i < 8; i++) {
-            result += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return result;
-    };
-    
-    let fromDate, untilDate;
+  async createCoupon(data: any, creatorId: number): Promise<Coupon> {
+    const newCoupon = await dbWithAudit(creatorId, async () => {
+      const created = await couponRepository.create(data);
+      return created;
+    });
 
-    if (data.validity) {
-        fromDate = data.validity.from ? new Date(data.validity.from) : new Date();
-        untilDate = data.noExpiry ? null : (data.validity.to ? new Date(data.validity.to) : null);
-    } else {
-        // Lógica para cupones canjeados por puntos
-        fromDate = new Date();
-        untilDate = addMonths(new Date(), 2);
-    }
-    
-    const params = {
-        p_code: data.code || generateCouponCode(),
-        p_description: data.description,
-        p_discount_type: data.discount_type,
-        p_discount_value: data.discount_value,
-        p_scope: data.scope,
-        p_max_uses: data.max_uses === '' || data.max_uses === null ? 1 : Number(data.max_uses),
-        p_valid_from: fromDate,
-        p_valid_until: untilDate,
-        p_user_ids_csv: data.user_ids?.join(',') || null,
-        p_category_ids_csv: data.category_ids?.join(',') || null,
-        p_product_ids_csv: data.product_ids?.join(',') || null,
-    };
-      
-    const createLogic = (conn: PoolConnection) => couponRepository.create(conn, params);
-
-    const newId = existingConnection 
-      ? await createLogic(existingConnection)
-      : await dbWithAudit(creatorId, createLogic);
-
-    const newCoupon = await this.getCouponById(newId);
     if (!newCoupon) throw new Error('Error al crear el cupón.');
 
     return newCoupon;
   },
   
   async updateCoupon(id: number, data: any, editorId: number): Promise<Coupon> {
-    const params = {
-        p_coupon_id: id,
-        p_code: data.code,
-        p_description: data.description,
-        p_discount_type: data.discount_type,
-        p_discount_value: data.discount_value,
-        p_scope: data.scope,
-        p_max_uses: data.max_uses === '' || data.max_uses === null || data.max_uses === 0 ? null : Number(data.max_uses),
-        p_valid_from: data.validity.from ? new Date(data.validity.from) : new Date(),
-        p_valid_until: data.noExpiry ? null : (data.validity.to ? new Date(data.validity.to) : null),
-        p_user_ids_csv: data.user_ids?.join(',') || null,
-        p_category_ids_csv: data.category_ids?.join(',') || null,
-        p_product_ids_csv: data.product_ids?.join(',') || null,
-    };
-
-    await dbWithAudit(editorId, async conn => {
-        await couponRepository.update(conn, params);
+    const updatedCoupon = await dbWithAudit(editorId, async () => {
+        return await couponRepository.update(id, data);
     });
 
-    const updatedCoupon = await this.getCouponById(id);
     if (!updatedCoupon) throw new Error('Error al actualizar el cupón.');
     
     return updatedCoupon;
   },
   
   async deleteCoupon(id: number, deleterId: number): Promise<boolean> {
-    return dbWithAudit(deleterId, conn => 
-      couponRepository.delete(conn, id)
+    return dbWithAudit(deleterId, () => 
+      couponRepository.delete(id)
     );
   },
   
   async bulkDeleteCoupons(ids: number[], deleterId: number): Promise<number> {
-    return dbWithAudit(deleterId, conn =>
-      couponRepository.bulkDelete(conn, ids)
+    return dbWithAudit(deleterId, () =>
+      couponRepository.bulkDelete(ids)
     );
   },
 

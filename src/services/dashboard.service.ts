@@ -1,6 +1,5 @@
 // src/services/dashboard.service.ts
 import { dashboardRepository } from '../repositories/dashboardRepository';
-import { productService } from './productService';
 import type { DashboardStats, RecentOrder, Activity, OrderStatus } from '@/lib/definitions';
 
 const calculateChange = (current: number, previous: number): number => {
