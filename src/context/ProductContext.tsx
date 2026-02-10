@@ -13,7 +13,6 @@ import { useAuth } from './AuthContext';
 
 interface ProductContextType {
   products: Product[];
-  setProducts: React.Dispatch<React.SetStateAction<Product[]>>; // Add this
   categories: ProductCategory[];
   occasions: Occasion[];
   tags: Tag[];
@@ -88,7 +87,6 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
   const value: ProductContextType = {
     products,
-    setProducts,
     categories,
     occasions,
     tags,

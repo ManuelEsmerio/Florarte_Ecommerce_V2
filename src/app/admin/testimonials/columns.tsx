@@ -6,12 +6,13 @@ import { MoreHorizontal, ArrowUpDown, Star, CheckCircle, XCircle, Clock } from '
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import type { Testimonial } from '@/lib/definitions';
 import React from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { TestimonialDetailModal } from '@/components/admin/testimonials/TestimonialDetailModal';
 
 export type TestimonialStatus = 'pending' | 'approved' | 'rejected';
 
@@ -39,33 +40,6 @@ type ColumnsProps = {
   onUpdateStatus: (id: number, status: TestimonialStatus) => void;
   onDelete: (id: number) => void;
 };
-
-const TestimonialDetailModal = ({ testimonial }: { testimonial: Testimonial }) => {
-    return (
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>Detalle del Testimonio</DialogTitle>
-                <DialogDescription>
-                    De {testimonial.userName} sobre el pedido ORD{String(testimonial.orderId).padStart(4, '0')}
-                </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-                <div className="flex items-center">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className={`h-6 w-6 ${i < testimonial.rating ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground'}`} />
-                    ))}
-                </div>
-                <p className="text-muted-foreground italic bg-muted/50 p-4 rounded-md">"{testimonial.comment}"</p>
-                 <div className="text-sm text-muted-foreground">
-                    <p><strong>Autor:</strong> {testimonial.userName}</p>
-                    <p><strong>Fecha:</strong> {format(new Date(testimonial.createdAt), 'dd MMMM yyyy, h:mm a', { locale: es })}</p>
-                    <p><strong>Estado:</strong> <span className='capitalize font-medium'>{testimonial.status}</span></p>
-                </div>
-            </div>
-        </DialogContent>
-    );
-};
-
 
 export const columns = ({ onUpdateStatus, onDelete }: ColumnsProps): ColumnDef<Testimonial>[] => [
   {

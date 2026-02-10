@@ -1,16 +1,15 @@
 // src/app/products/[slug]/page.tsx
-'use client'
-
-import { notFound, usePathname } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/ProductDetail';
 import ProductCarousel from '@/components/ProductCarousel';
 import RecentlyViewedProducts from '@/components/RecentlyViewedProducts';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { handleApiResponse } from '@/utils/handleApiResponse';
-import { Product } from '@/lib/definitions';
-import { useEffect, useState } from 'react';
+import { productService } from '@/services/productService';
+import type { Product } from '@/lib/definitions';
+import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+
 
 const ProductPageSkeleton = () => (
   <div className="container mx-auto px-4 py-12">
@@ -34,53 +33,40 @@ const ProductPageSkeleton = () => (
   </div>
 );
 
-export default function ProductPage() {
-  const pathname = usePathname();
-  const slug = pathname.split('/').pop() || '';
-  
-  const [product, setProduct] = useState<Product | null>(null);
-  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
-  const [complementProducts, setComplementProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+type ProductPageProps = {
+  params: { slug: string };
+};
 
-  useEffect(() => {
-    if (!slug) return;
-
-    const fetchProductData = async () => {
-        setIsLoading(true);
-        setError(null);
-        try {
-            const res = await fetch(`/api/products/${slug}`);
-            const data = await handleApiResponse(res);
-            setProduct(data.product);
-            setRelatedProducts(data.relatedProducts || []);
-            setComplementProducts(data.complementProducts || []);
-        } catch (err: any) {
-            setError(err.message || "No se pudo cargar el producto.");
-            console.error(err);
-        } finally {
-            setIsLoading(false);
+async function getProductData(slug: string): Promise<{ product: Product, relatedProducts: Product[], complementProducts: Product[] } | null> {
+    try {
+        const product = await productService.getCompleteProductDetailsBySlug(slug);
+        if (!product) {
+            return null;
         }
-    };
-    fetchProductData();
-  }, [slug]);
 
-  if (isLoading) {
-    return (
-        <>
-            <Header />
-            <main>
-                <ProductPageSkeleton />
-            </main>
-            <Footer />
-        </>
-    )
-  }
+        const [relatedProducts, complementProducts] = await Promise.all([
+            productService.findRelatedProducts(product.category.id, product.id),
+            productService.getComplementProducts()
+        ]);
+        
+        return { product, relatedProducts, complementProducts };
 
-  if (error || !product) {
+    } catch (error) {
+        console.error(`Failed to fetch product data for slug ${slug}:`, error);
+        return null;
+    }
+}
+
+
+export default async function ProductPage({ params }: ProductPageProps) {
+  const { slug } = params;
+  const data = await getProductData(slug);
+
+  if (!data || !data.product) {
     notFound();
   }
+
+  const { product, relatedProducts, complementProducts } = data;
 
   return (
     <>
@@ -100,7 +86,9 @@ export default function ProductPage() {
           products={complementProducts}
         />
 
-        <RecentlyViewedProducts currentSlug={slug!} />
+        <Suspense fallback={null}>
+          <RecentlyViewedProducts currentSlug={slug} />
+        </Suspense>
       </main>
       <Footer />
     </>

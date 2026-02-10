@@ -1,19 +1,21 @@
-
-// src/app/admin/products/product-table-toolbar.tsx
+// src/components/admin/products/product-table-toolbar.tsx
 import React from 'react';
 import { Table } from "@tanstack/react-table"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import { SlidersHorizontal, ChevronDown, CheckCircle, EyeOff } from "lucide-react"
+import { SlidersHorizontal, ChevronDown, CheckCircle, EyeOff, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 import type { ProductStatus } from "@/lib/definitions"
 import type { ProductCategory } from "@/lib/definitions"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
 
 interface ProductTableToolbarProps<TData> {
   table: Table<TData>
   categories: ProductCategory[]
-  onBulkUpdate: (status: ProductStatus) => void;
+  onBulkAction: (action: 'publish' | 'hide' | 'delete') => void;
+  isDeleting: boolean;
 }
 
 const statusTranslations: Record<ProductStatus, string> = {
@@ -25,7 +27,8 @@ const statusTranslations: Record<ProductStatus, string> = {
 export function ProductTableToolbar<TData>({
   table,
   categories,
-  onBulkUpdate,
+  onBulkAction,
+  isDeleting
 }: ProductTableToolbarProps<TData>) {
   
   const selectedCategorySlugs = (table.getColumn("category")?.getFilterValue() as string[]) ?? [];
@@ -148,14 +151,41 @@ export function ProductTableToolbar<TData>({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Modificar estado</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => onBulkUpdate('publicado')}>
+              <DropdownMenuItem onSelect={() => onBulkAction('publish')}>
                 <CheckCircle className="mr-2 h-4 w-4 text-green-500" />
                 Publicar seleccionados
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onBulkUpdate('oculto')}>
+              <DropdownMenuItem onSelect={() => onBulkAction('hide')}>
                 <EyeOff className="mr-2 h-4 w-4 text-orange-500" />
                 Ocultar seleccionados
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+               <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                     Eliminar seleccionados
+                  </DropdownMenuItem>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Esta acción marcará {selectedRowsCount} productos como eliminados. No serán visibles en la tienda.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-destructive hover:bg-destructive/90"
+                      onClick={() => onBulkAction('delete')}
+                      disabled={isDeleting}
+                    >
+                      {isDeleting ? "Eliminando..." : "Sí, eliminar"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

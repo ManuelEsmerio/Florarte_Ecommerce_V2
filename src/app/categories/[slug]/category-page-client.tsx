@@ -41,11 +41,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { apiFetch } from '@/app/api/apiFetch';
+import { useAuth } from '@/context/AuthContext'; // Import useAuth to use apiFetch
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 const PRODUCT_LIMIT = 25;
-
 
 interface CategoryPageClientProps {
   categorySlug?: string | null;
@@ -57,6 +56,7 @@ export function CategoryPageClient({
     pageType 
 }: CategoryPageClientProps) {
   
+  const { apiFetch } = useAuth();
   const searchParams = useSearchParams();
   const occasionSlugFromUrl = searchParams.get('occasion');
 
@@ -90,7 +90,7 @@ export function CategoryPageClient({
         
         setAllProducts(productsData.products || []);
         setTotalProducts(productsData.total || 0);
-        setAllCategories(productsData.categories || homeData.categories || []);
+        setAllCategories(homeData.categories || productsData.categories || []);
         setAllOccasions(homeData.occasions || []);
         setAllTags(homeData.tags || []);
         setAnnouncements(homeData.announcements || []);
@@ -100,7 +100,7 @@ export function CategoryPageClient({
     } finally {
         setIsLoading(false);
     }
-  }, [pageType, categorySlug]);
+  }, [pageType, categorySlug, apiFetch]);
   
   const loadMoreProducts = async () => {
     if (isLoadingMore || allProducts.length >= totalProducts) return;

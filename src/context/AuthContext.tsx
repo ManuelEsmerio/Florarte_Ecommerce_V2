@@ -25,9 +25,9 @@ import {
   sendEmailVerification,
   applyActionCode
 } from 'firebase/auth';
-import { auth as firebaseAuth } from '@/lib/firebase';
+import { auth as firebaseAuth } from '../lib/firebase';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { apiFetch } from '@/app/api/apiFetch';
+import { apiFetch } from '../lib/apiFetch';
 import { saveToken, clearToken } from '@/utils/tokenManager';
 
 interface AuthResult {
@@ -309,7 +309,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         toast({ title: 'Error', description: 'No se pudieron cargar tus pedidos.', variant: 'destructive' });
         return [];
     }
-  }, []);
+  }, [apiFetch, toast]);
 
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
     try {
@@ -320,7 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast({ title: 'Error', description: 'No se pudieron cargar tus cupones.', variant: 'destructive'});
       return [];
     }
-  }, []);
+  }, [apiFetch, toast]);
 
  const addAddress = useCallback(async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
@@ -336,7 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
         return { success: false, message: error.message };
     }
-  }, [user]);
+  }, [user, apiFetch]);
 
   const updateAddress = useCallback(async (addressToUpdate: Address): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
@@ -352,7 +352,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
         return { success: false, message: error.message };
     }
-  }, [user]);
+  }, [user, apiFetch]);
 
   const deleteAddress = useCallback(async (addressId: number): Promise<AuthResult> => {
     if (!user) return { success: false, message: 'No autenticado. Inicia sesión.' };
@@ -367,11 +367,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
         return { success: false, message: error.message };
     }
-  }, [user]);
+  }, [user, apiFetch]);
 
   const toggleWishlist = useCallback(async (productId: number, product: Product): Promise<ToggleWishlistResult> => {
     if (!user) {
-      toast({ title: 'Inicia sesión para guardar tus favoritos', variant: 'destructive', action: <ToastAction altText="Login" onClick={() => router.push('/login?redirect=/wishlist')}>Login</ToastAction> });
+      toast({ title: 'Inicia sesión para guardar tus favoritos', variant: 'destructive', action: <ToastAction altText="Login" asChild><Link href="/login?redirect=/wishlist">Login</Link></ToastAction> });
       return { success: false };
     }
 
@@ -401,7 +401,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast({ title: 'Error de Red', description: 'No se pudo conectar con el servidor.', variant: 'destructive' });
       return { success: false };
     }
-  }, [user, wishlist, router, toast]);
+  }, [user, wishlist, router, toast, apiFetch]);
 
   const contextValue: AuthContextType = {
     user,
