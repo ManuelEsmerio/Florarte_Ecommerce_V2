@@ -61,7 +61,7 @@ export function CategoryPageClient({
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showFilters, setShowFilters] = useState(true); // Show by default on desktop
+  const [showFilters, setShowFilters] = useState(false); 
 
   const fetchInitialData = useCallback(async () => {
     setIsLoading(true);
