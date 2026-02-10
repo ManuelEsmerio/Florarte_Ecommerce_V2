@@ -4,7 +4,6 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { ProductCard } from '@/components/ProductCard';
 import type { Product, ProductCategory, Occasion, Announcement, Tag } from '@/lib/definitions';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import {
@@ -62,7 +61,7 @@ export function CategoryPageClient({
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(true); // Show by default on desktop
 
   const fetchInitialData = useCallback(async () => {
     setIsLoading(true);
@@ -145,10 +144,6 @@ export function CategoryPageClient({
   
   useEffect(() => {
     const filterAndSortProducts = () => {
-        let categoriesToFilter: string[] = selectedCategories;
-        
-        const isFilteringSubcategories = pageType === 'category' && categoriesToFilter.length > 0;
-
         let filtered = allProducts.filter(product => {
             const searchMatch =
                 product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -164,12 +159,15 @@ export function CategoryPageClient({
 
             let categoryMatch = true;
             if (pageType === 'all') {
-                categoryMatch = categoriesToFilter.length === 0 || categoriesToFilter.includes(product.category.slug);
-            } else if (isFilteringSubcategories) {
-                categoryMatch = categoriesToFilter.includes(product.category.slug);
+                categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.category.slug);
             } else if (pageType === 'category' && currentCategory) {
-                const descendantSlugs = allCategories.filter(c => c.parent_id === currentCategory.id).map(c => c.slug);
-                categoryMatch = product.category.slug === currentCategory.slug || descendantSlugs.includes(product.category.slug);
+                const isFilteringSubcategories = selectedCategories.length > 0;
+                if(isFilteringSubcategories) {
+                    categoryMatch = selectedCategories.includes(product.category.slug);
+                } else {
+                    const descendantSlugs = allCategories.filter(c => c.parent_id === currentCategory.id).map(c => c.slug);
+                    categoryMatch = product.category.slug === currentCategory.slug || descendantSlugs.includes(product.category.slug);
+                }
             }
             
             const occasionMatch = selectedOccasions.length === 0 || product.occasions?.some(occ => selectedOccasions.includes(occ.slug));
@@ -219,22 +217,20 @@ export function CategoryPageClient({
         const isCurrentlySelected = newSelection.has(slug);
 
         if (isCurrentlySelected) {
-            // --- DESELECT LOGIC ---
             newSelection.delete(slug);
-            if (isParent) { // Deselecting a parent deselects all children
+            if (isParent) {
                 const children = allCategories.filter(c => c.parent_id === categoryClicked.id);
                 children.forEach(child => newSelection.delete(child.slug));
-            } else { // Deselecting a child deselects its parent
+            } else {
                 const parent = allCategories.find(c => c.id === categoryClicked.parent_id);
                 if (parent) newSelection.delete(parent.slug);
             }
         } else {
-            // --- SELECT LOGIC ---
             newSelection.add(slug);
-            if (isParent) { // Selecting a parent selects all children
+            if (isParent) {
                 const children = allCategories.filter(c => c.parent_id === categoryClicked.id);
                 children.forEach(child => newSelection.add(child.slug));
-            } else { // Selecting a child may select its parent if all siblings are now selected
+            } else {
                 const parent = allCategories.find(c => c.id === categoryClicked.parent_id);
                 if (parent) {
                     const siblings = allCategories.filter(c => c.parent_id === parent.id);
@@ -314,7 +310,6 @@ export function CategoryPageClient({
         pageDescription: currentOccasion.description
       }
     }
-    // Default for /products/all
     return {
       pageTitle: 'Todos los Productos',
       pageDescription: 'Descubre toda la magia floral en un solo lugar. Explora nuestra colección completa de flores, arreglos y detalles que transforman cada momento en especial.'
@@ -399,67 +394,61 @@ export function CategoryPageClient({
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             {showFilters && (
               <aside className="md:col-span-1 animate-fade-in-up">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Filter className="w-5 h-5 text-primary"/>Filtrar</CardTitle>
-                  </CardHeader>
-                  {isLoading ? (
-                      <CardContent className="space-y-6">
-                          <Skeleton className="h-10 w-full" />
-                          <div className="space-y-4">
-                              <Skeleton className="h-5 w-1/3" />
-                              <div className="space-y-3 pl-2">
-                                  <Skeleton className="h-5 w-full" />
-                                  <Skeleton className="h-5 w-full" />
-                                  <Skeleton className="h-5 w-full" />
-                              </div>
-                          </div>
-                          <div className="space-y-4">
-                              <Skeleton className="h-5 w-1/3" />
-                              <Skeleton className="h-5 w-full" />
-                          </div>
-                      </CardContent>
-                  ) : (
-                  <CardContent className="space-y-6">
-                      <div className="relative">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input 
-                              placeholder="Buscar por nombre..."
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerm(e.target.value)}
-                              className="pl-10"
-                          />
-                      </div>
-                    
-                     {pageType === 'all' && (
-                       <div className="space-y-4">
-                          <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Categoría</h3>
-                          <div className="space-y-2">
-                             {mainCategories.map(cat => {
-                                 const subCats = getSubcategories(cat.id);
-                                 const isParentSelected = selectedCategories.includes(cat.slug);
-                                  return (
-                                      <div key={cat.id}>
-                                          <div className="flex items-center space-x-2">
-                                              <Checkbox id={cat.slug} checked={isParentSelected} onCheckedChange={() => handleCategoryChange(cat.slug)} />
-                                              <Label htmlFor={cat.slug} className="font-semibold">{cat.name}</Label>
-                                          </div>
-                                           {subCats.length > 0 && (
-                                              <div className="pl-6 mt-2 space-y-2">
-                                                  {subCats.map(sub => (
-                                                      <div key={sub.id} className="flex items-center space-x-2">
-                                                          <Checkbox id={sub.slug} checked={selectedCategories.includes(sub.slug)} onCheckedChange={() => handleCategoryChange(sub.slug)} />
-                                                          <Label htmlFor={sub.slug} className="font-normal text-sm">{sub.name}</Label>
-                                                      </div>
-                                                  ))}
-                                              </div>
-                                          )}
-                                      </div>
-                                  )
-                             })}
-                          </div>
-                       </div>
-                     )}
+                <h2 className="text-xl font-bold font-headline flex items-center gap-2 mb-6">
+                    <Filter className="w-5 h-5 text-primary"/>
+                    Filtrar
+                </h2>
+
+                {isLoading ? (
+                    <div className="space-y-8">
+                        <Skeleton className="h-10 w-full" />
+                        {Array.from({ length: 3 }).map((_, i) => (
+                             <div className="space-y-4" key={i}>
+                                <Skeleton className="h-5 w-1/3" />
+                                <div className="space-y-3 pl-2">
+                                    <Skeleton className="h-5 w-full" />
+                                    <Skeleton className="h-5 w-full" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                <div className="space-y-8">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="Buscar por nombre..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="pl-10"
+                        />
+                    </div>
+                  
+                    {pageType === 'all' && (
+                        <div className="space-y-4">
+                            <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Categoría</h3>
+                            <div className="space-y-2">
+                                {mainCategories.map(cat => (
+                                    <div key={cat.id}>
+                                        <div className="flex items-center space-x-2">
+                                            <Checkbox id={cat.slug} checked={selectedCategories.includes(cat.slug)} onCheckedChange={() => handleCategoryChange(cat.slug)} />
+                                            <Label htmlFor={cat.slug} className="font-semibold">{cat.name}</Label>
+                                        </div>
+                                        {getSubcategories(cat.id).length > 0 && (
+                                            <div className="pl-6 mt-2 space-y-2">
+                                                {getSubcategories(cat.id).map(sub => (
+                                                    <div key={sub.id} className="flex items-center space-x-2">
+                                                        <Checkbox id={sub.slug} checked={selectedCategories.includes(sub.slug)} onCheckedChange={() => handleCategoryChange(sub.slug)} />
+                                                        <Label htmlFor={sub.slug} className="font-normal text-sm">{sub.name}</Label>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     <div>
                       <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider mb-4">Precio</h3>
@@ -477,11 +466,12 @@ export function CategoryPageClient({
 
                     <div className="space-y-3">
                         <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Ocasión</h3>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="space-y-2">
                             {allOccasions.map(occ => (
-                                <Button key={occ.id} variant={selectedOccasions.includes(occ.slug) ? 'default' : 'outline'} size="sm" onClick={() => handleOccasionChange(occ.slug)}>
-                                    {occ.name}
-                                </Button>
+                                <div key={occ.id} className="flex items-center space-x-2">
+                                    <Checkbox id={`occ-${occ.id}`} checked={selectedOccasions.includes(occ.slug)} onCheckedChange={() => handleOccasionChange(occ.slug)} />
+                                    <Label htmlFor={`occ-${occ.id}`} className="font-normal">{occ.name}</Label>
+                                </div>
                             ))}
                         </div>
                     </div>
@@ -497,9 +487,8 @@ export function CategoryPageClient({
                             ))}
                         </div>
                     </div>
-                  </CardContent>
-                  )}
-                </Card>
+                </div>
+                )}
               </aside>
             )}
             <div className={cn("transition-all duration-300", showFilters ? "md:col-span-3" : "md:col-span-4")}>
