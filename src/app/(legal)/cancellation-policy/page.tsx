@@ -20,25 +20,44 @@ export default function CancellationPolicyPage() {
                 <strong>Última actualización:</strong> 26 de julio de 2024
               </p>
               <p>
-                En Florería Florarte, nuestro objetivo es garantizar tu completa satisfacción. Entendemos que pueden surgir situaciones que requieran una cancelación o una devolución. A continuación, detallamos nuestras políticas, diseñadas para ser justas tanto para nuestros clientes como para la naturaleza perecedera de nuestros productos.
+                En Florería Florarte buscamos garantizar tu satisfacción. Sin embargo, debido a la naturaleza perecedera de nuestros productos, las cancelaciones y devoluciones están sujetas a las siguientes condiciones.
               </p>
               
               <h2 className="text-xl font-semibold text-foreground pt-4">1. Política de Cancelación</h2>
-              <p>Podrás cancelar tu pedido desde tu cuenta siempre y cuando se encuentre en el estatus de "Pendiente". Al cancelar tu pedido, la devolución se emitirá al mismo método de pago con el que hiciste el pedido.</p>
+              <p>Podrás cancelar tu pedido desde tu cuenta únicamente mientras se encuentre en estatus “Pendiente”. En este caso, el reembolso se realizará al mismo método de pago utilizado.</p>
               <p>
-                Una vez que tu pedido se encuentre en el estatus de “En Proceso” o posteriores, ya no será posible cancelarlo. Esto se debe a que nuestros arreglos florales son <strong>productos perecederos</strong> y se preparan con anticipación para garantizar su frescura y entrega puntual.
+                Una vez que el pedido cambie a estatus “En Proceso” o posterior, no será posible cancelarlo, ya que el arreglo comienza su preparación.
               </p>
               <p>
-                Si tu pedido fue realizado con menos de 24 horas de antelación a la fecha de entrega, no podrás cancelarlo automáticamente desde tu cuenta. En este caso, deberás <a href="/contact" className="text-primary hover:underline">contactarnos</a> inmediatamente para que nuestro equipo evalúe la posibilidad de cancelación.
+                Los pedidos realizados con menos de 24 horas de anticipación a la fecha de entrega no son cancelables automáticamente. En estos casos, deberás contactarnos de inmediato para evaluar la solicitud.
               </p>
-              <p>Si necesitas ayuda para cancelar un pedido, no dudes en <a href="/contact" className="text-primary hover:underline">contactarnos</a>.</p>
+              <p>
+                Durante temporadas de alta demanda (San Valentín, Día de las Madres u otras fechas especiales), las cancelaciones podrán estar sujetas a restricciones adicionales.
+              </p>
               
               <h2 className="text-xl font-semibold text-foreground pt-4">2. Política de Reembolsos</h2>
                <h4>Proceso de Reembolso</h4>
-               <p>En caso de que canceles tu pedido desde tu cuenta en el estado permitido, el reembolso incluirá el total del pedido.</p>
-               <p>Si reportaste algún inconveniente con un pedido dentro de las primeras 48 horas después de la entrega y solicitaste una devolución, la cantidad reembolsada dependerá de lo acordado con nuestro equipo de Atención al Cliente.</p>
-               <p>Las devoluciones tardan de 3 a 7 días hábiles en reflejarse en el mismo método de pago con el que hiciste la compra. Si después de ese periodo aún no recibes tu dinero, te recomendamos contactar a tu banco.</p>
-               <p>Si solicitaste el reembolso de un pedido que pagaste en OXXO, Tiendas, o con transferencia SPEI, por favor <a href="/contact" className="text-primary hover:underline">contáctanos</a> para coordinar el proceso.</p>
+               <p>Los reembolsos aplican únicamente cuando:</p>
+                <ul>
+                    <li>El pedido haya sido cancelado dentro del plazo permitido.</li>
+                    <li>El producto presente daños comprobables al momento de la entrega.</li>
+                    <li>Exista un error atribuible a Florería Florarte.</li>
+                </ul>
+               <p>En estos casos, el monto a reembolsar será determinado por nuestro equipo de Atención al Cliente.</p>
+               <p>No aplican reembolsos en casos de:</p>
+                <ul>
+                    <li>Error en los datos proporcionados por el cliente.</li>
+                    <li>Ausencia del destinatario.</li>
+                    <li>Cambios de opinión posteriores a la preparación.</li>
+                    <li>Retrasos ocasionados por causas ajenas a la empresa.</li>
+                </ul>
+               <p>Los reembolsos se procesan en un plazo de 3 a 7 días hábiles, dependiendo del método de pago y la institución bancaria.</p>
+               <p>Para pagos realizados en tiendas de conveniencia o transferencias SPEI, será necesario contactar a nuestro equipo para coordinar el proceso.</p>
+
+                <h2 className="text-xl font-semibold text-foreground pt-4">3. Casos de Fuerza Mayor</h2>
+                <p>
+                    Florería Florarte no será responsable por cancelaciones, retrasos o afectaciones derivadas de eventos fuera de su control, como fenómenos naturales, cierres viales, fallas en servicios externos o situaciones de emergencia.
+                </p>
             </CardContent>
           </Card>
         </div>
