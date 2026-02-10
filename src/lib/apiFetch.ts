@@ -1,29 +1,12 @@
 // src/lib/apiFetch.ts
-import { auth } from './firebase';
-import { getCachedToken, saveToken } from '@/utils/tokenManager';
 
-async function getValidToken(): Promise<string | null> {
-  const currentUser = auth.currentUser;
-  if (currentUser) {
-    try {
-      const idToken = await currentUser.getIdToken(true); // Force refresh
-      saveToken(idToken);
-      return idToken;
-    } catch (error) {
-      console.error("Error refreshing token:", error);
-      return null;
-    }
-  }
-  
-  return getCachedToken();
-}
-
+/**
+ * Un simple wrapper alrededor de `fetch` que establece el Content-Type por defecto a JSON.
+ * Ya no maneja la lógica de autenticación; esa responsabilidad se ha movido al `AuthContext`.
+ */
 export async function apiFetch(url: string, options: RequestInit = {}) {
-  const idToken = await getValidToken();
-
   const headers: HeadersInit = {
     ...options.headers,
-    ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
   };
 
   if (!(options.body instanceof FormData)) {

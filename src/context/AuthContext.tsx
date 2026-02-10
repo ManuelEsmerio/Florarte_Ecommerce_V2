@@ -1,23 +1,16 @@
-
 // src/context/AuthContext.tsx
 'use client';
 
 import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { Order } from '@/lib/definitions';
-import { Coupon } from '@/lib/coupon-data';
-import { Product, Address } from '@/lib/definitions';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
-import { ShippingZone } from '@/lib/definitions';
-import { User } from '@/lib/definitions';
+import { Order, Product, Address, ShippingZone, Coupon, User } from '@/lib/definitions';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import * as authService from '../features/auth/auth.service';
-import type { LoginCredentials, RegisterData } from '../features/auth/auth.types';
-import { apiFetch } from '@/lib/apiFetch';
-
+import * as authService from '@/services/auth.service';
+import type { LoginCredentials, RegisterData } from '@/lib/definitions';
+import { apiFetch as baseApiFetch } from '@/lib/apiFetch';
 
 interface AuthResult {
   success: boolean;
@@ -36,7 +29,7 @@ interface AuthContextType {
   loading: boolean;
   wishlist: Product[];
   shippingZones: ShippingZone[];
-  fetchUserData: () => Promise<User | null>;
+  fetchUserData: () => Promise<void>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
   login: (credentials: LoginCredentials) => Promise<AuthResult>;
   logout: () => void;
@@ -61,12 +54,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const router = useRouter();
 
-  const fetchUserData = useCallback(async (): Promise<User | null> => {
+  const apiFetch = useCallback(async (url: string, options: RequestInit = {}) => {
+    const headers = { ...options.headers };
+    const currentUser = authService.getCurrentUser();
+    if (currentUser) {
+      (headers as Record<string, string>)['X-Demo-User-Id'] = String(currentUser.id);
+    }
+    return baseApiFetch(url, { ...options, headers });
+  }, []);
+
+  const fetchUserData = useCallback(async (): Promise<void> => {
     const loggedInUser = authService.getCurrentUser();
+    setUser(loggedInUser);
     if (loggedInUser) {
-      setUser(loggedInUser);
-      // Simular la carga de wishlist y shipping zones
-      // En una app real, esto haría llamadas a la API
       try {
         const [wishlistRes, shippingRes] = await Promise.all([
           apiFetch("/api/wishlist"),
@@ -79,19 +79,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         console.error("Error fetching initial user data", error);
       }
-      return loggedInUser;
     } else {
-      setUser(null);
       setWishlist([]);
-      // Aún cargar zonas de envío para invitados
       try {
         const shippingRes = await apiFetch("/api/shipping");
         const shipping = await handleApiResponse(shippingRes, []);
         setShippingZones(shipping);
       } catch(e) {}
     }
-    return null;
-  }, []);
+  }, [apiFetch]);
 
   useEffect(() => {
     const initializeSession = async () => {
@@ -106,11 +102,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       const loggedInUser = authService.login(credentials);
-      setUser(loggedInUser);
       await fetchUserData();
       return { success: true, message: 'Inicio de sesión exitoso.' };
     } catch (error: any) {
-      toast({ title: 'Error de Autenticación', description: error.message, variant: 'destructive' });
       return { success: false, message: error.message };
     } finally {
       setLoading(false);
@@ -121,11 +115,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       const newUser = authService.register(data);
-      setUser(newUser);
       await fetchUserData();
       return { success: true, message: 'Registro exitoso.' };
     } catch (error: any) {
-      toast({ title: 'Error de Registro', description: error.message, variant: 'destructive' });
       return { success: false, message: error.message };
     } finally {
       setLoading(false);
@@ -140,41 +132,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     toast({ title: 'Has cerrado sesión' });
   };
   
-    const getOrders = useCallback(async (): Promise<Order[]> => {
+  const getOrders = useCallback(async (): Promise<Order[]> => {
     try {
         const response = await apiFetch('/api/orders');
-        const data = await handleApiResponse(response, []);
-        return data;
+        return await handleApiResponse(response, []);
     } catch (error: any) {
         toast({ title: 'Error', description: 'No se pudieron cargar tus pedidos.', variant: 'destructive' });
         return [];
     }
-  }, [toast]);
+  }, [apiFetch, toast]);
 
   const getCoupons = useCallback(async (): Promise<Coupon[]> => {
     try {
       const response = await apiFetch('/api/users/coupons');
-      const data = await handleApiResponse(response);
-      return data;
+      return await handleApiResponse(response, []);
     } catch (error: any) {
       toast({ title: 'Error', description: 'No se pudieron cargar tus cupones.', variant: 'destructive'});
       return [];
     }
-  }, [toast]);
+  }, [apiFetch, toast]);
 
   const toggleWishlist = useCallback(async (productId: number, product: Product): Promise<ToggleWishlistResult> => {
     if (!user) {
       toast({ title: 'Inicia sesión para guardar tus favoritos', variant: 'destructive', action: <ToastAction altText="Login" asChild><Link href="/login?redirect=/wishlist">Login</Link></ToastAction> });
       return { success: false };
     }
-
+    // Lógica simulada de wishlist
     const isCurrentlyInWishlist = wishlist.some(item => item.id === productId);
     const newWishlist = isCurrentlyInWishlist
       ? wishlist.filter(item => item.id !== productId)
       : [...wishlist, product];
     
     setWishlist(newWishlist);
-    authService.updateWishlist(user.id, newWishlist.map(p => p.id));
     
     return { success: true, type: isCurrentlyInWishlist ? 'removed' : 'added' };
   }, [user, wishlist, toast]);
@@ -189,11 +178,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     register,
-    updateUser: async () => ({ success: false, message: 'No implementado en modo demo' }),
-    deleteAccount: async () => ({ success: false, message: 'No implementado en modo demo' }),
-    addAddress: async () => ({ success: false, message: 'No implementado en modo demo' }),
-    updateAddress: async () => ({ success: false, message: 'No implementado en modo demo' }),
-    deleteAddress: async () => ({ success: false, message: 'No implementado en modo demo' }),
+    // Las siguientes son funciones simuladas para la demo, puedes expandirlas si es necesario
+    updateUser: async () => ({ success: true, message: 'Actualizado (simulado)' }),
+    deleteAccount: async () => { logout(); return { success: true, message: 'Eliminado (simulado)'}; },
+    addAddress: async () => ({ success: true, message: 'Dirección agregada (simulada)' }),
+    updateAddress: async () => ({ success: true, message: 'Dirección actualizada (simulada)' }),
+    deleteAddress: async () => ({ success: true, message: 'Dirección eliminada (simulada)' }),
     getOrders,
     getCoupons,
     toggleWishlist,
