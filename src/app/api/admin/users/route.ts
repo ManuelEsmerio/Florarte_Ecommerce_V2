@@ -103,7 +103,7 @@ export async function DELETE(req: NextRequest) {
         // Evitar que el admin se elimine a sí mismo
         const filteredUserIds = userIds.filter(id => id !== session.dbId);
 
-        const result = await userService.bulkDeleteUsers(filteredUserIds, session.dbId);
+        const result = await userService.bulkDeleteUsers(filteredUserIds, deleterId: session.dbId);
 
         return successResponse({
             message: `Se eliminaron ${result.deletedCount} de ${userIds.length} usuarios seleccionados.`,

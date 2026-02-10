@@ -1,5 +1,9 @@
+// src/app/sitemap.ts
 import { MetadataRoute } from 'next';
- 
+import { blogPosts } from '@/lib/blog-data';
+import { productService } from '@/services/productService';
+import { categoryService } from '@/services/categoryService';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreriaflorarte.com';
   
@@ -12,41 +16,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    // Se asume que las APIs devuelven un objeto con una propiedad `data` que contiene el array.
-    const productsRes = await fetch(`${siteUrl}/api/products`);
-    const productsData = await productsRes.json();
-    const products = productsData.data.products || [];
-
-    const categoriesRes = await fetch(`${siteUrl}/api/categories`);
-    const categoriesData = await categoriesRes.json();
-    const categories = categoriesData.data || [];
-
-    const blogRes = await fetch(`${siteUrl}/api/blog`); // Asumiendo que tienes un endpoint para blog
-    const blogPosts = await blogRes.json();
-
-    const productPages: MetadataRoute.Sitemap = products.map((product: any) => ({
+    const { products } = await productService.getAdminProductList();
+    const categories = await categoryService.getAllCategories();
+    
+    const productPages: MetadataRoute.Sitemap = products.map((product) => ({
       url: `${siteUrl}/products/${product.slug}`,
       lastModified: new Date(product.updated_at || new Date()),
       priority: 0.9,
     }));
 
-    const categoryPages: MetadataRoute.Sitemap = categories.map((category: any) => ({
+    const categoryPages: MetadataRoute.Sitemap = categories.map((category) => ({
       url: `${siteUrl}/categories/${category.slug}`,
       lastModified: new Date(),
       priority: 0.7,
     }));
     
-    // Asumiendo que el endpoint de blog devuelve un formato compatible
-    const blogPages: MetadataRoute.Sitemap = blogPosts.map((post: any) => ({
-        url: `${siteUrl}/blog/${post.slug}`,
-        lastModified: new Date(post.date),
-        priority: 0.7,
+    const blogPages: MetadataRoute.Sitemap = blogPosts.map((post) => ({
+      url: `${siteUrl}/blog/${post.slug}`,
+      lastModified: post.date,
+      changeFrequency: 'monthly',
+      priority: 0.7,
     }));
 
-    return [...staticPages, ...productPages, ...categoryPages, ...blogPages];
+    return [...staticPages, ...categoryPages, ...productPages, ...blogPages];
   } catch (error) {
     console.error("Error generating sitemap:", error);
-    // Devuelve solo las páginas estáticas si falla la obtención de datos dinámicos.
+    // Return only static pages if data fetching fails
     return staticPages;
   }
 }

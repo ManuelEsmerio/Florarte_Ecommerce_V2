@@ -5,8 +5,6 @@ import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { orderService } from '@/services/orderService';
 import { ZodError } from 'zod';
-import db from '@/lib/db';
-import type { RowDataPacket } from 'mysql2/promise';
 import { OrderStatus } from '@/lib/definitions';
 
 
@@ -67,20 +65,12 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
             return errorHandler(new Error('Código de estado no válido.'), 400);
         }
         
-        // Obtener el ID numérico del estado
-        const [statusRows] = await db.query<RowDataPacket[]>('SELECT id FROM order_statuses WHERE code = ?', [body.status]);
-        if (statusRows.length === 0) {
-            return errorHandler(new Error(`El estado "${body.status}" no existe.`), 400);
-        }
-        const statusId = statusRows[0].id;
-
-
         const payload = {
             deliveryDriverId: body.deliveryDriverId || null,
             deliveryNotes: body.deliveryNotes || null,
         };
 
-        const success = await orderService.updateOrderStatus(orderId, statusId, payload, session.dbId);
+        const success = await orderService.updateOrderStatus(orderId, body.status, payload, session.dbId);
 
         if (!success) {
             throw new Error('No se pudo actualizar el estado del pedido.');

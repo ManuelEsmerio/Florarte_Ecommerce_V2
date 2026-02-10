@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       customPhotoUrl: null,
     });
 
-    if (result.result <= 0) {
+    if (result.resultCode <= 0) {
       throw new Error(result.message || 'No se pudo eliminar el artículo del carrito.');
     }
 
