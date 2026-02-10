@@ -23,7 +23,7 @@ export const allProducts: Product[] = [
     stock: 15,
     has_variants: false,
     status: 'publicado',
-    category: findCat(1),
+    category: findCat(7), // Arreglos de Girasoles
     tags: [findTag(1), findTag(5)],
     care: 'Mantener en un lugar iluminado sin sol directo. Añadir agua cada dos días para mantener el oasis húmedo.',
     image: 'images/products/2/main.webp',
@@ -48,7 +48,7 @@ export const allProducts: Product[] = [
     stock: 8,
     has_variants: true,
     status: 'publicado',
-    category: findCat(1),
+    category: findCat(6), // Arreglos de Rosas
     tags: [findTag(2), findTag(4)],
     care: 'Las rosas vienen en un oasis floral. Mantener hidratado añadiendo un poco de agua al centro cada dos días.',
     image: 'images/products/3/main.webp',
@@ -89,7 +89,7 @@ export const allProducts: Product[] = [
     stock: 20,
     has_variants: false,
     status: 'publicado',
-    category: findCat(2), // Ramo Floral
+    category: findCat(8), // Ramos de Rosas
     tags: [findTag(1), findTag(4)],
     care: 'Al recibir, corta los tallos en diagonal y colócalos en agua fresca. Cambia el agua cada dos días.',
     image: 'images/products/1/main.webp',
@@ -114,7 +114,7 @@ export const allProducts: Product[] = [
     stock: 18,
     has_variants: false,
     status: 'publicado',
-    category: findCat(2),
+    category: findCat(10), // Bouquets Mixtos
     image: 'images/products/5/main.webp',
     images: [
         { id: 51, src: 'images/products/5/main.webp', alt: 'Ramo Primaveral', is_primary: true },
@@ -129,7 +129,8 @@ export const allProducts: Product[] = [
   {
     id: 201, name: 'Ramo de Tulipanes', slug: 'ramo-tulipanes', code: 'RAM-TUL-001',
     description: 'Elegante ramo de tulipanes frescos, un símbolo de amor perfecto. Envuelto en papel coreano de lujo.',
-    price: 950, stock: 25, category: findCat(2), tags: [findTag(4)], image: 'https://placehold.co/400x400/f472b6/ffffff?text=Tulipanes',
+    price: 950, stock: 25, category: findCat(9), // Ramos de Tulipanes
+    tags: [findTag(4)], image: 'https://placehold.co/400x400/f472b6/ffffff?text=Tulipanes',
     has_variants: true, status: 'publicado', occasions: [findOcc(2), findOcc(3)],
     variants: [
         { id: 2011, name: '10 Rojos', price: 950, stock: 15, code: 'RAM-TUL-001-R', images: [
@@ -147,7 +148,8 @@ export const allProducts: Product[] = [
   {
     id: 202, name: 'Ramo de Gerberas Multicolor', slug: 'ramo-gerberas-multicolor', code: 'RAM-GER-001',
     description: 'Un estallido de color y alegría con 15 gerberas de diversos tonos.',
-    price: 650, stock: 30, category: findCat(2), tags: [findTag(5)], image: 'https://placehold.co/400x400/fbbf24/ffffff?text=Gerberas',
+    price: 650, stock: 30, category: findCat(10), // Bouquets Mixtos
+    tags: [findTag(5)], image: 'https://placehold.co/400x400/fbbf24/ffffff?text=Gerberas',
     images: [
         {id: 2021, src: 'https://placehold.co/600x600/fbbf24/ffffff?text=Gerberas+1', alt:'Gerberas Multicolor', is_primary: true},
         {id: 2022, src: 'https://placehold.co/600x600/f59e0b/ffffff?text=Gerberas+2', alt:'Gerberas Detalle', is_primary: false},
@@ -158,7 +160,8 @@ export const allProducts: Product[] = [
   {
     id: 203, name: 'Bouquet de Lisianthus', slug: 'bouquet-lisianthus', code: 'RAM-LIS-001',
     description: 'Delicado y sofisticado bouquet de lisianthus, perfecto para una ocasión elegante.',
-    price: 800, stock: 20, category: findCat(2), tags: [findTag(4)], image: 'https://placehold.co/400x400/a78bfa/ffffff?text=Lisianthus',
+    price: 800, stock: 20, category: findCat(10), // Bouquets Mixtos
+    tags: [findTag(4)], image: 'https://placehold.co/400x400/a78bfa/ffffff?text=Lisianthus',
     images: [
         {id: 2031, src: 'https://placehold.co/600x600/a78bfa/ffffff?text=Lisianthus+1', alt:'Bouquet de Lisianthus', is_primary: true},
         {id: 2032, src: 'https://placehold.co/600x600/8b5cf6/ffffff?text=Lisianthus+2', alt:'Lisianthus Detalle', is_primary: false},
@@ -169,7 +172,8 @@ export const allProducts: Product[] = [
   {
     id: 204, name: 'Ramo de 24 Rosas', slug: 'ramo-24-rosas', code: 'RAM-ROS-002',
     description: 'Un gran gesto de amor. Ramo de 24 rosas de tallo largo.',
-    price: 1500, stock: 10, category: findCat(2), tags: [findTag(4)], image: 'https://placehold.co/400x400/dc2626/ffffff?text=24+Rosas',
+    price: 1500, stock: 10, category: findCat(8), // Ramos de Rosas
+    tags: [findTag(4)], image: 'https://placehold.co/400x400/dc2626/ffffff?text=24+Rosas',
     has_variants: true, status: 'publicado', occasions: [findOcc(2), findOcc(3)],
     variants: [
         { id: 2041, name: 'Rojas', price: 1500, stock: 5, code: 'RAM-ROS-002-R', images: [
@@ -198,7 +202,7 @@ export const allProducts: Product[] = [
     stock: 12,
     has_variants: false,
     status: 'publicado',
-    category: findCat(3),
+    category: findCat(3), // Plantas
     tags: [findTag(4)],
     care: 'Regar una vez por semana con poca agua. Evitar encharcamientos y luz solar directa.',
     image: 'images/products/4/main.webp',
@@ -223,7 +227,7 @@ export const allProducts: Product[] = [
     stock: 10,
     has_variants: false,
     status: 'publicado',
-    category: findCat(3),
+    category: findCat(3), // Plantas
     image: 'images/products/6/main.webp',
     images: [
         { id: 61, src: 'images/products/6/main.webp', alt: 'Planta Cuna de Moisés', is_primary: true },
@@ -249,7 +253,7 @@ export const allProducts: Product[] = [
     stock: 5,
     has_variants: false,
     status: 'publicado',
-    category: findCat(4),
+    category: findCat(4), // Paquetes
     image: 'images/products/7/main.webp',
     images: [
         { id: 71, src: 'images/products/7/main.webp', alt: 'Paquete de Celebración', is_primary: true },
@@ -274,7 +278,7 @@ export const allProducts: Product[] = [
     stock: 30,
     has_variants: false,
     status: 'publicado',
-    category: findCat(5),
+    category: findCat(11), // Peluches
     image: 'images/products/101/main.webp',
     images: [
         { id: 1011, src: 'images/products/101/main.webp', alt: 'Peluche de Oso Clásico', is_primary: true },
@@ -294,7 +298,7 @@ export const allProducts: Product[] = [
     stock: 50,
     has_variants: false,
     status: 'publicado',
-    category: findCat(5),
+    category: findCat(12), // Globos
     image: 'images/products/102/main.webp',
     images: [
         { id: 1021, src: 'images/products/102/main.webp', alt: 'Globo Te Quiero', is_primary: true },
