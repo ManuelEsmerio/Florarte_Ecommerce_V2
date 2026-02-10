@@ -59,6 +59,7 @@ export function CategoryPageClient({
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
   const [allOccasions, setAllOccasions] = useState<Occasion[]>([]);
+  const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -80,8 +81,9 @@ export function CategoryPageClient({
         const homeData = await handleApiResponse(homeDataRes);
         
         setAllProducts(productsData.products || []);
-        setAllCategories(productsData.categories || homeData.categories || []);
+        setAllCategories(homeData.categories || []);
         setAllOccasions(homeData.occasions || []);
+        setAllTags(homeData.tags || []);
         setAnnouncements(homeData.announcements || []);
 
     } catch (error) {
@@ -100,6 +102,8 @@ export function CategoryPageClient({
   const [searchTerm, setSearchTerm] = useState('');
   const [priceRange, setPriceRange] = useState<[number]>([5000]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedOccasions, setSelectedOccasions] = useState<string[]>(initialOccasionSlug ? [initialOccasionSlug] : []);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<SortOption>('recommended');
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -135,7 +139,9 @@ export function CategoryPageClient({
   useEffect(() => {
     setPriceRange([maxPrice]);
     setSelectedCategories([]);
-  }, [maxPrice, currentCategory, subcategories, pageType, currentOccasion]);
+    setSelectedOccasions(initialOccasionSlug ? [initialOccasionSlug] : []);
+    setSelectedTags([]);
+  }, [maxPrice, currentCategory, subcategories, pageType, currentOccasion, initialOccasionSlug]);
   
   useEffect(() => {
     const filterAndSortProducts = () => {
@@ -173,13 +179,16 @@ export function CategoryPageClient({
             } else if (isFilteringSubcategories) {
                 categoryMatch = categoriesToFilter.includes(product.category.slug);
             }
+            
+            const occasionMatch = selectedOccasions.length === 0 || product.occasions?.some(occ => selectedOccasions.includes(occ.slug));
+            const tagMatch = selectedTags.length === 0 || product.tags?.some(tag => selectedTags.includes(tag.name));
 
-            let occasionMatch = true;
+            let initialOccasionMatch = true;
             if(pageType === 'occasion' && currentOccasion) {
-                occasionMatch = product.occasions?.some(o => o.id === currentOccasion.id) || false;
+                initialOccasionMatch = product.occasions?.some(o => o.id === currentOccasion.id) || false;
             }
 
-            return searchMatch && priceMatch && categoryMatch && occasionMatch;
+            return searchMatch && priceMatch && categoryMatch && occasionMatch && tagMatch && initialOccasionMatch;
         });
 
         const sorted = [...filtered].sort((a, b) => {
@@ -205,7 +214,7 @@ export function CategoryPageClient({
     };
 
     filterAndSortProducts();
-  }, [searchTerm, priceRange, selectedCategories, sortOption, allProducts, allCategories, pageType, currentOccasion]);
+  }, [searchTerm, priceRange, selectedCategories, selectedOccasions, selectedTags, sortOption, allProducts, allCategories, pageType, currentOccasion]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -249,6 +258,20 @@ export function CategoryPageClient({
     });
   };
 
+  const handleOccasionChange = (slug: string) => {
+    setSelectedOccasions(prev => {
+        const newSelection = prev.includes(slug) ? prev.filter(s => s !== slug) : [...prev, slug];
+        return newSelection;
+    });
+  };
+
+  const handleTagChange = (name: string) => {
+      setSelectedTags(prev => {
+        const newSelection = prev.includes(name) ? prev.filter(n => n !== name) : [...prev, name];
+        return newSelection;
+      });
+  };
+
   const itemsWithAds = useMemo(() => {
     if (pageType !== 'all' || announcements.length === 0) {
       return filteredClientProducts;
@@ -284,7 +307,7 @@ export function CategoryPageClient({
   };
 
   const mainCategories = useMemo(() => {
-    return allCategories.filter(c => !c.parent_id && c.slug !== 'complementos');
+    return allCategories.filter(c => !c.parent_id);
   }, [allCategories]);
 
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
@@ -389,7 +412,7 @@ export function CategoryPageClient({
               <aside className="md:col-span-1 animate-fade-in-up">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Filter className="w-5 h-5"/>Filtrar</CardTitle>
+                    <CardTitle className="flex items-center gap-2"><Filter className="w-5 h-5 text-primary"/>Filtrar</CardTitle>
                   </CardHeader>
                   {isLoading ? (
                       <CardContent className="space-y-6">
@@ -421,12 +444,11 @@ export function CategoryPageClient({
                     
                      {pageType === 'all' && (
                        <div className="space-y-4">
-                          <h3 className="font-semibold -mb-2">Categoría</h3>
+                          <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Categoría</h3>
                           <div className="space-y-2">
                              {mainCategories.map(cat => {
                                  const subCats = getSubcategories(cat.id);
-                                 const allChildrenSelected = subCats.length > 0 && subCats.every(s => selectedCategories.includes(s.slug));
-                                 const isParentSelected = selectedCategories.includes(cat.slug) || allChildrenSelected;
+                                 const isParentSelected = selectedCategories.includes(cat.slug);
                                   return (
                                       <div key={cat.id}>
                                           <div className="flex items-center space-x-2">
@@ -451,7 +473,7 @@ export function CategoryPageClient({
                      )}
 
                     <div>
-                      <h3 className="font-semibold mb-4">Precio</h3>
+                      <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider mb-4">Precio</h3>
                       <Slider
                           max={maxPrice}
                           step={50}
@@ -462,6 +484,29 @@ export function CategoryPageClient({
                           <span>$0</span>
                           <span>${priceRange[0]}</span>
                       </div>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Ocasión</h3>
+                        <div className="flex flex-wrap gap-2">
+                            {allOccasions.map(occ => (
+                                <Button key={occ.id} variant={selectedOccasions.includes(occ.slug) ? 'default' : 'outline'} size="sm" onClick={() => handleOccasionChange(occ.slug)}>
+                                    {occ.name}
+                                </Button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Etiquetas</h3>
+                        <div className="space-y-2">
+                            {allTags.map(tag => (
+                                <div key={tag.id} className="flex items-center space-x-2">
+                                    <Checkbox id={`tag-${tag.id}`} checked={selectedTags.includes(tag.name)} onCheckedChange={() => handleTagChange(tag.name)} />
+                                    <Label htmlFor={`tag-${tag.id}`} className="font-normal">{tag.name}</Label>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                   </CardContent>
                   )}
