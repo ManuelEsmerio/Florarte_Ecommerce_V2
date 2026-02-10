@@ -23,10 +23,10 @@ export async function GET() {
       announcements,
       tags,
     ] = await Promise.all([
-      categoryService.getHomePageCategories(),
+      categoryService.getAllCategories(), // CORREGIDO: Ahora obtiene todas las categorías para los filtros.
       testimonialService.getApprovedTestimonials(),
       occasionService.getAllOccasions(),
-      getActiveAnnouncements(), // Usamos la nueva función
+      getActiveAnnouncements(),
       tagService.getAllTags(),
     ]);
 
