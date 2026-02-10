@@ -20,35 +20,48 @@ export default function CookiesPolicyPage() {
                 <strong>Última actualización:</strong> 26 de julio de 2024
               </p>
               <p>
-                Este Aviso de Cookies explica cómo <strong>Florería Florarte</strong> ("nosotros", "nuestro") utiliza cookies y tecnologías similares para reconocerte cuando visitas nuestro sitio web en floreriaflorarte.com. Explica qué son estas tecnologías y por qué las usamos, así como tus derechos para controlar nuestro uso de ellas.
+                Florería Florarte informa a los usuarios del sitio web floreriaflorarte.com sobre el uso de cookies y tecnologías similares, en cumplimiento con la legislación aplicable en materia de protección de datos personales.
+              </p>
+              <p>
+                El presente Aviso tiene como finalidad explicar qué son las cookies, cómo las utilizamos y las opciones disponibles para que usted pueda gestionarlas.
               </p>
               
-              <h2 className="text-xl font-semibold text-foreground pt-4">1. ¿Qué es una cookie?</h2>
+              <h2 className="text-xl font-semibold text-foreground pt-4">1. ¿Qué son las cookies?</h2>
               <p>
-                Una cookie es un pequeño archivo de texto que un sitio web guarda en tu computadora o dispositivo móvil cuando visitas el sitio. Permite que el sitio web recuerde tus acciones y preferencias (como inicio de sesión, idioma, tamaño de fuente y otras preferencias de visualización) durante un período de tiempo, para que no tengas que volver a introducirlas cada vez que regresas al sitio o navegas de una página a otra.
+                Las cookies son pequeños archivos de texto que se almacenan en su dispositivo al visitar un sitio web. Permiten reconocer su navegador, recordar sus preferencias y mejorar su experiencia de navegación.
               </p>
 
-              <h2 className="text-xl font-semibold text-foreground pt-4">2. ¿Por qué usamos cookies?</h2>
-              <p>Utilizamos cookies por varias razones, que se detallan a continuación:</p>
+              <h2 className="text-xl font-semibold text-foreground pt-4">2. Tipos de cookies que utilizamos</h2>
+              <p>En nuestro sitio web utilizamos las siguientes categorías:</p>
                <ul>
-                <li><strong>Cookies Esenciales:</strong> Son estrictamente necesarias para proporcionarte los servicios disponibles a través de nuestro sitio web y para usar algunas de sus funciones, como el acceso a áreas seguras y el funcionamiento del carrito de compras.</li>
-                <li><strong>Cookies de Rendimiento y Funcionalidad:</strong> Estas cookies se utilizan para mejorar el rendimiento y la funcionalidad de nuestro sitio web, pero no son esenciales para su uso. Sin embargo, sin estas cookies, ciertas funcionalidades (como recordar los productos en tu carrito) pueden no estar disponibles.</li>
-                <li><strong>Cookies de Análisis y Personalización:</strong> Recopilan información que se utiliza de forma agregada para ayudarnos a comprender cómo se utiliza nuestro sitio web o cuán efectivas son nuestras campañas de marketing, o para ayudarnos a personalizar nuestro sitio web para ti.</li>
-                <li><strong>Cookies de Publicidad:</strong> Se utilizan para hacer que los mensajes publicitarios sean más relevantes para ti. Realizan funciones como evitar que el mismo anuncio vuelva a aparecer continuamente y, en algunos casos, seleccionar anuncios que se basan en tus intereses.</li>
+                <li><strong>a) Cookies necesarias:</strong> Permiten el funcionamiento básico del sitio, incluyendo acceso a áreas seguras, carrito de compras y procesos de pago.</li>
+                <li><strong>b) Cookies de funcionalidad:</strong> Facilitan recordar preferencias del usuario, historial de navegación y configuraciones personalizadas.</li>
+                <li><strong>c) Cookies de análisis:</strong> Nos ayudan a conocer el uso del sitio mediante estadísticas anónimas, como páginas visitadas, tiempo de permanencia y patrones de navegación. Podemos utilizar herramientas como Google Analytics u otras similares.</li>
+                <li><strong>d) Cookies de publicidad:</strong> Permiten mostrar contenido promocional relevante, incluyendo anuncios basados en intereses, a través de plataformas de terceros.</li>
               </ul>
               
-              <h2 className="text-xl font-semibold text-foreground pt-4">3. Tipos de Cookies que Utilizamos</h2>
-              <h4>Cookies de Sesión</h4>
-              <p>Son cookies temporales que permanecen en el archivo de cookies de tu navegador hasta que abandonas el sitio. Son esenciales para el correcto funcionamiento de ciertas aplicaciones o funcionalidades del sitio.</p>
-              <h4>Cookies Persistentes</h4>
-              <p>Son cookies que permanecen en tu dispositivo durante un período de tiempo más largo (la duración depende de la vida útil de la cookie específica y de la configuración de tu navegador). Se activan cada vez que visitas el sitio que creó esa cookie en particular.</p>
+              <h2 className="text-xl font-semibold text-foreground pt-4">3. Cookies de terceros</h2>
+              <p>Algunas cookies pueden ser gestionadas por proveedores externos, tales como plataformas de análisis, redes sociales o servicios publicitarios. Estos terceros son responsables de sus propias políticas de privacidad.</p>
              
-              <h2 className="text-xl font-semibold text-foreground pt-4">4. ¿Cómo puedes controlar las cookies?</h2>
-              <p>Tienes derecho a decidir si aceptas o rechazas las cookies. Puedes ejercer tus preferencias de cookies a través de nuestro banner de consentimiento de cookies.</p>
-              <p>Además, puedes configurar o modificar los controles de tu navegador web para aceptar o rechazar cookies. Si eliges rechazar las cookies, aún puedes usar nuestro sitio web, aunque tu acceso a algunas funcionalidades y áreas puede estar restringido.</p>
+              <h2 className="text-xl font-semibold text-foreground pt-4">4. Consentimiento</h2>
+              <p>Al acceder por primera vez al sitio, se mostrará un banner de consentimiento mediante el cual podrá aceptar, rechazar o configurar el uso de cookies no esenciales.</p>
+              <p>Usted puede modificar o revocar su consentimiento en cualquier momento desde la configuración de su navegador o mediante las herramientas disponibles en el sitio.</p>
 
-               <h2 className="text-xl font-semibold text-foreground pt-4">5. Cambios a este Aviso de Cookies</h2>
-               <p>Podemos actualizar este Aviso de Cookies de vez en cuando para reflejar, por ejemplo, cambios en las cookies que utilizamos o por otras razones operativas, legales o regulatorias. Por lo tanto, te recomendamos que visites este Aviso de Cookies regularmente para mantenerte informado sobre nuestro uso de cookies y tecnologías relacionadas.</p>
+               <h2 className="text-xl font-semibold text-foreground pt-4">5. Control de cookies</h2>
+               <p>Puede configurar su navegador para:</p>
+                <ul>
+                    <li>Aceptar todas las cookies</li>
+                    <li>Rechazar cookies</li>
+                    <li>Eliminar cookies existentes</li>
+                    <li>Recibir alertas antes de aceptar cookies</li>
+                </ul>
+                <p>La desactivación de cookies puede afectar el funcionamiento del sitio.</p>
+                
+               <h2 className="text-xl font-semibold text-foreground pt-4">6. Relación con datos personales</h2>
+                <p>Algunas cookies pueden recopilar información considerada como dato personal conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Dicho tratamiento se rige por nuestro Aviso de Privacidad Integral.</p>
+
+               <h2 className="text-xl font-semibold text-foreground pt-4">7. Actualizaciones</h2>
+               <p>Florería Florarte podrá modificar este Aviso en cualquier momento. Cualquier cambio será publicado en el sitio web y entrará en vigor a partir de su publicación.</p>
             </CardContent>
           </Card>
         </div>
