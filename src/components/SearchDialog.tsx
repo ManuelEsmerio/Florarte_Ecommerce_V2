@@ -23,7 +23,7 @@ import { useCart } from '@/context/CartContext';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipProvider, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { Skeleton } from './ui/skeleton';
-import { apiFetch } from '@/app/api/apiFetch';
+import { useAuth } from '@/context/AuthContext';
 
 // Creamos un tipo para los resultados de búsqueda que pueden ser productos o variantes
 type SearchResult = Product & {
@@ -49,6 +49,7 @@ const SearchResultItemSkeleton = () => (
 export function SearchDialog() {
   const { cart, addToCart, removeFromCartByProductId, isAddingToCart } = useCart();
   const { toast } = useToast();
+  const { apiFetch } = useAuth();
   
   const [isOpen, setIsOpen] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
@@ -70,7 +71,7 @@ export function SearchDialog() {
       if (isOpen && allProducts.length === 0 && !isLoadingProducts) {
         setIsLoadingProducts(true);
         try {
-          const res = await apiFetch('/api/admin/products'); // Usamos el endpoint de admin que trae todo
+          const res = await apiFetch('/api/products?all=true');
           const data = await handleApiResponse(res);
           setAllProducts(data.products || []);
         } catch (error) {
@@ -82,7 +83,7 @@ export function SearchDialog() {
       }
     };
     fetchProducts();
-  }, [isOpen, allProducts.length, isLoadingProducts]);
+  }, [isOpen, allProducts.length, isLoadingProducts, apiFetch, toast]);
 
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import { categoryService } from '@/services/categoryService';
  * GET /api/products
  * Endpoint público para obtener productos con paginación.
  * Acepta parámetros para filtrar por categoría o por una lista de slugs.
+ * Acepta el parámetro 'all=true' para devolver todos los productos para la búsqueda.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -16,6 +17,18 @@ export async function GET(req: NextRequest) {
     const slugsParam = searchParams.get('slugs');
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '25', 10);
+    const fetchAll = searchParams.get('all') === 'true';
+
+    if (fetchAll) {
+      // Devuelve todos los productos activos para la funcionalidad de búsqueda.
+      const adminProductData = await productService.getAdminProductList();
+      const activeProducts = adminProductData.products.filter(p => !p.is_deleted);
+      return successResponse({
+        products: activeProducts,
+        total: activeProducts.length,
+        categories: adminProductData.categories, 
+      });
+    }
 
     let productsPromise;
     let totalPromise;
