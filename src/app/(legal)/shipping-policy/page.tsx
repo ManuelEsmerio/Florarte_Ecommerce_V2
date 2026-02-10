@@ -29,11 +29,11 @@ export default function ShippingPolicyPage() {
               </p>
               <h2 className="text-xl font-semibold text-foreground pt-4">3. Costos de Envío</h2>
               <p>
-                El costo de envío se calculará automáticamente durante el proceso de checkout, basado en la dirección de entrega. Podrían aplicarse cargos adicionales para entregas en zonas de difícil acceso.
+                El costo de envío se calculará automáticamente durante el proceso de checkout, basado en la dirección y código postal de entrega. Te invitamos a revisar nuestra tabla de costos de envío por zona para tener una referencia clara antes de iniciar tu compra. Podrían aplicarse cargos adicionales para entregas en zonas de difícil acceso.
               </p>
                <h2 className="text-xl font-semibold text-foreground pt-4">4. Proceso de Entrega</h2>
               <p>
-                Es responsabilidad del cliente proporcionar una dirección de entrega correcta y completa. En caso de que el destinatario no se encuentre en el domicilio, nuestro repartidor intentará contactarlo por teléfono. Si no es posible completar la entrega, el arreglo floral regresará a nuestra tienda y se podrá programar un segundo intento de entrega con un costo adicional.
+                Es responsabilidad del cliente proporcionar una dirección de entrega correcta y completa, incluyendo referencias si es posible. En caso de que el destinatario no se encuentre en el domicilio, nuestro repartidor intentará contactarlo por teléfono. Si no es posible completar la entrega, el arreglo floral regresará a nuestra tienda y se podrá programar un segundo intento de entrega con un costo adicional.
               </p>
                <h2 className="text-xl font-semibold text-foreground pt-4">5. Política de Sustitución</h2>
               <p>

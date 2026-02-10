@@ -20,12 +20,14 @@ export default function CancellationPolicyPage() {
                 <strong>Última actualización:</strong> 26 de julio de 2024
               </p>
               <p>
-                En Florería Florarte, nuestro objetivo es garantizar tu completa satisfacción. Entendemos que pueden surgir situaciones que requieran una cancelación o una devolución. A continuación, detallamos nuestras políticas.
+                En Florería Florarte, nuestro objetivo es garantizar tu completa satisfacción. Entendemos que pueden surgir situaciones que requieran una cancelación o una devolución. A continuación, detallamos nuestras políticas, diseñadas para ser justas tanto para nuestros clientes como para la naturaleza perecedera de nuestros productos.
               </p>
               
               <h2 className="text-xl font-semibold text-foreground pt-4">1. Política de Cancelación</h2>
               <p>Podrás cancelar tu pedido desde tu cuenta siempre y cuando se encuentre en el estatus de "Pendiente". Al cancelar tu pedido, la devolución se emitirá al mismo método de pago con el que hiciste el pedido.</p>
-              <p>Una vez que tu pedido se encuentre en el estatus de “En Proceso” o posteriores, ya no será posible cancelarlo porque ya ha sido creado en taller o está cerca de ser entregado.</p>
+              <p>
+                Una vez que tu pedido se encuentre en el estatus de “En Proceso” o posteriores, ya no será posible cancelarlo. Esto se debe a que nuestros arreglos florales son <strong>productos perecederos</strong> y se preparan con anticipación para garantizar su frescura y entrega puntual.
+              </p>
               <p>
                 Si tu pedido fue realizado con menos de 24 horas de antelación a la fecha de entrega, no podrás cancelarlo automáticamente desde tu cuenta. En este caso, deberás <a href="/contact" className="text-primary hover:underline">contactarnos</a> inmediatamente para que nuestro equipo evalúe la posibilidad de cancelación.
               </p>

@@ -21,18 +21,18 @@ export default function PrivacyPolicyPage() {
                 <strong>Última actualización:</strong> 26 de julio de 2024
               </p>
               <p>
-                De conformidad con lo dispuesto en la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP), <strong>Florería Florarte</strong> (en adelante "El Responsable"), con domicilio fiscal en Av. Sixto Gorjón #68, Colonia Centro, C.P. 46400, Tequila, Jalisco, México y con RFC: FLOA850401XXX, es responsable del tratamiento y protección de sus datos personales.
+                De conformidad con lo dispuesto en la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP), <strong>Florería Florarte</strong> (en adelante "El Responsable"), con domicilio fiscal en Av. Sixto Gorjón #68, Colonia Centro, C.P. 46400, Tequila, Jalisco, México y con RFC: <strong>[INSERTAR RFC REAL AQUÍ]</strong>, es responsable del tratamiento y protección de sus datos personales.
               </p>
               <h2 className="text-xl font-semibold text-foreground pt-4">1. ¿Qué datos personales recabamos?</h2>
               <p>
                 Para llevar a cabo las finalidades descritas en este aviso, recabamos las siguientes categorías de datos personales:
               </p>
               <ul>
-                <li><strong>Datos de Identificación:</strong> Nombre completo, firma.</li>
+                <li><strong>Datos de Identificación:</strong> Nombre completo.</li>
                 <li><strong>Datos de Contacto:</strong> Correo electrónico, número de teléfono, domicilio de entrega (calle, número, colonia, código postal, ciudad, estado).</li>
-                <li><strong>Datos Fiscales:</strong> Registro Federal de Contribuyentes (RFC), domicilio fiscal (en caso de requerir factura).</li>
+                <li><strong>Datos Fiscales:</strong> Registro Federal de Contribuyentes (RFC), Razón Social, domicilio fiscal y régimen fiscal (en caso de requerir factura).</li>
                 <li><strong>Datos Transaccionales:</strong> Información de pagos (no almacenamos números de tarjeta de crédito, estos son procesados por nuestros proveedores de pago certificados), historial de compras.</li>
-                <li><strong>Datos de Uso del Sitio Web:</strong> Dirección IP, tipo de navegador, sistema operativo, y datos recolectados a través de cookies y otras tecnologías (ver nuestro Aviso de Cookies).</li>
+                <li><strong>Datos de Uso del Sitio Web:</strong> Dirección IP, tipo de navegador, sistema operativo, y datos recolectados a través de cookies y otras tecnologías (ver nuestro <Link href="/cookies-policy" className="text-primary hover:underline">Aviso de Cookies</Link>).</li>
               </ul>
               
               <h2 className="text-xl font-semibold text-foreground pt-4">2. ¿Para qué fines utilizamos sus datos personales?</h2>
@@ -55,26 +55,28 @@ export default function PrivacyPolicyPage() {
                 <li>Personalizar su experiencia de navegación en nuestro sitio web.</li>
               </ul>
               <p>
-                Si no desea que sus datos personales sean tratados para estas finalidades secundarias, puede manifestar su negativa enviando un correo a <a href="mailto:soporte@floreriaflorarte.com">soporte@floreriaflorarte.com</a>.
+                Si no desea que sus datos personales sean tratados para estas finalidades secundarias, puede manifestar su negativa enviando un correo a <a href="mailto:soporte@floreriaflorarte.com" className="text-primary hover:underline">soporte@floreriaflorarte.com</a>, indicando su nombre completo y su deseo de ser excluido de las finalidades secundarias.
               </p>
 
                <h2 className="text-xl font-semibold text-foreground pt-4">3. ¿Con quién compartimos su información?</h2>
                <p>Le informamos que sus datos personales son compartidos dentro del país con las siguientes personas, empresas, organizaciones o autoridades distintas a nosotros, para los siguientes fines:</p>
                 <ul>
-                    <li><strong>Proveedores de Servicios de Pago (ej. Stripe, PayPal):</strong> Para procesar de forma segura sus transacciones.</li>
-                    <li><strong>Empresas de Mensajería y Logística:</strong> Para realizar la entrega de sus pedidos.</li>
+                    <li><strong>Proveedores de Servicios de Pago (ej. Stripe, PayPal):</strong> Para procesar de forma segura sus transacciones y prevenir fraudes.</li>
+                    <li><strong>Empresas de Mensajería y Logística:</strong> Para coordinar y realizar la entrega de sus pedidos a la dirección indicada.</li>
+                    <li><strong>Servicio de Administración Tributaria (SAT):</strong> En caso de solicitar factura, para cumplir con las obligaciones fiscales correspondientes a la emisión de CFDI.</li>
                     <li><strong>Autoridades competentes:</strong> En caso de ser requerido por una orden judicial o disposición legal.</li>
                 </ul>
                 <p>No requerimos su consentimiento para estas transferencias, ya que son necesarias para cumplir con las obligaciones derivadas de la relación jurídica con usted, de conformidad con el artículo 37 de la LFPDPPP.</p>
 
                <h2 className="text-xl font-semibold text-foreground pt-4">4. Derechos ARCO (Acceso, Rectificación, Cancelación y Oposición)</h2>
               <p>
-                Usted tiene derecho a Acceder a sus datos personales, solicitar su Rectificación en caso de ser inexactos, pedir su Cancelación cuando considere que no se utilizan adecuadamente, así como Oponerse a su tratamiento para fines específicos. Para ejercer sus derechos ARCO, por favor envíe una solicitud por escrito al correo <a href="mailto:soporte@floreriaflorarte.com">soporte@floreriaflorarte.com</a>, la cual deberá contener:
+                Usted tiene derecho a Acceder a sus datos personales, solicitar su Rectificación en caso de ser inexactos, pedir su Cancelación cuando considere que no se utilizan adecuadamente, así como Oponerse a su tratamiento para fines específicos. Para ejercer sus derechos ARCO, por favor envíe una solicitud por escrito al correo <a href="mailto:soporte@floreriaflorarte.com" className="text-primary hover:underline">soporte@floreriaflorarte.com</a>, la cual deberá contener y acompañar lo siguiente:
               </p>
               <ul>
-                  <li>Nombre completo del titular.</li>
-                  <li>Documento que acredite su identidad (ej. INE, pasaporte).</li>
-                  <li>Descripción clara y precisa de los datos sobre los que busca ejercer su derecho.</li>
+                  <li>El nombre del titular y domicilio u otro medio para comunicarle la respuesta a su solicitud.</li>
+                  <li>Los documentos que acrediten la identidad o, en su caso, la representación legal del titular (ej. copia de INE, pasaporte o cédula profesional).</li>
+                  <li>La descripción clara y precisa de los datos personales respecto de los que se busca ejercer alguno de los derechos antes mencionados.</li>
+                  <li>Cualquier otro elemento o documento que facilite la localización de los datos personales.</li>
               </ul>
               <p>Nos comunicaremos con usted en un plazo máximo de 20 días hábiles para informarle sobre la procedencia de su solicitud, y si resulta procedente, se hará efectiva dentro de los 15 días hábiles siguientes a la fecha en que se comunique la respuesta.</p>
 
