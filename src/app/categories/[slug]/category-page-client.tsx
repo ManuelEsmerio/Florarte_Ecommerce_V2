@@ -24,7 +24,6 @@ import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
 import { Search, Loader2, Filter, SlidersHorizontal, X } from 'lucide-react';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { useSearchParams } from 'next/navigation';
 import {
   Select,
   SelectContent,
@@ -32,14 +31,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
@@ -57,13 +48,9 @@ export function CategoryPageClient({
 }: CategoryPageClientProps) {
   
   const { apiFetch } = useAuth();
-  const searchParams = useSearchParams();
-  const occasionSlugFromUrl = searchParams.get('occasion');
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
-  const [allOccasions, setAllOccasions] = useState<Occasion[]>([]);
-  const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -85,9 +72,8 @@ export function CategoryPageClient({
         const homeData = await handleApiResponse(homeDataRes);
         
         setAllProducts(productsData.products || []);
-        setAllCategories(homeData.categories || productsData.categories || []);
-        setAllOccasions(homeData.occasions || []);
-        setAllTags(homeData.tags || []);
+        // Prioritize the full category list from the products API call
+        setAllCategories(productsData.categories || homeData.categories || []);
         setAnnouncements(homeData.announcements || []);
 
     } catch (error) {
@@ -106,8 +92,6 @@ export function CategoryPageClient({
   const [searchTerm, setSearchTerm] = useState('');
   const [priceRange, setPriceRange] = useState<[number]>([5000]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedOccasions, setSelectedOccasions] = useState<string[]>(occasionSlugFromUrl ? [occasionSlugFromUrl] : []);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<SortOption>('recommended');
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -136,9 +120,7 @@ export function CategoryPageClient({
   useEffect(() => {
     setPriceRange([maxPrice]);
     setSelectedCategories([]);
-    setSelectedOccasions(occasionSlugFromUrl ? [occasionSlugFromUrl] : []);
-    setSelectedTags([]);
-  }, [maxPrice, currentCategory, subcategories, pageType, occasionSlugFromUrl]);
+  }, [maxPrice, currentCategory, subcategories, pageType]);
   
   useEffect(() => {
     const filterAndSortProducts = () => {
@@ -176,11 +158,8 @@ export function CategoryPageClient({
             } else if (isFilteringSubcategories) {
                 categoryMatch = categoriesToFilter.includes(product.category.slug);
             }
-            
-            const occasionMatch = selectedOccasions.length === 0 || (product.occasions || []).some(o => selectedOccasions.includes(o.slug));
-            const tagMatch = selectedTags.length === 0 || (product.tags || []).some(t => selectedTags.includes(t.name));
 
-            return searchMatch && priceMatch && categoryMatch && occasionMatch && tagMatch;
+            return searchMatch && priceMatch && categoryMatch;
         });
 
         const sorted = [...filtered].sort((a, b) => {
@@ -206,7 +185,7 @@ export function CategoryPageClient({
     };
 
     filterAndSortProducts();
-  }, [searchTerm, priceRange, selectedCategories, selectedOccasions, selectedTags, sortOption, allProducts, allCategories, pageType]);
+  }, [searchTerm, priceRange, selectedCategories, sortOption, allProducts, allCategories, pageType]);
 
 
   const handleCategoryChange = (slug: string) => {
@@ -250,15 +229,6 @@ export function CategoryPageClient({
     });
   };
 
-  const handleMultiselectChange = (setter: React.Dispatch<React.SetStateAction<string[]>>) => (id: string) => {
-    setter(prev => {
-        const newSelection = prev.includes(id)
-            ? prev.filter(i => i !== id)
-            : [...prev, id];
-        return newSelection;
-    });
-  };
-
   const itemsWithAds = useMemo(() => {
     if (pageType !== 'all' || announcements.length === 0) {
       return filteredClientProducts;
@@ -292,11 +262,6 @@ export function CategoryPageClient({
     setSelectedProduct(product);
     setIsQuickViewOpen(true);
   };
-  
-  const clearSpecificFilters = () => {
-    setSelectedOccasions(occasionSlugFromUrl ? [occasionSlugFromUrl] : []);
-    setSelectedTags([]);
-  }
 
   const mainCategories = useMemo(() => {
     if (pageType === 'category' && categorySlug === 'complementos') {
@@ -309,13 +274,6 @@ export function CategoryPageClient({
   const getSubcategories = (parentId: number) => allCategories.filter(c => c.parent_id === parentId);
 
   const { pageTitle, pageDescription } = useMemo(() => {
-    if (occasionSlugFromUrl) {
-      const occasion = allOccasions.find(o => o.slug === occasionSlugFromUrl);
-      return {
-        pageTitle: occasion?.name || 'Ocasión Especial',
-        pageDescription: occasion?.description || 'Encuentra el regalo perfecto para esta ocasión.'
-      }
-    }
     if (pageType === 'category' && currentCategory) {
       return {
         pageTitle: currentCategory.name,
@@ -327,7 +285,7 @@ export function CategoryPageClient({
       pageTitle: 'Todos los Productos',
       pageDescription: 'Descubre toda la magia floral en un solo lugar. Explora nuestra colección completa de flores, arreglos y detalles que transforman cada momento en especial.'
     }
-  }, [occasionSlugFromUrl, pageType, currentCategory, allOccasions]);
+  }, [pageType, currentCategory]);
 
   return (
     <>
@@ -338,18 +296,7 @@ export function CategoryPageClient({
                         <BreadcrumbLink href="/">Inicio</BreadcrumbLink>
                     </BreadcrumbItem>
                     
-                    {occasionSlugFromUrl ? (
-                        <>
-                            <BreadcrumbSeparator />
-                            <BreadcrumbItem>
-                                <span className="font-normal text-muted-foreground">Ocasiones</span>
-                            </BreadcrumbItem>
-                            <BreadcrumbSeparator />
-                            <BreadcrumbItem>
-                                <BreadcrumbPage>{isLoading ? <Skeleton className="h-5 w-32" /> : pageTitle}</BreadcrumbPage>
-                            </BreadcrumbItem>
-                        </>
-                    ) : pageType === 'category' && currentCategory ? (
+                    {pageType === 'category' && currentCategory ? (
                         <>
                             <BreadcrumbSeparator />
                             <BreadcrumbItem>
@@ -398,38 +345,6 @@ export function CategoryPageClient({
                   </Button>
               </div>
               <div className="flex items-center gap-2 flex-wrap justify-end w-full md:w-auto">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-9"><SlidersHorizontal className="mr-2 h-4 w-4" /> Ocasión</Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {allOccasions.map(o => (
-                      <DropdownMenuCheckboxItem key={o.id} checked={selectedOccasions.includes(o.slug)} onCheckedChange={() => handleMultiselectChange(setSelectedOccasions)(o.slug)}>
-                        {o.name}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-9"><SlidersHorizontal className="mr-2 h-4 w-4" /> Etiquetas</Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {allTags.map(t => (
-                      <DropdownMenuCheckboxItem key={t.id} checked={selectedTags.includes(t.name)} onCheckedChange={() => handleMultiselectChange(setSelectedTags)(t.name)}>
-                        {t.name}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                {(selectedOccasions.length > (occasionSlugFromUrl ? 1 : 0) || selectedTags.length > 0) && (
-                  <Button variant="ghost" className="h-9 text-destructive hover:text-destructive" onClick={clearSpecificFilters}>
-                    <X className="mr-2 h-4 w-4"/>Limpiar filtros
-                  </Button>
-                )}
-
                 <div className="text-sm font-medium text-muted-foreground w-full md:w-auto text-right">
                   {isLoading ? <div><Skeleton className="h-5 w-24" /></div> : `${filteredClientProducts.length} productos`}
                 </div>
@@ -472,7 +387,7 @@ export function CategoryPageClient({
                           />
                       </div>
                     
-                     {(pageType === 'all' || (pageType === 'category' && categorySlug === 'complementos')) && !occasionSlugFromUrl ? (
+                     {(pageType === 'all' || (pageType === 'category' && categorySlug === 'complementos')) ? (
                        <div className="space-y-4">
                           <h3 className="font-semibold -mb-2">Categoría</h3>
                           <div className="space-y-2">
