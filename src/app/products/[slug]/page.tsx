@@ -44,11 +44,13 @@ async function getProductData(slug: string): Promise<{ product: Product, related
             return null;
         }
 
-        const [relatedProducts, complementProducts] = await Promise.all([
-            productService.findRelatedProducts(product.category.id, product.id),
+        const [relatedProducts, allComplementProducts] = await Promise.all([
+            productService.findRelatedProducts(product.category.id, product.id, 6),
             productService.getComplementProducts()
         ]);
         
+        const complementProducts = allComplementProducts.slice(0, 6);
+
         return { product, relatedProducts, complementProducts };
 
     } catch (error) {

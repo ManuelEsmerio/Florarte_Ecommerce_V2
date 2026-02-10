@@ -6,6 +6,14 @@ import dynamic from 'next/dynamic';
 import type { Product, ProductRow } from '@/lib/definitions';
 import { ProductCard } from './ProductCard';
 import { ProductCardSkeleton } from './ProductCardSkeleton';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
+
 
 // Dynamically import QuickView to avoid including it in the main bundle,
 // as it's only loaded when a user interacts with a product.
@@ -50,23 +58,36 @@ const ProductCarousel = ({
               {subtitle}
             </p>
         </div>
-        <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-8">
-          {isLoading ? (
-            Array.from({ length: 4 }).map((_, index) => (
-              <ProductCardSkeleton key={index} />
-            ))
-          ) : (
-            products.map((product, index) => (
-              <ProductCard
-                key={product.variantId ? `v-${product.id}-${product.variantId}` : `p-${product.id}`}
-                product={product}
-                index={index}
-                onQuickViewOpen={handleQuickViewOpen}
-                variant={cardVariant}
-              />
-            ))
-          )}
-        </div>
+        <Carousel
+          opts={{
+            align: 'start',
+            loop: products.length > 4, // Loop if there are more items than visible on desktop
+          }}
+          className="w-full"
+        >
+          <CarouselContent className="-ml-4">
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, index) => (
+                <CarouselItem key={index} className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
+                  <ProductCardSkeleton />
+                </CarouselItem>
+              ))
+            ) : (
+              products.map((product, index) => (
+                <CarouselItem key={product.variantId ? `v-${product.id}-${product.variantId}` : `p-${product.id}`} className="pl-4 basis-1/2 sm:basis-1/3 lg:basis-1/4">
+                  <ProductCard
+                    product={product}
+                    index={index}
+                    onQuickViewOpen={handleQuickViewOpen}
+                    variant={cardVariant}
+                  />
+                </CarouselItem>
+              ))
+            )}
+          </CarouselContent>
+          <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden sm:flex" />
+          <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2 hidden sm:flex" />
+        </Carousel>
       </div>
     </div>
      {selectedProduct && (
