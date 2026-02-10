@@ -16,7 +16,7 @@
 //    - DB_USER
 //    - DB_PASSWORD
 //    - DB_NAME
-// 4. Find and replace all imports from mock repositories (e.g., from '@/lib/data/..')
+// 4. Find and replace all mock repository logic (in src/repositories/*)
 //    with the original service logic that uses this database connection.
 
 /*
@@ -80,3 +80,26 @@ export default {
     getConnection: () => getPool().getConnection(),
 };
 */
+
+// Mock implementation to avoid breaking imports that are not yet refactored.
+// This allows for a gradual refactoring process.
+const dbMock = {
+    query: async (sql: string, params?: any[]): Promise<[any[], any]> => { 
+        console.warn("DB.query MOCK called. This should not happen in a fully mocked environment.");
+        return Promise.resolve([[], []]); 
+    },
+    execute: async (sql: string, params?: any[]): Promise<[any[], any]> => { 
+        console.warn("DB.execute MOCK called. This should not happen in a fully mocked environment.");
+        return Promise.resolve([[], []]); 
+    },
+    getConnection: async () => {
+        console.warn("DB.getConnection MOCK called. This should not happen in a fully mocked environment.");
+        return Promise.resolve({
+            query: async () => [[], []],
+            execute: async () => [[], []],
+            release: () => {},
+        });
+    }
+};
+
+export default dbMock;

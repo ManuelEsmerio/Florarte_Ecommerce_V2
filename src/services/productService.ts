@@ -1,216 +1,76 @@
 // src/services/productService.ts
-import { productRepository, type UpsertResult } from '../repositories/productRepository';
+import { productRepository } from '../repositories/productRepository';
 import { categoryRepository } from '../repositories/categoryRepository';
 import { occasionRepository } from '../repositories/occasionRepository';
 import { tagRepository } from '../repositories/tagRepository';
 import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
-import { saveProductImage, deleteLocalFile } from './file.service';
 import { getPublicUrlForPath } from '@/utils/file-utils';
-// import { dbWithAudit } from '@/lib/db';
 import { mapDbProductToProduct, mapDbComplementToProduct } from '../mappers/productMapper';
-import _ from 'lodash';
 
+// Mock de dbWithAudit, ya que no hay transacciones reales
 const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
 
-// Helper function to enrich multiple products at once for performance
-async function enrichProducts(dbProducts: DbProduct[]): Promise<Product[]> {
-    if (dbProducts.length === 0) return [];
-
-    const productIds = dbProducts.map(p => p.id);
-
-    const allVariants = await productRepository.findVariantsByProductIds(productIds);
-    const variantIds = allVariants.map(v => v.id);
-
-    const [
-        allImages,
-        allCategories,
-        allVariantImages,
-        allTags,
-        allOccasions,
-    ] = await Promise.all([
-        productRepository.findImagesByProductIds(productIds),
-        categoryRepository.findAll(),
-        productRepository.findImagesForVariantIds(variantIds),
-        productRepository.findTagsByProductIds(productIds),
-        productRepository.findOccasionsByProductIds(productIds),
-    ]);
-
-    const imagesByVariantId = new Map(allVariantImages.map(img => [img.variant_id, [...(allVariantImages.filter(i => i.variant_id === img.variant_id))]]));
-
-    return dbProducts.map(dbProduct => {
-        const mappedProduct = mapDbProductToProduct(dbProduct);
-        const category = allCategories.find(c => c.id === dbProduct.category_id);
-        const productImages = allImages.filter(img => img.product_id === dbProduct.id).map(img => ({ ...img, src: getPublicUrlForPath(img.src) }));
-        const primaryImage = productImages.find(img => img.is_primary) || productImages[0];
-        const tags = allTags.filter(t => t.product_id === dbProduct.id);
-        const occasions = allOccasions.filter(o => o.product_id === dbProduct.id);
-
-        const variants = allVariants
-            .filter(v => v.product_id === dbProduct.id)
-            .map(v => {
-                const variantImages = imagesByVariantId.get(v.id)?.map(img => ({ ...img, src: getPublicUrlForPath(img.src)})) || [];
-                return {
-                    ...v,
-                    specifications: typeof v.specifications === 'string' ? JSON.parse(v.specifications) : v.specifications,
-                    images: variantImages
-                };
-            });
-
-        return {
-            ...mappedProduct,
-            category: category || { id: dbProduct.category_id, name: 'Desconocida', slug: 'unknown', prefix: 'UNK', description: '', image_url: '', show_on_home: false },
-            image: primaryImage ? primaryImage.src : '/placehold.webp',
-            images: productImages,
-            tags,
-            occasions,
-            variants,
-        } as Product;
-    });
+// Helper para enriquecer productos con sus relaciones
+async function enrichProducts(dbProducts: Product[]): Promise<Product[]> {
+    // En el modo MOCK, los datos del producto ya vienen enriquecidos desde product-data.ts
+    // Esta función podría usarse para hacer joins simulados si los datos estuvieran separados.
+    // Por ahora, simplemente devuelve los productos tal cual.
+    return dbProducts.map(p => ({
+        ...p,
+        image: getPublicUrlForPath(p.image),
+        images: p.images?.map(img => ({...img, src: getPublicUrlForPath(img.src)})),
+        variants: p.variants?.map(v => ({
+            ...v,
+            images: v.images?.map(img => ({...img, src: getPublicUrlForPath(img.src)}))
+        }))
+    }));
 }
-
-
-const buildUpsertParams = (productData: any, originalProduct?: Product | null) => {
-    const isUpdate = !!originalProduct;
-
-    if (isUpdate && originalProduct) {
-        // En modo mock, simplemente devolvemos todos los datos para la actualización
-        return { ...productData, id: originalProduct.id };
-    }
-
-    // Si es creación, devolvemos el objeto completo
-    const nullifyPrice = (value: any) => (value === null || value === undefined || value === 0) ? null : value;
-    return {
-        id: Date.now(), // ID temporal para modo mock
-        name: productData.name,
-        slug: productData.slug,
-        description: productData.description,
-        short_description: productData.short_description,
-        care: productData.care,
-        category_id: productData.category_id,
-        allow_photo: productData.allow_photo ? 1 : 0,
-        photo_price: productData.photo_price,
-        price: productData.price,
-        sale_price: nullifyPrice(productData.sale_price),
-        stock: productData.stock,
-        has_variants: productData.has_variants ? 1 : 0,
-        status: productData.status,
-        specifications: productData.specifications,
-        tags: productData.tag_ids,
-        occasions: productData.occasion_ids,
-        images: productData.images,
-        variants: productData.variants,
-    };
-};
 
 export const productService = {
   async getAdminProductList() {
-    const [dbProducts, dbCategories, dbOccasions, dbTags] = await Promise.all([
+    const [
+      dbProducts, 
+      dbCategories, 
+      dbOccasions, 
+      dbTags
+    ] = await Promise.all([
       productRepository.findAllForAdmin(),
       categoryRepository.findAll(),
       occasionRepository.findAll(),
       tagRepository.findAll(),
     ]);
 
-    const categories = dbCategories.map(c => ({
-        ...c,
-        image_url: getPublicUrlForPath(c.image_url) || '',
-        show_on_home: !!c.show_on_home,
-    }));
-    
     const products = await enrichProducts(dbProducts);
 
-    return { products, categories, occasions: dbOccasions, tags: dbTags };
+    return { products, categories: dbCategories, occasions: dbOccasions, tags: dbTags };
   },
 
-  async createProduct(productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, creatorId: number): Promise<UpsertResult> {
-    const mainImageUrls = await Promise.all(
-        imageFiles.main.map(file => saveProductImage(file, `new-${Date.now()}`))
-    );
-    const mainImagesForDb = mainImageUrls.map((url, index) => ({
-        id: Date.now() + index, image_url: url, alt_text: productData.name, display_order: index + 1, is_primary: index === 0
-    }));
-
-    const variantsWithImages = await Promise.all(
-        (productData.variants || []).map(async (variant: any, index: number) => {
-            const variantImgData = imageFiles.variants.find(v => v.index === index);
-            const newImageUrls = await Promise.all(
-                (variantImgData?.files || []).map(file => saveProductImage(file, `new-var-${index}-${Date.now()}`))
-            );
-            const newImages = newImageUrls.map((url, imgIndex) => ({
-                id: Date.now() + index + imgIndex, image_url: url, alt_text: variant.name, display_order: imgIndex + 1, is_primary: imgIndex === 0
-            }));
-            return { ...variant, images: newImages };
-        })
-    );
-
-    const finalProductData = {
+  async createProduct(productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, creatorId: number): Promise<any> {
+    const enrichedData = {
         ...productData,
-        images: mainImagesForDb,
-        variants: variantsWithImages.map((v: any) => ({...v, sale_price: v.sale_price === 0 ? null : v.sale_price})),
-        sale_price: productData.sale_price === 0 ? null : productData.sale_price,
-    };
-    
-    const mockParams = buildUpsertParams(finalProductData);
-    
+        images: imageFiles.main.map(file => ({
+            src: URL.createObjectURL(file), alt: file.name, is_primary: true
+        })),
+        variants: productData.variants.map((v: any, index: number) => ({
+            ...v,
+            images: (imageFiles.variants.find(vf => vf.index === index)?.files || []).map(file => ({
+                src: URL.createObjectURL(file), alt: file.name, is_primary: true
+            }))
+        }))
+    }
     const result = await dbWithAudit(creatorId, async () => {
-      return productRepository.saveFull(mockParams);
+      return productRepository.saveFull(enrichedData);
     });
-    
     return result;
   },
 
-  async updateProduct(slug: string, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<UpsertResult> {
+  async updateProduct(slug: string, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<any> {
     const originalProduct = await this.getCompleteProductDetailsBySlug(slug);
-    if(!originalProduct) throw new Error('Producto original no encontrado para la actualización');
+    if (!originalProduct) throw new Error('Producto original no encontrado');
 
-    const mainImageUrls = await Promise.all(
-        (imageFiles.main || []).map(file => saveProductImage(file, `${originalProduct.slug}-main-${Date.now()}`))
-    );
-    
-    const existingMainImages = (productData.images || []).filter((img: any) => !img.isNew);
-    let displayOrderCounter = existingMainImages.length;
-    
-    const newMainImages = mainImageUrls.map((url, index) => ({
-        id: Date.now() + index, image_url: url, alt_text: productData.name, display_order: displayOrderCounter + index + 1, is_primary: false, isNew: true
-    }));
-
-    const finalMainImages = [...existingMainImages, ...newMainImages];
-
-    const variantsWithImages = await Promise.all(
-      (productData.variants || []).map(async (variant: any, index: number) => {
-        const variantImgData = imageFiles.variants.find(v => v.index === index);
-        const newImageUrls = await Promise.all(
-          (variantImgData?.files || []).map(file => saveProductImage(file, `${originalProduct.slug}-var-${index}-${Date.now()}`))
-        );
-
-        const existingVariantImages = (variant.images || []).filter((img: any) => !img.isNew);
-        let variantDisplayOrderCounter = existingVariantImages.length;
-
-        const newImages = newImageUrls.map((url, imgIndex) => ({
-          id: Date.now() + index + imgIndex, image_url: url, alt_text: variant.name, display_order: variantDisplayOrderCounter + imgIndex + 1, is_primary: false, isNew: true
-        }));
-        
-        return { ...variant, sale_price: variant.sale_price === 0 ? null : variant.sale_price, images: [...existingVariantImages, ...newImages] };
-      })
-    );
-
-    const finalProductData = {
-        ...productData,
-        images: finalMainImages,
-        variants: variantsWithImages,
-        sale_price: productData.sale_price === 0 ? null : productData.sale_price,
-    };
-    
-    const mockParams = buildUpsertParams(finalProductData, originalProduct);
-
-    if (!mockParams) {
-        return { id: originalProduct.id, code: originalProduct.code, slug: originalProduct.slug, result: 'ok', message: 'No se detectaron cambios.' };
-    }
-    
     const result = await dbWithAudit(editorId, async () => {
-        return productRepository.saveFull(mockParams);
+        return productRepository.saveFull({ ...productData, id: originalProduct.id });
     });
-
     return result;
   },
   
@@ -231,10 +91,9 @@ export const productService = {
 
   async getPublishedProducts(page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
     const offset = (page - 1) * limit;
-    const dbProducts = await productRepository.findAllPublished(limit, offset);
-    const total = await productRepository.countAllPublished();
-    const products = await enrichProducts(dbProducts);
-    return { products, total };
+    const allPublished = await productRepository.findAllPublished();
+    const products = await enrichProducts(allPublished.slice(offset, offset + limit));
+    return { products, total: allPublished.length };
   },
   
   async getProductsByIds(productIds: number[]): Promise<Product[]> {
@@ -245,11 +104,9 @@ export const productService = {
 
   async getPublishedProductsByCategory(categorySlug: string, page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
     const offset = (page - 1) * limit;
-
-    const dbProducts = await productRepository.findByCategorySlug(categorySlug, limit, offset);
-    const total = await productRepository.countByCategorySlug(categorySlug);
-    const products = await enrichProducts(dbProducts);
-    return { products, total };
+    const allProducts = await productRepository.findByCategorySlug(categorySlug);
+    const products = await enrichProducts(allProducts.slice(offset, offset + limit));
+    return { products, total: allProducts.length };
   },
   
   async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {
@@ -294,38 +151,20 @@ export const productService = {
   },
   
   async bulkSoftDelete(slugs: string[], deleterId: number): Promise<number> {
-    const productIds: number[] = [];
-    for (const slug of slugs) {
-        const product = await productRepository.findBySlug(slug);
-        if (product) {
-            productIds.push(product.id);
-        }
-    }
-    if (productIds.length === 0) {
-        return 0;
-    }
-    
     let deletedCount = 0;
-    for (const productId of productIds) {
-        const success = await dbWithAudit(deleterId, () => 
-            productRepository.softDelete(productId)
-        );
-        if (success) {
-            deletedCount++;
-        }
+    for (const slug of slugs) {
+        const success = await this.softDeleteProduct(slug, deleterId);
+        if (success) deletedCount++;
     }
     return deletedCount;
   },
 
    async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
-    const updatedCount = await dbWithAudit(editorId, async () => {
-        let count = 0;
-        for (const slug of slugs) {
-            const success = await productRepository.updateStatus(slug, status);
-            if (success) count++;
-        }
-        return count;
-    });
+    let updatedCount = 0;
+    for (const slug of slugs) {
+        const success = await this.updateProductStatus(slug, status, editorId);
+        if (success) updatedCount++;
+    }
     return updatedCount;
   },
 };
