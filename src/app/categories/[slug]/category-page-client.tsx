@@ -66,7 +66,7 @@ export function CategoryPageClient({
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
 
   const fetchInitialData = useCallback(async () => {
     setIsLoading(true);
@@ -333,18 +333,43 @@ export function CategoryPageClient({
     <>
       <div className="container mx-auto px-4 py-8 md:px-6 md:py-12">
            <Breadcrumb className="mb-8">
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink href="/">Inicio</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>
-                    {isLoading ? <Skeleton className="h-5 w-32" /> : pageTitle}
-                </BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+                <BreadcrumbList>
+                    <BreadcrumbItem>
+                        <BreadcrumbLink href="/">Inicio</BreadcrumbLink>
+                    </BreadcrumbItem>
+                    
+                    {occasionSlugFromUrl ? (
+                        <>
+                            <BreadcrumbSeparator />
+                            <BreadcrumbItem>
+                                <span className="font-normal text-muted-foreground">Ocasiones</span>
+                            </BreadcrumbItem>
+                            <BreadcrumbSeparator />
+                            <BreadcrumbItem>
+                                <BreadcrumbPage>{isLoading ? <Skeleton className="h-5 w-32" /> : pageTitle}</BreadcrumbPage>
+                            </BreadcrumbItem>
+                        </>
+                    ) : pageType === 'category' && currentCategory ? (
+                        <>
+                            <BreadcrumbSeparator />
+                            <BreadcrumbItem>
+                                <BreadcrumbLink href="/products/all">Productos</BreadcrumbLink>
+                            </BreadcrumbItem>
+                            <BreadcrumbSeparator />
+                            <BreadcrumbItem>
+                                <BreadcrumbPage>{isLoading ? <Skeleton className="h-5 w-32" /> : currentCategory.name}</BreadcrumbPage>
+                            </BreadcrumbItem>
+                        </>
+                    ) : (
+                        <>
+                            <BreadcrumbSeparator />
+                            <BreadcrumbItem>
+                                <BreadcrumbPage>Todos los Productos</BreadcrumbPage>
+                            </BreadcrumbItem>
+                        </>
+                    )}
+                </BreadcrumbList>
+            </Breadcrumb>
           
           <div className="text-center md:text-left mb-8">
             <h1 className="text-3xl font-bold tracking-tight font-headline mb-2 animate-fade-in-up">
