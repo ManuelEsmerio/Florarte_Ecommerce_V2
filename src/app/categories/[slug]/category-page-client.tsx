@@ -466,12 +466,17 @@ export function CategoryPageClient({
 
                     <div className="space-y-3">
                         <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Ocasión</h3>
-                        <div className="space-y-2">
+                        <div className="flex flex-wrap gap-2">
                             {allOccasions.map(occ => (
-                                <div key={occ.id} className="flex items-center space-x-2">
-                                    <Checkbox id={`occ-${occ.id}`} checked={selectedOccasions.includes(occ.slug)} onCheckedChange={() => handleOccasionChange(occ.slug)} />
-                                    <Label htmlFor={`occ-${occ.id}`} className="font-normal">{occ.name}</Label>
-                                </div>
+                                <Button
+                                    key={occ.id}
+                                    variant={selectedOccasions.includes(occ.slug) ? 'default' : 'outline'}
+                                    size="sm"
+                                    onClick={() => handleOccasionChange(occ.slug)}
+                                    className="rounded-full"
+                                >
+                                    {occ.name}
+                                </Button>
                             ))}
                         </div>
                     </div>
