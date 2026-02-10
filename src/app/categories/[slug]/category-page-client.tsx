@@ -145,18 +145,7 @@ export function CategoryPageClient({
   
   useEffect(() => {
     const filterAndSortProducts = () => {
-        let categoriesToFilter: string[] = [];
-
-        if (pageType === 'all') {
-            categoriesToFilter = selectedCategories.flatMap(slug => {
-                const category = allCategories.find(c => c.slug === slug);
-                if (!category || category.parent_id) return [slug];
-                const descendants = allCategories.filter(c => c.parent_id === category.id).map(c => c.slug);
-                return [slug, ...descendants];
-            });
-        } else {
-            categoriesToFilter = selectedCategories;
-        }
+        let categoriesToFilter: string[] = selectedCategories;
         
         const isFilteringSubcategories = pageType === 'category' && categoriesToFilter.length > 0;
 
@@ -178,6 +167,9 @@ export function CategoryPageClient({
                 categoryMatch = categoriesToFilter.length === 0 || categoriesToFilter.includes(product.category.slug);
             } else if (isFilteringSubcategories) {
                 categoryMatch = categoriesToFilter.includes(product.category.slug);
+            } else if (pageType === 'category' && currentCategory) {
+                const descendantSlugs = allCategories.filter(c => c.parent_id === currentCategory.id).map(c => c.slug);
+                categoryMatch = product.category.slug === currentCategory.slug || descendantSlugs.includes(product.category.slug);
             }
             
             const occasionMatch = selectedOccasions.length === 0 || product.occasions?.some(occ => selectedOccasions.includes(occ.slug));
@@ -214,47 +206,44 @@ export function CategoryPageClient({
     };
 
     filterAndSortProducts();
-  }, [searchTerm, priceRange, selectedCategories, selectedOccasions, selectedTags, sortOption, allProducts, allCategories, pageType, currentOccasion]);
+  }, [searchTerm, priceRange, selectedCategories, selectedOccasions, selectedTags, sortOption, allProducts, allCategories, pageType, currentCategory, currentOccasion]);
 
 
   const handleCategoryChange = (slug: string) => {
     setSelectedCategories(prev => {
-        let newSelection = [...prev];
-        const isCurrentlySelected = newSelection.includes(slug);
+        let newSelection = new Set(prev);
         const categoryClicked = allCategories.find(c => c.slug === slug);
-        const isParent = !categoryClicked?.parent_id;
-        const childrenSlugs = isParent ? allCategories.filter(c => c.parent_id === categoryClicked?.id).map(s => s.slug) : [];
+        if (!categoryClicked) return Array.from(newSelection);
+
+        const isParent = !categoryClicked.parent_id;
+        const isCurrentlySelected = newSelection.has(slug);
 
         if (isCurrentlySelected) {
-            // Deselect
-            newSelection = newSelection.filter(s => s !== slug);
-            if (isParent) newSelection = newSelection.filter(s => !childrenSlugs.includes(s));
-            else {
-                 const parent = allCategories.find(p => p.id === categoryClicked?.parent_id);
-                 if (parent) {
-                    const allSiblingsSelected = allCategories
-                        .filter(s => s.parent_id === parent.id)
-                        .every(s => newSelection.includes(s.slug));
-                    if (!allSiblingsSelected) {
-                        newSelection = newSelection.filter(s => s !== parent.slug);
-                    }
-                 }
+            // --- DESELECT LOGIC ---
+            newSelection.delete(slug);
+            if (isParent) { // Deselecting a parent deselects all children
+                const children = allCategories.filter(c => c.parent_id === categoryClicked.id);
+                children.forEach(child => newSelection.delete(child.slug));
+            } else { // Deselecting a child deselects its parent
+                const parent = allCategories.find(c => c.id === categoryClicked.parent_id);
+                if (parent) newSelection.delete(parent.slug);
             }
         } else {
-            // Select
-            newSelection.push(slug);
-            if (isParent) {
-                newSelection.push(...childrenSlugs);
-            } else {
-                 const parent = allCategories.find(p => p.id === categoryClicked?.parent_id);
-                 if (parent) {
-                    const siblings = allCategories.filter(s => s.parent_id === parent.id);
-                    const allSiblingsSelected = siblings.every(s => newSelection.includes(s.slug));
-                    if (allSiblingsSelected) newSelection.push(parent.slug);
-                 }
+            // --- SELECT LOGIC ---
+            newSelection.add(slug);
+            if (isParent) { // Selecting a parent selects all children
+                const children = allCategories.filter(c => c.parent_id === categoryClicked.id);
+                children.forEach(child => newSelection.add(child.slug));
+            } else { // Selecting a child may select its parent if all siblings are now selected
+                const parent = allCategories.find(c => c.id === categoryClicked.parent_id);
+                if (parent) {
+                    const siblings = allCategories.filter(c => c.parent_id === parent.id);
+                    const allSiblingsSelected = siblings.every(sibling => newSelection.has(sibling.slug));
+                    if (allSiblingsSelected) newSelection.add(parent.slug);
+                }
             }
         }
-        return [...new Set(newSelection)];
+        return Array.from(newSelection);
     });
   };
 

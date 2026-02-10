@@ -24,7 +24,7 @@ export const allProducts: Product[] = [
     has_variants: false,
     status: 'publicado',
     category: findCat(7), // Arreglos de Girasoles
-    tags: [findTag(1), findTag(5)],
+    tags: [findTag(1), findTag(5), findTag(7)], // Más vendido, Moderno, Recomendado
     care: 'Mantener en un lugar iluminado sin sol directo. Añadir agua cada dos días para mantener el oasis húmedo.',
     image: 'images/products/2/main.webp',
     images: [
@@ -33,7 +33,7 @@ export const allProducts: Product[] = [
       { id: 23, src: 'https://placehold.co/600x600/fbbf24/ffffff?text=Vista+Lateral', alt: 'Vista lateral del arreglo', is_primary: false }
     ],
     variants: [],
-    occasions: [findOcc(1)],
+    occasions: [findOcc(1)], // Cumpleaños
     allow_photo: false,
   },
   {
@@ -49,11 +49,13 @@ export const allProducts: Product[] = [
     has_variants: true,
     status: 'publicado',
     category: findCat(6), // Arreglos de Rosas
-    tags: [findTag(2), findTag(4)],
+    tags: [findTag(2), findTag(4)], // Nuevo, Elegante
     care: 'Las rosas vienen en un oasis floral. Mantener hidratado añadiendo un poco de agua al centro cada dos días.',
     image: 'images/products/3/main.webp',
     images: [
-      { id: 31, src: 'images/products/3/main.webp', alt: 'Caja de Lujo Corazón de Rosas Rojas', is_primary: true }
+      { id: 31, src: 'images/products/3/main.webp', alt: 'Caja de Lujo Corazón de Rosas Rojas', is_primary: true },
+      { id: 32, src: 'https://placehold.co/600x600/b91c1c/ffffff?text=Detalle+Caja', alt: 'Detalle de la caja', is_primary: false },
+      { id: 33, src: 'https://placehold.co/600x600/7f1d1d/ffffff?text=Vista+Cenital', alt: 'Vista cenital de la caja', is_primary: false },
     ],
     variants: [
       { id: 1, product_id: 3, name: 'Rosas Rojas', price: 1200, stock: 5, code: 'ARR-ROS-005-R',
@@ -71,7 +73,7 @@ export const allProducts: Product[] = [
         ]
       },
     ],
-    occasions: [findOcc(2), findOcc(3)],
+    occasions: [findOcc(2), findOcc(3), findOcc(7)], // Aniversario, Amor, San Valentín
     allow_photo: true,
     photo_price: 60,
   },
@@ -90,7 +92,7 @@ export const allProducts: Product[] = [
     has_variants: false,
     status: 'publicado',
     category: findCat(8), // Ramos de Rosas
-    tags: [findTag(1), findTag(4)],
+    tags: [findTag(1), findTag(7), findTag(4)], // Más Vendido, Recomendado, Elegante
     care: 'Al recibir, corta los tallos en diagonal y colócalos en agua fresca. Cambia el agua cada dos días.',
     image: 'images/products/1/main.webp',
     images: [
@@ -99,7 +101,7 @@ export const allProducts: Product[] = [
       { id: 13, src: 'https://placehold.co/600x600/991b1b/ffffff?text=Envoltura', alt: 'Detalle de la envoltura del ramo', is_primary: false },
     ],
     variants: [],
-    occasions: [findOcc(2), findOcc(3)],
+    occasions: [findOcc(2), findOcc(3), findOcc(7)], // Aniversario, Amor, San Valentín
     allow_photo: false,
   },
   {
@@ -122,16 +124,17 @@ export const allProducts: Product[] = [
         { id: 53, src: 'https://placehold.co/600x600/a78bfa/ffffff?text=Colores', alt: 'Variedad de colores del ramo', is_primary: false },
     ],
     variants: [],
-    tags: [],
-    occasions: [],
+    tags: [findTag(2), findTag(5)], // Nuevo, Moderno
+    occasions: [findOcc(1), findOcc(5)], // Cumpleaños, Nacimiento
     allow_photo: false,
   },
   {
     id: 201, name: 'Ramo de Tulipanes', slug: 'ramo-tulipanes', code: 'RAM-TUL-001',
     description: 'Elegante ramo de tulipanes frescos, un símbolo de amor perfecto. Envuelto en papel coreano de lujo.',
     price: 950, stock: 25, category: findCat(9), // Ramos de Tulipanes
-    tags: [findTag(4)], image: 'https://placehold.co/400x400/f472b6/ffffff?text=Tulipanes',
-    has_variants: true, status: 'publicado', occasions: [findOcc(2), findOcc(3)],
+    tags: [findTag(4), findTag(7)], // Elegante, Recomendado
+    image: 'https://placehold.co/400x400/f472b6/ffffff?text=Tulipanes',
+    has_variants: true, status: 'publicado', occasions: [findOcc(2), findOcc(3), findOcc(7)],
     variants: [
         { id: 2011, name: '10 Rojos', price: 950, stock: 15, code: 'RAM-TUL-001-R', images: [
           {id: 20111, src: 'https://placehold.co/600x600/ef4444/ffffff?text=10+Rojos', alt:'Tulipanes Rojos', is_primary: true},
@@ -173,8 +176,8 @@ export const allProducts: Product[] = [
     id: 204, name: 'Ramo de 24 Rosas', slug: 'ramo-24-rosas', code: 'RAM-ROS-002',
     description: 'Un gran gesto de amor. Ramo de 24 rosas de tallo largo.',
     price: 1500, stock: 10, category: findCat(8), // Ramos de Rosas
-    tags: [findTag(4)], image: 'https://placehold.co/400x400/dc2626/ffffff?text=24+Rosas',
-    has_variants: true, status: 'publicado', occasions: [findOcc(2), findOcc(3)],
+    tags: [findTag(4), findTag(1)], image: 'https://placehold.co/400x400/dc2626/ffffff?text=24+Rosas',
+    has_variants: true, status: 'publicado', occasions: [findOcc(2), findOcc(3), findOcc(7)],
     variants: [
         { id: 2041, name: 'Rojas', price: 1500, stock: 5, code: 'RAM-ROS-002-R', images: [
             {id: 20411, src: 'https://placehold.co/600x600/dc2626/ffffff?text=24+Rojas', alt:'24 Rosas Rojas', is_primary: true},
@@ -203,7 +206,7 @@ export const allProducts: Product[] = [
     has_variants: false,
     status: 'publicado',
     category: findCat(3), // Plantas
-    tags: [findTag(4)],
+    tags: [findTag(4), findTag(7)], // Elegante, Recomendado
     care: 'Regar una vez por semana con poca agua. Evitar encharcamientos y luz solar directa.',
     image: 'images/products/4/main.webp',
     images: [
@@ -261,8 +264,8 @@ export const allProducts: Product[] = [
         { id: 73, src: 'https://placehold.co/600x600/f472b6/ffffff?text=Ramo', alt: 'Ramo de flores del paquete', is_primary: false },
     ],
     variants: [],
-    tags: [findTag(1)],
-    occasions: [findOcc(1), findOcc(2)],
+    tags: [findTag(1), findTag(3)], // Más Vendido, Oferta
+    occasions: [findOcc(1), findOcc(2)], // Cumpleaños, Aniversario
     allow_photo: false,
   },
   
