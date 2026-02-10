@@ -19,25 +19,40 @@ export default function ShippingPolicyPage() {
               <p>
                 <strong>Última actualización:</strong> 26 de julio de 2024
               </p>
+
               <h2 className="text-xl font-semibold text-foreground pt-4">1. Cobertura de Entrega</h2>
               <p>
-                Florería Florarte ofrece servicio de entrega a domicilio en la ciudad de Tequila, Jalisco, y en los municipios que conforman la Región Valles. Para entregas fuera de esta área, por favor contáctanos para verificar la disponibilidad y costos adicionales.
+              Florería Florarte ofrece servicio de entrega a domicilio en Tequila, Jalisco, y en los municipios de la Región Valles. Para envíos fuera de esta zona, será necesario consultar previamente disponibilidad y costos adicionales.
               </p>
+
               <h2 className="text-xl font-semibold text-foreground pt-4">2. Horarios de Entrega</h2>
               <p>
-                Nuestros horarios de entrega se dividen en bloques que podrás seleccionar al momento de realizar tu compra. Hacemos nuestro mejor esfuerzo por cumplir con el horario seleccionado, sin embargo, no podemos garantizar una hora exacta de entrega debido a factores externos como el tráfico o las condiciones climáticas.
+              Los horarios de entrega se realizan en bloques seleccionables durante la compra. Haremos nuestro mayor esfuerzo por cumplir el horario elegido; sin embargo, este puede verse afectado por factores externos como tráfico, clima, alta demanda o situaciones fortuitas.
               </p>
+
               <h2 className="text-xl font-semibold text-foreground pt-4">3. Costos de Envío</h2>
               <p>
-                El costo de envío se calculará automáticamente durante el proceso de checkout, basado en la dirección y código postal de entrega. Te invitamos a revisar nuestra tabla de costos de envío por zona para tener una referencia clara antes de iniciar tu compra. Podrían aplicarse cargos adicionales para entregas en zonas de difícil acceso.
+              El costo de envío se calcula automáticamente en el proceso de compra, con base en la dirección y código postal. Podrán aplicarse cargos adicionales en zonas de difícil acceso o entregas especiales, los cuales serán informados previamente al cliente.
               </p>
-               <h2 className="text-xl font-semibold text-foreground pt-4">4. Proceso de Entrega</h2>
+
+              <h2 className="text-xl font-semibold text-foreground pt-4">4. Proceso de Entrega</h2>
               <p>
-                Es responsabilidad del cliente proporcionar una dirección de entrega correcta y completa, incluyendo referencias si es posible. En caso de que el destinatario no se encuentre en el domicilio, nuestro repartidor intentará contactarlo por teléfono. Si no es posible completar la entrega, el arreglo floral regresará a nuestra tienda y se podrá programar un segundo intento de entrega con un costo adicional.
+              Es responsabilidad del cliente proporcionar información completa y correcta. En caso de ausencia del destinatario, intentaremos contactarlo. Si no se logra la entrega, el pedido regresará a tienda y podrá programarse un nuevo intento con costo adicional.
               </p>
-               <h2 className="text-xl font-semibold text-foreground pt-4">5. Política de Sustitución</h2>
+
+              <h2 className="text-xl font-semibold text-foreground pt-4">5. Sustitución de Productos</h2>
               <p>
-                Nos reservamos el derecho de sustituir flores, follajes o bases por otros de igual o mayor valor y calidad, manteniendo siempre la estética y el diseño del arreglo original, en caso de no contar con disponibilidad de algún elemento. Esta sustitución se realizará sin previo aviso, garantizando la satisfacción del cliente.
+              En caso de falta de disponibilidad, Florería Florarte podrá sustituir flores, follajes o bases por otros de igual o mayor valor y calidad, procurando conservar el estilo del diseño original. Las flores principales no serán sustituidas sin autorización previa del cliente.
+              </p>
+
+              <h2 className="text-xl font-semibold text-foreground pt-4">6. Responsabilidad</h2>
+              <p>
+              Florería Florarte no será responsable por retrasos derivados de causas ajenas a su operación, tales como accidentes, cierres viales, fenómenos naturales, fallas en servicios externos o eventos de fuerza mayor.
+              </p>
+
+              <h2 className="text-xl font-semibold text-foreground pt-4">7. Temporadas de Alta Demanda</h2>
+              <p>
+              Durante fechas especiales como San Valentín, Día de las Madres u otras temporadas altas, los tiempos de entrega podrán variar y no se garantiza horario exacto.
               </p>
             </CardContent>
           </Card>
