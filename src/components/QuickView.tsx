@@ -147,7 +147,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
             }
         };
         fetchDetailedProduct();
-    }, [isOpen, initialProduct, toast, onOpenChange]);
+    }, [isOpen, initialProduct, toast, onOpenChange, globalDeliveryDate]);
 
     const handleDateSelect = (selectedDate: Date | undefined) => {
         setDate(selectedDate);
@@ -158,7 +158,9 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
     };
 
     const handleAddToCart = async () => {
-        if (!detailedProduct || !date) {
+        if (!detailedProduct) return;
+        
+        if (!date) {
             toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha de envío.', variant: 'info'});
             return;
         }
@@ -246,7 +248,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                      ) : (
                         <div className="flex flex-col md:flex-row h-full">
                             {/* Left Pane */}
-                            <div className="w-full md:w-[45%] p-4 md:p-6 flex flex-col gap-3">
+                            <div className="w-full md:w-[45%] p-4 md:p-6 flex flex-col gap-3 md:border-r">
                                 <ProductImageCarousel images={imagesToShow} />
                                 <div className="hidden md:block">
                                     {renderInfoTabs()}
@@ -254,14 +256,14 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                             </div>
 
                             {/* Right Pane */}
-                            <div className="w-full md:w-[55%] p-4 md:p-6 flex flex-col md:border-l border-border bg-muted/30">
+                            <div className="w-full md:w-[55%] p-4 md:p-6 flex flex-col bg-muted/30">
                                 <div className="flex-grow space-y-4">
-                                    <div className="flex justify-between items-start">
+                                    <div className="flex justify-between items-start pr-12">
                                         <div>
                                             <h1 className="text-2xl font-headline font-bold text-foreground leading-tight">{detailedProduct.name}</h1>
                                             <p className="text-[10px] text-muted-foreground mt-1 font-bold uppercase tracking-wider">SKU: {selectedVariant?.code || detailedProduct.code}</p>
                                         </div>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"><Share2 className="h-4 w-4"/></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground flex-shrink-0"><Share2 className="h-4 w-4"/></Button>
                                     </div>
 
                                     <div className="flex items-baseline gap-3">

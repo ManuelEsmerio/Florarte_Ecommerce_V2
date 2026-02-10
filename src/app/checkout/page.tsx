@@ -132,19 +132,19 @@ const CheckoutPageContent = () => {
   const hasValidationIssues = validationIssues.length > 0;
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login?redirect=/checkout');
-      return;
-    }
+    if (authLoading) return;
+
     if (!isCartLoading && cartItemCount === 0 && !isProcessing) {
       router.push('/');
       return;
     }
-    
-    if (user) {
+
+    if (user) { // Si el usuario está logueado, pre-rellenamos los campos
         form.setValue('phone', user.phone || '');
-        form.setValue('deliveryDate', deliveryDate || '');
     }
+    // Siempre establecemos la fecha global del carrito
+    form.setValue('deliveryDate', deliveryDate || '');
+
   }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
   
    const initializePayment = useCallback(async (): Promise<{success: boolean, clientSecret?: string, orderId?: number}> => {
@@ -190,6 +190,16 @@ const CheckoutPageContent = () => {
   const handleStripeSubmit = async () => {
     if (!stripe || !elements || hasValidationIssues) return;
 
+    if (!user) {
+      toast({
+        title: "Un paso más para finalizar",
+        description: "Por favor, inicia sesión o crea una cuenta para completar tu compra.",
+        variant: 'info'
+      });
+      router.push(`/login?redirect=/checkout`);
+      return;
+    }
+
     setIsProcessing(true);
     
     const { success, clientSecret, orderId: finalOrderId } = await initializePayment();
@@ -231,7 +241,7 @@ const CheckoutPageContent = () => {
     if(clearCart) clearCart();
   }
 
-  if (authLoading || !user) {
+  if (authLoading) {
     return (
         <div className="flex-grow flex items-center justify-center">
              <LoadingSpinner />
