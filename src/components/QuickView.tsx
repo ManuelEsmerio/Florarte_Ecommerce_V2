@@ -18,7 +18,7 @@ import { ComplementSlider } from './ComplementSlider';
 import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -129,8 +129,14 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                         const sortedVariants = [...productData.variants].sort((a: ProductVariant, b: ProductVariant) => a.price - b.price);
                         setSelectedVariant(sortedVariants.find((v: ProductVariant) => v.stock > 0) || null);
                     }
-                    if (globalDeliveryDate) setDate(parseISO(globalDeliveryDate));
-
+                    if (globalDeliveryDate) {
+                        const parsedDate = parseISO(globalDeliveryDate);
+                        if (isValid(parsedDate)) {
+                            setDate(parsedDate);
+                        }
+                    } else {
+                        setDate(undefined);
+                    }
                 } catch (error) {
                     console.error("Failed to fetch detailed product for QuickView", error);
                     toast({ title: 'Error', description: 'No se pudo cargar el producto.', variant: 'destructive'});
@@ -141,7 +147,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
             }
         };
         fetchDetailedProduct();
-    }, [isOpen, initialProduct, toast, onOpenChange, globalDeliveryDate]);
+    }, [isOpen, initialProduct, toast, onOpenChange]);
 
     const handleDateSelect = (selectedDate: Date | undefined) => {
         setDate(selectedDate);
