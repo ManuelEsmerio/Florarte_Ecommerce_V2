@@ -1,0 +1,120 @@
+
+[
+  {
+    "id": 1,
+    "name": "Admin Florarte",
+    "email": "admin@florarte.com",
+    "phone": null,
+    "role": "admin",
+    "profilePicUrl": "https://i.pravatar.cc/150?img=10",
+    "loyaltyPoints": 0,
+    "wishlist": [],
+    "addresses": [],
+    "isDeleted": false,
+    "createdAt": "2024-07-26T12:00:00.000Z",
+    "updatedAt": "2024-07-26T12:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "name": "Juan Pérez",
+    "email": "juan.perez@example.com",
+    "phone": "3312345678",
+    "role": "customer",
+    "profilePicUrl": "https://i.pravatar.cc/150?img=11",
+    "loyaltyPoints": 150,
+    "wishlist": [1, 3],
+    "addresses": [
+      {
+        "id": 1,
+        "alias": "Casa",
+        "recipientName": "Juan Pérez",
+        "phone": "3312345678",
+        "streetName": "Calle Ficticia",
+        "streetNumber": "123",
+        "interiorNumber": null,
+        "neighborhood": "Colonia Inventada",
+        "city": "Tequila",
+        "state": "Jalisco",
+        "postalCode": "46400",
+        "addressType": "casa",
+        "reference_notes": "Casa blanca con portón negro"
+      },
+      {
+        "id": 2,
+        "alias": "Oficina",
+        "recipientName": "Juan Pérez (Recepción)",
+        "phone": "3387654321",
+        "streetName": "Avenida Principal",
+        "streetNumber": "789",
+        "interiorNumber": null,
+        "neighborhood": "Zona Industrial",
+        "city": "Tequila",
+        "state": "Jalisco",
+        "postalCode": "46405",
+        "addressType": "oficina",
+        "reference_notes": null
+      }
+    ],
+    "isDeleted": false,
+    "createdAt": "2024-07-25T10:00:00.000Z",
+    "updatedAt": "2024-07-25T10:00:00.000Z"
+  },
+  {
+    "id": 3,
+    "name": "Maria Garcia",
+    "email": "maria.garcia@example.com",
+    "phone": "3322334455",
+    "role": "customer",
+    "profilePicUrl": "https://i.pravatar.cc/150?img=12",
+    "loyaltyPoints": 325,
+    "wishlist": [4, 5],
+    "addresses": [
+      {
+        "id": 3,
+        "alias": "Casa de mis papás",
+        "recipientName": "Señora Garcia",
+        "phone": "3322334455",
+        "streetName": "Privada Girasol",
+        "streetNumber": "45",
+        "interiorNumber": "A",
+        "neighborhood": "Residencial Las Flores",
+        "city": "El Arenal",
+        "state": "Jalisco",
+        "postalCode": "45350",
+        "addressType": "casa",
+        "reference_notes": null
+      }
+    ],
+    "isDeleted": false,
+    "createdAt": "2024-07-24T18:30:00.000Z",
+    "updatedAt": "2024-07-24T18:30:00.000Z"
+  },
+  {
+    "id": 10,
+    "name": "Pedro Páramo",
+    "email": "pedro.paramo@florarte.com",
+    "phone": null,
+    "role": "delivery",
+    "profilePicUrl": "https://i.pravatar.cc/150?img=13",
+    "loyaltyPoints": 0,
+    "wishlist": [],
+    "addresses": [],
+    "isDeleted": false,
+    "createdAt": "2024-07-20T09:00:00.000Z",
+    "updatedAt": "2024-07-20T09:00:00.000Z"
+  },
+  {
+    "id": 11,
+    "name": "Juan Rulfo",
+    "email": "juan.rulfo@florarte.com",
+    "phone": null,
+    "role": "delivery",
+    "profilePicUrl": "https://i.pravatar.cc/150?img=14",
+    "loyaltyPoints": 0,
+    "wishlist": [],
+    "addresses": [],
+    "isDeleted": false,
+    "createdAt": "2024-07-20T09:01:00.000Z",
+    "updatedAt": "2024-07-20T09:01:00.000Z"
+  }
+]
