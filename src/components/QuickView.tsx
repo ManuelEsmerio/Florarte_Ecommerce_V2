@@ -45,6 +45,7 @@ interface QuickViewProps {
 
 const QuickViewSkeleton = () => (
     <div className="grid grid-cols-1 md:flex md:flex-row h-full">
+        {/* Left Pane Skeleton */}
         <div className="w-full md:w-[45%] p-6 space-y-3">
             <Skeleton className="w-full aspect-square rounded-xl" />
             <div className="flex gap-2">
@@ -52,26 +53,63 @@ const QuickViewSkeleton = () => (
                 <Skeleton className="w-16 h-16 rounded-lg" />
                 <Skeleton className="w-16 h-16 rounded-lg" />
             </div>
+            {/* Tabs Skeleton */}
+            <div className="hidden md:block pt-8 border-t">
+                 <div className="flex w-full h-10 bg-muted/50 rounded-md p-1">
+                    <Skeleton className="w-1/3 h-full rounded-sm" />
+                    <Skeleton className="w-1/3 h-full rounded-sm" />
+                    <Skeleton className="w-1/3 h-full rounded-sm" />
+                 </div>
+                 <div className="mt-4 space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
+                 </div>
+            </div>
         </div>
+
+        {/* Right Pane Skeleton */}
         <div className="w-full md:w-[55%] p-6 flex flex-col bg-muted/30">
-            <div className="space-y-4">
-                <Skeleton className="h-8 w-3/4" />
-                <Skeleton className="h-5 w-1/4" />
+            <div className="flex-grow space-y-4">
+                {/* Header */}
+                <div className="space-y-2">
+                    <Skeleton className="h-8 w-3/4" />
+                    <Skeleton className="h-4 w-1/4" />
+                </div>
+                {/* Price */}
                 <Skeleton className="h-10 w-1/2" />
+                
+                {/* Variants */}
+                 <div className="space-y-2">
+                    <Skeleton className="h-4 w-1/4" />
+                    <div className="flex gap-2">
+                        <Skeleton className="h-9 w-20" />
+                        <Skeleton className="h-9 w-20" />
+                    </div>
+                 </div>
+
+                 {/* Date */}
+                 <div className="space-y-2">
+                    <Skeleton className="h-4 w-1/4" />
+                    <Skeleton className="h-10 w-full" />
+                 </div>
+
+                {/* Complements */}
+                <div className="pt-2 space-y-2">
+                    <Skeleton className="h-4 w-1/3" />
+                    <div className="flex gap-2">
+                        <Skeleton className="w-20 h-28" />
+                        <Skeleton className="w-20 h-28" />
+                        <Skeleton className="w-20 h-28" />
+                    </div>
+                </div>
             </div>
-            <div className="space-y-4 mt-6">
-                <Skeleton className="h-6 w-1/3" />
-                <Skeleton className="h-10 w-full" />
-            </div>
-             <div className="space-y-4 mt-6">
-                <Skeleton className="h-6 w-1/3" />
-                <Skeleton className="h-10 w-full" />
-            </div>
-             <div className="flex-grow"></div>
-             <div className="mt-auto pt-4 border-t space-y-3">
+
+            {/* Footer */}
+            <div className="mt-auto pt-4 border-t space-y-3">
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-4 w-1/2 mx-auto" />
-             </div>
+            </div>
         </div>
     </div>
 );
@@ -393,3 +431,5 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
 };
 
 export default QuickView;
+
+    
