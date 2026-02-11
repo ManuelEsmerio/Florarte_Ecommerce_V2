@@ -36,6 +36,16 @@ La aplicación sigue una arquitectura monolítica con una separación lógica cl
 
 ## 3. Flujos de Datos Clave
 
+### Flujo de Carrito Híbrido (Invitado y Usuario)
+
+La aplicación implementa un sistema de carrito híbrido para permitir a los usuarios agregar productos sin iniciar sesión, reduciendo la fricción. La autenticación solo se requiere en el checkout.
+
+- **Carrito de Invitado**: Se gestiona mediante un `session_id` único almacenado en una cookie.
+- **Fusión de Carrito**: Al iniciar sesión, el carrito de invitado se fusiona automáticamente con el carrito persistente del usuario.
+- **Checkout Protegido**: El paso final de la compra requiere autenticación.
+
+**Para una explicación detallada de esta arquitectura, consulta el documento: `docs/Hybrid-Cart-Architecture.md`**
+
 ### Flujo de Autenticación
 
 1.  **Login (`/api/users/login`):**
