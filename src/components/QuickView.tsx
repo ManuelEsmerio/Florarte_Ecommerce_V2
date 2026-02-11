@@ -158,10 +158,9 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
     const router = useRouter();
     
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
-    const [date, setDate] = useState<Date | undefined>();
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     
-    const { cart, addToCart, isAddingToCart, deliveryDate: globalDeliveryDate, setDeliveryDate } = useCart();
+    const { cart, addToCart, isAddingToCart, deliveryDate: globalDateString, setDeliveryDate: setGlobalDateString } = useCart();
     
     useEffect(() => {
         const fetchDetailedProduct = async () => {
@@ -178,12 +177,6 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                         const sortedVariants = [...productData.variants].sort((a: ProductVariant, b: ProductVariant) => a.price - b.price);
                         setSelectedVariant(sortedVariants.find((v: ProductVariant) => v.stock > 0) || null);
                     }
-                    if (globalDeliveryDate && isValid(parseISO(globalDeliveryDate))) {
-                        const parsedDate = parseISO(globalDeliveryDate);
-                        setDate(parsedDate);
-                    } else {
-                        setDate(undefined);
-                    }
                 } catch (error) {
                     console.error("Failed to fetch detailed product for QuickView", error);
                     toast({ title: 'Error', description: 'No se pudo cargar el producto.', variant: 'destructive'});
@@ -194,7 +187,14 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
             }
         };
         fetchDetailedProduct();
-    }, [isOpen, initialProduct, toast, onOpenChange, globalDeliveryDate]);
+    }, [isOpen, initialProduct, toast, onOpenChange]);
+
+    const date = useMemo(() => {
+        if (globalDateString && isValid(parseISO(globalDateString))) {
+            return parseISO(globalDateString);
+        }
+        return undefined;
+    }, [globalDateString]);
 
     const productUrl = useMemo(() => {
         if (typeof window !== 'undefined' && detailedProduct) {
@@ -242,9 +242,8 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
     };
     
     const handleDateSelect = (selectedDate: Date | undefined) => {
-        setDate(selectedDate);
-        if(selectedDate && setDeliveryDate) {
-            setDeliveryDate(format(selectedDate, 'yyyy-MM-dd'));
+        if(selectedDate && setGlobalDateString) {
+            setGlobalDateString(format(selectedDate, 'yyyy-MM-dd'));
         }
         setIsCalendarOpen(false);
     };

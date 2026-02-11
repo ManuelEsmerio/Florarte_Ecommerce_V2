@@ -16,7 +16,7 @@ import { useCart } from "@/context/CartContext";
 import { useToast } from "@/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Calendar } from "./ui/calendar";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, isValid } from "date-fns";
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Label } from "./ui/label";
@@ -71,23 +71,27 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
     const router = useRouter();
     const { toast } = useToast();
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
-    const [date, setDate] = useState<Date | undefined>();
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     
-    const { addToCart, isAddingToCart, deliveryDate: globalDeliveryDate, setDeliveryDate } = useCart();
+    const { addToCart, isAddingToCart, deliveryDate: globalDateString, setDeliveryDate: setGlobalDateString } = useCart();
 
     useEffect(() => {
         const defaultVariant = (product.has_variants && product.variants?.length) 
             ? [...product.variants].sort((a,b) => a.price - b.price).find(v => v.stock > 0) || null 
             : null;
         setSelectedVariant(defaultVariant);
-        if (globalDeliveryDate) setDate(parseISO(globalDeliveryDate));
-    }, [product, globalDeliveryDate]);
+    }, [product]);
+
+    const date = useMemo(() => {
+        if (globalDateString && isValid(parseISO(globalDateString))) {
+            return parseISO(globalDateString);
+        }
+        return undefined;
+    }, [globalDateString]);
 
     const handleDateSelect = (selectedDate: Date | undefined) => {
-        setDate(selectedDate);
-        if(selectedDate && setDeliveryDate) {
-            setDeliveryDate(format(selectedDate, 'yyyy-MM-dd'));
+        if(selectedDate && setGlobalDateString) {
+            setGlobalDateString(format(selectedDate, 'yyyy-MM-dd'));
         }
         setIsCalendarOpen(false);
     };
