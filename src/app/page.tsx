@@ -24,7 +24,7 @@ async function getHomePageData() {
             categoryService.getHomePageCategories(),
             testimonialService.getApprovedTestimonials(),
             occasionService.getAllOccasions(),
-            productService.getRecommendedProducts()
+            productService.getRecommendedProducts(8)
         ]);
         
         return {

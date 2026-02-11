@@ -74,7 +74,7 @@ export const productService = {
     return result;
   },
   
-  async getRecommendedProducts(limit: number = 4, excludeSlug?: string): Promise<Product[]> {
+  async getRecommendedProducts(limit: number = 8, excludeSlug?: string): Promise<Product[]> {
     const dbProducts = await productRepository.findRecommended(limit, excludeSlug);
     return enrichProducts(dbProducts);
   },
