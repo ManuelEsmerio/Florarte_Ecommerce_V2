@@ -110,7 +110,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
   return (
     <Card 
         className={cn(
-            "overflow-hidden rounded-lg shadow-sm transition-all duration-300 group flex flex-col animate-fade-in-up"
+            "overflow-hidden rounded-lg shadow-sm transition-all duration-300 group flex flex-col h-full animate-fade-in-up"
         )}
         style={{ animationDelay: `${index * 100}ms` }}
         onTouchStart={handlePressStart}
@@ -184,7 +184,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
         <h3 className={cn("font-bold truncate flex-grow", isCompact ? 'text-base' : 'text-lg')}>
           <Link href={`/products/${product.slug}`}>{product.name}</Link>
         </h3>
-        <div className="flex flex-col mt-2">
+        <div className="flex flex-col justify-end mt-2 min-h-[3rem]">
             {hasSale && salePriceAsNumber ? (
                 <>
                 <p className={cn("font-bold text-primary", isCompact ? 'text-lg' : 'text-xl')}>
