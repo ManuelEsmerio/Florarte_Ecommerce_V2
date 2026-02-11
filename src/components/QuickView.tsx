@@ -325,15 +325,11 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-5xl w-full p-0 flex flex-col max-h-[90vh] rounded-2xl">
-                <DialogClose className="absolute right-4 top-4 z-50 rounded-full p-1 bg-background/50 hover:bg-muted transition-colors opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
-                    <X className="h-4 w-4" />
-                    <span className="sr-only">Cerrar</span>
-                </DialogClose>
                  <DialogHeader className="p-6 pb-0 sr-only">
                     <DialogTitle>{initialProduct.name}</DialogTitle>
                 </DialogHeader>
 
-                <div className="overflow-y-auto">
+                <div className="overflow-y-auto pt-12">
                      {isLoading || !detailedProduct ? (
                         <QuickViewSkeleton />
                      ) : (
