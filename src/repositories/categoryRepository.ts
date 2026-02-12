@@ -1,96 +1,51 @@
 // src/repositories/categoryRepository.ts
-import { productCategories } from '@/lib/data/categories-data';
-import { allProducts } from '@/lib/data/product-data';
+import db from '@/lib/db';
 import type { ProductCategory as DbCategory } from '@/lib/definitions';
-import slugify from 'slugify';
+import type { RowDataPacket, ResultSetHeader, PoolConnection } from 'mysql2/promise';
 
-// Repositorio Mock para gestionar categorías en memoria
 export const categoryRepository = {
   async findAll(): Promise<DbCategory[]> {
-    return Promise.resolve(productCategories.filter(c => !c.is_deleted));
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM categories WHERE is_deleted = 0 ORDER BY name ASC');
+    return rows as DbCategory[];
   },
-  
+
   async findById(id: number): Promise<DbCategory | null> {
-    const category = productCategories.find(c => c.id === id && !c.is_deleted);
-    return Promise.resolve(category || null);
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM categories WHERE id = ? AND is_deleted = 0', [id]);
+    return (rows[0] as DbCategory) || null;
   },
   
   async findBySlug(slug: string): Promise<DbCategory | null> {
-    const category = productCategories.find(c => c.slug === slug && !c.is_deleted);
-    return Promise.resolve(category || null);
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM categories WHERE slug = ? AND is_deleted = 0', [slug]);
+    return (rows[0] as DbCategory) || null;
   },
 
   async findByName(name: string): Promise<DbCategory | null> {
-    const category = productCategories.find(c => c.name.toLowerCase() === name.toLowerCase() && !c.is_deleted);
-    return Promise.resolve(category || null);
+    const [rows] = await db.query<RowDataPacket[]>('SELECT * FROM categories WHERE name = ? AND is_deleted = 0', [name]);
+    return (rows[0] as DbCategory) || null;
   },
 
-  async findSubcategories(parentId: number): Promise<DbCategory[]> {
-    const subcategories = productCategories.filter(c => c.parent_id === parentId && !c.is_deleted);
-    return Promise.resolve(subcategories);
-  },
-  
-  async create(data: any): Promise<DbCategory> {
-    const newId = Math.max(0, ...productCategories.map(c => c.id)) + 1;
-    const slug = slugify(data.name, { lower: true, strict: true });
-    
-    const newCategory: DbCategory = {
-      id: newId,
-      name: data.name,
-      slug: slug,
-      prefix: data.name.substring(0, 3).toUpperCase(),
-      description: data.description,
-      parent_id: data.parent_id || null,
-      image_url: data.image_url || '/placehold.webp',
-      show_on_home: data.show_on_home || false,
-    };
-    
-    // Simula la inserción en la base de datos
-    productCategories.push(newCategory);
-    
-    return Promise.resolve(newCategory);
-  },
-  
-  async update(id: number, data: any): Promise<DbCategory | null> {
-    const index = productCategories.findIndex(c => c.id === id);
-    if (index === -1) return Promise.resolve(null);
-    
-    const slug = slugify(data.name, { lower: true, strict: true });
-
-    productCategories[index] = {
-      ...productCategories[index],
-      ...data,
-      slug: slug,
-    };
-    
-    return Promise.resolve(productCategories[index]);
+  async create(connection: PoolConnection, data: any): Promise<number> {
+    const [result] = await connection.query<ResultSetHeader>('INSERT INTO categories SET ?', [data]);
+    return result.insertId;
   },
 
-  async toggleShowOnHome(id: number, showOnHome: boolean): Promise<DbCategory | null> {
-    const index = productCategories.findIndex(c => c.id === id);
-    if (index === -1) return Promise.resolve(null);
-    productCategories[index].show_on_home = showOnHome;
-    return Promise.resolve(productCategories[index]);
+  async update(connection: PoolConnection, id: number, data: any): Promise<boolean> {
+    const [result] = await connection.query<ResultSetHeader>('UPDATE categories SET ? WHERE id = ?', [data, id]);
+    return result.affectedRows > 0;
   },
   
-  async delete(id: number): Promise<boolean> {
-    const index = productCategories.findIndex(c => c.id === id);
-    if (index === -1) return Promise.resolve(false);
-    
-    // Soft delete
-    productCategories[index].is_deleted = true;
-    (productCategories[index] as any).deleted_at = new Date().toISOString();
-    
-    return Promise.resolve(true);
+  async delete(connection: PoolConnection, id: number): Promise<boolean> {
+    const [result] = await connection.query<ResultSetHeader>('UPDATE categories SET is_deleted = 1, deleted_at = NOW() WHERE id = ?', [id]);
+    return result.affectedRows > 0;
   },
-  
+
   async hasProducts(id: number): Promise<boolean> {
-    const has = allProducts.some(p => p.category.id === id && !p.is_deleted);
-    return Promise.resolve(has);
+    const [rows] = await db.query<RowDataPacket[]>('SELECT id FROM products WHERE category_id = ? AND is_deleted = 0 LIMIT 1', [id]);
+    return rows.length > 0;
   },
-  
+
   async hasSubcategories(id: number): Promise<boolean> {
-      const has = productCategories.some(c => c.parent_id === id && !c.is_deleted);
-      return Promise.resolve(has);
-  }
+    const [rows] = await db.query<RowDataPacket[]>('SELECT id FROM categories WHERE parent_id = ? AND is_deleted = 0 LIMIT 1', [id]);
+    return rows.length > 0;
+  },
 };

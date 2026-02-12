@@ -4,6 +4,8 @@ import type { ProductCategory } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 import { saveCategoryImage, deleteLocalFile } from './file.service';
 import { z } from 'zod';
+import slugify from 'slugify';
+import { dbWithAudit } from '@/lib/db';
 
 const categorySchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
@@ -11,9 +13,6 @@ const categorySchema = z.object({
   parent_id: z.coerce.number().optional().nullable(),
   show_on_home: z.boolean().default(false),
 });
-
-// Mock de dbWithAudit ya que no hay transacciones reales
-const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
 
 export const categoryService = {
   async getHomePageCategories(): Promise<ProductCategory[]> {
@@ -38,27 +37,32 @@ export const categoryService = {
   
   async createCategory(data: any, imageFile: File | null, creatorId: number): Promise<ProductCategory> {
     const validatedData = categorySchema.parse(data);
+    const slug = slugify(validatedData.name, { lower: true, strict: true });
     
     const existing = await categoryRepository.findByName(validatedData.name);
     if(existing) throw new Error('Ya existe una categoría con este nombre.');
     
-    let imageUrl = null;
-    // En modo mock, el ID es temporal y se genera en el repo.
-    if (imageFile) {
-        // Simulamos la creación de una URL. En una app real, aquí se subiría a un storage.
-        imageUrl = URL.createObjectURL(imageFile); 
-    }
-    
-    const createParams = {
-        ...validatedData,
-        image_url: imageUrl,
-    };
-
-    const newCategory = await dbWithAudit(creatorId, async () => {
-      return categoryRepository.create(createParams);
+    const newCategoryId = await dbWithAudit(creatorId, async (connection) => {
+      const createParams = { ...validatedData, slug, prefix: validatedData.name.substring(0,3).toUpperCase() };
+      return await categoryRepository.create(connection, createParams);
     });
 
-    return {...newCategory, image_url: newCategory.image_url, show_on_home: !!newCategory.show_on_home};
+    if (!newCategoryId) {
+      throw new Error("No se pudo crear la categoría");
+    }
+    
+    let imageUrl: string | null = null;
+    if (imageFile) {
+        imageUrl = await saveCategoryImage(imageFile, newCategoryId);
+        await dbWithAudit(creatorId, async (connection) => {
+            await categoryRepository.update(connection, newCategoryId, { image_url: imageUrl });
+        });
+    }
+
+    const newCategory = await categoryRepository.findById(newCategoryId);
+    if (!newCategory) throw new Error("No se pudo recuperar la categoría creada.");
+    
+    return { ...newCategory, image_url: getPublicUrlForPath(imageUrl), show_on_home: !!newCategory.show_on_home };
   },
   
   async updateCategory(id: number, data: any, imageFile: File | null, editorId: number): Promise<ProductCategory> {
@@ -66,32 +70,33 @@ export const categoryService = {
     if(!existing) throw new Error('Categoría no encontrada.');
     
     const validatedData = categorySchema.parse(data);
+    const slug = slugify(validatedData.name, { lower: true, strict: true });
 
-    let imageUrl = existing.image_url;
-     if (imageFile) {
-        if (existing.image_url && !existing.image_url.startsWith('blob:')) {
-            // No podemos borrar blobs, pero sí archivos locales si existieran
-        }
-        imageUrl = URL.createObjectURL(imageFile);
+    const existingSlug = await categoryRepository.findByName(validatedData.name);
+    if(existingSlug && existingSlug.id !== id) {
+        throw new Error('Ya existe otra categoría con este nombre.');
     }
-
-    const updateParams = {
-        ...validatedData,
-        image_url: imageUrl,
-    };
     
-    const updatedCategory = await dbWithAudit(editorId, async () => {
-        return await categoryRepository.update(id, updateParams);
+    const dataToUpdate: any = { ...validatedData, slug };
+    
+    if (imageFile) {
+        if(existing.image_url) await deleteLocalFile(existing.image_url);
+        dataToUpdate.image_url = await saveCategoryImage(imageFile, id);
+    }
+    
+    await dbWithAudit(editorId, async (connection) => {
+        await categoryRepository.update(connection, id, dataToUpdate);
     });
-    
+
+    const updatedCategory = await categoryRepository.findById(id);
     if(!updatedCategory) throw new Error('No se pudo actualizar la categoría.');
 
-    return {...updatedCategory, image_url: updatedCategory.image_url, show_on_home: !!updatedCategory.show_on_home};
+    return {...updatedCategory, image_url: getPublicUrlForPath(updatedCategory.image_url), show_on_home: !!updatedCategory.show_on_home};
   },
   
   async toggleCategoryShowOnHome(categoryId: number, showOnHome: boolean, editorId: number): Promise<void> {
-    await dbWithAudit(editorId, () => 
-      categoryRepository.toggleShowOnHome(categoryId, showOnHome)
+    await dbWithAudit(editorId, (connection) => 
+      categoryRepository.update(connection, categoryId, { show_on_home: showOnHome })
     );
   },
 
@@ -102,8 +107,8 @@ export const categoryService = {
     const hasSubcategories = await categoryRepository.hasSubcategories(id);
     if(hasSubcategories) throw new Error('No se puede eliminar la categoría porque tiene subcategorías asociadas.');
     
-    await dbWithAudit(deleterId, () => 
-        categoryRepository.delete(id)
+    await dbWithAudit(deleterId, (connection) => 
+        categoryRepository.delete(connection, id)
     );
   }
 };
