@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from "react";
@@ -49,15 +48,22 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
         try {
             if (navigator.share) {
-                await navigator.share(shareData);
-            } else {
-                await navigator.clipboard.writeText(shareUrl);
-                toast.success("¡Enlace copiado!", {
-                    description: "Se ha copiado el enlace al portapapeles."
-                });
+                try {
+                    await navigator.share(shareData);
+                    return;
+                } catch (err: any) {
+                    if (err.name === 'AbortError') return;
+                    console.warn("Share failed, using fallback:", err);
+                }
             }
+            
+            await navigator.clipboard.writeText(shareUrl);
+            toast.success("¡Enlace copiado!", {
+                description: "Se ha copiado el enlace al portapapeles."
+            });
         } catch (error) {
             console.error("Error al compartir:", error);
+            toast.error("Error al copiar el enlace");
         }
     };
 

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -91,25 +90,31 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
     };
 
     const handleShare = async () => {
-        if (!detailedProduct) return;
-        const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/products/${detailedProduct.slug}` : '';
+        const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/products/${initialProduct.slug}` : '';
         const shareData = {
-            title: detailedProduct.name,
-            text: `Mira este hermoso arreglo en Florarte: ${detailedProduct.name}`,
+            title: detailedProduct?.name || initialProduct.name,
+            text: `Mira este hermoso arreglo en Florarte: ${detailedProduct?.name || initialProduct.name}`,
             url: shareUrl,
         };
 
         try {
             if (navigator.share) {
-                await navigator.share(shareData);
-            } else {
-                await navigator.clipboard.writeText(shareUrl);
-                toast.success("¡Enlace copiado!", {
-                    description: "Se ha copiado el enlace al portapapeles."
-                });
+                try {
+                    await navigator.share(shareData);
+                    return;
+                } catch (err: any) {
+                    if (err.name === 'AbortError') return;
+                    console.warn("Share menu blocked or failed:", err);
+                }
             }
+            
+            await navigator.clipboard.writeText(shareUrl);
+            toast.success("¡Enlace copiado!", {
+                description: "Se ha copiado el enlace al portapapeles."
+            });
         } catch (error) {
             console.error("Error al compartir:", error);
+            toast.error("No se pudo compartir");
         }
     };
 
