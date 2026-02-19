@@ -44,7 +44,7 @@ export const Hero = () => {
   );
 
   return (
-    <section className="relative w-full bg-secondary overflow-hidden">
+    <section className="relative w-full bg-secondary">
       <Carousel
         plugins={[plugin.current]}
         className="w-full"
@@ -83,10 +83,10 @@ export const Hero = () => {
         <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
       </Carousel>
 
-      <div className="absolute bottom-0 left-0 w-full z-30 transform translate-y-1/2 md:translate-y-1/2">
+      <div className="absolute bottom-0 left-0 w-full z-30 transform translate-y-1/2">
         <ShippingDateSelector />
       </div>
-      <div className="h-16 md:h-20 bg-background" /> {/* Spacer for the selector */}
+      <div className="h-16 md:h-20 bg-background" />
     </section>
   );
 };
