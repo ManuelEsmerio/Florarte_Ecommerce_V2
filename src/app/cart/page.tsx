@@ -49,6 +49,10 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Label } from '@/components/ui/label';
 
+const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
+};
+
 const CartItemSkeleton = () => (
     <div className="flex gap-4 p-4 border-b last:border-b-0 animate-pulse bg-background">
         <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
@@ -206,7 +210,7 @@ export default function CartPage() {
     const isUpdating = updatingItemId === item.cartItemId;
 
     return (
-        <div key={item.cartItemId} className="flex gap-4 p-4 border-b last:border-b-0 bg-background dark:bg-zinc-900 transition-colors">
+        <div key={item.cartItemId} className="flex gap-4 p-4 border-b last:border-b-0 bg-background dark:bg-zinc-900 transition-colors font-sans">
             <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm">
                 <Image src={item.image} alt={item.name} fill className="object-cover" />
             </div>
@@ -225,7 +229,7 @@ export default function CartPage() {
                 </div>
                 <div className="flex items-center justify-between mt-auto">
                     <span className="text-primary font-bold text-base">
-                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}
+                        {formatCurrency(item.price)}
                     </span>
                     <div className="flex items-center bg-muted/50 dark:bg-zinc-800 rounded-full border border-border/50">
                         <button 
@@ -251,7 +255,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background font-sans">
       <Header />
       <main className="flex-grow bg-secondary/20">
         <div className="container mx-auto px-4 md:px-6 py-6 md:py-12 max-w-5xl w-full pb-32">
@@ -370,30 +374,29 @@ export default function CartPage() {
                                 <div className="space-y-3">
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">Subtotal</span>
-                                        <span className="font-semibold text-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span>
+                                        <span className="font-semibold text-foreground">{formatCurrency(subtotal)}</span>
                                     </div>
                                     {discountAmount > 0 && (
                                         <div className="flex justify-between text-sm text-green-600">
                                             <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5"/> Descuento</span>
-                                            <span className="font-bold">-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span>
+                                            <span className="font-bold">-{formatCurrency(discountAmount)}</span>
                                         </div>
                                     )}
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">Envío</span>
                                         <span className={cn("font-medium", (shippingCost === null || isNaN(shippingCost as number)) && "italic text-muted-foreground/50")}>
-                                            {(shippingCost !== null && !isNaN(shippingCost as number)) ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost as number) : "Pendiente"}
+                                            {(shippingCost !== null && !isNaN(shippingCost as number)) ? formatCurrency(shippingCost as number) : "Pendiente"}
                                         </span>
                                     </div>
                                     <div className="pt-4 flex justify-between items-center border-t border-border/50">
                                         <span className="font-bold text-base">Total</span>
                                         <span className="text-3xl font-bold text-primary font-headline">
-                                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
+                                            {formatCurrency(total)}
                                         </span>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Main CTA Button for Desktop */}
                             <div className="hidden lg:block pt-4">
                                 <Button 
                                     size="lg" 
@@ -431,7 +434,6 @@ export default function CartPage() {
         </div>
       </main>
 
-      {/* Floating Checkout Bar for Mobile */}
       {isClient && cart?.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
             <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">

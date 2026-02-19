@@ -1,5 +1,4 @@
 
-// src/components/checkout/OrderSummary.tsx
 'use client';
 
 import { useCart } from "@/context/CartContext";
@@ -39,7 +38,7 @@ export function OrderSummary({ shippingCost, validationIssues = [], isValidating
   }
 
   return (
-    <Card className="rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden sticky top-24">
+    <Card className="rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden sticky top-24 font-sans">
       <CardHeader className="bg-muted/30 p-6 border-b border-border/50 flex flex-row items-center gap-3">
         <div className="p-2 bg-primary/10 rounded-xl">
             <ShoppingBag className="w-5 h-5 text-primary" />
@@ -68,7 +67,7 @@ export function OrderSummary({ shippingCost, validationIssues = [], isValidating
         
         <div className="flex justify-between items-center">
           <span className="text-base font-bold font-headline">Total</span>
-          <span className="text-2xl font-bold text-primary font-headline">{formatCurrency(total)}</span>
+          <span className="text-2xl font-bold text-primary font-headline font-sans">{formatCurrency(total)}</span>
         </div>
         
         <div className="pt-2">

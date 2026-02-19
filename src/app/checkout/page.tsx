@@ -84,10 +84,10 @@ const CheckoutPageContent = () => {
       couponCode: appliedCoupon?.code || '',
       gateway: 'mock',
     },
-    mode: 'onBlur'
+    mode: 'onChange'
   });
 
-  const { watch, handleSubmit, trigger, getValues } = form;
+  const { watch, handleSubmit, trigger, getValues, formState: { isValid } } = form;
   const watchedValues = watch(); 
 
   const totalDiscount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
@@ -117,37 +117,17 @@ const CheckoutPageContent = () => {
     validateCart();
   }, [cart, validateCart]);
 
-  const hasValidationIssues = validationIssues.length > 0;
+  const hasValidationIssues = useMemo(() => validationIssues.length > 0, [validationIssues]);
 
-  // Validación de que todo el formulario esté listo (Pasos 1, 2 y 3 obligatorios)
   const isEntireFormValid = useMemo(() => {
     if (isValidating || hasValidationIssues) return false;
     
     const phoneValid = !!watchedValues.phone && watchedValues.phone.length >= 10;
-    const addressValid = !!watchedValues.addressId && watchedValues.addressId > 0 && shippingCost !== null;
+    const addressValid = !!watchedValues.addressId && watchedValues.addressId > 0 && (shippingCost !== null || ctxShippingCost !== null);
     const deliveryValid = !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
     
     return phoneValid && addressValid && deliveryValid;
-  }, [watchedValues, shippingCost, isValidating, hasValidationIssues]);
-
-  const isCurrentStepValid = useMemo(() => {
-    if (isValidating || hasValidationIssues) return false;
-
-    switch (activeStep) {
-      case 1:
-        return !!watchedValues.phone && watchedValues.phone.length >= 10;
-      case 2:
-        return !!watchedValues.addressId && watchedValues.addressId > 0 && shippingCost !== null;
-      case 3:
-        return !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
-      case 4:
-        return true; 
-      case 5:
-        return true; 
-      default:
-        return false;
-    }
-  }, [activeStep, watchedValues, shippingCost, isValidating, hasValidationIssues]);
+  }, [watchedValues, shippingCost, ctxShippingCost, isValidating, hasValidationIssues]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
     setIsValidating(true); 
@@ -164,9 +144,9 @@ const CheckoutPageContent = () => {
     }
 
     if (user) { 
-        form.setValue('phone', user.phone || '');
+        form.setValue('phone', user.phone || '', { shouldValidate: true });
     }
-    form.setValue('deliveryDate', deliveryDate || '');
+    form.setValue('deliveryDate', deliveryDate || '', { shouldValidate: true });
 
   }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form, isSuccessModalOpen]);
   
@@ -238,7 +218,7 @@ const CheckoutPageContent = () => {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background font-sans">
       <Header />
       <main className="flex-grow bg-secondary/30">
           <div className="container mx-auto px-4 md:px-6 py-8 pb-32">
@@ -300,19 +280,17 @@ const CheckoutPageContent = () => {
               <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col">
                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
-                      <span className="text-xl font-bold text-foreground">
+                      <span className="text-xl font-bold text-foreground font-sans">
                           {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
                       </span>
                   </div>
                   <Button 
                       className="flex-1 h-14 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                       onClick={() => {
-                          // Solo permitimos avanzar o confirmar desde este botón si estamos en el paso final
                           if (activeStep === 5) {
                               handleSubmit(handleFormSubmit)();
                           }
                       }}
-                      // Se deshabilita hasta que el usuario llegue al paso 5 y todo el formulario sea válido
                       disabled={activeStep < 5 || !isEntireFormValid || isProcessing}
                       loading={isProcessing}
                   >
