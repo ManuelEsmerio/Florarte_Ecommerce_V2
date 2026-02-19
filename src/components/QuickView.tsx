@@ -8,7 +8,7 @@ import ProductImageCarousel from './ProductImageCarousel';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2 } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2, CheckCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from './ui/button';
 import { format } from 'date-fns';

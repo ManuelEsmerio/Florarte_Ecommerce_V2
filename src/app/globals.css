@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -84,6 +85,12 @@
     @apply bg-background text-foreground font-sans transition-colors duration-300 ease-in-out;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+  
+  /* Hide native browser password reveal button */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
   }
 }
 
