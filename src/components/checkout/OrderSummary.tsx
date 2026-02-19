@@ -1,3 +1,4 @@
+
 // src/components/checkout/OrderSummary.tsx
 'use client';
 
@@ -9,7 +10,9 @@ import { Separator } from "@/components/ui/separator";
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo } from "react";
-import CheckoutItem from "../CheckoutItem"; // Importar el nuevo componente
+import CheckoutItem from "../CheckoutItem";
+import { Badge } from "../ui/badge";
+import { Sparkles, ShoppingBag } from "lucide-react";
 
 interface OrderSummaryProps {
   shippingCost: number | null;
@@ -20,7 +23,6 @@ interface OrderSummaryProps {
 export function OrderSummary({ shippingCost, validationIssues = [], isValidating = false }: OrderSummaryProps) {
   const { cart, subtotal, getDiscountAmount, appliedCoupon, removeFromCart } = useCart();
   const { watch } = useFormContext<CheckoutFormValues>();
-  const addressId = watch("addressId");
 
   const couponDiscountAmount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   
@@ -37,39 +39,44 @@ export function OrderSummary({ shippingCost, validationIssues = [], isValidating
   }
 
   return (
-    <Card className="top-24">
-      <CardHeader>
-        <CardTitle>Resumen del pedido</CardTitle>
+    <Card className="rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden sticky top-24">
+      <CardHeader className="bg-muted/30 p-6 border-b border-border/50 flex flex-row items-center gap-3">
+        <div className="p-2 bg-primary/10 rounded-xl">
+            <ShoppingBag className="w-5 h-5 text-primary" />
+        </div>
+        <CardTitle className="font-headline text-xl">Resumen del pedido</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <div className="flex justify-between">
-            <span>Subtotal</span>
-            <span>{formatCurrency(subtotal)}</span>
+      <CardContent className="p-6 space-y-6">
+        <div className="space-y-3">
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Subtotal</span>
+            <span className="font-medium text-foreground">{formatCurrency(subtotal)}</span>
           </div>
           {couponDiscountAmount > 0 && (
-            <div className="flex justify-between text-green-600">
-              <span>Descuento ({appliedCoupon?.code})</span>
-              <span>-{formatCurrency(couponDiscountAmount)}</span>
+            <div className="flex justify-between text-sm text-green-600">
+              <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5"/> Descuento ({appliedCoupon?.code})</span>
+              <span className="font-bold">-{formatCurrency(couponDiscountAmount)}</span>
             </div>
           )}
-          <div className="flex justify-between">
-            <span>Envío</span>
-            <span>{shippingCost !== null ? formatCurrency(shippingCost) : 'Al ingresar la dirección'}</span>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Envío</span>
+            <span className="font-medium text-foreground">{shippingCost !== null ? formatCurrency(shippingCost) : 'Pendiente'}</span>
           </div>
         </div>
-        <Separator />
-        <div className="flex justify-between font-bold text-lg">
-          <span>Total</span>
-          <span>{formatCurrency(total)}</span>
+        
+        <Separator className="bg-border/50" />
+        
+        <div className="flex justify-between items-center">
+          <span className="text-base font-bold font-headline">Total</span>
+          <span className="text-2xl font-bold text-primary font-headline">{formatCurrency(total)}</span>
         </div>
-        <Separator />
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <h4 className="font-semibold">Tus productos</h4>
-            <Link href="/cart" className="text-sm text-primary hover:underline">Ir al carrito</Link>
+        
+        <div className="pt-2">
+          <div className="flex justify-between items-center mb-4">
+            <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Tus productos ({cart.length})</h4>
+            <Link href="/cart" className="text-xs font-bold text-primary hover:underline">Editar</Link>
           </div>
-          <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
+          <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
             {cart.map(item => (
               <CheckoutItem 
                 key={item.cartItemId}

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -16,22 +17,34 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon, X, Truck, ChevronRightIcon, CheckCircle, ArrowLeft } from 'lucide-react';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { 
+  ShoppingCart, 
+  Lock, 
+  Gem, 
+  ShieldCheck, 
+  Trash2, 
+  CalendarIcon, 
+  TicketIcon, 
+  X, 
+  Truck, 
+  ChevronRight as ChevronRightIcon, 
+  ArrowRight,
+  Clock as ClockIcon,
+  Sparkles,
+  Edit,
+  ShoppingBag,
+  Plus,
+  Minus
+} from 'lucide-react';
+import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
 import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import FrequentlyBoughtTogether from '@/components/SuggestedComplements';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { format, parseISO, isValid } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import { ShippingCityModal, type SelectedCity } from '@/components/ShippingCityModal';
@@ -40,17 +53,14 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Skeleton } from '@/components/ui/skeleton';
 import { DeliveryDateModal } from '@/components/DeliveryDateModal';
 
-
 const CartItemSkeleton = () => (
     <div className="flex p-4 space-x-4 border-b last:border-b-0 animate-pulse">
-        <Skeleton className="w-20 h-20 rounded-md flex-shrink-0" />
+        <Skeleton className="w-20 h-20 rounded-2xl flex-shrink-0" />
         <div className="flex-1 space-y-2">
             <Skeleton className="h-5 rounded w-3/4" />
             <Skeleton className="h-4 rounded w-1/2" />
             <div className="flex items-center space-x-2 mt-2">
-                <Skeleton className="h-8 w-8 rounded-md" />
-                <Skeleton className="h-8 w-12 rounded-md" />
-                <Skeleton className="h-8 w-8 rounded-md" />
+                <Skeleton className="h-8 w-24 rounded-full" />
             </div>
         </div>
         <div className="text-right flex flex-col items-end gap-2">
@@ -61,65 +71,19 @@ const CartItemSkeleton = () => (
 );
 
 const CartPageSkeleton = () => (
-    <>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-            <div className="lg:col-span-2 space-y-4">
-            <div className="bg-background rounded-lg shadow-sm">
+    <div className="max-w-4xl mx-auto space-y-8">
+        <div className="space-y-4">
+            <div className="bg-background rounded-[2rem] shadow-sm border border-border/50">
                 <CartItemSkeleton />
                 <CartItemSkeleton />
             </div>
-            <Skeleton className="h-48 bg-muted rounded-lg" />
-            </div>
-            <div className="lg:col-span-1 space-y-6">
-                <div className="bg-background rounded-lg shadow-sm p-6 space-y-4">
-                    <Skeleton className="h-6 w-3/4" />
-                    <div className="space-y-3">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                    </div>
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Separator />
-                    <Skeleton className="h-6 w-1/2" />
-                    <div className="space-y-2">
-                        <div className="flex justify-between"><Skeleton className="h-5 w-20" /><Skeleton className="h-5 w-24" /></div>
-                        <div className="flex justify-between"><Skeleton className="h-5 w-20" /><Skeleton className="h-5 w-24" /></div>
-                    </div>
-                    <Separator />
-                    <div className="flex justify-between"><Skeleton className="h-6 w-24" /><Skeleton className="h-6 w-28" /></div>
-                    <Skeleton className="h-12 w-full" />
-                </div>
-            </div>
         </div>
-        <div className="mt-12 pt-12 border-t">
-            <div className="text-center mb-12">
-                <Skeleton className="h-8 w-1/3 mx-auto" />
-                <Skeleton className="h-5 w-1/2 mx-auto mt-4" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="flex flex-col gap-2">
-                    <Skeleton className="w-full aspect-square" />
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-6 w-1/2" />
-                </div>
-                 <div className="flex flex-col gap-2">
-                    <Skeleton className="w-full aspect-square" />
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-6 w-1/2" />
-                </div>
-                 <div className="flex flex-col gap-2">
-                    <Skeleton className="w-full aspect-square" />
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-6 w-1/2" />
-                </div>
-                 <div className="flex flex-col gap-2">
-                    <Skeleton className="w-full aspect-square" />
-                    <Skeleton className="h-5 w-3/4" />
-                    <Skeleton className="h-6 w-1/2" />
-                </div>
-            </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
-    </>
+        <Skeleton className="h-64 w-full rounded-[2rem]" />
+    </div>
 );
 
 export default function CartPage() {
@@ -135,12 +99,8 @@ export default function CartPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-
   useEffect(() => {
     setIsClient(true);
-    if (removeCoupon && appliedCoupon) {
-      removeCoupon();
-    }
   }, []);
 
   const isShippingInfoComplete = useMemo(() => {
@@ -168,7 +128,7 @@ export default function CartPage() {
     try {
       const safeDate = new Date(dateString.replace(/-/g, '/'));
       if (isNaN(safeDate.getTime())) return dateString;
-      return format(safeDate, "EEEE d 'de' MMMM", { locale: es });
+      return format(safeDate, "d 'de' MMMM, yyyy", { locale: es });
     } catch (error) {
       return dateString;
     }
@@ -178,7 +138,7 @@ export default function CartPage() {
     if (!isShippingInfoComplete) {
         toast({
             title: 'Fecha requerida',
-            description: 'Para agregar un cupón, debes de seleccionar una fecha de envío.',
+            description: 'Para agregar un cupón, debes seleccionar una fecha de envío.',
             variant: 'info'
         });
         return;
@@ -220,266 +180,238 @@ export default function CartPage() {
     return finalTotal < 0 ? 0 : finalTotal;
   }, [subtotal, shippingCost, discountAmount]);
 
-
   const renderCartItem = (item: any) => {
-    if (updatingItemId === item.cartItemId) {
-        return <CartItemSkeleton key={item.cartItemId} />;
-    }
+    const isUpdating = updatingItemId === item.cartItemId;
 
     return (
-        <div key={item.cartItemId} className="flex items-start p-3 sm:p-4 space-x-3 sm:space-x-4 border-b last:border-b-0">
-            <div className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-xl border border-border/50">
+        <div key={item.cartItemId} className="flex gap-4 p-4 border-b last:border-b-0 bg-background dark:bg-zinc-900 transition-colors">
+            <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm">
                 <Image src={item.image} alt={item.name} fill className="object-cover" />
             </div>
-            <div className="flex-1 min-w-0 py-1">
-                <p className="font-bold text-sm sm:text-base text-foreground leading-tight truncate">{item.name}</p>
-                 <div className="text-[10px] sm:text-xs text-muted-foreground mt-1.5 space-y-1">
-                    <p className="font-medium">Cantidad: {item.quantity}</p>
-                    <p className="font-mono uppercase opacity-70">SKU: {item.code}</p>
-                    {item.isComplement && (
-                        <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-[9px] h-5">Complemento</Badge>
-                    )}
+            <div className="flex-grow flex flex-col justify-between py-1">
+                <div className="flex justify-between items-start">
+                    <h3 className="font-semibold text-foreground text-sm leading-tight pr-2 line-clamp-2">{item.name}</h3>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-muted-foreground/40 hover:text-destructive transition-colors -mt-1 -mr-1" 
+                        onClick={() => removeFromCart(item.cartItemId)} 
+                        disabled={isUpdating}
+                    >
+                        <X className="h-4 w-4" />
+                    </Button>
                 </div>
-                <div className="flex items-center space-x-3 mt-3">
-                    <div className="flex items-center bg-muted/50 rounded-lg p-1">
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-7 w-7 rounded-md hover:bg-background" 
+                <div className="flex items-center justify-between mt-auto">
+                    <span className="text-primary font-bold text-base">
+                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}
+                    </span>
+                    <div className="flex items-center bg-muted/50 dark:bg-zinc-800 rounded-full border border-border/50">
+                        <button 
+                            className="w-10 h-10 flex items-center justify-center text-muted-foreground hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
                             onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} 
-                            disabled={!!updatingItemId}
+                            disabled={isUpdating || item.quantity <= 1}
                         >
-                            -
-                        </Button>
-                        <span className="w-8 text-center text-sm font-bold">{item.quantity}</span>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-7 w-7 rounded-md hover:bg-background" 
+                            <Minus className="h-4 w-4" />
+                        </button>
+                        <span className="w-6 text-center text-xs font-bold">{item.quantity}</span>
+                        <button 
+                            className="w-10 h-10 flex items-center justify-center text-muted-foreground hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
                             onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} 
-                            disabled={!!updatingItemId}
+                            disabled={isUpdating}
                         >
-                            +
-                        </Button>
+                            <Plus className="h-4 w-4" />
+                        </button>
                     </div>
                 </div>
-            </div>
-            <div className="text-right flex flex-col justify-between h-20 sm:h-24 py-1">
-                <p className="font-bold text-sm sm:text-lg text-primary">
-                    {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price * item.quantity)}
-                </p>
-                <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors self-end" 
-                    onClick={() => removeFromCart(item.cartItemId)} 
-                    disabled={!!updatingItemId}
-                >
-                    <Trash2 className="h-4 w-4" />
-                </Button>
             </div>
         </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background-light dark:bg-background-dark">
       <Header />
-      <main className="flex-grow bg-secondary/30 py-6 md:py-12">
-        <div className="container mx-auto px-4 md:px-6">
-          <Breadcrumb className="mb-6 hidden md:flex">
-            <BreadcrumbList>
-              <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>
-              <BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>Carrito</BreadcrumbPage></BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-          
-          <div className="flex items-center gap-3 mb-8">
-            <div className="p-2.5 bg-primary/10 rounded-2xl">
-                <ShoppingCart className="w-6 h-6 text-primary" />
+      <main className="flex-grow px-4 md:px-6 py-6 md:py-12 max-w-5xl mx-auto w-full pb-40">
+        <div className="flex items-center gap-3 mb-8">
+            <div className="w-10 h-10 bg-primary/10 rounded-2xl flex items-center justify-center">
+                <ShoppingCart className="w-5 h-5 text-primary" />
             </div>
-            <h1 className="text-2xl md:text-4xl font-bold font-headline">Carrito de Compras</h1>
-          </div>
+            <h1 className="text-2xl md:text-4xl font-bold font-headline">Tu Carrito</h1>
+        </div>
 
-          {!isClient || (isLoading && !cart?.length) ? (
+        {!isClient || (isLoading && !cart?.length) ? (
             <CartPageSkeleton />
-          ) : cart?.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                <div className="lg:col-span-2 space-y-6">
-                  <div className="bg-background rounded-3xl shadow-sm border border-border/50 overflow-hidden">
-                    {cart.map(item => renderCartItem(item))}
-                  </div>
-                  
-                  <Accordion type="single" collapsible className="w-full space-y-4">
-                    <AccordionItem value="item-1" className="border rounded-2xl bg-background px-4 md:px-6">
-                      <AccordionTrigger className="text-sm md:text-base font-bold hover:no-underline">
-                        <div className='flex items-center gap-3'>
-                            <ShieldCheck className="w-5 h-5 text-primary" />
-                            <h3>Garantía Florarte</h3>
-                        </div>
-                      </AccordionTrigger>
-                      <AccordionContent className="pt-2 text-muted-foreground text-xs md:text-sm leading-relaxed">
-                        Nos comprometemos a realizar tu envío en la fecha y horario seleccionados con flores de la más alta calidad. Si tienes algún inconveniente, nuestro equipo de soporte estará listo para ayudarte.
-                      </AccordionContent>
-                    </AccordionItem>
-                    <AccordionItem value="item-2" className="border rounded-2xl bg-background px-4 md:px-6">
-                      <AccordionTrigger className="text-sm md:text-base font-bold hover:no-underline">
-                        <div className='flex items-center gap-3'>
-                            <Gem className="w-5 h-5 text-blue-500" />
-                            <h3>Puntos de Lealtad</h3>
-                        </div>
-                      </AccordionTrigger>
-                      <AccordionContent className="pt-2 text-muted-foreground text-xs md:text-sm leading-relaxed space-y-3">
-                          <p>¡Tus compras te recompensan! Gana 1 punto por cada peso gastado. Acumula 3,000 puntos y obtén un cupón de $200 MXN para tu próxima sorpresa.</p>
-                          <Button variant="link" asChild className="p-0 h-auto text-primary font-bold text-xs"><Link href="/coupons">Ver mis recompensas <ChevronRightIcon className="w-3 h-3 ml-1"/></Link></Button>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </Accordion>
+        ) : cart?.length > 0 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div className="lg:col-span-7 space-y-6">
+                    <div className="bg-background dark:bg-zinc-900 rounded-[2rem] shadow-sm border border-border/50 overflow-hidden">
+                        {cart.map(item => renderCartItem(item))}
+                    </div>
+                    
+                    <div className="space-y-3">
+                        <Accordion type="single" collapsible className="w-full space-y-3">
+                            <AccordionItem value="item-1" className="border rounded-2xl bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
+                                <AccordionTrigger className="text-sm font-bold hover:no-underline">
+                                    <div className='flex items-center gap-4'>
+                                        <ShieldCheck className="w-5 h-5 text-primary" />
+                                        <span>Garantía Florarte</span>
+                                    </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="text-muted-foreground text-xs leading-relaxed">
+                                    Nos comprometemos a que tu regalo llegue fresco y a tiempo. Si no estás 100% satisfecho, contacta a nuestro equipo de felicidad.
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-2" className="border rounded-2xl bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
+                                <AccordionTrigger className="text-sm font-bold hover:no-underline">
+                                    <div className='flex items-center gap-4'>
+                                        <Gem className="w-5 h-5 text-blue-400" />
+                                        <span>Puntos de Lealtad</span>
+                                    </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="text-muted-foreground text-xs leading-relaxed">
+                                    Gana puntos con cada compra y canjéalos por cupones de descuento. ¡Tu lealtad florece con nosotros!
+                                </AccordionContent>
+                            </AccordionItem>
+                        </Accordion>
+                    </div>
                 </div>
 
-                <div className="lg:col-span-1">
-                  <div className="bg-background rounded-3xl shadow-xl border border-border/50 p-6 md:p-8 space-y-6 md:sticky md:top-24">
-                    <div className="space-y-4">
-                        <h3 className="font-bold text-sm uppercase tracking-widest text-muted-foreground">Configuración de Envío</h3>
-                        <div className="space-y-3">
-                            <button 
-                                className="flex items-center w-full text-left p-4 rounded-2xl border bg-muted/30 hover:bg-muted/50 transition-colors group" 
-                                onClick={() => setIsShippingCityModalOpen(true)}
-                            >
-                                <Truck className="w-5 h-5 mr-3 text-primary" />
-                                <span className={cn("flex-1 text-sm font-medium", !selectedCity && "text-muted-foreground")}>
-                                    {selectedCity?.locality || '¿A dónde quieres enviar?'}
-                                </span>
-                                <Edit className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                            </button>
-                            <button 
-                                className="flex items-center w-full text-left p-4 rounded-2xl border bg-muted/30 hover:bg-muted/50 transition-colors group" 
-                                onClick={() => setIsShippingDateModalOpen(true)}
-                            >
-                                <CalendarIcon className="w-5 h-5 mr-3 text-primary" />
-                                <span className={cn("flex-1 text-sm font-medium", !deliveryDate && "text-muted-foreground")}>
-                                    {formatDateLabel(deliveryDate)}
-                                </span>
-                                <Edit className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-primary/5 text-primary text-xs flex items-center gap-3 border border-primary/10">
-                      <ClockIcon className="w-5 h-5 shrink-0" />
-                      <p className="leading-snug">Podrás elegir el <strong>horario de entrega</strong> exacto en el siguiente paso.</p>
-                    </div>
-
-                    <Separator />
-
-                    {appliedCoupon ? (
-                      <div className="flex items-center justify-between p-4 rounded-2xl border border-green-200 bg-green-50 text-green-800">
-                        <div className="flex items-center gap-3">
-                          <TicketIcon className="w-5 h-5 shrink-0" />
-                          <div className="min-w-0">
-                            <p className="text-[10px] uppercase font-bold tracking-widest opacity-70">Cupón aplicado</p>
-                            <p className="font-bold text-sm truncate">{appliedCoupon.code}</p>
-                          </div>
-                        </div>
-                         <Button variant="ghost" size="icon" className="h-8 w-8 text-green-800 hover:bg-green-100 rounded-full" onClick={handleRemoveCoupon}>
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button 
-                                className={cn(
-                                    "flex items-center justify-between w-full text-left p-4 rounded-2xl border transition-all duration-300",
-                                    !isShippingInfoComplete ? "cursor-not-allowed opacity-50 bg-muted" : "bg-background hover:border-primary/50 shadow-sm"
-                                )}
-                                onClick={() => isShippingInfoComplete && setIsCouponModalOpen(true)}
-                                disabled={!isShippingInfoComplete}
-                            >
-                                <span className="flex items-center gap-3 font-medium text-sm">
-                                    <TicketIcon className="w-5 h-5 text-primary" />
-                                    Tengo un cupón
-                                </span>
-                                <ChevronRightIcon className="w-4 h-4 text-primary" />
-                            </button>
-                          </TooltipTrigger>
-                          {!isShippingInfoComplete && (
-                            <TooltipContent side="bottom" className="max-w-[200px] text-center">
-                              <p>Primero selecciona la ciudad y fecha de envío para validar tu cupón.</p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
-
-                    <div className="space-y-4">
-                        <h3 className="font-bold text-sm uppercase tracking-widest text-muted-foreground">Resumen</h3>
-                        <div className="space-y-3 text-sm">
-                            <div className="flex justify-between items-center text-muted-foreground">
-                                <span>Subtotal</span>
-                                <span className="font-medium text-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span>
-                            </div>
-                            {discountAmount > 0 && (
-                                <div className="flex justify-between items-center text-green-600">
-                                    <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5"/> Descuento</span>
-                                    <span className="font-bold">-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span>
+                <div className="lg:col-span-5">
+                    <div className="bg-background dark:bg-zinc-900 rounded-[2.5rem] shadow-sm border border-border/50 p-6 md:p-8 space-y-8">
+                        <div className="space-y-6">
+                            <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Configuración de Envío</h2>
+                            <div className="space-y-4">
+                                <button 
+                                    className="relative w-full flex items-center group" 
+                                    onClick={() => setIsShippingCityModalOpen(true)}
+                                >
+                                    <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-primary/60 group-hover:text-primary transition-colors">
+                                        <Truck className="w-5 h-5" />
+                                    </div>
+                                    <div className="w-full pl-12 pr-4 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl text-sm font-medium text-left transition-all border border-transparent group-hover:border-primary/20">
+                                        <span className={cn(selectedCity ? "text-foreground" : "text-muted-foreground")}>
+                                            {selectedCity?.locality || '¿A dónde quieres enviar?'}
+                                        </span>
+                                    </div>
+                                </button>
+                                <button 
+                                    className="relative w-full flex items-center group" 
+                                    onClick={() => setIsShippingDateModalOpen(true)}
+                                >
+                                    <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-primary/60 group-hover:text-primary transition-colors">
+                                        <CalendarIcon className="w-5 h-5" />
+                                    </div>
+                                    <div className="w-full pl-12 pr-4 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl text-sm font-medium text-left transition-all border border-transparent group-hover:border-primary/20">
+                                        <span className={cn(deliveryDate ? "text-foreground" : "text-muted-foreground")}>
+                                            {formatDateLabel(deliveryDate)}
+                                        </span>
+                                    </div>
+                                </button>
+                                <div className="p-4 bg-primary/5 rounded-2xl flex gap-3 border border-primary/10">
+                                    <ClockIcon className="w-5 h-5 text-primary shrink-0" />
+                                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                                        Podrás elegir el <span className="font-bold text-primary">horario de entrega</span> exacto en el siguiente paso.
+                                    </p>
                                 </div>
+                            </div>
+                        </div>
+
+                        <div className="pt-6 border-t border-border/50">
+                            {appliedCoupon ? (
+                                <div className="flex items-center justify-between px-5 py-4 bg-green-50 dark:bg-green-950/20 rounded-2xl border border-green-100 dark:border-green-900/30">
+                                    <div className="flex items-center gap-3">
+                                        <TicketIcon className="w-5 h-5 text-green-600" />
+                                        <span className="text-sm font-bold text-green-700 dark:text-green-400">{appliedCoupon.code}</span>
+                                    </div>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-green-700 hover:bg-green-100" onClick={handleRemoveCoupon}>
+                                        <X className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            ) : (
+                                <button 
+                                    className="w-full flex items-center justify-between px-5 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl active:bg-muted/50 transition-all group"
+                                    onClick={() => isShippingInfoComplete && setIsCouponModalOpen(true)}
+                                    disabled={!isShippingInfoComplete}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <TicketIcon className="w-5 h-5 text-primary/60 group-hover:text-primary transition-colors" />
+                                        <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground">Tengo un cupón</span>
+                                    </div>
+                                    <ChevronRightIcon className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary" />
+                                </button>
                             )}
-                            <div className="flex justify-between items-center text-muted-foreground">
-                                <span>Envío</span>
-                                <span className="font-medium text-foreground">
-                                    {shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Pendiente"}
-                                </span>
-                            </div>
-                            <Separator className="my-2" />
-                            <div className="flex justify-between items-center">
-                                <span className="text-base font-bold">Total</span>
-                                <span className="text-2xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}</span>
-                            </div>
                         </div>
-                    </div>
 
-                    <div className="space-y-3 pt-2">
-                        <Button 
-                            size="lg" 
-                            className="w-full h-14 text-lg font-bold rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]" 
-                            disabled={!canProceed || isNavigating} 
-                            onClick={handleCheckoutClick}
-                            loading={isNavigating}
-                        >
-                            Ir a Pagar <ArrowLeft className="w-5 h-5 ml-2 rotate-180" />
-                        </Button>
-                        <div className="flex items-center justify-center gap-2 text-[10px] uppercase font-bold text-muted-foreground/60 tracking-widest">
-                            <Lock className="w-3 h-3" />
-                            <span>Pago 100% Seguro con Stripe</span>
+                        <div className="pt-6 space-y-4">
+                            <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Resumen</h2>
+                            <div className="space-y-3">
+                                <div className="flex justify-between text-sm">
+                                    <span className="text-muted-foreground">Subtotal</span>
+                                    <span className="font-semibold text-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span>
+                                </div>
+                                {discountAmount > 0 && (
+                                    <div className="flex justify-between text-sm text-green-600">
+                                        <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5"/> Descuento</span>
+                                        <span className="font-bold">-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span>
+                                    </div>
+                                )}
+                                <div className="flex justify-between text-sm">
+                                    <span className="text-muted-foreground">Envío</span>
+                                    <span className={cn("font-medium", !shippingCost && "italic text-muted-foreground/50")}>
+                                        {shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Pendiente"}
+                                    </span>
+                                </div>
+                                <div className="pt-4 flex justify-between items-center border-t border-border/50">
+                                    <span className="font-bold text-base">Total</span>
+                                    <span className="text-3xl font-bold text-primary font-headline">
+                                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                  </div>
                 </div>
-              </div>
-
-              <div className="mt-16 pt-12 border-t border-border/50">
-                <FrequentlyBoughtTogether />
-              </div>
-            </>
-          ) : (
-            <div className="text-center py-24 bg-background rounded-3xl shadow-xl border border-border/50 max-w-2xl mx-auto animate-fade-in-up">
+            </div>
+        ) : (
+            <div className="text-center py-24 bg-background dark:bg-zinc-900 rounded-[3rem] shadow-xl border border-border/50 max-w-2xl mx-auto animate-fade-in-up">
               <div className="inline-flex p-6 bg-secondary/50 rounded-full mb-6">
-                <ShoppingBag className="h-12 w-12 text-muted-foreground/40" />
+                <ShoppingBag className="h-12 w-12 text-muted-foreground/20" />
               </div>
               <h2 className="text-3xl font-bold font-headline mb-3">Tu carrito está esperando</h2>
               <p className="text-muted-foreground max-w-sm mx-auto mb-10 leading-relaxed">
                 Parece que aún no has elegido flores para hoy. Explora nuestra colección y encuentra el detalle perfecto.
               </p>
-              <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold text-lg">
-                <Link href="/products/all">Ver todos los productos</Link>
+              <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20">
+                <Link href="/products/all">Ver productos</Link>
               </Button>
             </div>
-          )}
-        </div>
+        )}
       </main>
+
+      {/* Floating Checkout Bar for Mobile */}
+      {isClient && cart?.length > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
+            <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+                <div className="flex flex-col gap-3">
+                    <Button 
+                        size="lg" 
+                        className="w-full h-16 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-3" 
+                        disabled={!canProceed || isNavigating} 
+                        onClick={handleCheckoutClick}
+                        loading={isNavigating}
+                    >
+                        <span>Ir a Pagar</span>
+                        <ArrowRight className="w-5 h-5" />
+                    </Button>
+                    <div className="flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-widest text-muted-foreground/60 uppercase">
+                        <Lock className="w-3 h-3 font-bold" />
+                        PAGO SEGURO CON STRIPE
+                    </div>
+                </div>
+            </div>
+        </div>
+      )}
+
       <Footer />
       
       <DeliveryDateModal 
@@ -495,8 +427,9 @@ export default function CartPage() {
         shippingZones={shippingZones}
         onConfirm={handleConfirmCity}
       />
+
       <Dialog open={isCouponModalOpen} onOpenChange={setIsCouponModalOpen}>
-        <DialogContent className="sm:max-w-md p-8 rounded-3xl border-none shadow-2xl">
+        <DialogContent className="sm:max-w-md p-8 rounded-[2.5rem] border-none shadow-2xl">
           <DialogHeader className="text-center">
             <div className="mx-auto w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center mb-4">
                 <TicketIcon className="w-6 h-6 text-primary" />
@@ -515,20 +448,20 @@ export default function CartPage() {
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     disabled={isApplyingCoupon}
-                    className="h-14 rounded-2xl text-center font-bold tracking-widest text-lg bg-muted/30 border-2 focus:border-primary/50 transition-all uppercase"
+                    className="h-14 rounded-2xl text-center font-bold tracking-widest text-lg bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 transition-all uppercase"
                 />
             </div>
           </div>
           <DialogFooter className="flex-col sm:flex-col gap-2">
             <Button
               type="button"
-              className="w-full h-14 rounded-2xl font-bold text-lg"
+              className="w-full h-14 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20"
               onClick={handleApplyCoupon}
               loading={isApplyingCoupon}
             >
               Aplicar Descuento
             </Button>
-            <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => setIsCouponModalOpen(false)}>Cancelar</Button>
+            <Button variant="ghost" className="w-full text-muted-foreground rounded-2xl" onClick={() => setIsCouponModalOpen(false)}>Cancelar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,4 +1,4 @@
-// src/app/checkout/page.tsx
+
 'use client';
 
 import React from 'react';
@@ -16,7 +16,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { Lock, Loader2, AlertCircle, Trash2 } from 'lucide-react';
+import { Lock, Loader2, AlertCircle, Trash2, ArrowRight } from 'lucide-react';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider } from 'react-hook-form';
@@ -113,7 +113,7 @@ const CheckoutPageContent = () => {
         const issues = await handleApiResponse(response, []);
         setValidationIssues(issues);
     } catch (error: any) {
-        // El toast se maneja en el componente ahora
+        // Validation error handled
     } finally {
         setIsValidating(false);
     }
@@ -139,10 +139,9 @@ const CheckoutPageContent = () => {
       return;
     }
 
-    if (user) { // Si el usuario está logueado, pre-rellenamos los campos
+    if (user) { 
         form.setValue('phone', user.phone || '');
     }
-    // Siempre establecemos la fecha global del carrito
     form.setValue('deliveryDate', deliveryDate || '');
 
   }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
@@ -259,9 +258,9 @@ const CheckoutPageContent = () => {
 
   return (
     <>
-    <main className="flex-grow bg-secondary py-8">
+    <main className="flex-grow bg-secondary/30 py-8 pb-40">
         <div className="container mx-auto px-4 md:px-6">
-            <Breadcrumb className="mb-6">
+            <Breadcrumb className="mb-6 hidden md:flex">
                 <BreadcrumbList>
                     <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>
                     <BreadcrumbSeparator />
@@ -277,21 +276,21 @@ const CheckoutPageContent = () => {
                 <form onSubmit={form.handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
                     <div className="lg:col-span-2 space-y-4">
                         {isValidating && validationIssues.length === 0 ? (
-                            <Skeleton className="h-24 w-full" />
+                            <Skeleton className="h-24 w-full rounded-[2rem]" />
                         ) : hasValidationIssues && (
-                            <Alert variant="destructive">
+                            <Alert variant="destructive" className="rounded-[2rem]">
                                 <AlertCircle className="h-4 w-4" />
                                 <AlertTitle>Problemas con tu pedido</AlertTitle>
                                 <AlertDescription className="space-y-2 mt-2">
                                     <p>Algunos productos en tu carrito no están disponibles. Por favor, elimínalos para continuar.</p>
                                     <ul className="list-disc pl-5">
                                         {validationIssues.map(issue => (
-                                            <li key={issue.cartItemId} className="flex items-center justify-between gap-2">
-                                                <span>{issue.name} - <strong>{issue.message}</strong></span>
+                                            <li key={issue.cartItemId} className="flex items-center justify-between gap-2 py-1">
+                                                <span className="text-sm">{issue.name} - <strong>{issue.message}</strong></span>
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
-                                                    className="border-destructive text-destructive hover:bg-destructive/10 h-auto p-1.5"
+                                                    className="border-destructive text-destructive hover:bg-destructive/10 h-auto p-1.5 rounded-xl"
                                                     onClick={() => handleRemoveAndRevalidate(issue.cartItemId)}
                                                 >
                                                    <Trash2 className="w-4 h-4 mr-1"/> Eliminar
@@ -308,17 +307,31 @@ const CheckoutPageContent = () => {
                     </div>
                     <div className="lg:col-span-1 space-y-6">
                         <OrderSummary shippingCost={shippingCost} validationIssues={validationIssues} isValidating={isValidating} />
-                         {activeStep === 5 && isProcessing && (
-                            <div className="flex items-center justify-center text-muted-foreground">
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Preparando pasarela de pago...
-                            </div>
-                        )}
                     </div>
                 </form>
             </FormProvider>
       </div>
     </main>
+
+    {/* Floating Footer for Mobile (Next Step Action) */}
+    {activeStep < 5 && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
+            <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+                <Button 
+                    className="w-full h-16 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-3"
+                    onClick={() => {
+                        // This triggers the handleNext logic of the active step component
+                        const nextBtn = document.querySelector('button[type="button"].next-step-btn') as HTMLButtonElement;
+                        if (nextBtn) nextBtn.click();
+                    }}
+                    disabled={hasValidationIssues}
+                >
+                    Continuar <ArrowRight className="w-5 h-5" />
+                </Button>
+            </div>
+        </div>
+    )}
+
     {lastOrderId && (
         <OrderSuccessModal 
             isOpen={isSuccessModalOpen}
@@ -331,21 +344,20 @@ const CheckoutPageContent = () => {
 
 
 export default function CheckoutPage() {
-  const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
+  const [stripePromiseState, setStripePromiseState] = useState<Promise<Stripe | null> | null>(null);
   
   useEffect(() => {
     if (STRIPE_PUBLISHABLE_KEY) {
-      setStripePromise(loadStripe(STRIPE_PUBLISHABLE_KEY));
+      setStripePromiseState(loadStripe(STRIPE_PUBLISHABLE_KEY));
     }
   }, []);
 
   if (!STRIPE_PUBLISHABLE_KEY) {
-    // Puedes renderizar un mensaje indicando que el pago no está configurado
     return (
        <div className="flex min-h-screen flex-col bg-background">
           <Header />
             <main className="flex-grow flex items-center justify-center text-center">
-              <Alert variant="destructive" className="max-w-md">
+              <Alert variant="destructive" className="max-w-md rounded-[2.5rem]">
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Error de Configuración</AlertTitle>
                 <AlertDescription>
@@ -359,7 +371,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <Elements stripe={stripePromise}>
+    <Elements stripe={stripePromiseState}>
       <div className="flex min-h-screen flex-col bg-background">
           <Header />
           <CheckoutPageContent />
