@@ -31,7 +31,7 @@ import { StepPayment } from '@/components/checkout/StepPayment';
 import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const checkoutSchema = z.object({
@@ -87,6 +87,9 @@ const CheckoutPageContent = () => {
     mode: 'onBlur'
   });
 
+  const { watch, handleSubmit, trigger, getValues } = form;
+  const watchedValues = watch(); // Suscribirse a cambios para validación en tiempo real
+
   const totalDiscount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   const total = useMemo(() => {
     const safeSubtotal = Number(subtotal) || 0;
@@ -113,6 +116,26 @@ const CheckoutPageContent = () => {
   useEffect(() => {
     validateCart();
   }, [cart, validateCart]);
+
+  // Lógica para determinar si el paso actual es válido para habilitar el botón de navegación/pago
+  const isCurrentStepValid = useMemo(() => {
+    if (isValidating || hasValidationIssues) return false;
+
+    switch (activeStep) {
+      case 1:
+        return !!watchedValues.phone && watchedValues.phone.length >= 10;
+      case 2:
+        return !!watchedValues.addressId && watchedValues.addressId > 0 && shippingCost !== null;
+      case 3:
+        return !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
+      case 4:
+        return true; // Dedicatoria siempre es opcional
+      case 5:
+        return true; // Paso final
+      default:
+        return false;
+    }
+  }, [activeStep, watchedValues, shippingCost, isValidating, validationIssues]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
     setIsValidating(true); 
@@ -143,7 +166,7 @@ const CheckoutPageContent = () => {
     setIsProcessing(true);
 
     try {
-      const data = form.getValues();
+      const data = getValues();
       const response = await apiFetch('/api/checkout/init', {
         method: 'POST',
         body: JSON.stringify({
@@ -219,10 +242,10 @@ const CheckoutPageContent = () => {
                   </BreadcrumbList>
               </Breadcrumb>
               
-              <h1 className="text-3xl font-bold font-headline mb-8">Proceso de compra</h1>
+              <h1 className="text-3xl font-bold font-headline mb-8 text-slate-900 dark:text-white">Proceso de compra</h1>
               
               <FormProvider {...form}>
-                  <form id="checkout-form" onSubmit={form.handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
+                  <form id="checkout-form" onSubmit={handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
                       <div className="lg:col-span-2 space-y-4">
                           {isValidating && validationIssues.length === 0 ? (
                               <Skeleton className="h-24 w-full rounded-[2rem]" />
@@ -262,7 +285,7 @@ const CheckoutPageContent = () => {
         </div>
       </main>
 
-      {/* Floating Footer for Mobile (Total + Action) */}
+      {/* Botón flotante para móvil (Total + Acción) */}
       <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
           <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
               <div className="flex items-center justify-between gap-4">
@@ -276,13 +299,14 @@ const CheckoutPageContent = () => {
                       className="flex-1 h-14 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                       onClick={() => {
                           if (activeStep < 5) {
+                              // Intentamos avanzar al siguiente paso
                               const nextBtn = document.querySelector('button[type="button"].next-step-btn') as HTMLButtonElement;
                               if (nextBtn) nextBtn.click();
                           } else {
-                              form.handleSubmit(handleFormSubmit)();
+                              handleSubmit(handleFormSubmit)();
                           }
                       }}
-                      disabled={hasValidationIssues || isProcessing}
+                      disabled={!isCurrentStepValid || isProcessing}
                       loading={isProcessing}
                   >
                       {activeStep < 5 ? (
