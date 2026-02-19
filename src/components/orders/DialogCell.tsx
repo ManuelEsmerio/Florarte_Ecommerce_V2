@@ -26,16 +26,29 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Order, OrderStatus } from '@/lib/definitions';
 import Link from 'next/link';
-import { CheckCircle, Package, PhoneCall, Truck, ArrowUpDown, XCircle, Ban, Star, MessageSquarePlus, Clock, CreditCard, Gift, Edit } from 'lucide-react';
+import { 
+  CheckCircle, 
+  Package, 
+  PhoneCall, 
+  Truck, 
+  XCircle, 
+  Ban, 
+  Star, 
+  Clock, 
+  CreditCard, 
+  Heart, 
+  Headphones, 
+  ArrowRight,
+  ChevronRight
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Testimonial } from '@/lib/definitions';
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { formatTimeSlotForUI } from '@/lib/utils';
-
+import { formatTimeSlotForUI, cn } from '@/lib/utils';
 
 const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'secondary' | 'success' => {
   switch (status) {
@@ -50,7 +63,6 @@ const getStatusVariant = (status: OrderStatus): 'default' | 'destructive' | 'sec
   }
 };
 
-
 const statusIcons: { [key in OrderStatus]: React.ReactNode } = {
     'pendiente': <Clock className="mr-2 h-4 w-4" />,
     'completado': <CheckCircle className="mr-2 h-4 w-4" />,
@@ -62,7 +74,7 @@ const statusIcons: { [key in OrderStatus]: React.ReactNode } = {
 const statusTranslations: { [key in OrderStatus]: string } = {
     'pendiente': 'Pendiente',
     'procesando': 'En Proceso',
-    'en_reparto': 'En Reparto',
+    'en_reparto': 'En Camino',
     'completado': 'Completado',
     'cancelado': 'Cancelado',
 }
@@ -72,9 +84,9 @@ const formatCurrency = (amount: number | undefined) => {
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
 };
 
-
 const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { orderId: number, onReviewSubmit: () => void, onCancel: () => void, existingReview?: Testimonial | null }) => {
     const { toast } = useToast();
+    const { apiFetch } = useAuth();
     const [rating, setRating] = useState(existingReview?.rating || 0);
     const [comment, setComment] = useState(existingReview?.comment || '');
     const [hoverRating, setHoverRating] = useState(0);
@@ -94,47 +106,57 @@ const ReviewForm = ({ orderId, onReviewSubmit, onCancel, existingReview }: { ord
         }
 
         setIsSubmitting(true);
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        console.log(`Simulating review submission for order ${orderId}`, { rating, comment, isEditing });
-        
-        toast({ title: isEditing ? '¡Reseña Actualizada!' : '¡Reseña Enviada!', description: 'Gracias por tus comentarios. Tu reseña está pendiente de aprobación.'});
-        onReviewSubmit();
-        setIsSubmitting(false);
+        try {
+            const response = await apiFetch('/api/testimonials', {
+                method: 'POST',
+                body: JSON.stringify({
+                    orderId: orderId,
+                    rating: rating,
+                    comment: comment,
+                }),
+            });
+
+            const result = await handleApiResponse(response);
+            toast({ title: isEditing ? '¡Reseña Actualizada!' : '¡Reseña Enviada!', description: result.message });
+            onReviewSubmit();
+        } catch (error: any) {
+            toast({ title: "Error al enviar reseña", description: error.message, variant: "destructive" });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
-         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-            <div>
-                <label className="font-semibold text-foreground">Tu calificación</label>
-                <div className="flex items-center mt-2" onMouseLeave={() => setHoverRating(0)}>
+         <form onSubmit={handleSubmit} className="space-y-6 pt-4">
+            <div className="text-center">
+                <label className="text-sm font-bold uppercase tracking-widest text-muted-foreground block mb-4">Tu calificación</label>
+                <div className="flex items-center justify-center gap-2" onMouseLeave={() => setHoverRating(0)}>
                     {[1, 2, 3, 4, 5].map((star) => (
                     <Star
                         key={star}
-                        className="h-8 w-8 cursor-pointer transition-colors"
+                        className={cn(
+                            "h-10 w-10 cursor-pointer transition-all duration-200",
+                            (hoverRating >= star || rating >= star) ? 'text-yellow-400 fill-yellow-400 scale-110' : 'text-muted-foreground hover:scale-105'
+                        )}
                         onMouseEnter={() => setHoverRating(star)}
                         onClick={() => setRating(star)}
-                        fill={(hoverRating >= star || rating >= star) ? '#facc15' : 'none'}
-                        stroke={(hoverRating >= star || rating >= star) ? '#facc15' : 'currentColor'}
                     />
                     ))}
                 </div>
             </div>
              <div>
-                <label htmlFor="comment" className="font-semibold text-foreground">Tu comentario</label>
+                <label htmlFor="comment" className="text-sm font-bold uppercase tracking-widest text-muted-foreground block mb-2">Tu comentario</label>
                 <Textarea
                     id="comment"
                     placeholder="Cuéntanos sobre tu experiencia con el producto y nuestro servicio..."
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    className="mt-2"
-                    rows={4}
+                    className="min-h-[120px] rounded-2xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20"
                 />
             </div>
-            <DialogFooter>
-                <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
-                <Button type="submit" loading={isSubmitting}>Enviar Reseña</Button>
+            <DialogFooter className="flex-col gap-2">
+                <Button type="submit" className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg" loading={isSubmitting}>Enviar Reseña</Button>
+                <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting} className="w-full">Cancelar</Button>
             </DialogFooter>
         </form>
     );
@@ -159,9 +181,7 @@ export const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactN
 
     const handleCancelOrder = async () => {
         setIsCancelling(true);
-        // Simulate API call
         await new Promise(resolve => setTimeout(resolve, 1000));
-        
         toast({ title: 'Pedido Cancelado', description: 'Tu pedido ha sido cancelado exitosamente (simulación).' });
         window.location.reload();
         setIsCancelling(false);
@@ -175,151 +195,194 @@ export const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactN
     return (
         <Dialog onOpenChange={(open) => {
             if (open) fetchCancellationInfo();
-            else setView('details');
+            else setTimeout(() => setView('details'), 300);
         }}>
             <DialogTrigger asChild>
                 {trigger}
             </DialogTrigger>
-            <DialogContent className="sm:max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle className='font-headline text-2xl'>
-                        {view === 'review' ? (row.testimonial ? 'Editar Reseña' : 'Califica tu Pedido') : `Detalles del Pedido: ORD${String(row.id).padStart(4, '0')}`}
+            <DialogContent className="sm:max-w-md md:max-w-lg p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem]">
+                <DialogHeader className="p-8 pb-4 text-center">
+                    <DialogTitle className='font-headline text-2xl md:text-3xl font-bold'>
+                        {view === 'review' ? (row.testimonial ? 'Editar Reseña' : 'Califica tu Pedido') : (
+                            <>Detalles del Pedido: <span className="text-primary">ORD${String(row.id).padStart(4, '0')}</span></>
+                        )}
                     </DialogTitle>
                 </DialogHeader>
-                <div className="max-h-[70vh] overflow-y-auto pr-2">
+                
+                <div className="px-6 md:px-8 pb-8 space-y-6">
                     {view === 'review' ? (
-                        <ReviewForm orderId={row.id} onReviewSubmit={onReviewSubmit} onCancel={() => setView('details')} existingReview={row.testimonial} />
+                        <ReviewForm orderId={row.id} onReviewSubmit={onReviewSubmit} onCancel={() => setView('details')} existingReview={row.testimonial as any} />
                     ) : (
-                        <>
-                        <div className="space-y-4 py-4">
-                            <Tabs defaultValue="products" className="w-full">
-                                <TabsList className="grid w-full grid-cols-2">
-                                    <TabsTrigger value="products">Productos</TabsTrigger>
-                                    <TabsTrigger value="shipping">Envío y Pago</TabsTrigger>
-                                </TabsList>
-                                <TabsContent value="products">
-                                    <div className='space-y-4 mt-4'>
-                                        <div>
-                                            <h4 className="font-semibold mb-2">Artículos</h4>
-                                            <ul className='space-y-2'>
-                                                {row.items?.map((item, index) => (
-                                                    <li key={index} className='flex items-center justify-between'>
-                                                        <div className='flex items-center gap-4'>
-                                                            <Image src={item.image || '/placehold.webp'} alt={item.product_name || 'Producto'} width={50} height={50} className='rounded-md' />
-                                                            <div>
-                                                                <p className='font-medium'>{item.product_name}</p>
-                                                                <p className='text-sm text-muted-foreground'>Cantidad: {item.quantity}</p>
-                                                            </div>
-                                                        </div>
-                                                        <p className='font-medium'>{formatCurrency(item.price * item.quantity)}</p>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                        <Separator />
-                                        <div>
-                                            <h4 className="font-semibold mb-2">Dedicatoria</h4>
-                                            <p className="text-sm text-muted-foreground italic">"{row.dedication || 'No se incluyó dedicatoria.'}"</p>
-                                            <p className="text-sm text-muted-foreground mt-1">Firma: <strong>{row.is_anonymous ? 'Anónimo' : (row.signature || 'No especificada')}</strong></p>
-                                        </div>
-                                    </div>
-                                </TabsContent>
-                                <TabsContent value="shipping">
-                                    <div className='space-y-4 mt-4'>
-                                        <div>
-                                            <h4 className="font-semibold">Información de Entrega</h4>
-                                            <div className='text-sm text-muted-foreground mt-2'>
-                                                <p><strong>Fecha:</strong> {new Date(row.delivery_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-                                                <p><strong>Horario:</strong> {formatTimeSlotForUI(row.delivery_time_slot)}</p>
-                                                <p><strong>Dirección:</strong> {row.shippingAddress}</p>
-                                                <div className="flex items-center">
-                                                    <strong>Estado:</strong>
-                                                    <Badge variant={getStatusVariant(row.status)} className="ml-2 capitalize">
-                                                        {statusIcons[row.status]}
-                                                        {statusTranslations[row.status]}
-                                                    </Badge>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <Separator />
-                                        <div>
-                                            <h4 className="font-semibold">Resumen de Pago</h4>
-                                            <div className="space-y-1 text-sm mt-2">
-                                                <div className="flex justify-between">
-                                                    <span className="text-muted-foreground">Subtotal:</span>
-                                                    <span>{formatCurrency(row.subtotal)}</span>
-                                                </div>
-                                                {row.coupon_discount ? (
-                                                    <div className="flex justify-between text-green-600">
-                                                        <span className="text-muted-foreground">Descuento ({row.couponCode}):</span>
-                                                        <span>-{formatCurrency(row.coupon_discount)}</span>
+                        <Tabs defaultValue="products" className="w-full">
+                            <TabsList className="grid w-full grid-cols-2 p-1 bg-muted/50 rounded-full h-12 md:h-14 mb-8">
+                                <TabsTrigger value="products" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-white font-bold transition-all h-full">Productos</TabsTrigger>
+                                <TabsTrigger value="shipping" className="rounded-full data-[state=active]:bg-primary data-[state=active]:text-white font-bold transition-all h-full">Envío y Pago</TabsTrigger>
+                            </TabsList>
+                            
+                            <TabsContent value="products" className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                                <div>
+                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-4">Artículos</h4>
+                                    <div className="space-y-4 max-h-[30vh] overflow-y-auto pr-2 custom-scrollbar">
+                                        {row.items?.map((item, index) => (
+                                            <div key={index} className="flex items-center justify-between group">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="relative h-14 w-14 shrink-0 rounded-full overflow-hidden border border-border/50 shadow-sm transition-transform group-hover:scale-105">
+                                                        <Image 
+                                                            src={item.image || '/placehold.webp'} 
+                                                            alt={item.product_name || 'Producto'} 
+                                                            fill 
+                                                            className="object-cover" 
+                                                        />
                                                     </div>
-                                                ): null}
-                                                <div className="flex justify-between">
-                                                    <span className="text-muted-foreground">Envío:</span>
-                                                    <span>{formatCurrency(row.shipping_cost)}</span>
+                                                    <div>
+                                                        <p className="font-bold text-sm leading-tight">{item.product_name}</p>
+                                                        <p className="text-xs text-muted-foreground mt-0.5">Cantidad: {item.quantity}</p>
+                                                    </div>
                                                 </div>
-                                                <Separator className="my-2"/>
-                                                <div className="flex justify-between font-bold text-base">
-                                                    <span>Total:</span>
-                                                    <span>{formatCurrency(row.total)}</span>
-                                                </div>
-                                                <div className="flex justify-between text-xs text-muted-foreground">
-                                                    <span className='flex items-center gap-1'><CreditCard className='w-3 h-3'/>Método de pago:</span>
-                                                    <span>Tarjeta de crédito (simulado)</span>
-                                                </div>
+                                                <p className="font-bold text-sm">{formatCurrency(item.price * item.quantity)}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="bg-muted/30 p-6 rounded-[2rem] border border-border/50 space-y-4 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-4 opacity-5">
+                                        <Heart className="w-16 h-16 text-primary fill-primary" />
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                                        <Heart className="w-3 h-3 text-primary fill-primary" />
+                                        <span>Dedicatoria</span>
+                                    </div>
+                                    
+                                    <p className="text-sm italic text-foreground leading-relaxed">
+                                        "{row.dedication || 'No se incluyó dedicatoria.'}"
+                                    </p>
+                                    
+                                    <Separator className="bg-border/50" />
+                                    
+                                    <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest">
+                                        <span className="text-muted-foreground">Firma</span>
+                                        <span className="text-foreground">{row.is_anonymous ? 'Anónimo' : (row.signature || 'No especificada')}</span>
+                                    </div>
+                                </div>
+                            </TabsContent>
+
+                            <TabsContent value="shipping" className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                                <div className="space-y-4">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Información de Entrega</h4>
+                                    <div className="grid grid-cols-1 gap-4 bg-muted/30 p-5 rounded-3xl border border-border/50">
+                                        <div className="flex items-center gap-3 text-sm">
+                                            <div className="w-8 h-8 rounded-xl bg-background flex items-center justify-center shadow-sm">
+                                                <Clock className="w-4 h-4 text-primary" />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <span className="text-[10px] font-bold text-muted-foreground uppercase">Fecha y Horario</span>
+                                                <span className="font-medium">{new Date(row.delivery_date).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })} – {formatTimeSlotForUI(row.delivery_time_slot)}</span>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-3 text-sm">
+                                            <div className="w-8 h-8 rounded-xl bg-background flex items-center justify-center shadow-sm">
+                                                <Truck className="w-4 h-4 text-primary" />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <span className="text-[10px] font-bold text-muted-foreground uppercase">Dirección</span>
+                                                <span className="font-medium truncate max-w-[200px]">{row.shippingAddress}</span>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-3 text-sm">
+                                            <div className="w-8 h-8 rounded-xl bg-background flex items-center justify-center shadow-sm">
+                                                {statusIcons[row.status]}
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <span className="text-[10px] font-bold text-muted-foreground uppercase">Estado actual</span>
+                                                <Badge variant={getStatusVariant(row.status)} className="w-fit h-5 text-[9px] font-bold px-2 py-0 mt-0.5">
+                                                    {statusTranslations[row.status]}
+                                                </Badge>
                                             </div>
                                         </div>
                                     </div>
-                                </TabsContent>
-                            </Tabs>
-                        </div>
-                        <DialogFooter className="sm:justify-between gap-2 flex-col sm:flex-row">
-                            <div className='flex gap-2'>
-                                {row.status === 'completado' && !row.testimonial && (
-                                    <Button variant="outline" onClick={() => setView('review')}>
-                                        <Star className="mr-2 h-4 w-4" />
-                                        Dejar una Reseña
-                                    </Button>
-                                )}
-                                {row.testimonial?.status === 'pendiente' && (
-                                     <Button variant="outline" onClick={() => setView('review')}>
-                                        <Edit className="mr-2 h-4 w-4" />
-                                        Editar Reseña
-                                    </Button>
-                                )}
+                                </div>
+
+                                <div className="space-y-4">
+                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Resumen de Pago</h4>
+                                    <div className="space-y-2 text-sm px-1">
+                                        <div className="flex justify-between text-muted-foreground">
+                                            <span>Subtotal</span>
+                                            <span>{formatCurrency(row.subtotal)}</span>
+                                        </div>
+                                        {row.coupon_discount ? (
+                                            <div className="flex justify-between text-green-600 font-medium">
+                                                <span>Descuento ({row.couponCode})</span>
+                                                <span>-{formatCurrency(row.coupon_discount)}</span>
+                                            </div>
+                                        ): null}
+                                        <div className="flex justify-between text-muted-foreground">
+                                            <span>Envío</span>
+                                            <span>{formatCurrency(row.shipping_cost)}</span>
+                                        </div>
+                                        <div className="pt-2 flex justify-between font-bold text-base border-t border-border/50">
+                                            <span>Total</span>
+                                            <span className="text-primary">{formatCurrency(row.total)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </TabsContent>
+                        </Tabs>
+                    )}
+
+                    {view === 'details' && (
+                        <div className="space-y-3 pt-4 border-t border-border/50">
+                            {row.status === 'completado' && (
+                                <Button 
+                                    variant="outline" 
+                                    className="w-full h-12 rounded-2xl border-primary text-primary font-bold hover:bg-primary hover:text-white transition-all gap-2"
+                                    onClick={() => setView('review')}
+                                >
+                                    {row.testimonial ? <><Edit className="w-4 h-4"/> Editar Reseña</> : <><Star className="w-4 h-4"/> Dejar una Reseña</>}
+                                </Button>
+                            )}
+                            
+                            <div className="grid grid-cols-2 gap-3">
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
-                                    <Button variant="destructive" disabled={!cancellationInfo.canCancel}>
-                                            <Ban className="mr-2 h-4 w-4" />
-                                            Cancelar Pedido
-                                    </Button>
+                                        <Button 
+                                            variant="secondary" 
+                                            disabled={!cancellationInfo.canCancel}
+                                            className="h-14 rounded-2xl font-bold bg-red-50 text-red-500 hover:bg-red-100 border-none gap-2"
+                                        >
+                                            <Ban className="w-4 h-4" />
+                                            Cancelar
+                                        </Button>
                                     </AlertDialogTrigger>
-                                    <AlertDialogContent>
+                                    <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl">
                                         <AlertDialogHeader>
-                                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                                            <AlertDialogDescription>
+                                            <AlertDialogTitle className="font-headline text-2xl">¿Estás seguro?</AlertDialogTitle>
+                                            <AlertDialogDescription className="text-sm leading-relaxed">
                                                 {cancellationInfo.message}
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Volver</AlertDialogCancel>
-                                            <AlertDialogAction onClick={handleCancelOrder} className="bg-destructive hover:bg-destructive/90" loading={isCancelling}>
+                                        <AlertDialogFooter className="gap-2">
+                                            <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted/50 font-bold">Volver</AlertDialogCancel>
+                                            <AlertDialogAction 
+                                                onClick={handleCancelOrder} 
+                                                className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20"
+                                                loading={isCancelling}
+                                            >
                                                 Sí, cancelar pedido
                                             </AlertDialogAction>
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
                                 </AlertDialog>
+
+                                <Button variant="secondary" asChild className="h-14 rounded-2xl font-bold bg-zinc-900 text-white hover:bg-zinc-800 border-none gap-2">
+                                    <Link href="/customer-service">
+                                        <Headphones className="w-4 h-4" />
+                                        Soporte
+                                    </Link>
+                                </Button>
                             </div>
-                            
-                            <Button variant="secondary" asChild>
-                                <Link href="/customer-service">
-                                    <PhoneCall className="mr-2 h-4 w-4" />
-                                    Contactar a Soporte
-                                </Link>
-                            </Button>
-                        </DialogFooter>
-                      </>
+                        </div>
                     )}
                 </div>
             </DialogContent>
