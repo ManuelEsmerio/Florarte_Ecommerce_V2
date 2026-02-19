@@ -26,13 +26,13 @@ export function DataTablePagination<TData>({
   table,
 }: DataTablePaginationProps<TData>) {
   return (
-    <div className="flex items-center justify-between px-2">
-      <div className="flex-1 text-sm text-muted-foreground">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-2">
+      <div className="hidden sm:block flex-1 text-sm text-muted-foreground">
         {table.getFilteredSelectedRowModel().rows.length} de{" "}
         {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.
       </div>
-      <div className="flex items-center space-x-6 lg:space-x-8">
-        <div className="flex items-center space-x-2">
+      <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-6 lg:space-x-8 w-full sm:w-auto">
+        <div className="hidden sm:flex items-center space-x-2">
           <p className="text-sm font-medium">Filas por página</p>
           <Select
             value={`${table.getState().pagination.pageSize}`}
@@ -52,9 +52,9 @@ export function DataTablePagination<TData>({
             </SelectContent>
           </Select>
         </div>
-        <div className="flex w-[100px] items-center justify-center text-sm font-medium">
-          Página {table.getState().pagination.pageIndex + 1} de{" "}
-          {table.getPageCount()}
+        <div className="flex items-center justify-between sm:justify-center w-full sm:w-[100px] text-xs md:text-sm font-medium">
+          <span className="sm:hidden text-muted-foreground">Total: {table.getFilteredRowModel().rows.length}</span>
+          <span>Página {table.getState().pagination.pageIndex + 1} de{" "}{table.getPageCount()}</span>
         </div>
         <div className="flex items-center space-x-2">
           <Button
@@ -72,7 +72,7 @@ export function DataTablePagination<TData>({
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            <span className="sr-only">Ir a la página anterior</span>
+            <span className="sr-only">Anterior</span>
             <ChevronLeftIcon className="h-4 w-4" />
           </Button>
           <Button
@@ -81,7 +81,7 @@ export function DataTablePagination<TData>({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            <span className="sr-only">Ir a la siguiente página</span>
+            <span className="sr-only">Siguiente</span>
             <ChevronRightIcon className="h-4 w-4" />
           </Button>
           <Button
@@ -90,7 +90,7 @@ export function DataTablePagination<TData>({
             onClick={() => table.setPageIndex(table.getPageCount() - 1)}
             disabled={!table.getCanNextPage()}
           >
-            <span className="sr-only">Ir a la última página</span>
+            <span className="sr-only">Última página</span>
             <DoubleArrowRightIcon className="h-4 w-4" />
           </Button>
         </div>

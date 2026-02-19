@@ -1,3 +1,4 @@
+
 // src/app/orders/columns.tsx
 'use client';
 
@@ -310,7 +311,7 @@ const DialogCell = ({ row, trigger, onDataChange }: { row: Order, trigger: React
                                     </AlertDialogTrigger>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
-                                            <AlertDialogTitle>¿Confirmar cancelación?</AlertDialogTitle>
+                                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                                             <AlertDialogDescription>
                                                 {cancellationInfo.message}
                                             </AlertDialogDescription>
@@ -332,7 +333,7 @@ const DialogCell = ({ row, trigger, onDataChange }: { row: Order, trigger: React
                                 </Link>
                             </Button>
                         </DialogFooter>
-                      </>
+                        </>
                     )}
                 </div>
             </DialogContent>
@@ -363,22 +364,24 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
     header: ({ column }) => (
       <Button
         variant="ghost"
+        className="px-0 hover:bg-transparent"
         onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
       >
-        Pedido ID
-        <ArrowUpDown className="ml-2 h-4 w-4" />
+        ID
+        <ArrowUpDown className="ml-1 h-3 w-3" />
       </Button>
     ),
     cell: ({ row }) => {
-       const trigger = <div className="font-medium cursor-pointer">ORD${String(row.original.id).padStart(4, '0')}</div>;
+       const trigger = <div className="font-bold cursor-pointer text-primary">#{String(row.original.id).padStart(4, '0')}</div>;
        return <DialogCell row={row.original} trigger={trigger} onDataChange={onDataChange} />;
     }
   },
   {
     accessorKey: 'delivery_date',
-    header: 'Fecha de Entrega',
+    header: 'Entrega',
      cell: ({ row }) => {
-        const trigger = <div className="cursor-pointer">{new Date(row.original.delivery_date).toLocaleDateString('es-MX')}</div>;
+        const date = new Date(row.original.delivery_date);
+        const trigger = <div className="cursor-pointer font-medium">{date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })}</div>;
         return <DialogCell row={row.original} trigger={trigger} onDataChange={onDataChange} />;
      }
   },
@@ -388,7 +391,7 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
     cell: ({ row }) => {
       const amount = parseFloat(String(row.getValue('total')));
       const formatted = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
-      const trigger = <div className="text-right font-medium cursor-pointer">{formatted}</div>;
+      const trigger = <div className="text-right font-bold cursor-pointer">{formatted}</div>;
       return <DialogCell row={row.original} trigger={trigger} onDataChange={onDataChange} />;
     },
   },
@@ -400,9 +403,9 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
       const trigger = (
         <Badge
             variant={getStatusVariant(status)}
-            className="capitalize"
+            className="capitalize text-[10px] px-2 py-0 h-5"
         >
-            {statusIcons[status]}
+            <span className="hidden sm:inline-block mr-1">{statusIcons[status]}</span>
             {statusTranslations[status]}
         </Badge>
       );
@@ -415,40 +418,39 @@ export const columns = ({ onDataChange }: { onDataChange: () => void }): ColumnD
   },
   {
     id: 'review',
-    header: 'Reseña',
+    header: () => <div className="text-center hidden md:block">Reseña</div>,
     cell: ({ row }) => {
       const order = row.original;
       if (order.status !== 'completado') {
-          return <span className="text-xs text-muted-foreground">No disponible</span>;
+          return null;
       }
 
       const reviewButton = order.testimonial?.status === 'pending' ? (
-          <Button variant="outline" size="sm">
-            <Edit className="mr-2 h-4 w-4" />
-            Editar Reseña
+          <Button variant="outline" size="sm" className="h-7 text-[10px] px-2">
+            <Edit className="mr-1 h-3 w-3" />
+            Editar
           </Button>
       ) : (
-          <Button variant="outline" size="sm">
-            <Star className="mr-2 h-4 w-4" />
-            Opinar
+          <Button variant="outline" size="sm" className="h-7 text-[10px] px-2">
+            <Star className="mr-1 h-3 w-3" />
+            Calificar
           </Button>
       );
 
       if (order.testimonial) {
         if(order.testimonial.status === 'pending') {
-            return <DialogCell row={order} trigger={reviewButton} onDataChange={onDataChange} />;
+            return <div className="hidden md:block"><DialogCell row={order} trigger={reviewButton} onDataChange={onDataChange} /></div>;
         }
         const status = order.testimonial.status;
         const trigger = (
-            <Badge variant="outline" className={`capitalize font-medium ${testimonialStatusStyles[status]}`}>
-                {testimonialStatusIcons[status]}
+            <Badge variant="outline" className={`capitalize font-medium text-[9px] h-5 ${testimonialStatusStyles[status]}`}>
                 {testimonialStatusTranslations[status]}
             </Badge>
         );
-        return <DialogCell row={order} trigger={<div className="cursor-pointer">{trigger}</div>} onDataChange={onDataChange} />;
+        return <div className="hidden md:block text-center"><DialogCell row={order} trigger={<div className="cursor-pointer">{trigger}</div>} onDataChange={onDataChange} /></div>;
       }
       
-      return <DialogCell row={order} trigger={reviewButton} onDataChange={onDataChange} />;
+      return <div className="hidden md:block text-center"><DialogCell row={order} trigger={reviewButton} onDataChange={onDataChange} /></div>;
     }
   },
 ];
