@@ -1,4 +1,3 @@
-
 // src/app/products/[slug]/page.tsx
 import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/ProductDetail';

@@ -224,7 +224,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
             </div>
 
             {/* Fixed Mobile Footer */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 z-[100] bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom duration-500 ease-out">
+            <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom duration-500 ease-out">
                 <div className="flex flex-col">
                     <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
                     <span className="text-xl font-bold text-foreground">
