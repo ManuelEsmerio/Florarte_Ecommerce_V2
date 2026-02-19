@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -116,8 +117,18 @@ const CheckoutPageContent = () => {
     validateCart();
   }, [cart, validateCart]);
 
-  // Se define aquí para evitar el error de acceso antes de inicialización
   const hasValidationIssues = validationIssues.length > 0;
+
+  // Validación de que todo el formulario esté listo (Pasos 1, 2 y 3 obligatorios)
+  const isEntireFormValid = useMemo(() => {
+    if (isValidating || hasValidationIssues) return false;
+    
+    const phoneValid = !!watchedValues.phone && watchedValues.phone.length >= 10;
+    const addressValid = !!watchedValues.addressId && watchedValues.addressId > 0 && shippingCost !== null;
+    const deliveryValid = !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
+    
+    return phoneValid && addressValid && deliveryValid;
+  }, [watchedValues, shippingCost, isValidating, hasValidationIssues]);
 
   const isCurrentStepValid = useMemo(() => {
     if (isValidating || hasValidationIssues) return false;
@@ -296,14 +307,13 @@ const CheckoutPageContent = () => {
                   <Button 
                       className="flex-1 h-14 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                       onClick={() => {
-                          if (activeStep < 5) {
-                              const nextBtn = document.querySelector('button[type="button"].next-step-btn') as HTMLButtonElement;
-                              if (nextBtn) nextBtn.click();
-                          } else {
+                          // Solo permitimos avanzar o confirmar desde este botón si estamos en el paso final
+                          if (activeStep === 5) {
                               handleSubmit(handleFormSubmit)();
                           }
                       }}
-                      disabled={!isCurrentStepValid || isProcessing}
+                      // Se deshabilita hasta que el usuario llegue al paso 5 y todo el formulario sea válido
+                      disabled={activeStep < 5 || !isEntireFormValid || isProcessing}
                       loading={isProcessing}
                   >
                       {activeStep < 5 ? (
