@@ -9,15 +9,12 @@ import {
   ArrowRight, 
   ShieldCheck, 
   Scale, 
-  CreditCard, 
   Image as ImageIcon, 
   Flower2, 
   Truck, 
   History,
-  Info,
   ArrowUp
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 export default function TermsAndConditionsPage() {

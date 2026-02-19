@@ -15,7 +15,6 @@ import {
   Headphones,
   ArrowUp
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 export default function CancellationPolicyPage() {
@@ -179,47 +178,6 @@ export default function CancellationPolicyPage() {
             </div>
           </div>
         </section>
-
-        {/* Footer de navegación legal */}
-        <footer className="mt-24 grid grid-cols-1 md:grid-cols-3 gap-12 py-16 border-t border-slate-200 dark:border-white/10">
-          <div className="space-y-6">
-            <h5 className="font-bold text-slate-900 dark:text-white uppercase text-[10px] tracking-[0.3em]">Políticas Legales</h5>
-            <ul className="space-y-4 text-sm font-medium text-slate-500 dark:text-slate-400">
-              <li><Link href="/terms-and-conditions" className="hover:text-primary transition-colors">Términos de Uso</Link></li>
-              <li><Link href="/privacy-policy" className="hover:text-primary transition-colors">Aviso de Privacidad</Link></li>
-              <li><Link href="/shipping-policy" className="hover:text-primary transition-colors">Política de Envíos</Link></li>
-              <li><Link href="/cookies-policy" className="hover:text-primary transition-colors">Uso de Cookies</Link></li>
-            </ul>
-          </div>
-          <div className="space-y-6">
-            <h5 className="font-bold text-slate-900 dark:text-white uppercase text-[10px] tracking-[0.3em]">Explorar Tienda</h5>
-            <ul className="space-y-4 text-sm font-medium text-slate-500 dark:text-slate-400">
-              <li><Link href="/about" className="hover:text-primary transition-colors">Nuestra Historia</Link></li>
-              <li><Link href="/products/all" className="hover:text-primary transition-colors">Colecciones</Link></li>
-              <li><Link href="/blog" className="hover:text-primary transition-colors">Blog Floral</Link></li>
-            </ul>
-          </div>
-          <div className="space-y-6">
-            <h5 className="font-bold text-slate-900 dark:text-white uppercase text-[10px] tracking-[0.3em]">Síguenos</h5>
-            <div className="flex gap-4">
-              {['facebook', 'instagram', 'twitter'].map((social) => (
-                <a 
-                  key={social} 
-                  href="#" 
-                  className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-500 hover:bg-primary hover:text-white transition-all shadow-sm"
-                >
-                  <span className="sr-only">{social}</span>
-                  {/* Simplificado por motivos de demo, usar iconos reales de lucide */}
-                  <div className="w-5 h-5 bg-current mask-social" />
-                </a>
-              ))}
-            </div>
-          </div>
-        </footer>
-        
-        <div className="text-center py-10 text-slate-400 text-[10px] font-bold uppercase tracking-[0.4em]">
-          © 2024 Florería Florarte. Elevando momentos.
-        </div>
       </main>
 
       {/* Botón Flotante para subir */}
