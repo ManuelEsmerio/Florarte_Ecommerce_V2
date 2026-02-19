@@ -5,7 +5,6 @@ import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { 
   Calendar, 
-  Clock, 
   CheckCircle2, 
   XCircle, 
   ArrowUp,
@@ -15,7 +14,12 @@ import {
   FileText,
   Scale,
   MessageCircle,
-  History
+  History,
+  Cookie,
+  ArrowRight,
+  Clock,
+  AlertTriangle,
+  RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -70,7 +74,6 @@ export default function CancellationPolicyPage() {
     doc.line(margin, cursorY, pageWidth - margin, cursorY);
     cursorY += 10;
 
-    // Content (Puntos 1 al 9)
     const sections = [
       { title: '1. Consideraciones Generales', content: 'En Florería Florarte elaboramos productos florales personalizados y perecederos, preparados de manera artesanal conforme a cada pedido. Por esta razón, una vez iniciado el proceso de elaboración, los pedidos no pueden ser cancelados ni reembolsados, salvo en los casos expresamente establecidos en el presente documento.' },
       { title: '2. Política de Cancelaciones', content: '2.1 Cancelaciones Permitidas: Únicamente cuando el pedido esté en estatus "Pendiente" o "Confirmado", y antes de su preparación. Reembolso completo al mismo método de pago.\n2.2 Cancelaciones No Permitidas: Cuando el estatus sea "En Proceso", "En Preparación", "En Ruta" o "Entregado". Tampoco en pedidos con menos de 24h de anticipación o temporadas especiales.' },
@@ -98,6 +101,7 @@ export default function CancellationPolicyPage() {
     { href: '/cancellation-policy', label: 'Reembolsos', icon: Undo2, active: true },
     { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: false },
     { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: false },
+    { href: '/cookies-policy', label: 'Cookies', icon: Cookie, active: false },
   ];
 
   return (
@@ -178,7 +182,48 @@ export default function CancellationPolicyPage() {
               </div>
             </div>
 
-            {/* Resto de secciones... */}
+            {/* 3. Reembolsos Grid */}
+            <div className="space-y-8">
+              <div className="flex items-center gap-4">
+                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">3</span>
+                <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Política de Reembolsos</h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:pl-14">
+                <div className="p-8 bg-slate-50 dark:bg-white/5 rounded-[2rem] border border-slate-100 dark:border-white/5 space-y-6">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-600 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4"/> Casos en los que aplica
+                  </h3>
+                  <ul className="space-y-4 list-none p-0 text-sm md:text-base font-medium">
+                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
+                      <span className="text-emerald-500 mt-1">✓</span> Pedido cancelado en plazo.
+                    </li>
+                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
+                      <span className="text-emerald-500 mt-1">✓</span> Error directo de Florarte.
+                    </li>
+                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
+                      <span className="text-emerald-500 mt-1">✓</span> Daños graves comprobables.
+                    </li>
+                  </ul>
+                </div>
+                <div className="p-8 bg-slate-50 dark:bg-white/5 rounded-[2rem] border border-slate-100 dark:border-white/5 space-y-6">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-red-600 flex items-center gap-2">
+                    <XCircle className="w-4 h-4"/> Casos en los que NO aplica
+                  </h3>
+                  <ul className="space-y-4 list-none p-0 text-sm md:text-base font-medium">
+                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
+                      <span className="text-red-500 mt-1">✕</span> Pedido ya elaborado.
+                    </li>
+                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
+                      <span className="text-red-500 mt-1">✕</span> Ausencia del destinatario.
+                    </li>
+                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
+                      <span className="text-red-500 mt-1">✕</span> Datos de entrega incorrectos.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:pl-14">
               <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 space-y-4">
                 <div className="flex items-center gap-3 text-primary">
@@ -206,7 +251,7 @@ export default function CancellationPolicyPage() {
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4 px-4">
-                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
+                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 border-none">
                   <Link href="/contact">
                     <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
                     Hablar con Soporte

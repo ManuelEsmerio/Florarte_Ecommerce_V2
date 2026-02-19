@@ -14,7 +14,15 @@ import {
   Scale,
   FileText,
   MessageCircle,
-  History
+  History,
+  Cookie,
+  Mail,
+  Phone,
+  User,
+  CreditCard,
+  Globe,
+  Lock,
+  ArrowRight
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -63,17 +71,21 @@ export default function PrivacyPolicyPage() {
     cursorY += 8;
 
     doc.setFontSize(10);
-    doc.text('Actualizado: 19 de febrero de 2026', margin, cursorY);
+    doc.text('Última actualización: 19 de febrero de 2026', margin, cursorY);
     doc.setLineWidth(0.5);
     cursorY += 5;
     doc.line(margin, cursorY, pageWidth - margin, cursorY);
     cursorY += 10;
 
-    // Content
     const sections = [
-      { title: '1. Identidad y Domicilio', content: 'Irene García Hernández, operando como "Florería Florarte", con domicilio en Tequila, Jalisco, México, es responsable del tratamiento de sus datos personales.' },
-      { title: '2. Datos Recabados', content: 'Recabamos datos de identificación, contacto, fiscales, transaccionales y de navegación para la prestación de nuestros servicios.' },
-      { title: '3. Finalidades', content: 'Primarias: Procesar pedidos, entregas y facturación. Secundarias: Promociones y publicidad.' }
+      { title: '1. Identidad y Domicilio', content: 'Irene García Hernández, operando como "Florería Florarte", con domicilio en Tequila, Jalisco, México, es responsable del tratamiento de sus datos personales. Correo: soporte@floreriaflorarte.com.' },
+      { title: '2. Datos Recabados', content: 'Recabamos datos de identificación (nombre completo), contacto (teléfono, email, domicilio), fiscales (RFC), transaccionales (historial de compras) y de navegación (IP, cookies).' },
+      { title: '3. Finalidades', content: 'Primarias: Procesar pedidos, entregas, facturación y atención al cliente. Secundarias: Envío de promociones, publicidad y encuestas de satisfacción.' },
+      { title: '4. Uso de Cookies', content: 'Utilizamos cookies para mejorar la experiencia, recordar preferencias y analizar tráfico. Puede deshabilitarlas desde su navegador.' },
+      { title: '5. Transferencia de Datos', content: 'Podemos compartir datos con pasarelas de pago y proveedores logísticos para la prestación del servicio. No comercializamos sus datos.' },
+      { title: '6. Derechos ARCO', content: 'Usted tiene derecho al Acceso, Rectificación, Cancelación y Oposición de sus datos enviando solicitud a soporte@floreriaflorarte.com.' },
+      { title: '7. Revocación del Consentimiento', content: 'Puede revocar su consentimiento en cualquier momento sin efectos retroactivos.' },
+      { title: '8. Medidas de Seguridad', content: 'Implementamos protocolos SSL, servidores seguros y accesos restringidos para proteger su información.' }
     ];
 
     sections.forEach(s => {
@@ -91,6 +103,7 @@ export default function PrivacyPolicyPage() {
     { href: '/cancellation-policy', label: 'Reembolsos', icon: Undo2, active: false },
     { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: false },
     { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: true },
+    { href: '/cookies-policy', label: 'Cookies', icon: Cookie, active: false },
   ];
 
   return (
@@ -138,25 +151,109 @@ export default function PrivacyPolicyPage() {
               </Button>
             </header>
 
-            <section className="space-y-12">
-              <div className="flex items-center gap-4 mb-8">
-                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">1</span>
-                <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Identidad y Domicilio</h2>
+            <section className="space-y-16">
+              {/* Intro */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">1</span>
+                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Identidad y Domicilio</h2>
+                </div>
+                <p className="text-lg text-slate-600 dark:text-slate-400 font-medium leading-relaxed sm:pl-14">
+                  Irene García Hernández, operando como <span className="text-primary font-bold">"Florería Florarte"</span>, con domicilio en Tequila, Jalisco, México, es responsable del tratamiento de sus datos personales bajo la LFPDPPP.
+                </p>
               </div>
-              <p className="text-lg text-slate-600 dark:text-slate-400 font-medium leading-relaxed sm:pl-14">
-                Irene García Hernández, operando como <span className="text-primary font-bold">"Florería Florarte"</span>, con domicilio en Tequila, Jalisco, México, es responsable del tratamiento de sus datos personales.
-              </p>
+
+              {/* Datos */}
+              <div className="space-y-8">
+                <div className="flex items-center gap-4">
+                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">2</span>
+                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Datos Recabados</h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:pl-14">
+                  {[
+                    { label: 'Identificación', icon: User, text: 'Nombre completo y firma.' },
+                    { label: 'Contacto', icon: Mail, text: 'Email, teléfono y dirección.' },
+                    { label: 'Fiscales', icon: FileText, text: 'RFC y régimen fiscal.' },
+                    { label: 'Navegación', icon: Globe, text: 'IP, cookies y páginas visitadas.' },
+                  ].map((item) => (
+                    <div key={item.label} className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 group hover:border-primary/30 transition-all">
+                      <item.icon className="w-6 h-6 text-primary mb-3" />
+                      <h4 className="font-bold text-sm uppercase tracking-widest text-slate-900 dark:text-white mb-1">{item.label}</h4>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{item.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Finalidades */}
+              <div className="space-y-8">
+                <div className="flex items-center gap-4">
+                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">3</span>
+                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Finalidades</h2>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:pl-14">
+                  <div className="p-8 bg-emerald-50/30 dark:bg-emerald-500/5 rounded-[2rem] border border-emerald-100 dark:border-emerald-500/20">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-600 mb-6 flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4"/> Primarias (Necesarias)
+                    </h3>
+                    <ul className="space-y-3 text-sm font-medium text-slate-600 dark:text-slate-400">
+                      <li>• Procesamiento de pedidos.</li>
+                      <li>• Entregas a domicilio.</li>
+                      <li>• Facturación y cobranza.</li>
+                      <li>• Atención al cliente.</li>
+                    </ul>
+                  </div>
+                  <div className="p-8 bg-blue-50/30 dark:bg-blue-500/5 rounded-[2rem] border border-blue-100 dark:border-blue-500/20">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600 mb-6 flex items-center gap-2">
+                      <Star className="w-4 h-4"/> Secundarias (Opcionales)
+                    </h3>
+                    <ul className="space-y-3 text-sm font-medium text-slate-600 dark:text-slate-400">
+                      <li>• Promociones y ofertas.</li>
+                      <li>• Publicidad personalizada.</li>
+                      <li>• Encuestas de satisfacción.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* Derechos ARCO */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">6</span>
+                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Derechos ARCO</h2>
+                </div>
+                <p className="text-base text-slate-600 dark:text-slate-400 font-medium leading-relaxed sm:pl-14">
+                  Usted tiene derecho al <strong>Acceso, Rectificación, Cancelación y Oposición</strong> de sus datos. Para ejercerlos, envíe una solicitud detallada a <strong className="text-primary">soporte@floreriaflorarte.com</strong>.
+                </p>
+              </div>
+
+              {/* Seguridad */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-4">
+                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">8</span>
+                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Seguridad</h2>
+                </div>
+                <div className="sm:pl-14">
+                  <div className="flex items-start gap-4 p-6 bg-slate-950 rounded-3xl text-white shadow-xl">
+                    <Lock className="w-6 h-6 text-primary shrink-0 mt-1" />
+                    <div>
+                      <p className="font-bold text-sm mb-1 uppercase tracking-widest">Protección Bancaria</p>
+                      <p className="text-xs text-slate-400 leading-relaxed font-medium">Implementamos protocolos SSL y servidores de alta seguridad para prevenir accesos no autorizados o pérdida de información.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </section>
 
             {/* Premium Support CTA */}
             <div className="mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
               <h3 className="font-headline text-3xl md:text-5xl text-white mb-4 md:mb-6 relative z-10 font-bold px-4">¿Aún tienes dudas?</h3>
               <p className="text-slate-400 max-w-2xl mx-auto mb-8 md:mb-10 relative z-10 text-base md:text-xl font-medium leading-relaxed px-4">
-                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
+                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta sobre tu privacidad.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10 px-4 items-center">
-                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
+                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 border-none">
                   <Link href="/contact">
                     <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
                     Hablar con Soporte
