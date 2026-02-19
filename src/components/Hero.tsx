@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -57,7 +56,7 @@ export const Hero = () => {
           <CarouselContent>
             {slides.map((slide, index) => (
               <CarouselItem key={index}>
-                <div className="relative h-[60vh] md:h-[60vh] lg:h-[75vh]">
+                <div className="relative h-[60vh] lg:h-[75vh]">
                   <Image
                     src={slide.src}
                     alt={slide.alt}
@@ -67,7 +66,7 @@ export const Hero = () => {
                     data-ai-hint={slide.dataAiHint}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 md:from-black/40" />
-                  <div className="relative z-10 h-full container mx-auto px-4 flex flex-col items-center justify-center text-center pb-24 md:pb-0">
+                  <div className="relative z-10 h-full container mx-auto px-4 flex flex-col items-center justify-center text-center pb-32 md:pb-0">
                     <h1 className="text-2xl sm:text-5xl md:text-6xl font-bold font-headline leading-tight mb-2 md:mb-4 animate-fade-in-up text-white text-shadow-lg max-w-4xl">
                       {slide.title}
                     </h1>
@@ -92,8 +91,8 @@ export const Hero = () => {
         </div>
       </div>
 
-      {/* Spacer to prevent overlap with next section */}
-      <div className="h-56 md:h-40 lg:h-48 bg-background transition-all duration-300" />
+      {/* Increased Spacer to ensure next section is clear of the absolute card */}
+      <div className="h-64 md:h-48 lg:h-56 bg-background transition-all duration-300" />
     </section>
   );
 };

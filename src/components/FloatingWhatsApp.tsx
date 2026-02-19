@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { GlobalIcon } from './icons/global-icon';
+
 const FloatingWhatsApp = () => {
   return (
     <Link
@@ -7,7 +8,7 @@ const FloatingWhatsApp = () => {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"
-      className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-green-500 text-white shadow-lg transition-transform duration-300 ease-in-out hover:scale-110 focus:outline-none focus:ring-4 focus:ring-green-300"
+      className="fixed bottom-24 md:bottom-6 right-6 z-[110] flex h-12 w-12 items-center justify-center rounded-full bg-green-500 text-white shadow-lg transition-transform duration-300 ease-in-out hover:scale-110 focus:outline-none focus:ring-4 focus:ring-green-300 animate-in fade-in zoom-in"
     >
       <GlobalIcon src='/whatsapp.svg' alt='WhatsApp' className="h-6 w-6" />
     </Link>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Product, ProductVariant, ProductRow } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
@@ -118,7 +118,8 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
     const formattedDate = useMemo(() => {
         if (!globalDateString || globalDateString.includes('No especificada')) return 'Selecciona una fecha';
         try {
-            const date = new Date(globalDateString.replace(/-/g, '/'));
+            const dateString = globalDateString.includes('T') ? globalDateString : `${globalDateString}T12:00:00`;
+            const date = new Date(dateString);
             return format(date, 'PPP', { locale: es });
         } catch (e) {
             return globalDateString;
@@ -132,12 +133,12 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                     <DialogTitle>{initialProduct?.name}</DialogTitle>
                 </DialogHeader>
 
-                <div className="overflow-y-auto custom-scrollbar flex-1 pb-24 md:pb-0 transition-opacity duration-300">
+                <div className="overflow-y-auto custom-scrollbar flex-1 pb-24 md:pb-0">
                      {isLoading || !detailedProduct ? (
                         <QuickViewSkeleton />
                      ) : (
                         <div className="flex flex-col md:flex-row h-full animate-fade-in">
-                            <div className="w-full md:w-[45%] p-4 md:p-8 flex flex-col gap-4 md:border-r border-border/50 bg-background transition-colors duration-300">
+                            <div className="w-full md:w-[45%] p-4 md:p-8 flex flex-col gap-4 md:border-r border-border/50 bg-background">
                                 <ProductImageCarousel images={imagesToShow as any} />
                                 
                                 <div className="md:hidden space-y-4 mt-4 px-2">
@@ -146,11 +147,11 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">SKU: {selectedVariant?.code || detailedProduct.code}</p>
                                     </div>
                                     <div className="flex items-baseline gap-3">
-                                        <span className="text-3xl font-bold text-primary transition-all duration-300">
+                                        <span className="text-3xl font-bold text-primary">
                                             {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
                                         </span>
                                         {displaySalePrice && (
-                                            <span className="text-lg text-muted-foreground line-through opacity-70 transition-all duration-300">
+                                            <span className="text-lg text-muted-foreground line-through opacity-70">
                                                 {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
                                             </span>
                                         )}
@@ -158,7 +159,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                 </div>
                             </div>
 
-                            <div className="w-full md:w-[55%] p-6 md:p-8 flex flex-col bg-muted/20 transition-colors duration-300">
+                            <div className="w-full md:w-[55%] p-6 md:p-8 flex flex-col bg-muted/20">
                                 <div className="flex-grow space-y-8">
                                     <div className="hidden md:block space-y-6">
                                         <div className="flex justify-between items-start">
@@ -170,11 +171,11 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                         </div>
                                         
                                         <div className="flex items-baseline gap-3">
-                                            <span className="text-4xl font-bold text-primary transition-all duration-300">
+                                            <span className="text-4xl font-bold text-primary">
                                                 {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
                                             </span>
                                             {displaySalePrice && (
-                                                <span className="text-lg text-muted-foreground line-through opacity-70 transition-all duration-300">
+                                                <span className="text-lg text-muted-foreground line-through opacity-70">
                                                     {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
                                                 </span>
                                             )}
@@ -226,42 +227,42 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
 
                                     <div className="pt-4">
                                         <Tabs defaultValue="details" className="w-full">
-                                            <TabsList className="flex w-full bg-muted p-1 rounded-full h-12 transition-all duration-300">
-                                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 text-xs font-bold">Detalles</TabsTrigger>
-                                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 text-xs font-bold">Envíos</TabsTrigger>
-                                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 text-xs font-bold">Sustitución</TabsTrigger>
+                                            <TabsList className="flex w-full bg-muted p-1 rounded-full h-12">
+                                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Detalles</TabsTrigger>
+                                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Envíos</TabsTrigger>
+                                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Sustitución</TabsTrigger>
                                             </TabsList>
-                                            <TabsContent value="details" className="mt-6 space-y-6">
-                                                <div className="flex items-start gap-4 animate-in fade-in slide-in-from-left-4 duration-500">
-                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0 transition-colors duration-300"><Flower2 className="w-5 h-5 text-primary"/></div>
+                                            <TabsContent value="details" className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                                <div className="flex items-start gap-4">
+                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Flower2 className="w-5 h-5 text-primary"/></div>
                                                     <div>
                                                         <h4 className="font-bold text-sm text-foreground">Flores</h4>
                                                         <p className="text-xs text-muted-foreground leading-relaxed mt-1">{detailedProduct.description}</p>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-start gap-4 animate-in fade-in slide-in-from-left-4 duration-500 delay-150">
-                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0 transition-colors duration-300"><Gift className="w-5 h-5 text-primary"/></div>
+                                                <div className="flex items-start gap-4">
+                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Gift className="w-5 h-5 text-primary"/></div>
                                                     <div>
                                                         <h4 className="font-bold text-sm text-foreground">Globos y Peluches</h4>
                                                         <p className="text-xs text-muted-foreground leading-relaxed mt-1">Su duración y modelo pueden variar según el clima, manejo y existencia.</p>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-start gap-4 animate-in fade-in slide-in-from-left-4 duration-500 delay-300">
-                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0 transition-colors duration-300"><Heart className="w-5 h-5 text-primary"/></div>
+                                                <div className="flex items-start gap-4">
+                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Heart className="w-5 h-5 text-primary"/></div>
                                                     <div>
                                                         <h4 className="font-bold text-sm text-foreground">Productos Dañados</h4>
                                                         <p className="text-xs text-muted-foreground leading-relaxed mt-1">Reportar dentro de las primeras 24 horas.</p>
                                                     </div>
                                                 </div>
                                             </TabsContent>
-                                            <TabsContent value="shipping" className="mt-6">
+                                            <TabsContent value="shipping" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                                                 <div className="space-y-4">
-                                                    <div className="flex items-center gap-3 text-sm animate-in fade-in slide-in-from-left-4 duration-500"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
-                                                    <div className="flex items-center gap-3 text-sm animate-in fade-in slide-in-from-left-4 duration-500 delay-150"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales</span></div>
-                                                    <div className="flex items-center gap-3 text-sm animate-in fade-in slide-in-from-left-4 duration-500 delay-300"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
+                                                    <div className="flex items-center gap-3 text-sm"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
+                                                    <div className="flex items-center gap-3 text-sm"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales</span></div>
+                                                    <div className="flex items-center gap-3 text-sm"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
                                                 </div>
                                             </TabsContent>
-                                            <TabsContent value="substitution" className="mt-6 animate-in fade-in duration-500">
+                                            <TabsContent value="substitution" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                                                 <p className="text-xs text-muted-foreground leading-relaxed">Sustituciones de igual o mayor valor conservando la estética original.</p>
                                             </TabsContent>
                                         </Tabs>
@@ -284,10 +285,10 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                 </div>
 
                 {detailedProduct && !isLoading && (
-                    <div className="md:hidden absolute bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-md border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.05)] animate-in slide-in-from-bottom duration-500 ease-out">
+                    <div className="md:hidden absolute bottom-0 left-0 right-0 z-[100] bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom duration-500 ease-out">
                         <div className="flex flex-col">
                             <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
-                            <span className="text-xl font-bold text-foreground transition-all duration-300">
+                            <span className="text-xl font-bold text-foreground">
                                 {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
                             </span>
                         </div>
