@@ -70,6 +70,39 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [deliveryDate, setDeliveryDate] = useState<string | null>(null);
   const [subtotal, setSubtotal] = useState(0);
   
+  // Persistencia de Fecha y Ciudad
+  useEffect(() => {
+    const savedDate = localStorage.getItem('florarte_delivery_date');
+    if (savedDate) setDeliveryDate(savedDate);
+
+    const savedCity = localStorage.getItem('florarte_selected_city');
+    if (savedCity) {
+        try {
+            const city = JSON.parse(savedCity);
+            setSelectedCity(city);
+            setShippingCost(city.shippingCost);
+        } catch (e) {
+            localStorage.removeItem('florarte_selected_city');
+        }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (deliveryDate) {
+      localStorage.setItem('florarte_delivery_date', deliveryDate);
+    } else {
+      localStorage.removeItem('florarte_delivery_date');
+    }
+  }, [deliveryDate]);
+
+  useEffect(() => {
+    if (selectedCity) {
+      localStorage.setItem('florarte_selected_city', JSON.stringify(selectedCity));
+    } else {
+      localStorage.removeItem('florarte_selected_city');
+    }
+  }, [selectedCity]);
+
   const fetchCart = useCallback(async () => {
     setIsLoading(true);
     try {

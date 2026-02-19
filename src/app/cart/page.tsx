@@ -29,6 +29,7 @@ import {
   Truck, 
   ChevronRight as ChevronRightIcon, 
   ArrowRight,
+  ArrowLeft,
   Clock as ClockIcon,
   Sparkles,
   Edit,
@@ -52,6 +53,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DeliveryDateModal } from '@/components/DeliveryDateModal';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 const CartItemSkeleton = () => (
     <div className="flex p-4 space-x-4 border-b last:border-b-0 animate-pulse">
@@ -207,7 +210,7 @@ export default function CartPage() {
                     </span>
                     <div className="flex items-center bg-muted/50 dark:bg-zinc-800 rounded-full border border-border/50">
                         <button 
-                            className="w-10 h-10 flex items-center justify-center text-muted-foreground hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
+                            className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
                             onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} 
                             disabled={isUpdating || item.quantity <= 1}
                         >
@@ -215,7 +218,7 @@ export default function CartPage() {
                         </button>
                         <span className="w-6 text-center text-xs font-bold">{item.quantity}</span>
                         <button 
-                            className="w-10 h-10 flex items-center justify-center text-muted-foreground hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
+                            className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
                             onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} 
                             disabled={isUpdating}
                         >
@@ -401,7 +404,7 @@ export default function CartPage() {
                         loading={isNavigating}
                     >
                         <span>Ir a Pagar</span>
-                        <ArrowRight className="w-5 h-5" />
+                        <ArrowLeft className="w-5 h-5 rotate-180" />
                     </Button>
                     <div className="flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-widest text-muted-foreground/60 uppercase">
                         <Lock className="w-3 h-3 font-bold" />
