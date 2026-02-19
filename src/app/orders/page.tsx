@@ -1,3 +1,4 @@
+
 // src/app/orders/page.tsx
 'use client';
 
@@ -38,7 +39,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { SlidersHorizontal, Package, MessageSquarePlus } from 'lucide-react';
+import { SlidersHorizontal, Package } from 'lucide-react';
 import { DataTablePagination } from '@/components/ui/data-table/data-table-pagination';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import Link from 'next/link';
@@ -109,16 +110,16 @@ export default function OrdersPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex-grow bg-secondary py-12">
-        <div className="container mx-auto px-4 md:px-6">
+      <main className="flex-grow bg-secondary">
+        <div className="container mx-auto px-4 md:px-6 py-8 md:py-12">
           <h1 className="text-3xl font-bold font-headline mb-8">Mis Pedidos</h1>
-          <Card>
+          <Card className="rounded-[2rem] shadow-sm border-none">
             <CardHeader>
-              <CardTitle>Historial de Pedidos</CardTitle>
+              <CardTitle className="font-headline text-2xl">Historial de Pedidos</CardTitle>
               <CardDescription>
                 Aquí puedes ver todos los pedidos que has realizado. Haz clic en un pedido para ver los detalles y dejar una reseña.
                  <br/>
-                 <span className="text-destructive text-sm mt-2">
+                 <span className="text-destructive text-sm mt-2 block">
                     Para cualquier duda o aclaración, revisa nuestras <Link href="/cancellation-policy" className="underline font-semibold">políticas de cancelación</Link>.
                 </span>
               </CardDescription>
@@ -137,16 +138,16 @@ export default function OrdersPage() {
                             onChange={(event) =>
                                 table.getColumn("id")?.setFilterValue(event.target.value)
                             }
-                            className="h-8 w-[150px] lg:w-[250px]"
+                            className="h-10 rounded-xl max-w-[200px]"
                         />
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="ml-auto h-8">
+                            <Button variant="outline" className="ml-auto h-10 rounded-xl">
                               <SlidersHorizontal className="mr-2 h-4 w-4" />
                               Estado
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end" className="rounded-xl">
                             <DropdownMenuLabel>Filtrar por estado</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuCheckboxItem
@@ -179,7 +180,7 @@ export default function OrdersPage() {
                 </div>
 
                 {/* Table */}
-                <div className="rounded-md border">
+                <div className="rounded-xl border overflow-hidden">
                   <Table>
                     <TableHeader>
                       {table.getHeaderGroups().map((headerGroup) => (
@@ -215,7 +216,7 @@ export default function OrdersPage() {
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={columns({ onDataChange: () => {} }).length} className="h-24 text-center">
+                          <TableCell colSpan={tableColumns.length} className="h-24 text-center">
                             No hay resultados que coincidan con tu búsqueda.
                           </TableCell>
                         </TableRow>
@@ -232,7 +233,7 @@ export default function OrdersPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     Cuando lo hagas, aparecerán aquí.
                   </p>
-                   <Button asChild className="mt-6">
+                   <Button asChild className="mt-6 rounded-xl">
                     <Link href="/products/all">Explorar productos</Link>
                   </Button>
                 </div>

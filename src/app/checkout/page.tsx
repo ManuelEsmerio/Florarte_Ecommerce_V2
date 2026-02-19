@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -15,13 +16,12 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { Lock, Loader2, AlertCircle, Trash2, ArrowRight } from 'lucide-react';
+import { Lock, AlertCircle, Trash2, ArrowRight } from 'lucide-react';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Form } from '@/components/ui/form';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { StepPhone } from '@/components/checkout/StepPhone';
 import { StepAddress } from '@/components/checkout/StepAddress';
@@ -32,7 +32,6 @@ import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import CheckoutItem from '@/components/CheckoutItem';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const checkoutSchema = z.object({
@@ -145,7 +144,6 @@ const CheckoutPageContent = () => {
 
     try {
       const data = form.getValues();
-      // En modo mock, usamos el endpoint de init que ya crea la orden en nuestro repositorio global
       const response = await apiFetch('/api/checkout/init', {
         method: 'POST',
         body: JSON.stringify({
@@ -209,8 +207,8 @@ const CheckoutPageContent = () => {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex-grow bg-secondary/30 py-8 pb-40">
-          <div className="container mx-auto px-4 md:px-6">
+      <main className="flex-grow bg-secondary/30">
+          <div className="container mx-auto px-4 md:px-6 py-8 pb-32">
               <Breadcrumb className="mb-6 hidden md:flex">
                   <BreadcrumbList>
                       <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>

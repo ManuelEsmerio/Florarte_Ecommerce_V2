@@ -22,39 +22,32 @@ import {
   Lock, 
   Gem, 
   ShieldCheck, 
-  Trash2, 
   CalendarIcon, 
   TicketIcon, 
   X, 
   Truck, 
   ChevronRight as ChevronRightIcon, 
-  ArrowRight,
   ArrowLeft,
   Clock as ClockIcon,
   Sparkles,
-  Edit,
   ShoppingBag,
   Plus,
   Minus
 } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import FrequentlyBoughtTogether from '@/components/SuggestedComplements';
-import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import { ShippingCityModal, type SelectedCity } from '@/components/ShippingCityModal';
-import { Badge } from '@/components/ui/badge';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DeliveryDateModal } from '@/components/DeliveryDateModal';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Label } from '@/components/ui/label';
 
 const CartItemSkeleton = () => (
     <div className="flex p-4 space-x-4 border-b last:border-b-0 animate-pulse">
@@ -90,7 +83,7 @@ const CartPageSkeleton = () => (
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, getCartTotal, deliveryDate, setDeliveryDate, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading, subtotal } = useCart();
+  const { cart, updateQuantity, removeFromCart, deliveryDate, setDeliveryDate, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading, subtotal } = useCart();
   const { shippingZones } = useAuth();
   const [isClient, setIsClient] = useState(false);
   const [isShippingDateModalOpen, setIsShippingDateModalOpen] = useState(false);
@@ -232,163 +225,165 @@ export default function CartPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background-light dark:bg-background-dark">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex-grow px-4 md:px-6 py-6 md:py-12 max-w-5xl mx-auto w-full pb-40">
-        <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 bg-primary/10 rounded-2xl flex items-center justify-center">
-                <ShoppingCart className="w-5 h-5 text-primary" />
-            </div>
-            <h1 className="text-2xl md:text-4xl font-bold font-headline">Tu Carrito</h1>
-        </div>
-
-        {!isClient || (isLoading && !cart?.length) ? (
-            <CartPageSkeleton />
-        ) : cart?.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <div className="lg:col-span-7 space-y-6">
-                    <div className="bg-background dark:bg-zinc-900 rounded-[2rem] shadow-sm border border-border/50 overflow-hidden">
-                        {cart.map(item => renderCartItem(item))}
-                    </div>
-                    
-                    <div className="space-y-3">
-                        <Accordion type="single" collapsible className="w-full space-y-3">
-                            <AccordionItem value="item-1" className="border rounded-2xl bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
-                                <AccordionTrigger className="text-sm font-bold hover:no-underline">
-                                    <div className='flex items-center gap-4'>
-                                        <ShieldCheck className="w-5 h-5 text-primary" />
-                                        <span>Garantía Florarte</span>
-                                    </div>
-                                </AccordionTrigger>
-                                <AccordionContent className="text-muted-foreground text-xs leading-relaxed">
-                                    Nos comprometemos a que tu regalo llegue fresco y a tiempo. Si no estás 100% satisfecho, contacta a nuestro equipo de felicidad.
-                                </AccordionContent>
-                            </AccordionItem>
-                            <AccordionItem value="item-2" className="border rounded-2xl bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
-                                <AccordionTrigger className="text-sm font-bold hover:no-underline">
-                                    <div className='flex items-center gap-4'>
-                                        <Gem className="w-5 h-5 text-blue-400" />
-                                        <span>Puntos de Lealtad</span>
-                                    </div>
-                                </AccordionTrigger>
-                                <AccordionContent className="text-muted-foreground text-xs leading-relaxed">
-                                    Gana puntos con cada compra y canjéalos por cupones de descuento. ¡Tu lealtad florece con nosotros!
-                                </AccordionContent>
-                            </AccordionItem>
-                        </Accordion>
-                    </div>
+      <main className="flex-grow bg-secondary/20">
+        <div className="container mx-auto px-4 md:px-6 py-6 md:py-12 max-w-5xl w-full pb-32">
+            <div className="flex items-center gap-3 mb-8">
+                <div className="w-10 h-10 bg-primary/10 rounded-2xl flex items-center justify-center">
+                    <ShoppingCart className="w-5 h-5 text-primary" />
                 </div>
+                <h1 className="text-2xl md:text-4xl font-bold font-headline">Tu Carrito</h1>
+            </div>
 
-                <div className="lg:col-span-5">
-                    <div className="bg-background dark:bg-zinc-900 rounded-[2.5rem] shadow-sm border border-border/50 p-6 md:p-8 space-y-8">
-                        <div className="space-y-6">
-                            <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Configuración de Envío</h2>
-                            <div className="space-y-4">
-                                <button 
-                                    className="relative w-full flex items-center group" 
-                                    onClick={() => setIsShippingCityModalOpen(true)}
-                                >
-                                    <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-primary/60 group-hover:text-primary transition-colors">
-                                        <Truck className="w-5 h-5" />
+            {!isClient || (isLoading && !cart?.length) ? (
+                <CartPageSkeleton />
+            ) : cart?.length > 0 ? (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <div className="lg:col-span-7 space-y-6">
+                        <div className="bg-background dark:bg-zinc-900 rounded-[2rem] shadow-sm border border-border/50 overflow-hidden">
+                            {cart.map(item => renderCartItem(item))}
+                        </div>
+                        
+                        <div className="space-y-3">
+                            <Accordion type="single" collapsible className="w-full space-y-3">
+                                <AccordionItem value="item-1" className="border rounded-2xl bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
+                                    <AccordionTrigger className="text-sm font-bold hover:no-underline">
+                                        <div className='flex items-center gap-4'>
+                                            <ShieldCheck className="w-5 h-5 text-primary" />
+                                            <span>Garantía Florarte</span>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="text-muted-foreground text-xs leading-relaxed">
+                                        Nos comprometemos a que tu regalo llegue fresco y a tiempo. Si no estás 100% satisfecho, contacta a nuestro equipo de felicidad.
+                                    </AccordionContent>
+                                </AccordionItem>
+                                <AccordionItem value="item-2" className="border rounded-2xl bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
+                                    <AccordionTrigger className="text-sm font-bold hover:no-underline">
+                                        <div className='flex items-center gap-4'>
+                                            <Gem className="w-5 h-5 text-blue-400" />
+                                            <span>Puntos de Lealtad</span>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="text-muted-foreground text-xs leading-relaxed">
+                                        Gana puntos con cada compra y canjéalos por cupones de descuento. ¡Tu lealtad florece con nosotros!
+                                    </AccordionContent>
+                                </AccordionItem>
+                            </Accordion>
+                        </div>
+                    </div>
+
+                    <div className="lg:col-span-5">
+                        <div className="bg-background dark:bg-zinc-900 rounded-[2.5rem] shadow-sm border border-border/50 p-6 md:p-8 space-y-8">
+                            <div className="space-y-6">
+                                <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Configuración de Envío</h2>
+                                <div className="space-y-4">
+                                    <button 
+                                        className="relative w-full flex items-center group" 
+                                        onClick={() => setIsShippingCityModalOpen(true)}
+                                    >
+                                        <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-primary/60 group-hover:text-primary transition-colors">
+                                            <Truck className="w-5 h-5" />
+                                        </div>
+                                        <div className="w-full pl-12 pr-4 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl text-sm font-medium text-left transition-all border border-transparent group-hover:border-primary/20">
+                                            <span className={cn(selectedCity ? "text-foreground" : "text-muted-foreground")}>
+                                                {selectedCity?.locality || '¿A dónde quieres enviar?'}
+                                            </span>
+                                        </div>
+                                    </button>
+                                    <button 
+                                        className="relative w-full flex items-center group" 
+                                        onClick={() => setIsShippingDateModalOpen(true)}
+                                    >
+                                        <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-primary/60 group-hover:text-primary transition-colors">
+                                            <CalendarIcon className="w-5 h-5" />
+                                        </div>
+                                        <div className="w-full pl-12 pr-4 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl text-sm font-medium text-left transition-all border border-transparent group-hover:border-primary/20">
+                                            <span className={cn(deliveryDate ? "text-foreground" : "text-muted-foreground")}>
+                                                {formatDateLabel(deliveryDate)}
+                                            </span>
+                                        </div>
+                                    </button>
+                                    <div className="p-4 bg-primary/5 rounded-2xl flex gap-3 border border-primary/10">
+                                        <ClockIcon className="w-5 h-5 text-primary shrink-0" />
+                                        <p className="text-[11px] leading-relaxed text-muted-foreground">
+                                            Podrás elegir el <span className="font-bold text-primary">horario de entrega</span> exacto en el siguiente paso.
+                                        </p>
                                     </div>
-                                    <div className="w-full pl-12 pr-4 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl text-sm font-medium text-left transition-all border border-transparent group-hover:border-primary/20">
-                                        <span className={cn(selectedCity ? "text-foreground" : "text-muted-foreground")}>
-                                            {selectedCity?.locality || '¿A dónde quieres enviar?'}
-                                        </span>
-                                    </div>
-                                </button>
-                                <button 
-                                    className="relative w-full flex items-center group" 
-                                    onClick={() => setIsShippingDateModalOpen(true)}
-                                >
-                                    <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-primary/60 group-hover:text-primary transition-colors">
-                                        <CalendarIcon className="w-5 h-5" />
-                                    </div>
-                                    <div className="w-full pl-12 pr-4 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl text-sm font-medium text-left transition-all border border-transparent group-hover:border-primary/20">
-                                        <span className={cn(deliveryDate ? "text-foreground" : "text-muted-foreground")}>
-                                            {formatDateLabel(deliveryDate)}
-                                        </span>
-                                    </div>
-                                </button>
-                                <div className="p-4 bg-primary/5 rounded-2xl flex gap-3 border border-primary/10">
-                                    <ClockIcon className="w-5 h-5 text-primary shrink-0" />
-                                    <p className="text-[11px] leading-relaxed text-muted-foreground">
-                                        Podrás elegir el <span className="font-bold text-primary">horario de entrega</span> exacto en el siguiente paso.
-                                    </p>
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="pt-6 border-t border-border/50">
-                            {appliedCoupon ? (
-                                <div className="flex items-center justify-between px-5 py-4 bg-green-50 dark:bg-green-950/20 rounded-2xl border border-green-100 dark:border-green-900/30">
-                                    <div className="flex items-center gap-3">
-                                        <TicketIcon className="w-5 h-5 text-green-600" />
-                                        <span className="text-sm font-bold text-green-700 dark:text-green-400">{appliedCoupon.code}</span>
+                            <div className="pt-6 border-t border-border/50">
+                                {appliedCoupon ? (
+                                    <div className="flex items-center justify-between px-5 py-4 bg-green-50 dark:bg-green-950/20 rounded-2xl border border-green-100 dark:border-green-900/30">
+                                        <div className="flex items-center gap-3">
+                                            <TicketIcon className="w-5 h-5 text-green-600" />
+                                            <span className="text-sm font-bold text-green-700 dark:text-green-400">{appliedCoupon.code}</span>
+                                        </div>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-green-700 hover:bg-green-100" onClick={handleRemoveCoupon}>
+                                            <X className="h-4 w-4" />
+                                        </Button>
                                     </div>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-green-700 hover:bg-green-100" onClick={handleRemoveCoupon}>
-                                        <X className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            ) : (
-                                <button 
-                                    className="w-full flex items-center justify-between px-5 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl active:bg-muted/50 transition-all group"
-                                    onClick={() => isShippingInfoComplete && setIsCouponModalOpen(true)}
-                                    disabled={!isShippingInfoComplete}
-                                >
-                                    <div className="flex items-center gap-3">
-                                        <TicketIcon className="w-5 h-5 text-primary/60 group-hover:text-primary transition-colors" />
-                                        <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground">Tengo un cupón</span>
-                                    </div>
-                                    <ChevronRightIcon className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary" />
-                                </button>
-                            )}
-                        </div>
-
-                        <div className="pt-6 space-y-4">
-                            <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Resumen</h2>
-                            <div className="space-y-3">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">Subtotal</span>
-                                    <span className="font-semibold text-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span>
-                                </div>
-                                {discountAmount > 0 && (
-                                    <div className="flex justify-between text-sm text-green-600">
-                                        <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5"/> Descuento</span>
-                                        <span className="font-bold">-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span>
-                                    </div>
+                                ) : (
+                                    <button 
+                                        className="w-full flex items-center justify-between px-5 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl active:bg-muted/50 transition-all group"
+                                        onClick={() => isShippingInfoComplete && setIsCouponModalOpen(true)}
+                                        disabled={!isShippingInfoComplete}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <TicketIcon className="w-5 h-5 text-primary/60 group-hover:text-primary transition-colors" />
+                                            <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground">Tengo un cupón</span>
+                                        </div>
+                                        <ChevronRightIcon className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary" />
+                                    </button>
                                 )}
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">Envío</span>
-                                    <span className={cn("font-medium", !shippingCost && "italic text-muted-foreground/50")}>
-                                        {shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Pendiente"}
-                                    </span>
-                                </div>
-                                <div className="pt-4 flex justify-between items-center border-t border-border/50">
-                                    <span className="font-bold text-base">Total</span>
-                                    <span className="text-3xl font-bold text-primary font-headline">
-                                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
-                                    </span>
+                            </div>
+
+                            <div className="pt-6 space-y-4">
+                                <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Resumen</h2>
+                                <div className="space-y-3">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Subtotal</span>
+                                        <span className="font-semibold text-foreground">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(subtotal)}</span>
+                                    </div>
+                                    {discountAmount > 0 && (
+                                        <div className="flex justify-between text-sm text-green-600">
+                                            <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5"/> Descuento</span>
+                                            <span className="font-bold">-{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(discountAmount)}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Envío</span>
+                                        <span className={cn("font-medium", !shippingCost && "italic text-muted-foreground/50")}>
+                                            {shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Pendiente"}
+                                        </span>
+                                    </div>
+                                    <div className="pt-4 flex justify-between items-center border-t border-border/50">
+                                        <span className="font-bold text-base">Total</span>
+                                        <span className="text-3xl font-bold text-primary font-headline">
+                                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        ) : (
-            <div className="text-center py-24 bg-background dark:bg-zinc-900 rounded-[3rem] shadow-xl border border-border/50 max-w-2xl mx-auto animate-fade-in-up">
-              <div className="inline-flex p-6 bg-secondary/50 rounded-full mb-6">
-                <ShoppingBag className="h-12 w-12 text-muted-foreground/20" />
-              </div>
-              <h2 className="text-3xl font-bold font-headline mb-3">Tu carrito está esperando</h2>
-              <p className="text-muted-foreground max-w-sm mx-auto mb-10 leading-relaxed">
-                Parece que aún no has elegido flores para hoy. Explora nuestra colección y encuentra el detalle perfecto.
-              </p>
-              <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20">
-                <Link href="/products/all">Ver productos</Link>
-              </Button>
-            </div>
-        )}
+            ) : (
+                <div className="text-center py-24 bg-background dark:bg-zinc-900 rounded-[3rem] shadow-xl border border-border/50 max-w-2xl mx-auto animate-fade-in-up">
+                <div className="inline-flex p-6 bg-secondary/50 rounded-full mb-6">
+                    <ShoppingBag className="h-12 w-12 text-muted-foreground/20" />
+                </div>
+                <h2 className="text-3xl font-bold font-headline mb-3">Tu carrito está esperando</h2>
+                <p className="text-muted-foreground max-w-sm mx-auto mb-10 leading-relaxed">
+                    Parece que aún no has elegido flores para hoy. Explora nuestra colección y encuentra el detalle perfecto.
+                </p>
+                <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20">
+                    <Link href="/products/all">Ver productos</Link>
+                </Button>
+                </div>
+            )}
+        </div>
       </main>
 
       {/* Floating Checkout Bar for Mobile */}

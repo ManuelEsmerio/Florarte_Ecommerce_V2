@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -6,7 +7,6 @@ import { Footer } from '@/components/Footer';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
-import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Heart, ShoppingBag } from 'lucide-react';
 import { ProductCardSkeleton } from '@/components/ProductCardSkeleton';
@@ -18,7 +18,6 @@ import type { ProductRow } from '@/lib/definitions';
 export default function WishlistPage() {
   const { user, wishlist, loading: authLoading } = useAuth();
   const router = useRouter();
-  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductRow | null>(null);
@@ -41,8 +40,8 @@ export default function WishlistPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex-grow bg-secondary/30 py-8 md:py-12">
-        <div className="container mx-auto px-4 md:px-6">
+      <main className="flex-grow bg-secondary/30">
+        <div className="container mx-auto px-4 md:px-6 py-8 md:py-12">
           <div className="flex items-center gap-3 mb-8">
             <div className="p-2 bg-primary/10 rounded-2xl">
               <Heart className="w-6 h-6 text-primary fill-primary" />
