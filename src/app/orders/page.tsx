@@ -38,16 +38,72 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { SlidersHorizontal, Package, Search, Star, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { SlidersHorizontal, Package, Search, Star, Eye, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { DataTablePagination } from '@/components/ui/data-table/data-table-pagination';
-import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { DialogCell } from '@/components/orders/DialogCell';
+import { useIsMobile } from '@/hooks/use-mobile';
+
+/**
+ * Componente de carga adaptativo que muestra skeletons de tarjetas en móvil
+ * y de tabla en escritorio.
+ */
+const OrdersSkeleton = ({ isMobile }: { isMobile: boolean }) => {
+  if (isMobile) {
+    return (
+      <div className="space-y-6">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Card key={i} className="rounded-[2rem] border-none shadow-sm p-6 space-y-6">
+            <div className="flex justify-between items-start">
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-12" />
+                <Skeleton className="h-6 w-24" />
+              </div>
+              <Skeleton className="h-6 w-20 rounded-full" />
+            </div>
+            <div className="flex justify-between items-end">
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-5 w-28" />
+              </div>
+              <Skeleton className="h-8 w-24" />
+            </div>
+            <div className="flex gap-3">
+              <Skeleton className="h-12 flex-1 rounded-xl" />
+              <Skeleton className="h-12 flex-1 rounded-xl" />
+            </div>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <Card className="rounded-[2.5rem] border-none shadow-sm overflow-hidden">
+      <div className="space-y-4 p-6">
+        <div className="flex gap-4 border-b pb-4">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-4 flex-1" />
+          ))}
+        </div>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex gap-4 items-center py-4 border-b last:border-0">
+            {Array.from({ length: 5 }).map((_, j) => (
+              <Skeleton key={j} className="h-6 flex-1" />
+            ))}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+};
 
 export default function OrdersPage() {
   const { user, getOrders } = useAuth();
+  const isMobile = useIsMobile();
   const router = useRouter();
   const [userOrders, setUserOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -133,37 +189,41 @@ export default function OrdersPage() {
         <div className="container mx-auto px-4 sm:px-6 py-8 md:py-12 max-w-5xl">
           <h1 className="text-2xl md:text-4xl font-bold font-headline mb-8 text-slate-900 dark:text-white">Mis Pedidos</h1>
           
-          {/* Search and Filters Bar */}
-          <div className="flex items-center gap-2 mb-8">
+          {/* Barra de Búsqueda y Filtros Premium */}
+          <div className="flex items-center gap-3 mb-8">
             <div className="relative flex-1 group">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input
                 placeholder="Buscar por ID de pedido..."
                 value={(table.getColumn("id")?.getFilterValue() as string) ?? ""}
                 onChange={(event) => table.getColumn("id")?.setFilterValue(event.target.value)}
-                className="h-14 rounded-2xl pl-12 pr-4 bg-background border-none shadow-sm focus-visible:ring-primary/20 transition-all text-sm"
+                className="h-14 rounded-2xl pl-12 pr-4 bg-background border-none shadow-sm focus-visible:ring-primary/20 transition-all text-sm font-medium"
               />
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-14 w-14 rounded-2xl bg-background border-none shadow-sm text-muted-foreground hover:text-primary transition-colors">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-14 w-14 rounded-2xl bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex-shrink-0"
+                >
                   <SlidersHorizontal className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="rounded-2xl p-2 min-w-[200px]">
-                <DropdownMenuLabel className="text-xs uppercase tracking-widest text-muted-foreground font-bold px-3 py-2">Filtrar por estado</DropdownMenuLabel>
-                <DropdownMenuSeparator />
+              <DropdownMenuContent align="end" className="rounded-2xl p-2 min-w-[220px] border-none shadow-2xl">
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-bold px-3 py-3">Filtrar por estado</DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-muted/50" />
                 <DropdownMenuCheckboxItem
                   checked={!table.getColumn("status")?.getFilterValue()}
                   onCheckedChange={() => table.getColumn("status")?.setFilterValue(undefined)}
-                  className="rounded-xl my-1"
+                  className="rounded-xl my-1 py-2 font-medium"
                 >
                   Todos los pedidos
                 </DropdownMenuCheckboxItem>
                 {statusOptions.map(status => (
                   <DropdownMenuCheckboxItem
                     key={status}
-                    className="capitalize rounded-xl my-1"
+                    className="capitalize rounded-xl my-1 py-2 font-medium"
                     checked={(table.getColumn("status")?.getFilterValue() as string[] | undefined)?.includes(status)}
                     onCheckedChange={(value) => {
                       const currentFilter = (table.getColumn("status")?.getFilterValue() as string[] | undefined) || [];
@@ -179,10 +239,10 @@ export default function OrdersPage() {
           </div>
 
           {isLoading ? (
-            <DataTableSkeleton columnCount={4} rowCount={5} />
+            <OrdersSkeleton isMobile={isMobile} />
           ) : userOrders.length > 0 ? (
             <>
-              {/* MOBILE VIEW: CARDS */}
+              {/* VISTA MÓVIL: TARJETAS */}
               <div className="grid grid-cols-1 gap-6 md:hidden">
                 {table.getRowModel().rows.map((row) => {
                   const order = row.original;
@@ -199,7 +259,7 @@ export default function OrdersPage() {
                           </Badge>
                         </div>
 
-                        <div className="flex justify-between items-end">
+                        <div className="flex justify-between items-end border-t border-muted/30 pt-4">
                           <div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
                               {order.status === 'cancelado' ? 'Fecha Programada' : 'Fecha de Entrega'}
@@ -242,7 +302,7 @@ export default function OrdersPage() {
                 })}
               </div>
 
-              {/* DESKTOP VIEW: TABLE */}
+              {/* VISTA ESCRITORIO: TABLA */}
               <Card className="hidden md:block rounded-[2.5rem] border-none shadow-sm bg-background overflow-hidden">
                 <Table>
                   <TableHeader className="bg-muted/30">
@@ -270,7 +330,7 @@ export default function OrdersPage() {
                 </Table>
               </Card>
 
-              {/* CUSTOM MOBILE PAGINATION */}
+              {/* PAGINACIÓN PERSONALIZADA PARA MÓVIL */}
               <div className="mt-10 flex items-center justify-between gap-4 md:hidden">
                 <Button 
                   variant="ghost" 
@@ -282,7 +342,7 @@ export default function OrdersPage() {
                   Anterior
                 </Button>
                 
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
                   PÁG {table.getState().pagination.pageIndex + 1} DE {table.getPageCount()}
                 </span>
 
@@ -297,7 +357,7 @@ export default function OrdersPage() {
                 </Button>
               </div>
 
-              {/* DESKTOP PAGINATION */}
+              {/* PAGINACIÓN ESCRITORIO */}
               <div className="hidden md:block mt-6">
                 <DataTablePagination table={table} />
               </div>
