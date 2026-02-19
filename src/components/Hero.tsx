@@ -57,7 +57,7 @@ export const Hero = () => {
           <CarouselContent>
             {slides.map((slide, index) => (
               <CarouselItem key={index}>
-                <div className="relative h-[70vh] md:h-[60vh] lg:h-[75vh]">
+                <div className="relative h-[60vh] md:h-[60vh] lg:h-[75vh]">
                   <Image
                     src={slide.src}
                     alt={slide.alt}
@@ -67,14 +67,14 @@ export const Hero = () => {
                     data-ai-hint={slide.dataAiHint}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 md:from-black/40" />
-                  <div className="relative z-10 h-full container mx-auto px-4 flex flex-col items-center justify-center text-center">
-                    <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold font-headline leading-tight mb-4 animate-fade-in-up text-white text-shadow-lg max-w-4xl">
+                  <div className="relative z-10 h-full container mx-auto px-4 flex flex-col items-center justify-center text-center pb-24 md:pb-0">
+                    <h1 className="text-2xl sm:text-5xl md:text-6xl font-bold font-headline leading-tight mb-2 md:mb-4 animate-fade-in-up text-white text-shadow-lg max-w-4xl">
                       {slide.title}
                     </h1>
-                    <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-8 animate-fade-in-up text-shadow-md px-4" style={{ animationDelay: '150ms' }}>
+                    <p className="text-sm sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-6 md:mb-8 animate-fade-in-up text-shadow-md px-4" style={{ animationDelay: '150ms' }}>
                       {slide.description}
                     </p>
-                    <Button asChild size="lg" className="h-12 md:h-14 px-8 rounded-2xl font-bold text-lg animate-fade-in-up active:scale-95 transition-transform" style={{ animationDelay: '300ms' }}>
+                    <Button asChild size="lg" className="h-11 md:h-14 px-8 rounded-2xl font-bold text-base md:text-lg animate-fade-in-up active:scale-95 transition-all shadow-xl" style={{ animationDelay: '300ms' }}>
                       <Link href={slide.buttonLink}>{slide.buttonText}</Link>
                     </Button>
                   </div>
@@ -92,8 +92,8 @@ export const Hero = () => {
         </div>
       </div>
 
-      {/* Spacer to prevent overlap with next section, matching the half-height of the card */}
-      <div className="h-24 md:h-32 lg:h-40 bg-background" />
+      {/* Spacer to prevent overlap with next section */}
+      <div className="h-56 md:h-40 lg:h-48 bg-background transition-all duration-300" />
     </section>
   );
 };

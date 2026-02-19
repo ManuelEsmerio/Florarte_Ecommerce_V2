@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/select';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Label } from './ui/label';
+import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -86,17 +86,17 @@ export function ShippingDateSelector() {
     
     return (
         <div className="container mx-auto px-4">
-            <div className="bg-card p-6 md:p-8 rounded-[2rem] shadow-2xl border border-border/50 relative z-20 transition-colors !transition-none !duration-0">
-                <p className="font-headline text-xl font-bold mb-6 text-foreground">¿A dónde quieres enviar?</p>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
-                    <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Estado</Label>
-                        <Input id="state" value="Jalisco" disabled className="h-12 rounded-xl bg-muted/30 border-none !transition-none !duration-0" />
+            <div className="bg-card p-5 md:p-8 rounded-[2rem] shadow-2xl border border-border/50 relative z-20 transition-all duration-300">
+                <p className="font-headline text-lg md:text-xl font-bold mb-4 md:mb-6 text-foreground text-center md:text-left">¿A dónde quieres enviar?</p>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 items-end">
+                    <div className="space-y-1.5 md:col-span-1">
+                        <Label className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Estado</Label>
+                        <Input id="state" value="Jalisco" disabled className="h-11 md:h-12 rounded-xl bg-muted/30 border-none !transition-none !duration-0" />
                     </div>
-                    <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Ciudad</Label>
+                    <div className="space-y-1.5 md:col-span-1">
+                        <Label className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Ciudad</Label>
                          <Select value={city} onValueChange={handleCityChange}>
-                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none !transition-none !duration-0 focus:ring-primary/20">
+                            <SelectTrigger className="h-11 md:h-12 rounded-xl bg-muted/30 border-none !transition-none !duration-0 focus:ring-primary/20">
                                 <SelectValue placeholder="Selecciona una ciudad" />
                             </SelectTrigger>
                             <SelectContent>
@@ -112,21 +112,21 @@ export function ShippingDateSelector() {
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="space-y-2 md:col-span-1">
-                        <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Fecha de envío</Label>
+                    <div className="space-y-1.5 md:col-span-1">
+                        <Label className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Fecha de envío</Label>
                         <Button
                             variant={'outline'}
                             className={cn(
-                                'w-full h-12 justify-start text-left font-normal rounded-xl bg-muted/30 border-none !transition-none !duration-0 hover:bg-muted/50',
+                                'w-full h-11 md:h-12 justify-start text-left font-normal rounded-xl bg-muted/30 border-none !transition-none !duration-0 hover:bg-muted/50',
                                 (!deliveryDate || deliveryDate.includes('No especificada')) && 'text-muted-foreground'
                             )}
                             onClick={() => setIsCalendarModalOpen(true)}
                         >
                             <CalendarIcon className="mr-2 h-4 w-4 text-primary" />
-                            <span className="truncate">{formattedDate}</span>
+                            <span className="truncate text-sm">{formattedDate}</span>
                         </Button>
                     </div>
-                    <Button onClick={handleViewGifts} className="w-full h-12 md:w-auto md:col-span-1 rounded-xl font-bold text-lg shadow-lg shadow-primary/20 !transition-none !duration-0">
+                    <Button onClick={handleViewGifts} className="w-full h-12 md:w-auto md:col-span-1 rounded-xl font-bold text-lg shadow-lg shadow-primary/20 !transition-none !duration-0 mt-2 md:mt-0 active:scale-95 transition-transform">
                         Ver regalos
                     </Button>
                 </div>
