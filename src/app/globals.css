@@ -123,13 +123,22 @@
   }
   
   @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-    20%, 40%, 60%, 80% { transform: translateX(5px); }
+    0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translate(-50%, -50%) translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translate(-50%, -50%) translateX(5px); }
+  }
+
+  @keyframes modal-pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.02); }
   }
 
   .animate-shake {
     animation: shake 0.5s ease-in-out;
+  }
+
+  .animate-modal-pulse {
+    animation: modal-pulse 0.2s ease-in-out;
   }
 
   .animate-fade-in {
