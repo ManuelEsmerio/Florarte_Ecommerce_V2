@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,7 +7,6 @@ import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { 
   Calendar, 
-  CheckCircle2, 
   Cookie, 
   Settings,
   ArrowUp,
@@ -21,23 +21,23 @@ import {
   LineChart,
   Megaphone,
   RefreshCw,
-  ExternalLink
+  X,
+  ChevronDown
 } from 'lucide-react';
 import Link from 'next/link';
 import { 
   Dialog, 
   DialogContent, 
   DialogDescription, 
-  DialogFooter, 
   DialogHeader, 
   DialogTitle 
 } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import { cn } from '@/lib/utils';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 export default function CookiesPolicyPage() {
   const { toast } = useToast();
@@ -77,7 +77,7 @@ export default function CookiesPolicyPage() {
 
     // Header
     doc.setFontSize(22);
-    doc.setTextColor(255, 46, 128); // Rosa Florarte
+    doc.setTextColor(238, 43, 108); // Pink #ee2b6c
     doc.setFont('helvetica', 'bold');
     doc.text('AVISO DE USO DE COOKIES', margin, cursorY);
     cursorY += 10;
@@ -98,11 +98,13 @@ export default function CookiesPolicyPage() {
       { title: '1. ¿Qué son las Cookies?', content: 'Las cookies son pequeños archivos de texto que se almacenan en su dispositivo al visitar un sitio web. Estas permiten reconocer su navegador, recordar información y mejorar su experiencia de navegación.' },
       { title: '2. Tipos de Cookies que Utilizamos', content: 'a) Necesarias: Funcionamiento básico (login, carrito). b) Preferencias: Idioma y ubicación. c) Analíticas: Tráfico y comportamiento. d) Marketing: Anuncios relevantes.' },
       { title: '3. Finalidad del Uso de Cookies', content: 'Optimizar navegación, facilitar procesos de compra, garantizar seguridad, analizar desempeño, mejorar contenidos y ofrecer promociones.' },
-      { title: '4. Cookies de Terceros', content: 'Podemos utilizar cookies de plataformas de pago y herramientas analíticas que se rigen por sus propias políticas.' }
+      { title: '4. Cookies de Terceros', content: 'Podemos utilizar cookies de plataformas de pago y herramientas analíticas que se rigen por sus propias políticas.' },
+      { title: '5. Consentimiento del Usuario', content: 'Al acceder a nuestro sitio, se mostrará un aviso solicitando su consentimiento. El usuario podrá aceptar todas, rechazar no esenciales o configurar preferencias.' },
+      { title: '6. Gestión y Desactivación', content: 'El usuario puede configurar su navegador para bloquear o eliminar cookies. Consulte la documentación oficial de su navegador.' }
     ];
 
     sections.forEach(s => {
-      addText(s.title, 13, 'bold', [255, 46, 128]);
+      addText(s.title, 13, 'bold', [238, 43, 108]);
       addText(s.content);
       cursorY += 5;
     });
@@ -113,8 +115,23 @@ export default function CookiesPolicyPage() {
 
   const handleSaveSettings = () => {
     localStorage.setItem('cookie_preferences', JSON.stringify(cookiePrefs));
+    localStorage.setItem('cookie_consent', 'accepted');
     setIsSettingsOpen(false);
-    toast({ title: 'Preferencias guardadas', description: 'Tus ajustes de privacidad han sido actualizados.' });
+    toast({ title: 'Preferencias guardadas', description: 'Tus ajustes de privacidad han sido actualizados.', variant: 'success' });
+  };
+
+  const handleAcceptAll = () => {
+    const allAccepted = {
+      necessary: true,
+      functional: true,
+      analytics: true,
+      advertising: true
+    };
+    setCookiePrefs(allAccepted);
+    localStorage.setItem('cookie_preferences', JSON.stringify(allAccepted));
+    localStorage.setItem('cookie_consent', 'accepted');
+    setIsSettingsOpen(false);
+    toast({ title: '¡Gracias!', description: 'Has aceptado todas las cookies para una mejor experiencia.', variant: 'success' });
   };
 
   const legalLinks = [
@@ -166,9 +183,9 @@ export default function CookiesPolicyPage() {
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-                <Button onClick={handleDownloadPDF} variant="outline" className="h-12 px-6 rounded-full font-bold gap-2 bg-white dark:bg-zinc-900 border-2">
+                <Button onClick={handleDownloadPDF} variant="outline" className="h-12 px-6 rounded-full font-bold gap-2 bg-white dark:bg-zinc-900 border-2 transition-all hover:bg-primary hover:text-white hover:border-primary">
                   <Download className="w-4 h-4" />
-                  PDF
+                  Descargar PDF
                 </Button>
                 <Button onClick={() => setIsSettingsOpen(true)} className="h-12 px-8 rounded-full font-bold shadow-xl shadow-primary/20 gap-3 group">
                   <Settings className="w-5 h-5 group-hover:rotate-90 transition-transform duration-500" />
@@ -249,59 +266,162 @@ export default function CookiesPolicyPage() {
 
       <Footer />
 
-      {/* Modal de Configuración de Cookies */}
+      {/* Nuevo Rediseño de la Modal de Cookies */}
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-        <DialogContent className="sm:max-w-md p-8 rounded-[2rem]">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-headline font-bold">Privacidad</DialogTitle>
-            <DialogDescription className="text-muted-foreground mt-2 font-medium">
-              Selecciona qué tipos de cookies deseas permitir.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="max-w-2xl p-0 overflow-hidden bg-[#1a1a1a] border border-white/10 shadow-2xl rounded-2xl sm:rounded-2xl">
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-white/5 bg-black/20">
+            <DialogTitle className="text-2xl md:text-3xl font-headline text-white tracking-tight">Preferencias de Privacidad</DialogTitle>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => setIsSettingsOpen(false)}
+              className="p-2 hover:bg-white/10 rounded-full transition-colors text-slate-400 hover:text-white h-10 w-10"
+            >
+              <X className="h-6 w-6" />
+            </Button>
+          </div>
           
-          <div className="py-6 space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="text-base font-bold">Necesarias</Label>
-                <p className="text-xs text-muted-foreground font-medium">Obligatorias para el funcionamiento.</p>
-              </div>
-              <Switch checked={true} disabled />
-            </div>
-            
-            <Separator />
-            
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="text-base font-bold">De Análisis</Label>
-                <p className="text-xs text-muted-foreground font-medium">Para mejorar nuestro servicio.</p>
-              </div>
-              <Switch 
-                checked={cookiePrefs.analytics} 
-                onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, analytics: val})} 
-              />
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto p-6 max-h-[65vh] space-y-6 custom-scrollbar">
+            {/* Intro Text */}
+            <div className="space-y-2">
+              <p className="text-slate-300 text-sm md:text-base leading-relaxed">
+                En <span className="text-primary font-semibold">Florarte</span>, utilizamos cookies para mejorar tu experiencia al elegir las flores perfectas. Gestiona tus preferencias de privacidad a continuación para personalizar cómo interactuamos contigo.
+              </p>
             </div>
 
-            <Separator />
+            {/* Cookie Categories Accordion */}
+            <Accordion type="single" collapsible defaultValue="necessary" className="space-y-4">
+              {/* Necesarias */}
+              <AccordionItem value="necessary" className="bg-white/5 border border-white/5 rounded-xl overflow-hidden px-4">
+                <div className="flex items-center justify-between py-4">
+                  <div className="flex items-center gap-3">
+                    <ShieldCheck className="h-5 w-5 text-primary/60" />
+                    <span className="font-semibold text-white">Necesarias</span>
+                    <span className="text-[10px] uppercase tracking-wider bg-white/10 px-2 py-0.5 rounded-full text-slate-400">Siempre Activas</span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <Switch checked={true} disabled className="opacity-50 cursor-not-allowed data-[state=checked]:bg-primary" />
+                    <AccordionTrigger className="p-0 hover:no-underline text-slate-400" />
+                  </div>
+                </div>
+                <AccordionContent className="pb-4 pt-0 text-slate-400 text-sm leading-relaxed border-t border-white/5 mt-0">
+                  <p className="pt-3">
+                    Estas cookies son fundamentales para que el sitio web funcione correctamente, permitiendo funciones básicas como la navegación de páginas, la seguridad del carrito de compra y el acceso a áreas protegidas. Sin ellas, el sitio no puede funcionar.
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="text-base font-bold">Publicitarias</Label>
-                <p className="text-xs text-muted-foreground font-medium">Para mostrar ofertas relevantes.</p>
-              </div>
-              <Switch 
-                checked={cookiePrefs.advertising} 
-                onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, advertising: val})} 
-              />
+              {/* Preferencias */}
+              <AccordionItem value="preferences" className="bg-white/5 border border-white/5 rounded-xl overflow-hidden px-4">
+                <div className="flex items-center justify-between py-4">
+                  <div className="flex items-center gap-3">
+                    <Settings className="h-5 w-5 text-primary/60" />
+                    <span className="font-semibold text-white">Preferencias</span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <Switch 
+                      checked={cookiePrefs.functional} 
+                      onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, functional: val})} 
+                      className="data-[state=checked]:bg-primary"
+                    />
+                    <AccordionTrigger className="p-0 hover:no-underline text-slate-400" />
+                  </div>
+                </div>
+                <AccordionContent className="pb-4 pt-0 text-slate-400 text-sm leading-relaxed border-t border-white/5 mt-0">
+                  <p className="pt-3">
+                    Permiten que el sitio web recuerde información que cambia la forma en que el sitio se comporta o se ve, como tu idioma preferido o la región en la que te encuentras.
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+
+              {/* Estadísticas */}
+              <AccordionItem value="analytics" className="bg-white/5 border border-white/5 rounded-xl overflow-hidden px-4">
+                <div className="flex items-center justify-between py-4">
+                  <div className="flex items-center gap-3">
+                    <LineChart className="h-5 w-5 text-primary/60" />
+                    <span className="font-semibold text-white">Estadísticas</span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <Switch 
+                      checked={cookiePrefs.analytics} 
+                      onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, analytics: val})} 
+                      className="data-[state=checked]:bg-primary"
+                    />
+                    <AccordionTrigger className="p-0 hover:no-underline text-slate-400" />
+                  </div>
+                </div>
+                <AccordionContent className="pb-4 pt-0 text-slate-400 text-sm leading-relaxed border-t border-white/5 mt-0">
+                  <p className="pt-3">
+                    Nos ayudan a comprender cómo los visitantes interactúan con nuestra web reuniendo y proporcionando información de forma anónima, permitiéndonos optimizar la navegación de nuestra boutique online.
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+
+              {/* Marketing */}
+              <AccordionItem value="marketing" className="bg-white/5 border border-white/5 rounded-xl overflow-hidden px-4">
+                <div className="flex items-center justify-between py-4">
+                  <div className="flex items-center gap-3">
+                    <Megaphone className="h-5 w-5 text-primary/60" />
+                    <span className="font-semibold text-white">Marketing</span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <Switch 
+                      checked={cookiePrefs.advertising} 
+                      onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, advertising: val})} 
+                      className="data-[state=checked]:bg-primary"
+                    />
+                    <AccordionTrigger className="p-0 hover:no-underline text-slate-400" />
+                  </div>
+                </div>
+                <AccordionContent className="pb-4 pt-0 text-slate-400 text-sm leading-relaxed border-t border-white/5 mt-0">
+                  <p className="pt-3">
+                    Se utilizan para rastrear a los visitantes a través de las webs. La intención es mostrar anuncios que sean relevantes y atractivos para el usuario individual, y por lo tanto, más valiosos para los editores y terceros anunciantes.
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+
+            {/* Footer Link */}
+            <div className="pt-2 text-center">
+              <Link href="/privacy-policy" className="text-xs text-slate-500 hover:text-primary transition-colors underline underline-offset-4">
+                Leer nuestra Política de Privacidad completa
+              </Link>
             </div>
           </div>
 
-          <DialogFooter>
-            <Button onClick={handleSaveSettings} className="w-full h-12 rounded-2xl font-bold text-lg">
-              Guardar Cambios
+          {/* Footer Actions */}
+          <div className="p-6 border-t border-white/5 bg-black/20 flex flex-col sm:flex-row gap-3">
+            <Button 
+              variant="outline" 
+              onClick={handleSaveSettings}
+              className="flex-1 h-12 rounded-full border-primary text-primary font-bold hover:bg-primary/10 transition-all text-sm uppercase tracking-wide bg-transparent"
+            >
+              Guardar Preferencias
             </Button>
-          </DialogFooter>
+            <Button 
+              onClick={handleAcceptAll}
+              className="flex-1 h-12 rounded-full bg-primary text-white font-bold hover:bg-opacity-90 transition-all text-sm uppercase tracking-wide shadow-lg shadow-primary/20 border-none"
+            >
+              Aceptar Todas
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
+
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #444;
+          border-radius: 10px;
+        }
+      `}</style>
     </div>
   );
 }
