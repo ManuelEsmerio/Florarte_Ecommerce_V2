@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -58,15 +57,18 @@ export function DeliveryDateModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
-        <div className="px-6 pt-8 pb-4 text-center">
-          <DialogTitle className="font-headline text-3xl font-bold tracking-tight text-foreground">Seleccionar Fecha de Entrega</DialogTitle>
-          <DialogDescription className="text-muted-foreground text-base mt-1">
+      <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl rounded-3xl sm:rounded-3xl">
+        <div className="px-8 pt-10 pb-6 text-center">
+          <DialogTitle className="font-headline text-3xl font-bold tracking-tight text-foreground mb-2">
+            Seleccionar Fecha de Entrega
+          </DialogTitle>
+          <DialogDescription className="text-muted-foreground text-sm font-medium">
             ¿Cuándo quieres que lleguen tus flores?
           </DialogDescription>
         </div>
-        <div className="px-4 pb-8">
-          <div className="bg-muted/50 dark:bg-neutral-900/50 rounded-2xl p-6 flex justify-center">
+        
+        <div className="px-6 pb-10">
+          <div className="bg-muted/40 dark:bg-neutral-900/50 rounded-2xl p-6 flex justify-center border border-border/50">
             <Calendar
               mode="single"
               selected={date}
@@ -78,30 +80,48 @@ export function DeliveryDateModal({
             />
           </div>
           
-          <div className="mt-8 space-y-4 px-2">
+          <div className="mt-8 space-y-6 px-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Entrega seleccionada:</span>
+              <span className="text-muted-foreground font-medium">Entrega seleccionada:</span>
               <span className={cn("font-bold capitalize", date ? "text-primary" : "text-muted-foreground")}>
                 {formattedSelectedDate}
               </span>
             </div>
             
-            <Button 
-              onClick={handleSave} 
-              className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
-              disabled={!date}
-            >
-              Confirmar Fecha
-              <CheckCircle className="ml-2 h-5 w-5" />
-            </Button>
-            
-            <Button 
-              variant="ghost" 
-              className="w-full text-muted-foreground font-medium py-2 hover:bg-transparent hover:text-foreground"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
+            <div className="space-y-3">
+              <Button 
+                onClick={handleSave} 
+                className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+                disabled={!date}
+              >
+                Confirmar Fecha
+                <CheckCircle className="h-5 w-5" />
+              </Button>
+              
+              <Button 
+                variant="ghost" 
+                className="w-full text-muted-foreground font-medium py-2 hover:bg-transparent hover:text-foreground transition-colors"
+                onClick={() => onOpenChange(false)}
+              >
+                Cancelar
+              </Button>
+            </div>
+
+            {/* Legend section */}
+            <div className="pt-4 flex justify-center gap-6 text-[10px] uppercase tracking-wider font-bold text-muted-foreground/60">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full border-2 border-primary"></span>
+                <span>Hoy</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-primary"></span>
+                <span>Seleccionado</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-primary/20"></span>
+                <span>Interacción</span>
+              </div>
+            </div>
           </div>
         </div>
       </DialogContent>
