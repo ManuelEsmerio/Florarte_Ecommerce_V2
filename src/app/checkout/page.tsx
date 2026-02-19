@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -31,7 +30,7 @@ import { StepPayment } from '@/components/checkout/StepPayment';
 import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const checkoutSchema = z.object({
@@ -88,7 +87,7 @@ const CheckoutPageContent = () => {
   });
 
   const { watch, handleSubmit, trigger, getValues } = form;
-  const watchedValues = watch(); // Suscribirse a cambios para validación en tiempo real
+  const watchedValues = watch(); 
 
   const totalDiscount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   const total = useMemo(() => {
@@ -117,7 +116,6 @@ const CheckoutPageContent = () => {
     validateCart();
   }, [cart, validateCart]);
 
-  // Lógica para determinar si el paso actual es válido para habilitar el botón de navegación/pago
   const isCurrentStepValid = useMemo(() => {
     if (isValidating || hasValidationIssues) return false;
 
@@ -129,9 +127,9 @@ const CheckoutPageContent = () => {
       case 3:
         return !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
       case 4:
-        return true; // Dedicatoria siempre es opcional
+        return true; 
       case 5:
-        return true; // Paso final
+        return true; 
       default:
         return false;
     }
@@ -285,7 +283,6 @@ const CheckoutPageContent = () => {
         </div>
       </main>
 
-      {/* Botón flotante para móvil (Total + Acción) */}
       <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
           <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
               <div className="flex items-center justify-between gap-4">
@@ -299,7 +296,6 @@ const CheckoutPageContent = () => {
                       className="flex-1 h-14 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                       onClick={() => {
                           if (activeStep < 5) {
-                              // Intentamos avanzar al siguiente paso
                               const nextBtn = document.querySelector('button[type="button"].next-step-btn') as HTMLButtonElement;
                               if (nextBtn) nextBtn.click();
                           } else {

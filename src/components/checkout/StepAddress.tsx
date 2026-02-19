@@ -12,7 +12,7 @@ import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const GoogleMapEmbed = ({ address }: { address: Address }) => {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;

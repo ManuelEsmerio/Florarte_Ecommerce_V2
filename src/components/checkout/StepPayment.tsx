@@ -2,10 +2,10 @@
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Lock, CreditCard, CheckCircle, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '../ui/button';
+import { Button } from '@/components/ui/button';
 import { useFormContext } from 'react-hook-form';
 import { CheckoutFormValues } from '@/app/checkout/page';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface StepPaymentProps {
   isProcessing: boolean;
