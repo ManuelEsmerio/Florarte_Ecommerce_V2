@@ -1,4 +1,3 @@
-
 // src/app/cart/page.tsx
 'use client';
 
@@ -18,7 +17,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon, X, Truck, ChevronRightIcon } from 'lucide-react';
+import { CreditCard, MapPin, Loader2, AlertCircle, Check, Gift, ShoppingCart, Lock, Gem, Sparkles, Edit, ShieldCheck, ShoppingBag, Trash2, CalendarIcon, ClockIcon, TicketIcon, X, Truck, ChevronRightIcon, CheckCircle } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -32,7 +31,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
@@ -54,7 +53,6 @@ const ShippingDetailsModal = ({
   onSave: (date: Date) => void;
 }) => {
   const [date, setDate] = useState<Date | undefined>();
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -76,13 +74,6 @@ const ShippingDetailsModal = ({
     }
   }, [isOpen, currentDate]);
 
-  const handleDateSelect = (selectedDate: Date | undefined) => {
-    setDate(selectedDate);
-    if (selectedDate) {
-      setIsCalendarOpen(false);
-    }
-  };
-
   const handleSave = () => {
     if (!date) {
       toast({
@@ -96,49 +87,57 @@ const ShippingDetailsModal = ({
     onOpenChange(false);
   };
 
+  const formattedSelectedDate = useMemo(() => {
+    if (!date) return 'No seleccionada';
+    return format(date, "EEEE, d 'de' MMMM", { locale: es });
+  }, [date]);
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">Editar Fecha de Entrega</DialogTitle>
-          <DialogDescription>
-            Este cambio se aplicará a todos los productos en tu carrito.
+      <DialogContent className="sm:max-w-md p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
+        <div className="px-6 pt-8 pb-4 text-center">
+          <DialogTitle className="font-headline text-3xl font-bold tracking-tight">Seleccionar Fecha de Entrega</DialogTitle>
+          <DialogDescription className="text-muted-foreground text-base mt-1">
+            ¿Cuándo quieres que lleguen tus flores?
           </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-6 py-4">
-          <div>
-            <Label className="text-base font-semibold">Elige la fecha de envío</Label>
-            <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={'outline'}
-                  className={cn(
-                    'w-full justify-start text-left font-normal mt-2 h-12 text-base',
-                    !date && 'text-muted-foreground'
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {date ? format(date, 'PPP', { locale: es }) : <span>Selecciona una fecha</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 z-50">
-                <Calendar
-                  mode="single"
-                  selected={date}
-                  onSelect={handleDateSelect}
-                  disabled={{ before: new Date() }}
-                  initialFocus
-                  locale={es}
-                  numberOfMonths={1}
-                />
-              </PopoverContent>
-            </Popover>
+        </div>
+        <div className="px-4 pb-8">
+          <div className="bg-muted/50 dark:bg-neutral-900/50 rounded-2xl p-6 flex justify-center">
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              disabled={{ before: new Date() }}
+              initialFocus
+              locale={es}
+              className="p-0 border-none bg-transparent"
+            />
+          </div>
+          
+          <div className="mt-8 space-y-4 px-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Entrega seleccionada:</span>
+              <span className="font-bold text-primary capitalize">{formattedSelectedDate}</span>
+            </div>
+            
+            <Button 
+              onClick={handleSave} 
+              className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
+              disabled={!date}
+            >
+              Confirmar Fecha
+              <CheckCircle className="ml-2 h-5 w-5" />
+            </Button>
+            
+            <Button 
+              variant="ghost" 
+              className="w-full text-muted-foreground font-medium py-2 hover:bg-transparent hover:text-foreground"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={handleSave}>Guardar Cambios</Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

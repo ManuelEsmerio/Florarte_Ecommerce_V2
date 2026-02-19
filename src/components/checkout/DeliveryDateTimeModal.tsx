@@ -1,7 +1,7 @@
 // src/components/checkout/DeliveryDateTimeModal.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -13,6 +13,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form } from '../ui/form';
 import { es } from 'date-fns/locale';
+import { CheckCircle } from 'lucide-react';
 
 const modalSchema = z.object({
   deliveryDate: z.date({ required_error: 'La fecha es requerida.' }),
@@ -48,6 +49,7 @@ export function DeliveryDateTimeModal({
 
   const { handleSubmit, control, watch, setValue } = form;
   const watchedDate = watch('deliveryDate');
+  const watchedTimeSlot = watch('deliveryTimeSlot');
 
   useEffect(() => {
     if (isOpen) {
@@ -55,7 +57,7 @@ export function DeliveryDateTimeModal({
         if (initialDate && isValid(initialDate)) {
             setValue('deliveryDate', initialDate);
         } else {
-            setValue('deliveryDate', undefined as any); // Forzar a undefined
+            setValue('deliveryDate', undefined as any);
         }
         setValue('deliveryTimeSlot', currentTimeSlot || '');
     }
@@ -64,56 +66,87 @@ export function DeliveryDateTimeModal({
   const handleSave = (data: ModalFormValues) => {
     onSave(data.deliveryDate, data.deliveryTimeSlot);
   };
+
+  const formattedSelectedDate = useMemo(() => {
+    if (!watchedDate) return 'No seleccionada';
+    return format(watchedDate, "EEEE, d 'de' MMMM", { locale: es });
+  }, [watchedDate]);
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">Editar Fecha y Hora de Entrega</DialogTitle>
-          <DialogDescription>
-            Selecciona una nueva fecha y un horario disponible para tu envío.
+      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
+        <div className="px-6 pt-8 pb-4 text-center">
+          <DialogTitle className="font-headline text-3xl font-bold tracking-tight">Seleccionar Fecha de Entrega</DialogTitle>
+          <DialogDescription className="text-muted-foreground text-base mt-1">
+            ¿Cuándo quieres que lleguen tus flores?
           </DialogDescription>
-        </DialogHeader>
+        </div>
+
         <FormProvider {...form}>
           <Form {...form}>
-            <form onSubmit={handleSubmit(handleSave)} className="space-y-6 py-4">
-              <div className="flex flex-col sm:flex-row gap-6">
-                <div className="flex justify-center">
-                    <Controller
-                        control={control}
-                        name="deliveryDate"
-                        render={({ field }) => (
-                            <Calendar
-                                mode="single"
-                                selected={field.value}
-                                onSelect={field.onChange}
-                                disabled={{ before: new Date() }}
-                                initialFocus
-                                className="p-0"
-                                locale={es}
-                            />
-                        )}
-                    />
+            <form onSubmit={handleSubmit(handleSave)}>
+              <div className="px-4 pb-8">
+                <div className="bg-muted/50 dark:bg-neutral-900/50 rounded-2xl p-6">
+                  <div className="flex flex-col md:flex-row gap-8">
+                    <div className="flex justify-center flex-1">
+                        <Controller
+                            control={control}
+                            name="deliveryDate"
+                            render={({ field }) => (
+                                <Calendar
+                                    mode="single"
+                                    selected={field.value}
+                                    onSelect={field.onChange}
+                                    disabled={{ before: new Date() }}
+                                    initialFocus
+                                    className="p-0 border-none bg-transparent"
+                                    locale={es}
+                                />
+                            )}
+                        />
+                    </div>
+                    <div className="flex-1 space-y-4">
+                      <h3 className="font-semibold text-center text-sm uppercase tracking-wider text-muted-foreground">Horario de entrega</h3>
+                       <Controller
+                          name="deliveryTimeSlot"
+                          control={control}
+                          render={({ field }) => (
+                             <TimeSlotPicker
+                               control={control}
+                               name="deliveryTimeSlot"
+                               deliveryDate={watchedDate}
+                             />
+                          )}
+                        />
+                    </div>
+                  </div>
                 </div>
-                <div className="flex-1 space-y-4">
-                  <h3 className="font-semibold text-center">Selecciona un horario</h3>
-                   <Controller
-                      name="deliveryTimeSlot"
-                      control={control}
-                      render={({ field }) => (
-                         <TimeSlotPicker
-                           control={control}
-                           name="deliveryTimeSlot"
-                           deliveryDate={watchedDate}
-                         />
-                      )}
-                    />
+
+                <div className="mt-8 space-y-4 px-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Entrega seleccionada:</span>
+                    <span className="font-bold text-primary capitalize">{formattedSelectedDate}</span>
+                  </div>
+                  
+                  <Button 
+                    type="submit" 
+                    className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
+                    disabled={!watchedDate || !watchedTimeSlot}
+                  >
+                    Confirmar Fecha
+                    <CheckCircle className="ml-2 h-5 w-5" />
+                  </Button>
+                  
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    className="w-full text-muted-foreground font-medium py-2 hover:bg-transparent hover:text-foreground"
+                    onClick={() => onOpenChange(false)}
+                  >
+                    Cancelar
+                  </Button>
                 </div>
               </div>
-              <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-                <Button type="submit">Guardar Cambios</Button>
-              </DialogFooter>
             </form>
           </Form>
         </FormProvider>

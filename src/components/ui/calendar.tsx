@@ -1,5 +1,3 @@
-
-
 "use client"
 
 import * as React from "react"
@@ -39,22 +37,26 @@ function Calendar({
     const handleNextMonth = () => handleMonthChange(addMonths(displayMonth, 1));
     
     return (
-      <div className="flex justify-between items-center w-full px-1">
-        <Button onClick={handlePreviousYear} variant="ghost" size="icon" className="h-7 w-7">
-            <ChevronsLeft className="h-4 w-4" />
-        </Button>
-         <Button onClick={handlePreviousMonth} variant="ghost" size="icon" className="h-7 w-7">
-            <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex-1 text-center font-bold capitalize text-sm text-foreground">
+      <div className="flex justify-between items-center w-full px-1 mb-4">
+        <div className="flex gap-1">
+          <Button onClick={handlePreviousYear} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-muted">
+              <ChevronsLeft className="h-4 w-4" />
+          </Button>
+           <Button onClick={handlePreviousMonth} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-muted">
+              <ChevronLeft className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="flex-1 text-center font-bold capitalize text-base text-foreground">
           {format(displayMonth, 'MMMM yyyy', { locale: es })}
         </div>
-         <Button onClick={handleNextMonth} variant="ghost" size="icon" className="h-7 w-7">
-            <ChevronRight className="h-4 w-4" />
-        </Button>
-         <Button onClick={handleNextYear} variant="ghost" size="icon" className="h-7 w-7">
-            <ChevronsRight className="h-4 w-4" />
-        </Button>
+        <div className="flex gap-1">
+           <Button onClick={handleNextMonth} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-muted">
+              <ChevronRight className="h-4 w-4" />
+          </Button>
+           <Button onClick={handleNextYear} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-muted">
+              <ChevronsRight className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     );
   };
@@ -63,34 +65,30 @@ function Calendar({
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
-      className={cn("p-2", className)}
+      className={cn("p-0", className)}
+      weekStartsOn={1}
       classNames={{
         months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
-        month: "space-y-4",
+        month: "space-y-0",
         caption: "flex justify-center pt-1 relative items-center mb-1",
         caption_label: "text-sm font-medium hidden",
-        nav: "space-x-1 flex items-center",
-        nav_button: cn(
-          "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100"
-        ),
-        nav_button_previous: "absolute left-1",
-        nav_button_next: "absolute right-1",
-        table: "w-full border-collapse space-y-1",
-        head_row: "flex",
+        nav: "space-x-1 flex items-center hidden",
+        table: "w-full border-collapse",
+        head_row: "grid grid-cols-7 mb-2",
         head_cell:
-          "text-muted-foreground rounded-md w-8 font-normal text-[0.8rem]",
-        row: "flex w-full mt-2",
-        cell: "h-8 w-8 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+          "text-muted-foreground w-full font-medium text-[0.7rem] uppercase text-center",
+        row: "grid grid-cols-7 w-full gap-y-1",
+        cell: "relative h-10 w-full p-0 text-center text-sm focus-within:relative focus-within:z-20",
         day: cn(
-          "h-8 w-8 p-0 font-normal aria-selected:opacity-100"
+          "h-10 w-10 p-0 font-normal mx-auto flex items-center justify-center rounded-full transition-all hover:bg-accent"
         ),
         day_range_end: "day-range-end",
         day_selected:
-          "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground rounded-md",
-        day_today: "bg-accent text-accent-foreground rounded-md",
+          "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground rounded-full font-bold shadow-lg shadow-primary/30",
+        day_today: "bg-accent text-accent-foreground font-semibold",
         day_outside:
-          "day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
-        day_disabled: "text-muted-foreground opacity-50",
+          "day-outside text-muted-foreground/30 opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
+        day_disabled: "text-muted-foreground/20 opacity-30",
         day_range_middle:
           "aria-selected:bg-accent aria-selected:text-accent-foreground",
         day_hidden: "invisible",
