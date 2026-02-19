@@ -35,7 +35,7 @@ const QuickViewSkeleton = () => (
                 <Skeleton className="w-20 h-20 rounded-xl" />
             </div>
         </div>
-        <div className="lg:col-span-5 p-6 md:p-10 flex flex-col bg-muted/5 space-y-8">
+        <div className="lg:col-span-5 p-6 md:p-10 flex flex-col space-y-8">
             <div className="space-y-4">
                 <Skeleton className="h-10 w-3/4" />
                 <Skeleton className="h-4 w-1/4" />
@@ -109,7 +109,9 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
             if (error.name !== 'AbortError') {
                 try {
                     await navigator.clipboard.writeText(shareUrl);
-                    toast.success("¡Enlace copiado al portapapeles!");
+                    toast.success("¡Enlace copiado!", {
+                        description: "Se ha copiado el enlace al portapapeles."
+                    });
                 } catch (clipError) {
                     console.error("Error copying to clipboard:", clipError);
                 }
@@ -215,7 +217,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                             <Button 
                                                 variant="ghost" 
                                                 size="icon" 
-                                                className="h-10 w-10 rounded-full hover:bg-slate-100 shrink-0"
+                                                className="h-10 w-10 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 shrink-0 active:scale-95"
                                                 onClick={handleShare}
                                             >
                                                 <Share2 className="h-5 w-5"/>
@@ -251,17 +253,19 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                         )}
                                         <div className="space-y-3">
                                             <Label className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500 block">Fecha de Envío</Label>
-                                            <Button
-                                                variant={'outline'}
-                                                className={cn(
-                                                    'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm hover:text-foreground',
-                                                    (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
-                                                )}
-                                                onClick={() => setIsCalendarModalOpen(true)}
-                                            >
-                                                <CalendarIcon className="mr-3 h-5 w-5 text-slate-400" />
-                                                <span className="truncate">{formattedDate}</span>
-                                            </Button>
+                                            <div className="group relative">
+                                                <Button
+                                                    variant={'outline'}
+                                                    className={cn(
+                                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-4 text-sm transition-all hover:bg-white hover:border-primary/50 group-hover:border-primary/50 hover:shadow-sm hover:text-foreground',
+                                                        (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
+                                                    )}
+                                                    onClick={() => setIsCalendarModalOpen(true)}
+                                                >
+                                                    <CalendarIcon className="mr-3 h-5 w-5 text-slate-400 group-hover:text-primary transition-colors" />
+                                                    <span className="truncate">{formattedDate}</span>
+                                                </Button>
+                                            </div>
                                         </div>
 
                                         <Separator />
@@ -284,7 +288,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                 </div>
                             </div>
 
-                            {/* Full Width Tabs Section - Outside the grid columns */}
+                            {/* Full Width Tabs Section */}
                             <div className="px-6 md:px-10 pb-24 md:pb-10 w-full mt-12 border-t border-border/50 pt-10">
                                 <TabsSection />
                             </div>

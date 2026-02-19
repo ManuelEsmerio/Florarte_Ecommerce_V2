@@ -167,7 +167,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-10 w-10 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 shrink-0"
+                            className="h-10 w-10 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 shrink-0 active:scale-95"
                             onClick={handleShare}
                         >
                             <Share2 className="h-5 w-5"/>
@@ -211,16 +211,16 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
                         <div className="space-y-3">
                             <Label className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500 block">Fecha de Envío</Label>
-                            <div className="relative max-w-sm">
+                            <div className="relative max-w-sm group">
                                 <Button
                                     variant={'outline'}
                                     className={cn(
-                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-12 pr-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm hover:text-foreground',
+                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-12 pr-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm group-hover:border-primary/50 hover:text-foreground',
                                         (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
                                     )}
                                     onClick={() => setIsCalendarModalOpen(true)}
                                 >
-                                    <span className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400">
+                                    <span className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400 group-hover:text-primary transition-colors">
                                         <CalendarIcon className="w-5 h-5" />
                                     </span>
                                     <span className="truncate">{formattedDate}</span>
@@ -249,7 +249,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 </div>
             </div>
 
-            {/* Tabs Section - Full Width below columns on Desktop, but kept responsive */}
+            {/* Tabs Section - Full Width */}
             <div className="mt-24 w-full">
                 <TabsSection />
             </div>
