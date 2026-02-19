@@ -1,5 +1,3 @@
-
-// src/app/register/page.tsx
 'use client';
 
 import Link from 'next/link';
@@ -14,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff, ArrowLeft, Store } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Store, User, Mail, Lock } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { Isotype } from '@/components/icons/Isotype';
@@ -31,72 +29,72 @@ const registerSchema = z.object({
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
-    const [showPassword, setShowPassword] = useState(false);
-    const { user, register, loading: authLoading } = useAuth();
-    const router = useRouter();
-    const { toast } = useToast();
-    
-    const form = useForm<RegisterFormValues>({
-      resolver: zodResolver(registerSchema),
-      defaultValues: {
-        name: '',
-        email: '',
-        password: '',
-        agreedToTerms: false,
-      },
-    });
+  const [showPassword, setShowPassword] = useState(false);
+  const { user, register, loading: authLoading } = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+  
+  const form = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      agreedToTerms: false,
+    },
+  });
 
-    useEffect(() => {
-        if (!authLoading && user) {
-        router.push('/');
-        }
-    }, [user, authLoading, router]);
-
-    const onSubmit = async (data: RegisterFormValues) => {
-        const result = await register(data);
-
-        if (result.success) {
-          toast({
-            title: '¡Cuenta creada con éxito!',
-            description: 'Bienvenido a la familia Florarte.',
-            variant: 'success'
-          });
-        } else {
-          toast({
-            title: 'Error al registrarse',
-            description: result.message,
-            variant: 'destructive',
-          });
-        }
-    };
-
-    if (authLoading) {
-        return (
-            <div className="flex h-screen items-center justify-center bg-[#121212]">
-                <LoadingSpinner />
-            </div>
-        );
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.push('/');
     }
+  }, [user, authLoading, router]);
+
+  const onSubmit = async (data: RegisterFormValues) => {
+    const result = await register(data);
+
+    if (result.success) {
+      toast({
+        title: '¡Cuenta creada con éxito!',
+        description: 'Bienvenido a la familia Florarte.',
+        variant: 'success'
+      });
+    } else {
+      toast({
+        title: 'Error al registrarse',
+        description: result.message,
+        variant: 'destructive',
+      });
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <LoadingSpinner />
+      </div>
+    );
+  }
 
   return (
-     <div className="dark min-h-screen bg-[#121212] text-white flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-4">
       {/* Header */}
       <div className="w-full max-w-md flex items-center justify-between mb-8 px-2">
-        <Link href="/login" className="flex items-center text-gray-400 hover:text-white transition-colors group">
+        <Link href="/login" className="flex items-center text-muted-foreground hover:text-foreground transition-colors group">
           <ArrowLeft className="h-6 w-6" />
         </Link>
         <div className="flex-1 flex justify-center">
-          <div className="bg-white p-2 rounded-full">
+          <div className="bg-card p-2 rounded-full shadow-sm border border-border">
             <Isotype className="h-10 w-10" />
           </div>
         </div>
         <div className="w-8"></div>
       </div>
 
-      <main className="w-full max-w-md bg-[#1e1e1e] rounded-[2rem] p-8 shadow-2xl border border-gray-800 animate-fade-in-up">
+      <main className="w-full max-w-md bg-card rounded-[2.5rem] p-8 shadow-xl border border-border animate-fade-in-up">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-headline font-bold mb-2">Crear Cuenta</h1>
-          <p className="text-gray-400 text-sm">Únete hoy a Florarte</p>
+          <p className="text-muted-foreground text-sm">Únete hoy a Florarte</p>
         </div>
 
         <Form {...form}>
@@ -106,13 +104,16 @@ export default function RegisterPage() {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-300">Nombre Completo</FormLabel>
+                  <FormLabel className="text-foreground/80 px-1">Nombre Completo</Label>
                   <FormControl>
-                    <Input 
-                      placeholder="Juan Pérez" 
-                      {...field} 
-                      className="bg-[#2a2a2a] border-gray-700 rounded-xl py-6 px-4 text-white focus:ring-primary focus:border-primary transition-all"
-                    />
+                    <div className="relative">
+                      <Input 
+                        placeholder="Juan Pérez" 
+                        {...field} 
+                        className="bg-secondary/50 border-border rounded-2xl py-6 px-4 focus:ring-primary focus:border-primary transition-all pr-12"
+                      />
+                      <User className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -123,14 +124,17 @@ export default function RegisterPage() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-300">Correo electrónico</FormLabel>
+                  <FormLabel className="text-foreground/80 px-1">Correo electrónico</FormLabel>
                   <FormControl>
-                    <Input 
-                      type="email" 
-                      placeholder="tu@email.com" 
-                      {...field} 
-                      className="bg-[#2a2a2a] border-gray-700 rounded-xl py-6 px-4 text-white focus:ring-primary focus:border-primary transition-all"
-                    />
+                    <div className="relative">
+                      <Input 
+                        type="email" 
+                        placeholder="tu@email.com" 
+                        {...field} 
+                        className="bg-secondary/50 border-border rounded-2xl py-6 px-4 focus:ring-primary focus:border-primary transition-all pr-12"
+                      />
+                      <Mail className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -141,20 +145,20 @@ export default function RegisterPage() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-300">Contraseña</FormLabel>
+                  <FormLabel className="text-foreground/80 px-1">Contraseña</FormLabel>
                   <div className="relative">
                     <FormControl>
                       <Input 
                         type={showPassword ? "text" : "password"}
                         {...field}
-                        className="bg-[#2a2a2a] border-gray-700 rounded-xl py-6 px-4 text-white focus:ring-primary focus:border-primary transition-all pr-12"
+                        className="bg-secondary/50 border-border rounded-2xl py-6 px-4 focus:ring-primary focus:border-primary transition-all pr-12"
                       />
                     </FormControl>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="absolute inset-y-0 right-0 h-full px-3 text-gray-400 hover:bg-transparent hover:text-white"
+                      className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-foreground"
                       onClick={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -173,13 +177,13 @@ export default function RegisterPage() {
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={field.onChange}
-                      className="border-gray-600 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      className="border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-md"
                     />
                   </FormControl>
                   <div className="space-y-1 leading-none">
-                    <FormLabel className="text-sm font-normal text-gray-400">
+                    <FormLabel className="text-sm font-normal text-muted-foreground">
                       Acepto los{' '}
-                      <Link href="/terms-and-conditions" className="text-primary hover:underline">
+                      <Link href="/terms-and-conditions" className="text-primary font-bold hover:underline">
                         términos y condiciones
                       </Link>
                     </FormLabel>
@@ -189,14 +193,14 @@ export default function RegisterPage() {
               )}
             />
 
-            <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 text-white font-bold rounded-xl shadow-lg shadow-pink-900/20 transition-all active:scale-[0.98]">
+            <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
               Crear Cuenta
             </Button>
           </form>
         </Form>
 
-        <div className="mt-8 text-center text-sm">
-          <span className="text-gray-400">¿Ya tienes una cuenta?</span>
+        <div className="mt-10 text-center text-sm">
+          <span className="text-muted-foreground">¿Ya tienes una cuenta?</span>
           <Link href="/login" className="ml-1 text-primary font-bold hover:underline">
             Inicia Sesión
           </Link>
@@ -204,7 +208,7 @@ export default function RegisterPage() {
       </main>
 
       <footer className="mt-10">
-        <Link href="/" className="flex items-center gap-2 text-gray-500 hover:text-gray-300 text-sm transition-colors group">
+        <Link href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground text-sm transition-colors group">
           <Store className="h-5 w-5" />
           <span>Volver a la tienda</span>
         </Link>
