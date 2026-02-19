@@ -1,4 +1,4 @@
-// src/components/ProductDetail.tsx
+
 'use client';
 
 import { useState, useMemo, useEffect } from "react";
@@ -14,64 +14,24 @@ import ShippingPolicyDisplay from "./ShippingPolicyDisplay";
 import SubstitutionPolicyDisplay from "./SubstitutionPolicyDisplay";
 import { useCart } from "@/context/CartContext";
 import { useToast } from "@/hooks/use-toast";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { Calendar } from "./ui/calendar";
-import { format, parseISO, isValid } from "date-fns";
+import { format } from "date-fns";
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Label } from "./ui/label";
 import { Input } from "./ui/input";
 import { ComplementSlider } from './ComplementSlider';
+import { DeliveryDateModal } from "./DeliveryDateModal";
 
 interface ProductDetailProps {
     product: Product;
     complementProducts: Product[];
 }
 
-const SpecificationsTable = ({ specifications, className }: { specifications?: { key: string, value: string }[] | null, className?: string }) => {
-    const groupedSpecs = useMemo(() => {
-        if (!specifications || specifications.length === 0) return new Map<string, string[]>();
-        
-        return specifications.reduce((acc, spec) => {
-            const values = acc.get(spec.key) || [];
-            values.push(spec.value);
-            acc.set(spec.key, values);
-            return acc;
-        }, new Map<string, string[]>());
-    }, [specifications]);
-
-    if (groupedSpecs.size === 0) return null;
-    
-    return (
-        <div className="border rounded-lg overflow-hidden">
-            <Table className={className}>
-                <TableBody>
-                    {Array.from(groupedSpecs.entries()).map(([key, values]) => (
-                        <TableRow key={key}>
-                            <TableCell className="font-medium">{key}</TableCell>
-                            <TableCell>
-                                {values.length > 1 ? (
-                                    <ul className="list-disc pl-5">
-                                        {values.map((val, index) => <li key={index}>{val}</li>)}
-                                    </ul>
-                                ) : (
-                                    values[0]
-                                )}
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-        </div>
-    );
-};
-
-
 export function ProductDetail({ product, complementProducts }: ProductDetailProps) {
     const router = useRouter();
     const { toast } = useToast();
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
-    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
     
     const { addToCart, isAddingToCart, deliveryDate: globalDateString, setDeliveryDate: setGlobalDateString } = useCart();
 
@@ -82,33 +42,24 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
         setSelectedVariant(defaultVariant);
     }, [product]);
 
-    const date = useMemo(() => {
-        if (globalDateString && isValid(parseISO(globalDateString))) {
-            return parseISO(globalDateString);
-        }
-        return undefined;
-    }, [globalDateString]);
-
-    const handleDateSelect = (selectedDate: Date | undefined) => {
-        if(selectedDate && setGlobalDateString) {
+    const handleDateSave = (selectedDate: Date) => {
+        if(setGlobalDateString) {
             setGlobalDateString(format(selectedDate, 'yyyy-MM-dd'));
         }
-        setIsCalendarOpen(false);
     };
 
     const handleAddToCart = async () => {
-        if (!date) {
-            toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha de envío.', variant: 'destructive'});
+        if (!globalDateString || globalDateString.includes('No especificada')) {
+            toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha de envío.', variant: 'info'});
+            setIsCalendarModalOpen(true);
             return;
         }
         if (product.has_variants && !selectedVariant) {
-            toast({ title: '¡Selecciona una opción!', description: 'Por favor, elige una de las variantes del producto.', variant: 'destructive'});
+            toast({ title: '¡Selecciona una opción!', description: 'Por favor, elige una de las variantes del producto.', variant: 'info'});
             return;
         }
-        await addToCart({ product: { ...product, variants: selectedVariant ? [selectedVariant] : [] }, quantity: 1, deliveryDate: format(date, 'yyyy-MM-dd') });
+        await addToCart({ product: { ...product, variants: selectedVariant ? [selectedVariant] : [] }, quantity: 1, deliveryDate: globalDateString });
     };
-
-    const displaySpecifications = selectedVariant?.specifications || product.specifications;
 
     const imagesToShow = useMemo(() => {
         if (selectedVariant?.images?.length) return selectedVariant.images;
@@ -119,12 +70,22 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
     const displaySalePrice = selectedVariant ? selectedVariant.sale_price : product.sale_price;
     const priceToShow = displaySalePrice ?? displayPrice;
 
+    const formattedDate = useMemo(() => {
+        if (!globalDateString || globalDateString.includes('No especificada')) return 'Selecciona una fecha';
+        try {
+            const date = new Date(globalDateString.replace(/-/g, '/'));
+            return format(date, 'PPP', { locale: es });
+        } catch (e) {
+            return globalDateString;
+        }
+    }, [globalDateString]);
+
     return (
         <div className="container mx-auto px-4 py-12">
             <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
                 {/* Left Pane - Image & Tabs */}
                 <div className="w-full md:w-[45%] lg:w-[55%] space-y-8">
-                    <ProductImageCarousel images={imagesToShow} />
+                    <ProductImageCarousel images={imagesToShow as any} />
                     <div className="pt-8 border-t">
                         <Tabs defaultValue="details" className="w-full">
                             <TabsList className="grid w-full grid-cols-3 bg-muted">
@@ -165,12 +126,17 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                         )}
                         <div>
                             <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Fecha Envío</Label>
-                             <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal mt-2', !date && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{date ? format(date, 'PPP', { locale: es }) : <span>Selecciona una fecha</span>}</Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0 z-50"><Calendar mode="single" selected={date} onSelect={handleDateSelect} disabled={{ before: new Date() }} initialFocus locale={es} /></PopoverContent>
-                            </Popover>
+                            <Button
+                                variant={'outline'}
+                                className={cn(
+                                    'w-full justify-start text-left font-normal mt-2',
+                                    (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
+                                )}
+                                onClick={() => setIsCalendarModalOpen(true)}
+                            >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                <span className="truncate">{formattedDate}</span>
+                            </Button>
                         </div>
                     </div>
                     
@@ -189,6 +155,13 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                     </div>
                 </div>
             </div>
+
+            <DeliveryDateModal 
+                isOpen={isCalendarModalOpen}
+                onOpenChange={setIsCalendarModalOpen}
+                currentDate={globalDateString}
+                onSave={handleDateSave}
+            />
         </div>
     );
 }

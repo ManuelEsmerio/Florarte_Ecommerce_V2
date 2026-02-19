@@ -1,0 +1,110 @@
+
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { format, parseISO, isValid } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { CheckCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface DeliveryDateModalProps {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  currentDate?: string | null;
+  onSave: (date: Date) => void;
+}
+
+export function DeliveryDateModal({
+  isOpen,
+  onOpenChange,
+  currentDate,
+  onSave,
+}: DeliveryDateModalProps) {
+  const [date, setDate] = useState<Date | undefined>();
+
+  useEffect(() => {
+    if (isOpen) {
+      if (currentDate && !currentDate.includes('No especificada')) {
+        try {
+            // Manejar formato YYYY-MM-DD
+            const dateParts = currentDate.split('-').map(Number);
+            const safeDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+             if (!isNaN(safeDate.getTime())) {
+                setDate(safeDate);
+            }
+        } catch (e) {
+            setDate(undefined);
+        }
+      } else {
+        setDate(undefined);
+      }
+    }
+  }, [isOpen, currentDate]);
+
+  const handleSave = () => {
+    if (date) {
+      onSave(date);
+      onOpenChange(false);
+    }
+  };
+
+  const formattedSelectedDate = useMemo(() => {
+    if (!date) return 'No seleccionada';
+    return format(date, "EEEE, d 'de' MMMM", { locale: es });
+  }, [date]);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
+        <div className="px-6 pt-8 pb-4 text-center">
+          <DialogTitle className="font-headline text-3xl font-bold tracking-tight text-foreground">Seleccionar Fecha de Entrega</DialogTitle>
+          <DialogDescription className="text-muted-foreground text-base mt-1">
+            ¿Cuándo quieres que lleguen tus flores?
+          </DialogDescription>
+        </div>
+        <div className="px-4 pb-8">
+          <div className="bg-muted/50 dark:bg-neutral-900/50 rounded-2xl p-6 flex justify-center">
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              disabled={{ before: new Date() }}
+              initialFocus
+              locale={es}
+              className="p-0 border-none bg-transparent"
+            />
+          </div>
+          
+          <div className="mt-8 space-y-4 px-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Entrega seleccionada:</span>
+              <span className={cn("font-bold capitalize", date ? "text-primary" : "text-muted-foreground")}>
+                {formattedSelectedDate}
+              </span>
+            </div>
+            
+            <Button 
+              onClick={handleSave} 
+              className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
+              disabled={!date}
+            >
+              Confirmar Fecha
+              <CheckCircle className="ml-2 h-5 w-5" />
+            </Button>
+            
+            <Button 
+              variant="ghost" 
+              className="w-full text-muted-foreground font-medium py-2 hover:bg-transparent hover:text-foreground"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

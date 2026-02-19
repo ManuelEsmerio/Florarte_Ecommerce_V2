@@ -1,3 +1,4 @@
+
 // src/app/cart/page.tsx
 'use client';
 
@@ -39,109 +40,8 @@ import { ShippingCityModal, type SelectedCity } from '@/components/ShippingCityM
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DeliveryDateModal } from '@/components/DeliveryDateModal';
 
-
-const ShippingDetailsModal = ({
-  isOpen,
-  onOpenChange,
-  currentDate,
-  onSave,
-}: {
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-  currentDate?: string;
-  onSave: (date: Date) => void;
-}) => {
-  const [date, setDate] = useState<Date | undefined>();
-  const { toast } = useToast();
-
-  useEffect(() => {
-    if (isOpen) {
-      if (currentDate && !currentDate.includes('No especificada')) {
-        try {
-            const dateParts = currentDate.split('-').map(Number);
-            const safeDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
-             if (!isNaN(safeDate.getTime())) {
-                setDate(safeDate);
-            }
-        } catch (e) {
-            console.error("Error parsing date in modal:", e);
-            setDate(undefined);
-        }
-      } else {
-        setDate(undefined);
-      }
-    }
-  }, [isOpen, currentDate]);
-
-  const handleSave = () => {
-    if (!date) {
-      toast({
-        title: 'Fecha requerida',
-        description: 'Por favor, selecciona una fecha de entrega.',
-        variant: 'info',
-      });
-      return;
-    }
-    onSave(date);
-    onOpenChange(false);
-  };
-
-  const formattedSelectedDate = useMemo(() => {
-    if (!date) return 'No seleccionada';
-    return format(date, "EEEE, d 'de' MMMM", { locale: es });
-  }, [date]);
-
-  return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
-        <div className="px-6 pt-8 pb-4 text-center">
-          <DialogTitle className="font-headline text-3xl font-bold tracking-tight">Seleccionar Fecha de Entrega</DialogTitle>
-          <DialogDescription className="text-muted-foreground text-base mt-1">
-            ¿Cuándo quieres que lleguen tus flores?
-          </DialogDescription>
-        </div>
-        <div className="px-4 pb-8">
-          <div className="bg-muted/50 dark:bg-neutral-900/50 rounded-2xl p-6 flex justify-center">
-            <Calendar
-              mode="single"
-              selected={date}
-              onSelect={setDate}
-              disabled={{ before: new Date() }}
-              initialFocus
-              locale={es}
-              className="p-0 border-none bg-transparent"
-            />
-          </div>
-          
-          <div className="mt-8 space-y-4 px-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Entrega seleccionada:</span>
-              <span className="font-bold text-primary capitalize">{formattedSelectedDate}</span>
-            </div>
-            
-            <Button 
-              onClick={handleSave} 
-              className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
-              disabled={!date}
-            >
-              Confirmar Fecha
-              <CheckCircle className="ml-2 h-5 w-5" />
-            </Button>
-            
-            <Button 
-              variant="ghost" 
-              className="w-full text-muted-foreground font-medium py-2 hover:bg-transparent hover:text-foreground"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-};
 
 const CartItemSkeleton = () => (
     <div className="flex p-4 space-x-4 border-b last:border-b-0 animate-pulse">
@@ -245,8 +145,6 @@ export default function CartPage() {
     }
   }, []);
 
-  const firstItem = cart?.length > 0 ? cart[0] : null;
-
   const isShippingInfoComplete = useMemo(() => {
     return deliveryDate && !deliveryDate.includes('No especificada');
   }, [deliveryDate]);
@@ -267,12 +165,10 @@ export default function CartPage() {
     setIsShippingCityModalOpen(false);
   }
 
-  const formatDate = (dateString?: string | null): string => {
+  const formatDateLabel = (dateString?: string | null): string => {
     if (!dateString || dateString.includes('No especificada')) return 'Selecciona una fecha';
     try {
-      // Reemplazar guiones con diagonales para una correcta interpretación como fecha local
       const safeDate = new Date(dateString.replace(/-/g, '/'));
-      // Añadir una comprobación para que la fecha sea válida
       if (isNaN(safeDate.getTime())) return dateString;
       return format(safeDate, "EEEE d 'de' MMMM", { locale: es });
     } catch (error) {
@@ -404,7 +300,7 @@ export default function CartPage() {
                       </button>
                        <button className="flex items-center w-full text-left p-3 rounded-md border" onClick={() => setIsShippingDateModalOpen(true)}>
                         <CalendarIcon className="w-5 h-5 mr-3 text-muted-foreground" />
-                        <span className="flex-1">{formatDate(deliveryDate)}</span>
+                        <span className="flex-1">{formatDateLabel(deliveryDate)}</span>
                         <Edit className="w-4 h-4 text-muted-foreground" />
                       </button>
                     </div>
@@ -513,7 +409,14 @@ export default function CartPage() {
         </div>
       </main>
       <Footer />
-      <ShippingDetailsModal isOpen={isShippingDateModalOpen} onOpenChange={setIsShippingDateModalOpen} currentDate={firstItem?.deliveryDate} onSave={handleSaveShippingDate} />
+      
+      <DeliveryDateModal 
+        isOpen={isShippingDateModalOpen}
+        onOpenChange={setIsShippingDateModalOpen}
+        currentDate={deliveryDate}
+        onSave={handleSaveShippingDate}
+      />
+
        <ShippingCityModal
         isOpen={isShippingCityModalOpen}
         onOpenChange={setIsShippingCityModalOpen}
