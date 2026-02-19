@@ -14,7 +14,8 @@ import {
   Download,
   Undo2,
   FileText,
-  MessageCircle
+  MessageCircle,
+  History
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -30,18 +31,23 @@ export default function TermsAndConditionsPage() {
   const handleDownloadPDF = () => {
     const doc = new jsPDF();
     doc.setFontSize(22);
-    doc.setTextColor(233, 30, 99);
+    doc.setTextColor(255, 46, 128); // Rosa Florarte
+    doc.setFont('helvetica', 'bold');
     doc.text('Florería Florarte', 20, 20);
+    
     doc.setFontSize(16);
     doc.setTextColor(0, 0, 0);
     doc.text('Términos y Condiciones de Uso', 20, 35);
+    
     doc.setFontSize(10);
-    doc.text('Actualizado: 19 de febrero de 2026', 20, 45);
+    doc.text('Última actualización: 19 de febrero de 2026', 20, 45);
     doc.setLineWidth(0.5);
     doc.line(20, 50, 190, 50);
+    
     doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
     const content = doc.splitTextToSize(
-      'Bienvenido a Florería Florarte. Al navegar y comprar en floreriaflorarte.com, usted acepta estos términos. Los precios incluyen IVA. Nos reservamos el derecho de sustitución de flores por falta de existencia, garantizando siempre el valor y calidad. Los pedidos son cancelables únicamente en estatus pendiente.',
+      'Bienvenido a Florería Florarte. Al navegar y comprar en floreriaflorarte.com, usted acepta estos términos. Los precios incluyen IVA. Nos reservamos el derecho de sustitución de flores por falta de existencia, garantizando siempre el valor y calidad. Los pedidos son cancelables únicamente en estatus pendiente. La responsabilidad máxima se limita al monto pagado.',
       170
     );
     doc.text(content, 20, 60);
@@ -92,13 +98,9 @@ export default function TermsAndConditionsPage() {
         </div>
 
         {/* Header de la página */}
-        <header className="mb-12 md:mb-16 animate-fade-in text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-8">
+        <header className="mb-12 md:mb-16 animate-fade-in text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-8 px-2">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest mb-6">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-              </span>
               Actualización: 19 de febrero de 2026
             </div>
             
@@ -107,23 +109,23 @@ export default function TermsAndConditionsPage() {
             </h1>
             
             <p className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed font-medium mx-auto md:mx-0">
-              Bienvenido a Florería Florarte. Al acceder, navegar y realizar compras en el sitio web <span className="text-primary">floreriaflorarte.com</span>, usted acepta estos Términos y Condiciones.
+              Bienvenido a Florería Florarte. Al acceder, navegar y realizar compras en el sitio web <span className="text-primary font-bold">floreriaflorarte.com</span>, usted acepta estos Términos y Condiciones.
             </p>
           </div>
-          <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0">
+          <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0 bg-white dark:bg-zinc-900">
             <Download className="w-4 h-4" />
             Descargar PDF
           </Button>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start px-2">
           
           {/* Navegación Lateral Interna */}
           <aside className="lg:col-span-4 sticky top-44 hidden lg:block animate-fade-in">
             <div className="space-y-8">
               <div className="bg-white dark:bg-[#1A1A1A] border border-slate-100 dark:border-white/5 p-8 rounded-[2rem] shadow-xl shadow-black/5">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-[0.2em] mb-8 border-b border-slate-50 dark:border-white/5 pb-4">
-                  Navegación Rápida
+                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-8 border-b border-slate-50 dark:border-white/5 pb-4">
+                  Contenido
                 </h3>
                 <nav className="space-y-5">
                   {sections.map((section) => (
@@ -144,7 +146,7 @@ export default function TermsAndConditionsPage() {
               <div className="bg-primary/5 border-2 border-dashed border-primary/20 p-8 rounded-[2rem] space-y-4">
                 <h4 className="text-slate-900 dark:text-white font-bold flex items-center gap-2">
                   <Scale className="w-5 h-5 text-primary" />
-                  ¿Necesitas ayuda legal?
+                  ¿Necesitas ayuda?
                 </h4>
                 <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
                   Nuestro equipo de atención al cliente está disponible para resolver cualquier duda.
@@ -161,7 +163,7 @@ export default function TermsAndConditionsPage() {
           {/* Contenido Principal */}
           <article className="lg:col-span-8 space-y-16 md:space-y-20 animate-fade-in-up w-full">
             
-            <section id="aceptacion" className="scroll-mt-28 group">
+            <section id="aceptacion" className="scroll-mt-44 group">
               <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
                 <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">01.</span>
                 Aceptación de los Términos
@@ -173,7 +175,7 @@ export default function TermsAndConditionsPage() {
               </div>
             </section>
 
-            <section id="cuentas" className="scroll-mt-28 group">
+            <section id="cuentas" className="scroll-mt-44 group">
               <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
                 <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">02.</span>
                 Cuentas de Usuario
@@ -192,19 +194,7 @@ export default function TermsAndConditionsPage() {
               </div>
             </section>
 
-            <section id="pagos" className="scroll-mt-28 group">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">03.</span>
-                Precios, Pagos y Facturación
-              </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 space-y-6">
-                <p>
-                  Los precios se muestran en Pesos Mexicanos (MXN) e incluyen IVA. Los costos de envío se detallan antes de finalizar la compra.
-                </p>
-              </div>
-            </section>
-
-            <section id="intelectual" className="scroll-mt-28 group">
+            <section id="intelectual" className="scroll-mt-44 group">
               <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
                 <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">04.</span>
                 Propiedad Intelectual
@@ -219,26 +209,10 @@ export default function TermsAndConditionsPage() {
               </div>
             </section>
 
-            <section id="perecederos" className="scroll-mt-28 group">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">05.</span>
-                Productos Perecederos
-              </h2>
-              <div className="bg-white dark:bg-[#1A1A1A] p-6 md:p-8 rounded-[2rem] border border-slate-100 dark:border-white/5 shadow-sm space-y-4 md:space-y-6">
-                <div className="flex items-center gap-3 text-primary font-bold text-sm md:text-base">
-                  <Flower2 className="w-5 h-5 md:w-6 md:h-6" />
-                  Naturaleza y Variación
-                </div>
-                <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-                  Nuestros productos son de naturaleza viva. Las variaciones naturales en color y apertura de los pétalos son normales.
-                </p>
-              </div>
-            </section>
-
-            <section id="envios" className="scroll-mt-28 group pb-20">
+            <section id="envios" className="scroll-mt-44 group">
               <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
                 <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">06.</span>
-                Envíos, Entregas y Cancelaciones
+                Envíos y Cancelaciones
               </h2>
               <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 mb-8 md:mb-10">
                 Contamos con políticas específicas para garantizar que sus flores lleguen en el mejor estado posible siguiendo protocolos de manejo delicado.
@@ -266,7 +240,7 @@ export default function TermsAndConditionsPage() {
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10 px-4 items-center">
                 <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
-                  <Link href="/contact" className="flex items-center gap-2">
+                  <Link href="/contact">
                     <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
                     Hablar con Soporte
                   </Link>
@@ -288,7 +262,7 @@ export default function TermsAndConditionsPage() {
         </div>
       </main>
 
-      {/* Botón Flotante para subir */}
+      {/* Floating Scroll Top */}
       <button 
         onClick={scrollToTop}
         className="fixed bottom-24 right-6 w-12 h-12 md:w-14 md:h-14 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl flex items-center justify-center hover:bg-primary dark:hover:bg-primary dark:hover:text-white transition-all group z-40 active:scale-90"

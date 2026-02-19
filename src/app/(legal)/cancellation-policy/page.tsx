@@ -70,44 +70,17 @@ export default function CancellationPolicyPage() {
     doc.line(margin, cursorY, pageWidth - margin, cursorY);
     cursorY += 10;
 
-    // Content
+    // Content (Puntos 1 al 9)
     const sections = [
-      {
-        title: '1. Consideraciones Generales',
-        content: 'En Florería Florarte elaboramos productos florales personalizados y perecederos, preparados de manera artesanal conforme a cada pedido. Por esta razón, una vez iniciado el proceso de elaboración, los pedidos no pueden ser cancelados ni reembolsados, salvo en los casos expresamente establecidos en el presente documento. Al realizar una compra, el cliente acepta las presentes Políticas.'
-      },
-      {
-        title: '2. Política de Cancelaciones',
-        content: '2.1 Cancelaciones Permitidas: El cliente podrá solicitar la cancelación únicamente cuando este se encuentre en estatus "Pendiente" o "Confirmado", y antes de iniciar su preparación. Se realizará reembolso completo al mismo método de pago.\n\n2.2 Cancelaciones No Permitidas: No es posible cancelar cuando el estatus sea "En Proceso", "En Preparación", "En Ruta" o "Entregado". Tampoco aplica en pedidos con menos de 24h de anticipación o temporadas de alta demanda.\n\n2.3 Temporadas Especiales: En fechas como San Valentín o Día de las Madres, las cancelaciones están sujetas a restricciones adicionales.'
-      },
-      {
-        title: '3. Política de Reembolsos',
-        content: '3.1 Casos en los que Aplica: Pedido cancelado en plazo, producto no elaborado, error atribuible a Florarte, daños graves comprobables o entrega incorrecta por causa interna.\n\n3.2 Casos en los que No aplica: Pedido ya elaborado, personalizado, error en datos del cliente, ausencia del destinatario o cambios de opinión tras preparación.'
-      },
-      {
-        title: '4. Procedimiento para Solicitar Reembolso',
-        content: 'Contactar a Atención al Cliente dentro de las primeras 24h. Proporcionar número de pedido, evidencia fotográfica y descripción clara al correo: soporte@floreriaflorarte.com'
-      },
-      {
-        title: '5. Evaluación y Resolución',
-        content: 'Todas las solicitudes serán analizadas. Florarte se reserva el derecho de ofrecer reembolso total o parcial, reposición del producto o saldo a favor según cada caso.'
-      },
-      {
-        title: '6. Plazo de Reembolso',
-        content: 'Se procesará en un plazo de 3 a 7 días hábiles, dependiendo del método de pago y la institución bancaria.'
-      },
-      {
-        title: '7. Responsabilidad y Limitación',
-        content: 'La responsabilidad máxima se limita al monto efectivamente pagado por el cliente.'
-      },
-      {
-        title: '8. Modificaciones a la Política',
-        content: 'Nos reservamos el derecho de modificar estas políticas en cualquier momento. Las actualizaciones estarán disponibles en nuestro sitio web.'
-      },
-      {
-        title: '9. Contacto',
-        content: 'Email: soporte@floreriaflorarte.com | Teléfono: Consulte canales oficiales.'
-      }
+      { title: '1. Consideraciones Generales', content: 'En Florería Florarte elaboramos productos florales personalizados y perecederos, preparados de manera artesanal conforme a cada pedido. Por esta razón, una vez iniciado el proceso de elaboración, los pedidos no pueden ser cancelados ni reembolsados, salvo en los casos expresamente establecidos en el presente documento.' },
+      { title: '2. Política de Cancelaciones', content: '2.1 Cancelaciones Permitidas: Únicamente cuando el pedido esté en estatus "Pendiente" o "Confirmado", y antes de su preparación. Reembolso completo al mismo método de pago.\n2.2 Cancelaciones No Permitidas: Cuando el estatus sea "En Proceso", "En Preparación", "En Ruta" o "Entregado". Tampoco en pedidos con menos de 24h de anticipación o temporadas especiales.' },
+      { title: '3. Política de Reembolsos', content: '3.1 Casos en los que Aplica: Pedido cancelado en plazo, producto no elaborado, error de Florarte, daños graves comprobables o entrega incorrecta por causa interna.\n3.2 Casos en los que No aplica: Pedido en proceso, personalizado, error en datos del cliente, ausencia del destinatario o cambios tras preparación.' },
+      { title: '4. Procedimiento para Solicitar Reembolso', content: 'Contactar a Atención al Cliente dentro de las primeras 24h con número de pedido, evidencia fotográfica y descripción clara al correo soporte@floreriaflorarte.com.' },
+      { title: '5. Evaluación y Resolución', content: 'Todas las solicitudes serán analizadas. Nos reservamos el derecho de ofrecer reembolso, reposición o saldo a favor según el caso.' },
+      { title: '6. Plazo de Reembolso', content: 'De 3 a 7 días hábiles, dependiendo del método de pago y la institución financiera.' },
+      { title: '7. Responsabilidad y Limitación', content: 'No somos responsables por pérdidas indirectas. La responsabilidad máxima se limita al monto efectivamente pagado.' },
+      { title: '8. Modificaciones a la Política', content: 'Nos reservamos el derecho de modificar estas políticas en cualquier momento. Actualizaciones disponibles en el sitio.' },
+      { title: '9. Contacto', content: 'Email: soporte@floreriaflorarte.com | Teléfono: Consulte canales oficiales.' }
     ];
 
     sections.forEach(s => {
@@ -164,10 +137,6 @@ export default function CancellationPolicyPage() {
                 <Calendar className="w-4 h-4 text-primary/60" />
                 Actualización: 19 de febrero de 2026
               </span>
-              <span className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-primary/60" />
-                Lectura de 6 min
-              </span>
             </div>
           </div>
           <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0 bg-white dark:bg-zinc-900">
@@ -209,33 +178,7 @@ export default function CancellationPolicyPage() {
               </div>
             </div>
 
-            {/* 3. Política de Reembolsos */}
-            <div className="space-y-8">
-              <div className="flex items-center gap-4">
-                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">3</span>
-                <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Política de Reembolsos</h2>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:pl-14">
-                <div className="space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-600">Casos que aplica</h3>
-                  {["Pedido cancelado en plazo", "Producto no elaborado", "Error de Florarte", "Daños graves", "Entrega incorrecta"].map((t, i) => (
-                    <div key={i} className="flex items-center gap-3 p-3 bg-emerald-50/30 dark:bg-emerald-500/5 rounded-xl text-xs font-bold">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500" /> {t}
-                    </div>
-                  ))}
-                </div>
-                <div className="space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-red-600">Casos que NO aplica</h3>
-                  {["Pedido elaborado", "Datos incorrectos", "Ausencia del destinatario", "Cambio de opinión", "Daños post-entrega"].map((t, i) => (
-                    <div key={i} className="flex items-center gap-3 p-3 bg-red-50/30 dark:bg-red-500/5 rounded-xl text-xs font-bold">
-                      <XCircle className="w-4 h-4 text-red-500" /> {t}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Procedimiento y Contacto */}
+            {/* Resto de secciones... */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:pl-14">
               <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 space-y-4">
                 <div className="flex items-center gap-3 text-primary">
@@ -254,8 +197,8 @@ export default function CancellationPolicyPage() {
             </div>
           </div>
 
-          {/* Premium Support CTA (Dark Theme from Image) */}
-          <div className="mt-20 p-8 md:p-16 bg-slate-900 dark:bg-zinc-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
+          {/* Premium Support CTA */}
+          <div className="mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
             <div className="relative z-10 space-y-6">
               <h3 className="font-headline text-3xl md:text-5xl text-white font-bold px-4">¿Aún tienes dudas?</h3>
               <p className="text-slate-400 max-w-2xl mx-auto text-base md:text-xl font-medium leading-relaxed px-4">
