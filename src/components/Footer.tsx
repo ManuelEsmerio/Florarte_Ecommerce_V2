@@ -12,12 +12,9 @@ export function Footer() {
   const pathname = usePathname();
   const isMobile = useIsMobile();
 
-  // Definición de rutas que forman parte del flujo de ventas crítico
-  const isProductDetail = pathname.startsWith('/products/') && pathname !== '/products/all';
-  const isSalesFlow = isProductDetail || pathname === '/cart' || pathname === '/checkout';
-
-  // En mobile, ocultamos el footer durante el flujo de ventas para maximizar conversión
-  if (isMobile && isSalesFlow) {
+  // En mobile, ocultamos el footer en todas las páginas excepto en el Home (/)
+  // Esto ayuda a reducir el ruido visual y enfocar al usuario en el contenido o flujo de compra.
+  if (isMobile && pathname !== '/') {
     return null;
   }
 
@@ -53,6 +50,7 @@ export function Footer() {
               <Link href="/categories/ramos-florales" className="hover:text-primary transition-colors">Ramos</Link>
               <Link href="/categories/plantas" className="hover:text-primary transition-colors">Plantas</Link>
               <Link href="/categories/paquetes" className="hover:text-primary transition-colors">Paquetes</Link>
+              <Link href="/categories/complementos" className="hover:text-primary transition-colors">Complementos</Link>
             </nav>
           </div>
 
