@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -421,12 +422,21 @@ export function CategoryPageClient({
             </Breadcrumb>
           
           <div className="mb-8 md:mb-12">
-            <h1 className="text-3xl md:text-5xl font-bold tracking-tight font-headline mb-3 text-center md:text-left animate-fade-in-up">
-                {isLoading ? <Skeleton className="h-10 w-2/3 mx-auto md:mx-0" /> : pageTitle}
-            </h1>
-            <p className="text-muted-foreground text-sm md:text-lg max-w-3xl text-center md:text-left mx-auto md:mx-0 leading-relaxed">
-                 {isLoading ? <Skeleton className="h-4 w-full mt-2" /> : pageDescription}
-            </p>
+            {isLoading ? (
+              <Skeleton className="h-10 w-2/3 mx-auto md:mx-0 mb-3" />
+            ) : (
+              <h1 className="text-3xl md:text-5xl font-bold tracking-tight font-headline mb-3 text-center md:text-left animate-fade-in-up">
+                {pageTitle}
+              </h1>
+            )}
+            
+            {isLoading ? (
+              <Skeleton className="h-4 w-full mt-2" />
+            ) : (
+              <p className="text-muted-foreground text-sm md:text-lg max-w-3xl text-center md:text-left mx-auto md:mx-0 leading-relaxed">
+                {pageDescription}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8 sticky top-20 z-30 bg-background/95 backdrop-blur-md py-4 -mx-4 px-4 md:static md:bg-transparent md:py-0 md:px-0 md:mx-0">
