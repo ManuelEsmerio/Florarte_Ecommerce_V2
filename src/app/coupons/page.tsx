@@ -8,10 +8,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
-import { Ticket, Copy, Check, SlidersHorizontal } from 'lucide-react';
+import { Ticket, Copy, Check, SlidersHorizontal, Search, Ticket as TicketIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Coupon, CouponStatus } from '@/lib/coupon-data';
+import type { Coupon, CouponStatus } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,36 +20,25 @@ import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-
-const statusStyles: { [key in CouponStatus]: string } = {
-  vigente: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800',
-  vencido: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-800',
-  utilizado: 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-800/50 dark:text-gray-300 dark:border-gray-700',
-};
-
 const CouponSkeleton = () => (
-  <div className="relative bg-card p-6 rounded-lg shadow-md border border-border flex flex-col justify-between">
-    <div className="flex items-start justify-between">
+  <div className="bg-white dark:bg-zinc-800 border rounded-2xl p-5 space-y-4">
+    <div className="flex justify-between">
       <div className="space-y-2 w-full">
-         <div className="flex items-center gap-2">
-           <Skeleton className="h-8 w-1/2" />
-         </div>
-         <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-4 w-3/4" />
       </div>
       <Skeleton className="h-10 w-10 rounded-full" />
     </div>
-    <div className="mt-4 pt-4 border-t border-dashed">
-      <div className="flex justify-between items-center text-sm">
-         <Skeleton className="h-4 w-1/2" />
-         <Skeleton className="h-6 w-16" />
-      </div>
+    <div className="border-b border-dashed border-slate-200 dark:border-slate-700" />
+    <div className="flex justify-between items-center">
+      <Skeleton className="h-3 w-1/3" />
+      <Skeleton className="h-5 w-16 rounded-full" />
     </div>
   </div>
 );
 
-
 export default function CouponsPage() {
-  const { user, getCoupons } = useAuth();
+  const { user, getCoupons, loading: authLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -59,45 +48,52 @@ export default function CouponsPage() {
   const [selectedStatus, setSelectedStatus] = useState<CouponStatus | 'todos'>('todos');
 
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       router.push('/login?redirect=/coupons');
       return;
     }
 
-    const fetchCoupons = async () => {
-      if (!getCoupons) return;
+    const fetchCouponsData = async () => {
+      if (!getCoupons || !user) return;
       setIsLoading(true);
       try {
         const data = await getCoupons();
         setCoupons(data);
       } catch (error) {
-        // Error toast is handled in getCoupons
+        console.error("Error fetching coupons:", error);
       } finally {
         setIsLoading(false);
       }
     };
     
-    fetchCoupons();
+    if (user) fetchCouponsData();
 
-  }, [user, getCoupons, router]);
+  }, [user, getCoupons, router, authLoading]);
 
   const filteredCoupons = useMemo(() => {
     return coupons
       .filter(coupon => {
-        const searchTermMatch = coupon.code.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                                coupon.description.toLowerCase().includes(searchTerm.toLowerCase());
+        const searchTermMatch = 
+          coupon.code.toLowerCase().includes(searchTerm.toLowerCase()) || 
+          coupon.description.toLowerCase().includes(searchTerm.toLowerCase());
         const statusMatch = selectedStatus === 'todos' || coupon.status === selectedStatus;
         return searchTermMatch && statusMatch;
       })
-      .sort((a, b) => new Date(a.valid_until).getTime() - new Date(b.valid_until).getTime());
+      .sort((a, b) => {
+          if (a.status === 'vigente' && b.status !== 'vigente') return -1;
+          if (a.status !== 'vigente' && b.status === 'vigente') return 1;
+          return new Date(a.valid_until || '').getTime() - new Date(b.valid_until || '').getTime();
+      });
   }, [coupons, searchTerm, selectedStatus]);
   
-  const handleCopyCoupon = (code: string) => {
+  const handleCopyCoupon = (e: React.MouseEvent, code: string) => {
+    e.preventDefault();
+    e.stopPropagation();
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
     toast({
       title: '¡Copiado!',
-      description: 'El código del cupón se ha copiado al portapapeles.',
+      description: `El código ${code} se ha copiado al portapapeles.`,
       variant: 'success'
     });
     setTimeout(() => setCopiedCode(null), 2000);
@@ -111,40 +107,56 @@ export default function CouponsPage() {
     'utilizado': 'Utilizado',
   }
 
+  if (authLoading || (!user && !authLoading)) {
+      return (
+          <div className="flex h-screen items-center justify-center bg-background">
+              <Skeleton className="h-12 w-12 rounded-full" />
+          </div>
+      );
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex-grow bg-secondary py-12">
-        <div className="container mx-auto px-4 md:px-6">
-          <h1 className="text-3xl font-bold font-headline mb-8">Mis Recompensas</h1>
-          <Card>
-            <CardHeader>
-              <CardTitle>Cupones y Recompensas</CardTitle>
-              <CardDescription>Aquí puedes ver todos tus cupones de descuento y recompensas de lealtad. ¡Aprovéchalos antes de que venzan!</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col sm:flex-row gap-4 mb-6">
-                <Input
+      <main className="flex-grow bg-secondary/30 py-8 md:py-12">
+        <div className="container mx-auto px-4 md:px-6 max-w-4xl">
+          
+          <div className="text-center mb-10">
+            <h1 className="text-3xl md:text-4xl font-bold font-headline text-slate-900 dark:text-white mb-2">Mis Recompensas</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm md:text-base">Gestiona tus beneficios y cupones exclusivos</p>
+          </div>
+
+          <Card className="rounded-[2rem] border-none shadow-sm bg-background p-6 md:p-10">
+            <div className="mb-10">
+              <h2 className="text-lg font-bold mb-2">Cupones y Recompensas</h2>
+              <p className="text-xs text-muted-foreground mb-8">Aquí puedes ver todos tus cupones de descuento y recompensas de lealtad. ¡Aprovéchalos antes de que venzan!</p>
+              
+              <div className="flex flex-col sm:flex-row gap-4 mb-8">
+                <div className="relative flex-grow group">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <Input
                     placeholder="Buscar por código o descripción..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="max-w-sm"
-                />
+                    className="h-12 rounded-2xl pl-11 pr-4 bg-muted/30 border-none focus-visible:ring-primary/20 transition-all text-sm font-medium"
+                  />
+                </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full sm:w-auto">
-                      <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    <Button variant="ghost" className="h-12 px-6 rounded-2xl bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center justify-center gap-2 font-bold whitespace-nowrap">
+                      <SlidersHorizontal className="h-4 w-4" />
                       Estado: {statusTranslations[selectedStatus]}
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Filtrar por estado</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                  <DropdownMenuContent align="end" className="rounded-2xl p-2 border-none shadow-2xl min-w-[180px]">
+                    <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-3 py-2">Filtrar</DropdownMenuLabel>
+                    <DropdownMenuSeparator className="bg-muted/50" />
                     {statusOptions.map(status => (
                       <DropdownMenuCheckboxItem
                         key={status}
                         checked={selectedStatus === status}
                         onCheckedChange={() => setSelectedStatus(status)}
+                        className="rounded-xl my-1 py-2 font-medium"
                       >
                         {statusTranslations[status]}
                       </DropdownMenuCheckboxItem>
@@ -154,68 +166,106 @@ export default function CouponsPage() {
               </div>
 
               {isLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {Array.from({ length: 3 }).map((_, i) => <CouponSkeleton key={i} />)}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {Array.from({ length: 4 }).map((_, i) => <CouponSkeleton key={i} />)}
                 </div>
               ) : filteredCoupons.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {filteredCoupons.map((coupon) => {
                     const isCopied = copiedCode === coupon.code;
+                    const isActive = coupon.status === 'vigente';
+                    const isExpired = coupon.status === 'vencido';
+                    const isUsed = coupon.status === 'utilizado';
+
                     return (
                         <div 
                             key={coupon.id} 
                             className={cn(
-                                "relative bg-card p-6 rounded-lg shadow-md border border-border flex flex-col justify-between transition-all duration-300 hover:shadow-primary/20 hover:border-primary/50 cursor-pointer group",
-                                isCopied && "border-green-500 shadow-green-500/20"
+                                "relative group transition-all duration-300",
+                                !isActive && "opacity-60 grayscale"
                             )}
-                            onClick={() => handleCopyCoupon(coupon.code)}
                         >
-                        <div className="flex items-start justify-between">
-                            <div className="space-y-2">
-                            <div className="flex items-center gap-2">
-                                <h3 className="text-2xl font-bold text-primary font-mono">{coupon.code}</h3>
-                                {isCopied ? (
-                                    <Check className="h-5 w-5 text-green-500" />
-                                ) : (
-                                    <Copy className="h-4 w-4 text-muted-foreground transition-transform duration-200 group-hover:scale-110" />
-                                )}
+                            <div className={cn(
+                                "bg-background dark:bg-zinc-900 border-2 rounded-[1.5rem] p-6 shadow-lg shadow-primary/5 hover:shadow-primary/10 transition-all",
+                                isActive ? "border-primary/20" : "border-slate-200 dark:border-slate-800"
+                            )}>
+                                <div className="flex justify-between items-start mb-5">
+                                    <div className="space-y-1">
+                                        <div className="flex items-center gap-2">
+                                            <span className={cn(
+                                                "font-bold text-xl tracking-wider font-sans",
+                                                isActive ? "text-primary" : "text-slate-400 line-through"
+                                            )}>
+                                                {coupon.code}
+                                            </span>
+                                            {isActive && (
+                                                <button 
+                                                    onClick={(e) => handleCopyCoupon(e, coupon.code)}
+                                                    className="p-1 text-slate-400 hover:text-primary transition-colors active:scale-90"
+                                                    title="Copiar código"
+                                                >
+                                                    {isCopied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                                                </button>
+                                            )}
+                                        </div>
+                                        <p className={cn(
+                                            "text-sm font-bold font-headline",
+                                            isActive ? "text-slate-700 dark:text-slate-200" : "text-slate-400"
+                                        )}>
+                                            {coupon.discount_type === 'percentage' 
+                                                ? `${coupon.discount_value}% de descuento en tu compra`
+                                                : `${new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(coupon.discount_value)} de descuento`
+                                            }
+                                        </p>
+                                    </div>
+                                    <div className={cn(
+                                        "w-11 h-11 rounded-full flex items-center justify-center transition-colors",
+                                        isActive ? "bg-primary/10 text-primary" : "bg-slate-100 dark:bg-slate-800 text-slate-400"
+                                    )}>
+                                        <TicketIcon className="h-5 w-5" />
+                                    </div>
+                                </div>
+
+                                {/* Divisor punteado estilo cupón */}
+                                <div className="border-b border-dashed border-slate-200 dark:border-slate-700 mb-5" />
+
+                                <div className="flex justify-between items-center text-[10px] font-bold tracking-widest uppercase">
+                                    <span className="text-muted-foreground/70">
+                                        {isExpired ? 'Venció: ' : isUsed ? 'Usado: ' : 'Vence: '}
+                                        {coupon.valid_until ? format(new Date(coupon.valid_until), "d 'de' MMMM, yyyy", { locale: es }) : 'Nunca'}
+                                    </span>
+                                    <Badge 
+                                        variant="outline" 
+                                        className={cn(
+                                            "h-6 px-3 rounded-full text-[9px] border-none",
+                                            isActive && "bg-green-50 text-green-600 dark:bg-green-950/30 dark:text-green-400",
+                                            isExpired && "bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400",
+                                            isUsed && "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                                        )}
+                                    >
+                                        {statusTranslations[coupon.status]}
+                                    </Badge>
+                                </div>
                             </div>
-                            <p className="text-muted-foreground">{coupon.description}</p>
-                            </div>
-                            <Ticket className="w-10 h-10 text-primary/50" />
-                        </div>
-                        <div className="mt-4 pt-4 border-t border-dashed">
-                            <div className="flex justify-between items-center text-sm">
-                            <p className='text-muted-foreground'>
-                                Vence: {format(new Date(coupon.valid_until), 'PPP', { locale: es })}
-                            </p>
-                                <Badge variant="outline" className={cn("capitalize", statusStyles[coupon.status])}>
-                                {statusTranslations[coupon.status]}
-                                </Badge>
-                            </div>
-                        </div>
-                        {isCopied && (
-                             <div className="absolute inset-0 bg-green-500/10 rounded-lg flex items-center justify-center pointer-events-none">
-                                <p className="font-bold text-green-600 text-lg">¡Copiado!</p>
-                            </div>
-                        )}
                         </div>
                     )
                   })}
                 </div>
               ) : (
-                <div className="text-center py-16">
-                  <Ticket className="mx-auto h-12 w-12 text-muted-foreground" />
-                  <h3 className="mt-4 text-lg font-medium">No tienes cupones que coincidan con tu búsqueda</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Prueba a cambiar los filtros o mantente atento a nuestras promociones.
+                <div className="text-center py-20 animate-fade-in">
+                  <div className="inline-flex p-6 bg-secondary/50 rounded-full mb-6">
+                    <Ticket className="h-12 w-12 text-muted-foreground/30" />
+                  </div>
+                  <h3 className="text-2xl font-bold font-headline mb-3">No hay beneficios disponibles</h3>
+                  <p className="text-muted-foreground max-w-xs mx-auto mb-10">
+                    Por ahora no tienes cupones que coincidan con tus filtros. ¡Mantente atento a nuestras promociones!
                   </p>
-                   <Button asChild className="mt-6">
-                    <Link href="/products/all">Ver productos</Link>
+                   <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold shadow-lg shadow-primary/20">
+                    <Link href="/products/all">Explorar Tienda</Link>
                   </Button>
                 </div>
               )}
-            </CardContent>
+            </div>
           </Card>
         </div>
       </main>
