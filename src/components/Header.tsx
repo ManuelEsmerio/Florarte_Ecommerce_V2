@@ -1,10 +1,11 @@
+
 // src/components/Header.tsx
 'use client';
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Menu, User, LogOut, LayoutDashboard, Search, Heart, Ticket, UserCircle, ShoppingBag, Gem, LogIn, UserPlus } from 'lucide-react';
+import { Menu, User, LogOut, LayoutDashboard, Search, Heart, Ticket, UserCircle, ShoppingBag, Gem, LogIn, UserPlus, PhoneCall, ShieldCheck, FileText, Scale } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import {
   DropdownMenu,
@@ -67,6 +68,14 @@ const Header = () => {
     { href: '/orders', label: 'Mis Pedidos', icon: ShoppingBag },
     { href: '/coupons', label: 'Mis Cupones', icon: Ticket },
     { href: '/wishlist', label: 'Mi Wishlist', icon: Heart },
+  ];
+
+  const legalLinks = [
+    { href: '/privacy-policy', label: 'Aviso de Privacidad', icon: ShieldCheck },
+    { href: '/terms-and-conditions', label: 'Términos y Condiciones', icon: Scale },
+    { href: '/shipping-policy', label: 'Políticas de Envío', icon: FileText },
+    { href: '/cancellation-policy', label: 'Reembolsos', icon: RefreshCw },
+    { href: '/contact', label: 'Contacto', icon: PhoneCall },
   ];
 
   const adminLinks = [
@@ -216,7 +225,7 @@ const Header = () => {
             </SheetTrigger>
             <SheetContent side="right" className="flex flex-col p-0">
               <SheetTitle className="sr-only">Menú de Navegación</SheetTitle>
-              <div className="flex-grow overflow-y-auto p-6 space-y-6">
+              <div className="flex-grow overflow-y-auto p-6 space-y-8">
                 <Link
                   href="/"
                   className="text-primary"
@@ -227,8 +236,8 @@ const Header = () => {
                 </Link>
 
                 {isClient && user && user.name && (
-                  <nav className="flex flex-col space-y-4 border-b pb-6">
-                    <p className="font-semibold text-muted-foreground">Hola, {user.name.split(' ')[0]}</p>
+                  <nav className="flex flex-col space-y-4 border-b border-border/50 pb-6">
+                    <p className="font-semibold text-muted-foreground text-xs uppercase tracking-widest">Mi Cuenta</p>
                     {user.role === 'customer' && (
                       <div className="flex items-center gap-3 text-lg font-medium text-foreground/80">
                         <Gem className="w-5 h-5 text-blue-500" />
@@ -251,6 +260,7 @@ const Header = () => {
 
 
                 <nav className="flex flex-col space-y-4">
+                  <p className="font-semibold text-muted-foreground text-xs uppercase tracking-widest">Catálogo</p>
                   {navLinks.map((link) => (
                     <Link
                       key={link.href}
@@ -265,16 +275,34 @@ const Header = () => {
                     </Link>
                   ))}
                 </nav>
+
+                {/* Sección Legal para cumplimiento en Mobile */}
+                <nav className="flex flex-col space-y-4 border-t border-border/50 pt-6">
+                  <p className="font-semibold text-muted-foreground text-xs uppercase tracking-widest">Legal y Ayuda</p>
+                  <div className="grid grid-cols-1 gap-3">
+                    {legalLinks.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={handleMobileLinkClick}
+                        className="text-sm text-foreground/70 hover:text-primary transition-colors flex items-center gap-3 py-1"
+                      >
+                        <link.icon className="w-4 h-4 text-muted-foreground/50" />
+                        {link.label}
+                      </Link>
+                    ))}
+                  </div>
+                </nav>
               </div>
-              <div className="flex items-center justify-between border-t p-4">
+              <div className="flex items-center justify-between border-t p-4 bg-muted/20">
                 {isClient && user ? (
                   <Button onClick={() => { logout(); handleMobileLinkClick(); }} variant="ghost" size="icon" className="text-destructive" aria-label="Cerrar Sesión">
                     <LogOut className="h-6 w-6" />
                   </Button>
                 ) : (
-                  <Button asChild variant="outline">
+                  <Button asChild variant="outline" className="rounded-xl">
                     <Link href="/login" onClick={handleMobileLinkClick}>
-                      <LogOut className="mr-2 h-5 w-5" />
+                      <LogIn className="mr-2 h-5 w-5" />
                       Iniciar Sesión
                     </Link>
                   </Button>
@@ -284,12 +312,12 @@ const Header = () => {
                     variant="ghost"
                     size="icon"
                     asChild
-                    className="relative group"
+                    className="relative group h-11 w-11 rounded-xl"
                   >
                     <Link href="/wishlist" onClick={handleMobileLinkClick} aria-label="Wishlist">
-                      <Heart className={cn("h-5 w-5 transition-colors group-hover:text-accent-foreground", wishlist.length > 0 && "fill-primary text-primary")} />
+                      <Heart className={cn("h-6 w-6 transition-colors group-hover:text-accent-foreground", wishlist.length > 0 && "fill-primary text-primary")} />
                       {wishlist.length > 0 && (
-                        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground animate-in fade-in zoom-in">
+                        <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground animate-in fade-in zoom-in">
                           {wishlist.length}
                         </span>
                       )}
@@ -305,5 +333,10 @@ const Header = () => {
     </header>
   );
 };
+
+// Necesario para los iconos de la sección legal
+const RefreshCw = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+);
 
 export default Header;

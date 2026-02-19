@@ -1,10 +1,25 @@
 
+'use client';
+
 import Link from 'next/link';
 import { Facebook, Instagram, Twitter } from 'lucide-react';
 import { Isotype } from './icons/Isotype';
+import { usePathname } from 'next/navigation';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const pathname = usePathname();
+  const isMobile = useIsMobile();
+
+  // Definición de rutas que forman parte del flujo de ventas crítico
+  const isProductDetail = pathname.startsWith('/products/') && pathname !== '/products/all';
+  const isSalesFlow = isProductDetail || pathname === '/cart' || pathname === '/checkout';
+
+  // En mobile, ocultamos el footer durante el flujo de ventas para maximizar conversión
+  if (isMobile && isSalesFlow) {
+    return null;
+  }
 
   const legalLinks = [
     { href: '/customer-service', label: 'Atención al Cliente' },
