@@ -59,12 +59,37 @@ export default function CookiesPolicyPage() {
     doc.text('Actualizado: 26 de julio de 2024', 20, 45);
     doc.setLineWidth(0.5);
     doc.line(20, 50, 190, 50);
+    
     doc.setFontSize(11);
-    const content = doc.splitTextToSize(
-      'Florería Florarte informa a los usuarios sobre el uso de cookies para mejorar la experiencia de compra. Utilizamos cookies necesarias para el funcionamiento del carrito y pagos, cookies de análisis para entender el tráfico y cookies de publicidad para ofrecer promociones relevantes.',
+    doc.setFont('helvetica', 'bold');
+    doc.text('Uso de Cookies y Tecnologías Similares', 20, 60);
+    
+    doc.setFont('helvetica', 'normal');
+    const intro = doc.splitTextToSize(
+      'En Florería Florarte, utilizamos cookies y tecnologías similares para mejorar tu experiencia de navegación, analizar el uso de nuestro sitio y ofrecerte contenidos y promociones acordes a tus intereses.',
       170
     );
-    doc.text(content, 20, 60);
+    doc.text(intro, 20, 70);
+
+    doc.setFont('helvetica', 'bold');
+    doc.text('Las cookies nos permiten:', 20, 85);
+    doc.setFont('helvetica', 'normal');
+    doc.text([
+      '- Recordar tus preferencias y datos de sesión',
+      '- Facilitar el proceso de compra',
+      '- Analizar el tráfico y comportamiento de los usuarios',
+      '- Optimizar nuestros servicios y campañas publicitarias'
+    ], 25, 95);
+
+    const consentText = doc.splitTextToSize(
+      'Al continuar navegando en nuestro sitio, aceptas el uso de cookies conforme a este aviso. Puedes configurar, bloquear o eliminar las cookies desde tu navegador en cualquier momento. Sin embargo, algunas funciones del sitio podrían verse afectadas.',
+      170
+    );
+    doc.text(consentText, 20, 125);
+
+    doc.setFont('helvetica', 'bold');
+    doc.text('Para más información, consulta nuestro Aviso de Privacidad en floreriaflorarte.com', 20, 145);
+
     doc.save('politica-de-cookies-florarte.pdf');
     toast({ title: 'Descarga iniciada', description: 'El documento PDF se está descargando.' });
   };
@@ -140,8 +165,28 @@ export default function CookiesPolicyPage() {
               <section className="space-y-16 md:space-y-20">
                 <div className="prose prose-slate dark:prose-invert max-w-none">
                   <p className="text-lg md:text-xl leading-relaxed text-slate-600 dark:text-slate-400 font-medium italic border-l-4 border-primary/20 pl-5 md:pl-6 mb-10">
-                    Florería Florarte informa a los usuarios del sitio web floreríaflorarte.com sobre el uso de cookies y tecnologías similares, para ofrecerle una experiencia de compra personalizada y segura.
+                    Utilizamos cookies para mejorar tu experiencia, analizar el uso del sitio y ofrecerte contenido personalizado. Al continuar navegando, aceptas su uso. Consulta nuestro <Link href="/privacy-policy" className="text-primary hover:underline font-bold">Aviso de Privacidad</Link> para más información.
                   </p>
+
+                  <div className="bg-slate-50 dark:bg-white/5 rounded-3xl p-8 mb-12 border border-slate-100 dark:border-white/5">
+                    <p className="text-base font-semibold mb-4">En Florería Florarte, las cookies nos permiten:</p>
+                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 list-none p-0 m-0">
+                      {[
+                        "Recordar tus preferencias y datos de sesión",
+                        "Facilitar el proceso de compra",
+                        "Analizar el tráfico y comportamiento de los usuarios",
+                        "Optimizar nuestros servicios y campañas publicitarias"
+                      ].map((benefit, i) => (
+                        <li key={i} className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-400">
+                          <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                          <span>{benefit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-8 text-sm text-muted-foreground italic border-t border-border/50 pt-4">
+                      Al continuar navegando en nuestro sitio, aceptas el uso de cookies conforme a este aviso. Puedes configurar, bloquear o eliminar las cookies desde tu navegador en cualquier momento. Sin embargo, algunas funciones del sitio podrían verse afectadas.
+                    </p>
+                  </div>
                 </div>
 
                 {/* Sección 1: Definición */}
@@ -199,7 +244,7 @@ export default function CookiesPolicyPage() {
                     <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Consentimiento</h2>
                   </div>
                   <p className="text-base md:text-lg text-slate-600 dark:text-slate-400 font-medium leading-relaxed sm:pl-10 md:pl-14">
-                    Al acceder por primera vez al sitio, se mostrará un banner de consentimiento. Si continúa navegando sin cambiar su configuración, consideraremos que acepta el uso de las cookies necesarias para el sitio.
+                    Al acceder por primera vez al sitio, se mostrará un banner de consentimiento mediante el cual podrá aceptar, rechazar o configurar el uso de cookies no esenciales. Si continúa navegando sin cambiar su configuración, consideraremos que acepta el uso de las cookies necesarias para el sitio.
                   </p>
                 </div>
 
