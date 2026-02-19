@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import CheckoutItem from "../CheckoutItem";
 import { Badge } from "../ui/badge";
 import { Sparkles, ShoppingBag } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface OrderSummaryProps {
   shippingCost: number | null;
@@ -28,7 +29,7 @@ export function OrderSummary({ shippingCost, validationIssues = [], isValidating
   const total = useMemo(() => {
     const safeSubtotal = Number(subtotal) || 0;
     const safeTotalDiscount = Number(couponDiscountAmount) || 0;
-    const safeShipping = Number(shippingCost) || 0;
+    const safeShipping = (shippingCost !== null && !isNaN(Number(shippingCost))) ? Number(shippingCost) : 0;
     const finalTotal = safeSubtotal - safeTotalDiscount + safeShipping;
     return finalTotal < 0 ? 0 : finalTotal;
   }, [subtotal, shippingCost, couponDiscountAmount]);
@@ -36,6 +37,8 @@ export function OrderSummary({ shippingCost, validationIssues = [], isValidating
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(value);
   }
+
+  const isShippingValid = shippingCost !== null && !isNaN(Number(shippingCost));
 
   return (
     <Card className="rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden sticky top-24 font-sans">
@@ -48,18 +51,20 @@ export function OrderSummary({ shippingCost, validationIssues = [], isValidating
       <CardContent className="p-6 space-y-6">
         <div className="space-y-3">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span className="font-medium text-foreground">{formatCurrency(subtotal)}</span>
+            <span className="text-muted-foreground font-medium">Subtotal</span>
+            <span className="font-bold text-foreground font-sans">{formatCurrency(subtotal)}</span>
           </div>
           {couponDiscountAmount > 0 && (
             <div className="flex justify-between text-sm text-green-600">
-              <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5"/> Descuento ({appliedCoupon?.code})</span>
-              <span className="font-bold">-{formatCurrency(couponDiscountAmount)}</span>
+              <span className="flex items-center gap-1.5 font-medium"><Sparkles className="w-3.5 h-3.5"/> Descuento ({appliedCoupon?.code})</span>
+              <span className="font-bold font-sans">-{formatCurrency(couponDiscountAmount)}</span>
             </div>
           )}
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Envío</span>
-            <span className="font-medium text-foreground">{shippingCost !== null ? formatCurrency(shippingCost) : 'Pendiente'}</span>
+            <span className="text-muted-foreground font-medium">Envío</span>
+            <span className={cn("font-bold font-sans", !isShippingValid && "italic text-muted-foreground/50 font-medium")}>
+                {isShippingValid ? formatCurrency(Number(shippingCost)) : 'Pendiente'}
+            </span>
           </div>
         </div>
         
@@ -67,7 +72,9 @@ export function OrderSummary({ shippingCost, validationIssues = [], isValidating
         
         <div className="flex justify-between items-center">
           <span className="text-base font-bold font-headline">Total</span>
-          <span className="text-2xl font-bold text-primary font-headline font-sans">{formatCurrency(total)}</span>
+          <span className="text-2xl font-bold text-primary font-sans">
+            {formatCurrency(total)}
+          </span>
         </div>
         
         <div className="pt-2">

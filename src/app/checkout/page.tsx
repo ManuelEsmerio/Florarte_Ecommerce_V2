@@ -91,10 +91,14 @@ const CheckoutPageContent = () => {
   const watchedValues = watch(); 
 
   const totalDiscount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
+  
   const total = useMemo(() => {
     const safeSubtotal = Number(subtotal) || 0;
     const safeTotalDiscount = Number(totalDiscount) || 0;
-    const safeShipping = Number(shippingCost ?? ctxShippingCost) || 0;
+    
+    const currentShipping = shippingCost ?? ctxShippingCost;
+    const safeShipping = (currentShipping !== null && !isNaN(Number(currentShipping))) ? Number(currentShipping) : 0;
+    
     const finalTotal = safeSubtotal - safeTotalDiscount + safeShipping;
     return finalTotal < 0 ? 0 : finalTotal;
   }, [subtotal, shippingCost, ctxShippingCost, totalDiscount]);

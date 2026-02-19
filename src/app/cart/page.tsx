@@ -201,7 +201,7 @@ export default function CartPage() {
   const total = useMemo(() => {
     const safeSubtotal = Number(subtotal) || 0;
     const safeTotalDiscount = Number(discountAmount) || 0;
-    const safeShipping = Number(shippingCost) || 0;
+    const safeShipping = (shippingCost !== null && !isNaN(Number(shippingCost))) ? Number(shippingCost) : 0;
     const finalTotal = safeSubtotal - safeTotalDiscount + safeShipping;
     return finalTotal < 0 ? 0 : finalTotal;
   }, [subtotal, shippingCost, discountAmount]);
@@ -228,7 +228,7 @@ export default function CartPage() {
                     </Button>
                 </div>
                 <div className="flex items-center justify-between mt-auto">
-                    <span className="text-primary font-bold text-base">
+                    <span className="text-primary font-bold text-base font-sans">
                         {formatCurrency(item.price)}
                     </span>
                     <div className="flex items-center bg-muted/50 dark:bg-zinc-800 rounded-full border border-border/50">
@@ -239,7 +239,7 @@ export default function CartPage() {
                         >
                             <Minus className="h-4 w-4" />
                         </button>
-                        <span className="w-6 text-center text-xs font-bold">{item.quantity}</span>
+                        <span className="w-6 text-center text-xs font-bold font-sans">{item.quantity}</span>
                         <button 
                             className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
                             onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} 
@@ -336,7 +336,7 @@ export default function CartPage() {
                                     </button>
                                     <div className="p-4 bg-primary/5 rounded-2xl flex gap-3 border border-primary/10">
                                         <ClockIcon className="w-5 h-5 text-primary shrink-0" />
-                                        <p className="text-[11px] leading-relaxed text-muted-foreground">
+                                        <p className="text-[11px] leading-relaxed text-muted-foreground font-medium">
                                             Podrás elegir el <span className="font-bold text-primary">horario de entrega</span> exacto en el siguiente paso.
                                         </p>
                                     </div>
@@ -348,7 +348,7 @@ export default function CartPage() {
                                     <div className="flex items-center justify-between px-5 py-4 bg-green-50 dark:bg-green-950/20 rounded-2xl border border-green-100 dark:border-green-900/30">
                                         <div className="flex items-center gap-3">
                                             <TicketIcon className="w-5 h-5 text-green-600" />
-                                            <span className="text-sm font-bold text-green-700 dark:text-green-400">{appliedCoupon.code}</span>
+                                            <span className="text-sm font-bold text-green-700 dark:text-green-400 font-sans">{appliedCoupon.code}</span>
                                         </div>
                                         <Button variant="ghost" size="icon" className="h-8 w-8 text-green-700 hover:bg-green-100" onClick={handleRemoveCoupon}>
                                             <X className="h-4 w-4" />
@@ -373,24 +373,24 @@ export default function CartPage() {
                                 <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Resumen</h2>
                                 <div className="space-y-3">
                                     <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">Subtotal</span>
-                                        <span className="font-semibold text-foreground">{formatCurrency(subtotal)}</span>
+                                        <span className="text-muted-foreground font-medium">Subtotal</span>
+                                        <span className="font-bold text-foreground font-sans">{formatCurrency(subtotal)}</span>
                                     </div>
                                     {discountAmount > 0 && (
                                         <div className="flex justify-between text-sm text-green-600">
-                                            <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5"/> Descuento</span>
-                                            <span className="font-bold">-{formatCurrency(discountAmount)}</span>
+                                            <span className="flex items-center gap-1.5 font-medium"><Sparkles className="w-3.5 h-3.5"/> Descuento</span>
+                                            <span className="font-bold font-sans">-{formatCurrency(discountAmount)}</span>
                                         </div>
                                     )}
                                     <div className="flex justify-between text-sm">
-                                        <span className="text-muted-foreground">Envío</span>
-                                        <span className={cn("font-medium", (shippingCost === null || isNaN(shippingCost as number)) && "italic text-muted-foreground/50")}>
+                                        <span className="text-muted-foreground font-medium">Envío</span>
+                                        <span className={cn("font-bold font-sans", (shippingCost === null || isNaN(shippingCost as number)) && "italic text-muted-foreground/50 font-medium")}>
                                             {(shippingCost !== null && !isNaN(shippingCost as number)) ? formatCurrency(shippingCost as number) : "Pendiente"}
                                         </span>
                                     </div>
                                     <div className="pt-4 flex justify-between items-center border-t border-border/50">
-                                        <span className="font-bold text-base">Total</span>
-                                        <span className="text-3xl font-bold text-primary font-headline">
+                                        <span className="font-bold text-base font-headline">Total</span>
+                                        <span className="text-3xl font-bold text-primary font-sans">
                                             {formatCurrency(total)}
                                         </span>
                                     </div>
@@ -423,7 +423,7 @@ export default function CartPage() {
                     <ShoppingBag className="h-12 w-12 text-muted-foreground/20" />
                 </div>
                 <h2 className="text-3xl font-bold font-headline mb-3">Tu carrito está esperando</h2>
-                <p className="text-muted-foreground max-w-sm mx-auto mb-10 leading-relaxed">
+                <p className="text-muted-foreground max-w-sm mx-auto mb-10 leading-relaxed font-medium">
                     Parece que aún no has elegido flores para hoy. Explora nuestra colección y encuentra el detalle perfecto.
                 </p>
                 <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20">
@@ -480,7 +480,7 @@ export default function CartPage() {
                 <TicketIcon className="w-6 h-6 text-primary" />
             </div>
             <DialogTitle className="font-headline text-3xl font-bold">Cupón de descuento</DialogTitle>
-            <DialogDescription className="text-muted-foreground mt-2">
+            <DialogDescription className="text-muted-foreground mt-2 font-medium">
               Ingresa tu código promocional para aplicarlo a tu compra.
             </DialogDescription>
           </DialogHeader>
@@ -493,7 +493,7 @@ export default function CartPage() {
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     disabled={isApplyingCoupon}
-                    className="h-14 rounded-2xl text-center font-bold tracking-widest text-lg bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 transition-all uppercase"
+                    className="h-14 rounded-2xl text-center font-bold tracking-widest text-lg bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 transition-all uppercase font-sans"
                 />
             </div>
           </div>
@@ -506,7 +506,7 @@ export default function CartPage() {
             >
               Aplicar Descuento
             </Button>
-            <Button variant="ghost" className="w-full text-muted-foreground rounded-2xl" onClick={() => setIsCouponModalOpen(false)}>Cancelar</Button>
+            <Button variant="ghost" className="w-full text-muted-foreground rounded-2xl font-bold" onClick={() => setIsCouponModalOpen(false)}>Cancelar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
