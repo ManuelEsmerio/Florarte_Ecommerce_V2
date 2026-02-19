@@ -8,14 +8,20 @@ import {
   ShieldCheck, 
   Scale, 
   Image as ImageIcon, 
-  Flower2, 
   Truck, 
   ArrowUp,
   Download,
   Undo2,
   FileText,
   MessageCircle,
-  History
+  History,
+  Lock,
+  Globe,
+  Gavel,
+  AlertTriangle,
+  CreditCard,
+  Package,
+  Cookie
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -24,35 +30,82 @@ import { cn } from '@/lib/utils';
 
 export default function TermsAndConditionsPage() {
   const { toast } = useToast();
+  
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDownloadPDF = () => {
     const doc = new jsPDF();
-    doc.setFontSize(22);
+    const margin = 20;
+    const pageWidth = 210;
+    const contentWidth = pageWidth - (margin * 2);
+    let cursorY = 20;
+
+    const addText = (text: string, size = 10, style = 'normal', color = [0, 0, 0]) => {
+      doc.setFontSize(size);
+      doc.setFont('helvetica', style);
+      doc.setTextColor(color[0], color[1], color[2]);
+      const lines = doc.splitTextToSize(text, contentWidth);
+      
+      if (cursorY + (lines.length * (size * 0.5)) > 280) {
+        doc.addPage();
+        cursorY = 20;
+      }
+      
+      doc.text(lines, margin, cursorY);
+      cursorY += (lines.length * (size * 0.5)) + 4;
+    };
+
+    // Header
+    doc.setFontSize(20);
     doc.setTextColor(255, 46, 128); // Rosa Florarte
     doc.setFont('helvetica', 'bold');
-    doc.text('Florería Florarte', 20, 20);
-    
-    doc.setFontSize(16);
+    doc.text('TÉRMINOS Y CONDICIONES DE USO', margin, cursorY);
+    cursorY += 10;
+
+    doc.setFontSize(14);
     doc.setTextColor(0, 0, 0);
-    doc.text('Términos y Condiciones de Uso', 20, 35);
-    
-    doc.setFontSize(10);
-    doc.text('Última actualización: 19 de febrero de 2026', 20, 45);
+    doc.text('Florería Florarte', margin, cursorY);
+    cursorY += 8;
+
+    doc.setFontSize(9);
+    doc.text('Última actualización: 19 de febrero de 2026', margin, cursorY);
     doc.setLineWidth(0.5);
-    doc.line(20, 50, 190, 50);
-    
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'normal');
-    const content = doc.splitTextToSize(
-      'Bienvenido a Florería Florarte. Al navegar y comprar en floreriaflorarte.com, usted acepta estos términos. Los precios incluyen IVA. Nos reservamos el derecho de sustitución de flores por falta de existencia, garantizando siempre el valor y calidad. Los pedidos son cancelables únicamente en estatus pendiente. La responsabilidad máxima se limita al monto pagado.',
-      170
-    );
-    doc.text(content, 20, 60);
+    cursorY += 5;
+    doc.line(margin, cursorY, pageWidth - margin, cursorY);
+    cursorY += 10;
+
+    const fullContent = [
+      { t: '1. Aceptación de los Términos', c: 'Al acceder, navegar y realizar compras en el sitio web www.floreriaflorarte.com, el usuario acepta plena y expresamente los presentes Términos y Condiciones. Si el usuario no está de acuerdo, deberá abstenerse de utilizar el sitio y los servicios.' },
+      { t: '2. Identidad del Responsable', c: 'El presente sitio es operado por: Irene García Hernández. Nombre comercial: Florería Florarte. Domicilio: Tequila, Jalisco, México. Correo: soporte@floreriaflorarte.com.' },
+      { t: '3. Uso del Sitio Web', c: 'El usuario se compromete a utilizar el sitio de manera lícita y responsable. Queda prohibido: proporcionar información falsa, usar el sitio con fines fraudulentos, alterar sistemas, interferir con la operación o intentar accesos no autorizados.' },
+      { t: '4. Registro y Cuenta', c: 'El usuario podrá crear una cuenta proporcionando información veraz. El usuario es responsable de la confidencialidad de su cuenta y de las operaciones realizadas desde su perfil.' },
+      { t: '5. Productos y Disponibilidad', c: 'Todos los productos están sujetos a disponibilidad. Debido a la naturaleza floral, la apariencia puede variar, los colores pueden diferir y las flores están sujetas a estacionalidad.' },
+      { t: '6. Sustitución de Productos', c: 'En caso de falta de disponibilidad, Florería Florarte podrá sustituir flores, follajes, bases o accesorios por otros de igual o mayor valor y calidad, procurando mantener el diseño original.' },
+      { t: '7. Precios, Pagos e Impuestos', c: 'Todos los precios se muestran en pesos mexicanos (MXN) e incluyen el IVA. Florería Florarte se reserva el derecho de modificar precios en cualquier momento.' },
+      { t: '8. Confirmación de Pedidos', c: 'Un pedido se considera confirmado únicamente cuando el pago ha sido acreditado y el sistema emite confirmación con estatus "Confirmado".' },
+      { t: '9. Envíos y Entregas', c: 'Las entregas se realizan conforme a las Políticas de Envío vigentes. Los horarios son estimados y no garantizados.' },
+      { t: '10. Cancelaciones, Reembolsos y Cambios', c: 'Se rigen por las Políticas de Reembolsos y Cancelaciones. Una vez iniciado el proceso de elaboración no procede cancelación ni reembolso.' },
+      { t: '11. Facturación', c: 'El usuario podrá solicitar factura proporcionando datos fiscales correctos. Florería Florarte no será responsable por errores en datos del cliente.' },
+      { t: '12. Propiedad Intelectual', c: 'Todos los contenidos (logotipos, imágenes, diseños, textos) son propiedad de Florería Florarte. Queda prohibida su reproducción sin autorización.' },
+      { t: '13. Protección de Datos Personales', c: 'El tratamiento de datos se realiza conforme al Aviso de Privacidad disponible en el sitio web.' },
+      { t: '14. Limitación de Responsabilidad', c: 'Florería Florarte no será responsable por daños indirectos, fallas técnicas o interrupciones. La responsabilidad máxima se limita al monto pagado.' },
+      { t: '15. Fuerza Mayor', c: 'No habrá responsabilidad por incumplimientos derivados de desastres naturales, fallas eléctricas, cierres viales o casos fortuitos.' },
+      { t: '16. Enlaces a Terceros', c: 'No nos hacemos responsables del contenido o políticas de sitios externos enlazados.' },
+      { t: '17. Modificaciones', c: 'Florería Florarte podrá modificar estos Términos en cualquier momento, entrando en vigor al publicarse.' },
+      { t: '18. Legislación Aplicable y Jurisdicción', c: 'Estos términos se rigen por las leyes mexicanas. Cualquier controversia será sometida a los tribunales competentes en Jalisco.' },
+      { t: '19. Contacto', c: 'Para dudas o aclaraciones: soporte@floreriaflorarte.com' }
+    ];
+
+    fullContent.forEach(item => {
+      addText(item.t, 11, 'bold', [255, 46, 128]);
+      addText(item.c, 10, 'normal');
+      cursorY += 4;
+    });
+
     doc.save('terminos-condiciones-florarte.pdf');
-    toast({ title: 'Descarga iniciada', description: 'El documento PDF se está descargando.' });
+    toast({ title: 'Descarga iniciada', description: 'El documento PDF oficial se está descargando.' });
   };
 
   const legalLinks = [
@@ -60,15 +113,16 @@ export default function TermsAndConditionsPage() {
     { href: '/cancellation-policy', label: 'Reembolsos', icon: Undo2, active: false },
     { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: true },
     { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: false },
+    { href: '/cookies-policy', label: 'Cookies', icon: Cookie, active: false },
   ];
 
   const sections = [
-    { id: 'aceptacion', title: 'Aceptación de Términos', num: '01' },
-    { id: 'cuentas', title: 'Cuentas de Usuario', num: '02' },
-    { id: 'pagos', title: 'Precios y Facturación', num: '03' },
-    { id: 'intelectual', title: 'Propiedad Intelectual', num: '04' },
-    { id: 'perecederos', title: 'Productos Perecederos', num: '05' },
-    { id: 'envios', title: 'Envíos y Cancelaciones', num: '06' },
+    { id: 'aceptacion', title: 'Aceptación y Alcance', num: '01' },
+    { id: 'productos', title: 'Productos y Calidad', num: '05' },
+    { id: 'pagos', title: 'Precios y Facturación', num: '07' },
+    { id: 'entregas', title: 'Envíos y Entregas', num: '09' },
+    { id: 'intelectual', title: 'Propiedad Intelectual', num: '12' },
+    { id: 'jurisdiccion', title: 'Ley Aplicable', num: '18' },
   ];
 
   return (
@@ -97,22 +151,20 @@ export default function TermsAndConditionsPage() {
           </nav>
         </div>
 
-        {/* Header de la página */}
-        <header className="mb-12 md:mb-16 animate-fade-in text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-8 px-2">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest mb-6">
+        {/* Header Section */}
+        <header className="mb-12 md:mb-16 text-center md:text-left px-2 flex flex-col md:flex-row justify-between items-center gap-8 animate-fade-in">
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest">
               Actualización: 19 de febrero de 2026
             </div>
-            
-            <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-6 leading-tight tracking-tight text-balance">
+            <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white leading-tight tracking-tight text-balance">
               Términos y <br className="hidden md:block"/><span className="italic text-primary">Condiciones</span> de Uso
             </h1>
-            
-            <p className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed font-medium mx-auto md:mx-0">
-              Bienvenido a Florería Florarte. Al acceder, navegar y realizar compras en el sitio web <span className="text-primary font-bold">floreriaflorarte.com</span>, usted acepta estos Términos y Condiciones.
+            <p className="text-base md:text-xl text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed font-medium">
+              Al navegar y comprar en <span className="text-primary font-bold">floreriaflorarte.com</span>, usted acepta los presentes términos que rigen nuestra relación comercial.
             </p>
           </div>
-          <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0 bg-white dark:bg-zinc-900">
+          <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0 bg-white dark:bg-zinc-900 transition-all hover:bg-primary hover:text-white hover:border-primary">
             <Download className="w-4 h-4" />
             Descargar PDF
           </Button>
@@ -125,7 +177,7 @@ export default function TermsAndConditionsPage() {
             <div className="space-y-8">
               <div className="bg-white dark:bg-[#1A1A1A] border border-slate-100 dark:border-white/5 p-8 rounded-[2rem] shadow-xl shadow-black/5">
                 <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-8 border-b border-slate-50 dark:border-white/5 pb-4">
-                  Contenido
+                  Contenido Destacado
                 </h3>
                 <nav className="space-y-5">
                   {sections.map((section) => (
@@ -145,11 +197,11 @@ export default function TermsAndConditionsPage() {
 
               <div className="bg-primary/5 border-2 border-dashed border-primary/20 p-8 rounded-[2rem] space-y-4">
                 <h4 className="text-slate-900 dark:text-white font-bold flex items-center gap-2">
-                  <Scale className="w-5 h-5 text-primary" />
-                  ¿Necesitas ayuda?
+                  <MessageCircle className="w-5 h-5 text-primary" />
+                  ¿Dudas legales?
                 </h4>
-                <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                  Nuestro equipo de atención al cliente está disponible para resolver cualquier duda.
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
+                  Nuestro equipo de atención al cliente puede asistirte con cualquier duda sobre estos términos.
                 </p>
                 <Button variant="link" className="p-0 h-auto font-bold gap-2 group text-primary" asChild>
                   <Link href="/contact">
@@ -161,84 +213,100 @@ export default function TermsAndConditionsPage() {
           </aside>
 
           {/* Contenido Principal */}
-          <article className="lg:col-span-8 space-y-16 md:space-y-20 animate-fade-in-up w-full">
+          <article className="lg:col-span-8 space-y-12 md:space-y-16 animate-fade-in-up w-full pb-20">
             
-            <section id="aceptacion" className="scroll-mt-44 group">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">01.</span>
+            {/* Secciones del 1 al 19 simplificadas para la vista */}
+            <section id="aceptacion" className="scroll-mt-44 space-y-6">
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
+                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">1</span>
                 Aceptación de los Términos
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-                <p>
-                  El uso del Sitio implica la aceptación plena de estos Términos. Si no está de acuerdo con ellos, deberá abstenerse de utilizar el Sitio. Nos reservamos el derecho de modificar estos términos en cualquier momento.
-                </p>
+              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
+                Al acceder, navegar y realizar compras en el sitio web <span className="text-primary font-bold">www.floreriaflorarte.com</span>, el usuario acepta plena y expresamente los presentes Términos y Condiciones. Si el usuario no está de acuerdo, deberá abstenerse de utilizar el sitio y los servicios.
+              </p>
+            </section>
+
+            <section className="space-y-6">
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
+                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">2</span>
+                Identidad del Responsable
+              </h2>
+              <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 space-y-2 text-sm md:text-base font-medium">
+                <p><strong>Responsable:</strong> Irene García Hernández</p>
+                <p><strong>Nombre comercial:</strong> Florería Florarte</p>
+                <p><strong>Domicilio:</strong> Tequila, Jalisco, México</p>
+                <p><strong>Contacto:</strong> soporte@floreriaflorarte.com</p>
               </div>
             </section>
 
-            <section id="cuentas" className="scroll-mt-44 group">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">02.</span>
-                Cuentas de Usuario
+            <section id="productos" className="scroll-mt-44 space-y-6">
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
+                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">5</span>
+                Productos y Disponibilidad
               </h2>
-              <div className="space-y-6">
-                <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-                  El Usuario es responsable de mantener la confidencialidad de su cuenta y contraseña. Florería Florarte se reserva el derecho de suspender o cancelar cuentas en caso de uso indebido.
-                </p>
-                <div className="flex items-start gap-4 md:gap-5 p-5 md:p-6 bg-slate-50 dark:bg-white/5 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-white/10 relative overflow-hidden group">
-                  <div className="absolute top-0 left-0 w-1.5 h-full bg-primary/40"></div>
-                  <ShieldCheck className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0 mt-1" />
-                  <p className="text-xs md:text-sm italic text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                    Recomendamos utilizar contraseñas seguras y únicas. Usted es responsable de todas las transacciones realizadas bajo su identidad.
-                  </p>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="p-6 bg-white dark:bg-[#1A1A1A] rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm space-y-3">
+                  <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest"><Globe className="w-4 h-4"/> Naturaleza Floral</div>
+                  <p className="text-sm text-slate-500 leading-relaxed">Debido a la naturaleza de los productos, la apariencia y colores pueden variar levemente según la estacionalidad.</p>
+                </div>
+                <div className="p-6 bg-white dark:bg-[#1A1A1A] rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm space-y-3">
+                  <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest"><Undo2 className="w-4 h-4"/> Sustituciones</div>
+                  <p className="text-sm text-slate-500 leading-relaxed">Podremos sustituir accesorios o follajes por otros de igual o mayor valor si no hay disponibilidad, respetando el diseño.</p>
                 </div>
               </div>
             </section>
 
-            <section id="intelectual" className="scroll-mt-44 group">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">04.</span>
+            <section id="pagos" className="scroll-mt-44 space-y-6">
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
+                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">7</span>
+                Precios, Pagos e Impuestos
+              </h2>
+              <p className="text-base text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
+                Todos los precios se muestran en <span className="font-bold text-slate-900 dark:text-white">Pesos Mexicanos (MXN)</span> e incluyen el IVA. Los pagos se procesan a través de métodos seguros y no almacenamos datos completos de sus tarjetas.
+              </p>
+            </section>
+
+            <section id="entregas" className="scroll-mt-44 space-y-6">
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
+                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">9</span>
+                Envíos y Entregas
+              </h2>
+              <div className="flex items-start gap-4 p-6 bg-primary/5 rounded-3xl border border-primary/10">
+                <Truck className="w-6 h-6 text-primary shrink-0 mt-1" />
+                <p className="text-sm md:text-base font-medium leading-relaxed">
+                  Las entregas se rigen por nuestras Políticas de Envío. Los horarios proporcionados son estimados. La responsabilidad de Florarte concluye una vez entregado el producto conforme a dichas políticas.
+                </p>
+              </div>
+            </section>
+
+            <section id="intelectual" className="scroll-mt-44 space-y-6">
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
+                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">12</span>
                 Propiedad Intelectual
               </h2>
-              <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
-                <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <ImageIcon className="w-7 h-7 md:w-8 md:h-8 text-primary" />
-                </div>
-                <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-                  Todo el contenido del Sitio (diseños florales, fotografías, logotipos y textos) es propiedad de Florería Florarte. Queda prohibida su reproducción no autorizada.
-                </p>
-              </div>
-            </section>
-
-            <section id="envios" className="scroll-mt-44 group">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">06.</span>
-                Envíos y Cancelaciones
-              </h2>
-              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 mb-8 md:mb-10">
-                Contamos con políticas específicas para garantizar que sus flores lleguen en el mejor estado posible siguiendo protocolos de manejo delicado.
+              <p className="text-base text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
+                Todos los contenidos, diseños, logotipos y fotografías son propiedad exclusiva de <span className="text-primary font-bold">Florería Florarte</span>. Queda terminantemente prohibida su reproducción o uso sin autorización previa.
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                <div className="p-6 md:p-8 bg-slate-50 dark:bg-white/5 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-white/10 group/item hover:border-primary/30 transition-all">
-                  <Truck className="w-7 h-7 md:w-8 md:h-8 text-primary mb-4 group-hover/item:scale-110 transition-transform" />
-                  <h4 className="font-bold mb-2 text-sm md:text-base">Cobertura Regional</h4>
-                  <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Servicio especializado en Tequila, Jalisco y municipios de la Región Valles.</p>
-                </div>
-                <div className="p-6 md:p-8 bg-slate-50 dark:bg-white/5 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-white/10 group/item hover:border-primary/30 transition-all">
-                  <History className="w-7 h-7 md:w-8 md:h-8 text-primary mb-4 group-hover/item:scale-110 transition-transform" />
-                  <h4 className="font-bold mb-2 text-sm md:text-base">Plazos de Cancelación</h4>
-                  <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Cancelaciones válidas únicamente en estatus "Pendiente" para reembolso total.</p>
-                </div>
-              </div>
             </section>
 
-            {/* Premium Support CTA (Dark Theme) */}
-            <div className="mt-16 md:mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
-              <h3 className="font-headline text-3xl md:text-5xl text-white mb-4 md:mb-6 relative z-10 font-bold px-4">¿Aún tienes dudas?</h3>
-              <p className="text-slate-400 max-w-2xl mx-auto mb-8 md:mb-10 relative z-10 text-base md:text-xl font-medium leading-relaxed px-4">
-                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
+            <section id="jurisdiccion" className="scroll-mt-44 space-y-6">
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
+                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">18</span>
+                Ley Aplicable y Jurisdicción
+              </h2>
+              <p className="text-base text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
+                Estos términos se rigen por las leyes de los Estados Unidos Mexicanos. Cualquier controversia será sometida a los tribunales competentes en el <span className="font-bold text-slate-900 dark:text-white">estado de Jalisco</span>, renunciando a cualquier otro fuero.
+              </p>
+            </section>
+
+            {/* Premium Support CTA */}
+            <div className="mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
+              <h3 className="font-headline text-3xl md:text-5xl text-white mb-6 font-bold px-4">¿Aún tienes dudas?</h3>
+              <p className="text-slate-400 max-w-2xl mx-auto mb-10 text-base md:text-xl font-medium leading-relaxed px-4">
+                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta legal o sobre tu pedido.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10 px-4 items-center">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center px-4">
                 <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
                   <Link href="/contact">
                     <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
