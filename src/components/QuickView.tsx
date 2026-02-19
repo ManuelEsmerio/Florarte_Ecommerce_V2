@@ -157,11 +157,11 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                 <div className="bg-slate-50 dark:bg-neutral-900/50 p-1 rounded-2xl inline-flex mb-8">
                     <TabsList className="bg-transparent h-auto p-0 gap-1">
                         <TabsTrigger value="details" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">Detalles</TabsTrigger>
-                        <TabsTrigger value="shipping" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-slate-500">Envíos</TabsTrigger>
-                        <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-slate-500">Sustitución</TabsTrigger>
+                        <TabsTrigger value="shipping" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">Envíos</TabsTrigger>
+                        <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">Sustitución</TabsTrigger>
                     </TabsList>
                 </div>
-                <TabsContent value="details" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <TabsContent value="details" className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
                     <div className="flex gap-4">
                         <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><Flower2 className="w-6 h-6 text-primary"/></div>
                         <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1">Flores Frescas</h4><p className="text-[11px] text-slate-500 leading-relaxed line-clamp-3">{detailedProduct?.description}</p></div>
@@ -200,12 +200,12 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                         <div className="animate-fade-in">
                             <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start p-6 md:p-10">
                                 {/* Left Pane (Col 7) */}
-                                <div className="lg:col-span-7 space-y-10">
+                                <div className="lg:col-span-7">
                                     <ProductImageCarousel images={imagesToShow as any} />
                                 </div>
 
                                 {/* Right Pane (Col 5) */}
-                                <div className="lg:col-span-5 flex flex-col space-y-8">
+                                <div className="lg:col-span-5 flex flex-col space-y-8 mt-8 lg:mt-0">
                                     <div className="space-y-6">
                                         <div className="flex justify-between items-start">
                                             <div className="space-y-2">
@@ -254,7 +254,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                             <Button
                                                 variant={'outline'}
                                                 className={cn(
-                                                    'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm',
+                                                    'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm hover:text-foreground',
                                                     (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
                                                 )}
                                                 onClick={() => setIsCalendarModalOpen(true)}
@@ -284,8 +284,8 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                 </div>
                             </div>
 
-                            {/* Full Width Tabs below columns */}
-                            <div className="px-6 md:px-10 pb-24 md:pb-10 w-full mt-12">
+                            {/* Full Width Tabs Section - Outside the grid columns */}
+                            <div className="px-6 md:px-10 pb-24 md:pb-10 w-full mt-12 border-t border-border/50 pt-10">
                                 <TabsSection />
                             </div>
                         </div>

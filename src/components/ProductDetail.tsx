@@ -115,8 +115,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 <div className="bg-slate-50 dark:bg-neutral-900/50 p-1 rounded-2xl inline-flex mb-12">
                     <TabsList className="bg-transparent h-auto p-0 gap-1">
                         <TabsTrigger value="details" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Detalles</TabsTrigger>
-                        <TabsTrigger value="shipping" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 text-slate-500">Envíos</TabsTrigger>
-                        <TabsTrigger value="substitution" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 text-slate-500">Sustitución</TabsTrigger>
+                        <TabsTrigger value="shipping" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Envíos</TabsTrigger>
+                        <TabsTrigger value="substitution" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Sustitución</TabsTrigger>
                     </TabsList>
                 </div>
                 <TabsContent value="details" className="grid md:grid-cols-3 gap-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -215,7 +215,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                                 <Button
                                     variant={'outline'}
                                     className={cn(
-                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-12 pr-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm',
+                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-12 pr-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm hover:text-foreground',
                                         (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
                                     )}
                                     onClick={() => setIsCalendarModalOpen(true)}
