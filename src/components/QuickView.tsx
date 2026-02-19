@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -51,7 +52,7 @@ const QuickViewSkeleton = () => (
     </div>
 );
 
-const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewProps) => {
+export default function QuickView({ isOpen, onOpenChange, product: initialProduct }: QuickViewProps) {
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
@@ -129,7 +130,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-5xl w-[95vw] md:w-full p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl">
                  <DialogHeader className="sr-only">
-                    <DialogTitle>{initialProduct.name}</DialogTitle>
+                    <DialogTitle>{initialProduct?.name}</DialogTitle>
                 </DialogHeader>
 
                 <div className="overflow-y-auto custom-scrollbar flex-1 pb-24 md:pb-0">
@@ -137,7 +138,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                         <QuickViewSkeleton />
                      ) : (
                         <div className="flex flex-col md:flex-row h-full">
-                            <div className="w-full md:w-[45%] p-4 md:p-8 flex flex-col gap-4 md:border-r border-border/50">
+                            <div className="w-full md:w-[45%] p-4 md:p-8 flex flex-col gap-4 md:border-r border-border/50 bg-background transition-colors !duration-0">
                                 <ProductImageCarousel images={imagesToShow as any} />
                                 
                                 <div className="md:hidden space-y-4 mt-4 px-2">
@@ -158,7 +159,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                 </div>
                             </div>
 
-                            <div className="w-full md:w-[55%] p-6 md:p-8 flex flex-col bg-muted/20">
+                            <div className="w-full md:w-[55%] p-6 md:p-8 flex flex-col bg-muted/20 transition-colors !duration-0">
                                 <div className="flex-grow space-y-8">
                                     <div className="hidden md:block space-y-6">
                                         <div className="flex justify-between items-start">
@@ -193,7 +194,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                                             variant={selectedVariant?.id === variant.id ? "default" : "outline"} 
                                                             onClick={() => setSelectedVariant(variant)} 
                                                             disabled={variant.stock <= 0}
-                                                            className="h-11 px-4 text-sm font-medium rounded-xl transition-all"
+                                                            className="h-11 px-4 text-sm font-medium rounded-xl transition-all !transition-none !duration-0"
                                                         >
                                                             {variant.name}
                                                         </Button>
@@ -206,7 +207,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                             <Button
                                                 variant={'outline'}
                                                 className={cn(
-                                                    'w-full h-11 justify-start text-left font-normal rounded-xl transition-all',
+                                                    'w-full h-11 justify-start text-left font-normal rounded-xl transition-all !transition-none !duration-0',
                                                     (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
                                                 )}
                                                 onClick={() => setIsCalendarModalOpen(true)}
@@ -269,7 +270,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                     <Button 
                                         onClick={handleAddToCart} 
                                         size="lg" 
-                                        className="w-full h-14 font-bold text-lg rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]" 
+                                        className="w-full h-14 font-bold text-lg rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] !transition-none !duration-0" 
                                         disabled={isAddingToCart}
                                     >
                                         {isAddingToCart ? <Loader2 className="animate-spin h-6 w-6" /> : "Agregar al Carrito"}
@@ -290,7 +291,7 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                         </div>
                         <Button 
                             onClick={handleAddToCart} 
-                            className="h-12 px-8 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white"
+                            className="h-12 px-8 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white !transition-none !duration-0"
                             disabled={isAddingToCart}
                         >
                             {isAddingToCart ? <Loader2 className="animate-spin h-5 w-5" /> : "Comprar ahora"}
@@ -307,6 +308,4 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
             />
         </Dialog>
     );
-};
-
-export default QuickView;
+}

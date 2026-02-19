@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -44,49 +45,55 @@ export const Hero = () => {
   );
 
   return (
-    <section className="relative w-full bg-secondary">
-      <Carousel
-        plugins={[plugin.current]}
-        className="w-full"
-        onMouseEnter={plugin.current.stop}
-        onMouseLeave={plugin.current.reset}
-      >
-        <CarouselContent>
-          {slides.map((slide, index) => (
-            <CarouselItem key={index}>
-              <div className="relative h-[70vh] md:h-[60vh] lg:h-[75vh]">
-                <Image
-                  src={slide.src}
-                  alt={slide.alt}
-                  fill
-                  className="object-cover brightness-75 md:brightness-90"
-                  priority={index === 0}
-                  data-ai-hint={slide.dataAiHint}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 md:from-black/40" />
-                <div className="relative z-10 h-full container mx-auto px-4 flex flex-col items-center justify-center text-center">
-                  <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold font-headline leading-tight mb-4 animate-fade-in-up text-white text-shadow-lg max-w-4xl">
-                    {slide.title}
-                  </h1>
-                  <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-8 animate-fade-in-up text-shadow-md px-4" style={{ animationDelay: '150ms' }}>
-                    {slide.description}
-                  </p>
-                  <Button asChild size="lg" className="h-12 md:h-14 px-8 rounded-2xl font-bold text-lg animate-fade-in-up active:scale-95 transition-transform" style={{ animationDelay: '300ms' }}>
-                    <Link href={slide.buttonLink}>{slide.buttonText}</Link>
-                  </Button>
+    <section className="relative w-full bg-background overflow-visible">
+      {/* Wrapper for Carousel and Card */}
+      <div className="relative">
+        <Carousel
+          plugins={[plugin.current]}
+          className="w-full"
+          onMouseEnter={plugin.current.stop}
+          onMouseLeave={plugin.current.reset}
+        >
+          <CarouselContent>
+            {slides.map((slide, index) => (
+              <CarouselItem key={index}>
+                <div className="relative h-[70vh] md:h-[60vh] lg:h-[75vh]">
+                  <Image
+                    src={slide.src}
+                    alt={slide.alt}
+                    fill
+                    className="object-cover brightness-75 md:brightness-90"
+                    priority={index === 0}
+                    data-ai-hint={slide.dataAiHint}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 md:from-black/40" />
+                  <div className="relative z-10 h-full container mx-auto px-4 flex flex-col items-center justify-center text-center">
+                    <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold font-headline leading-tight mb-4 animate-fade-in-up text-white text-shadow-lg max-w-4xl">
+                      {slide.title}
+                    </h1>
+                    <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-8 animate-fade-in-up text-shadow-md px-4" style={{ animationDelay: '150ms' }}>
+                      {slide.description}
+                    </p>
+                    <Button asChild size="lg" className="h-12 md:h-14 px-8 rounded-2xl font-bold text-lg animate-fade-in-up active:scale-95 transition-transform" style={{ animationDelay: '300ms' }}>
+                      <Link href={slide.buttonLink}>{slide.buttonText}</Link>
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-        <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
-        <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
-      </Carousel>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
+          <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
+        </Carousel>
 
-      <div className="absolute bottom-0 left-0 w-full z-30 transform translate-y-1/2">
-        <ShippingDateSelector />
+        {/* Card positioned relative to Carousel area */}
+        <div className="absolute bottom-0 left-0 w-full z-30 transform translate-y-1/2">
+          <ShippingDateSelector />
+        </div>
       </div>
-      <div className="h-16 md:h-20 bg-background" />
+
+      {/* Spacer to prevent overlap with next section, matching the half-height of the card */}
+      <div className="h-24 md:h-32 lg:h-40 bg-background" />
     </section>
   );
 };
