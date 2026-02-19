@@ -116,6 +116,9 @@ const CheckoutPageContent = () => {
     validateCart();
   }, [cart, validateCart]);
 
+  // Se define aquí para evitar el error de acceso antes de inicialización
+  const hasValidationIssues = validationIssues.length > 0;
+
   const isCurrentStepValid = useMemo(() => {
     if (isValidating || hasValidationIssues) return false;
 
@@ -133,15 +136,13 @@ const CheckoutPageContent = () => {
       default:
         return false;
     }
-  }, [activeStep, watchedValues, shippingCost, isValidating, validationIssues]);
+  }, [activeStep, watchedValues, shippingCost, isValidating, hasValidationIssues]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
     setIsValidating(true); 
     await removeFromCart(cartItemId);
     await validateCart();
   };
-
-  const hasValidationIssues = validationIssues.length > 0;
 
   useEffect(() => {
     if (authLoading) return;
