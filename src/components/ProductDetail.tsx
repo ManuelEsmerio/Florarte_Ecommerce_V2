@@ -81,19 +81,21 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
     }, [globalDateString]);
 
     return (
-        <div className="container mx-auto px-4 py-12">
+        <div className="container mx-auto px-4 py-6 md:py-12">
             <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
                 {/* Left Pane - Image & Tabs */}
-                <div className="w-full md:w-[45%] lg:w-[55%] space-y-8">
+                <div className="w-full md:w-[45%] lg:w-[55%] space-y-6 md:space-y-8">
                     <ProductImageCarousel images={imagesToShow as any} />
-                    <div className="pt-8 border-t">
+                    <div className="pt-6 md:pt-8 border-t">
                         <Tabs defaultValue="details" className="w-full">
-                            <TabsList className="grid w-full grid-cols-3 bg-muted">
+                            <TabsList className="grid w-full grid-cols-3 bg-muted h-12">
                                 <TabsTrigger value="details">Detalles</TabsTrigger>
                                 <TabsTrigger value="shipping">Envíos</TabsTrigger>
                                 <TabsTrigger value="substitution">Sustitución</TabsTrigger>
                             </TabsList>
-                            <TabsContent value="details" className="mt-6 text-muted-foreground"><p>{product.description}</p></TabsContent>
+                            <TabsContent value="details" className="mt-6 text-sm md:text-base text-muted-foreground leading-relaxed">
+                                <p>{product.description}</p>
+                            </TabsContent>
                             <TabsContent value="shipping" className="mt-6"><ShippingPolicyDisplay /></TabsContent>
                             <TabsContent value="substitution" className="mt-6"><SubstitutionPolicyDisplay /></TabsContent>
                         </Tabs>
@@ -101,40 +103,58 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                 </div>
 
                 {/* Right Pane - Details & Actions */}
-                <div className="w-full md:w-[55%] lg:w-[45%] space-y-6 sticky top-24 self-start">
+                <div className="w-full md:w-[55%] lg:w-[45%] space-y-6 md:sticky md:top-24 self-start">
                     <div className="flex justify-between items-start">
-                        <div>
-                            <h1 className="text-2xl lg:text-3xl font-headline font-bold text-foreground leading-tight">{product.name}</h1>
-                            <p className="text-xs text-muted-foreground mt-1 font-mono uppercase tracking-wider">SKU: {selectedVariant?.code || product.code}</p>
+                        <div className="space-y-1">
+                            <h1 className="text-2xl lg:text-4xl font-headline font-bold text-foreground leading-tight">{product.name}</h1>
+                            <p className="text-[10px] md:text-xs text-muted-foreground font-mono uppercase tracking-wider">SKU: {selectedVariant?.code || product.code}</p>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"><Share2 className="h-4 w-4"/></Button>
+                        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground shrink-0"><Share2 className="h-5 w-5"/></Button>
                     </div>
                     
                     <div className="flex items-baseline gap-3">
-                        <span className="text-3xl font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} <span className="text-xs font-medium text-primary/80">MXN</span></span>
-                        {displaySalePrice && <span className="text-lg text-muted-foreground line-through">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}</span>}
+                        <span className="text-3xl md:text-4xl font-bold text-primary">
+                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
+                            <span className="text-xs font-medium text-primary/80 ml-1">MXN</span>
+                        </span>
+                        {displaySalePrice && (
+                            <span className="text-lg text-muted-foreground line-through">
+                                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
+                            </span>
+                        )}
                     </div>
 
-                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         {product.has_variants && product.variants && (
-                            <div>
-                                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Cantidad</Label>
-                                <div className="flex flex-wrap gap-1 mt-2">
-                                    {product.variants.map((variant) => (<Button key={variant.id} size="sm" variant={selectedVariant?.id === variant.id ? "default" : "outline"} onClick={() => setSelectedVariant(variant)} disabled={variant.stock <= 0}>{variant.name}</Button>))}
+                            <div className="space-y-3">
+                                <Label className="text-[10px] md:text-xs font-bold text-muted-foreground uppercase tracking-widest">Opciones disponibles</Label>
+                                <div className="flex flex-wrap gap-2">
+                                    {product.variants.map((variant) => (
+                                        <Button 
+                                            key={variant.id} 
+                                            size="sm" 
+                                            variant={selectedVariant?.id === variant.id ? "default" : "outline"} 
+                                            onClick={() => setSelectedVariant(variant)} 
+                                            disabled={variant.stock <= 0}
+                                            className="h-11 px-4 text-sm font-medium rounded-xl transition-all"
+                                        >
+                                            {variant.name}
+                                        </Button>
+                                    ))}
                                 </div>
                             </div>
                         )}
-                        <div>
-                            <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Fecha Envío</Label>
+                        <div className="space-y-3">
+                            <Label className="text-[10px] md:text-xs font-bold text-muted-foreground uppercase tracking-widest">Fecha de Envío</Label>
                             <Button
                                 variant={'outline'}
                                 className={cn(
-                                    'w-full justify-start text-left font-normal mt-2',
+                                    'w-full h-11 justify-start text-left font-normal rounded-xl transition-all',
                                     (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
                                 )}
                                 onClick={() => setIsCalendarModalOpen(true)}
                             >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                <CalendarIcon className="mr-2 h-4 w-4 text-primary" />
                                 <span className="truncate">{formattedDate}</span>
                             </Button>
                         </div>
@@ -144,13 +164,18 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                         <ComplementSlider product={product} />
                     </div>
                     
-                    <div className="pt-4 border-t mt-auto space-y-3">
-                        <Button onClick={handleAddToCart} size="lg" className="w-full font-bold text-base" disabled={isAddingToCart}>
+                    <div className="pt-6 border-t mt-auto space-y-4">
+                        <Button 
+                            onClick={handleAddToCart} 
+                            size="lg" 
+                            className="w-full h-14 font-bold text-lg rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]" 
+                            disabled={isAddingToCart}
+                        >
                             {isAddingToCart ? <Loader2 className="animate-spin" /> : "Agregar al Carrito"}
                         </Button>
-                        <div className="flex items-center justify-center gap-2 text-muted-foreground text-xs uppercase tracking-wider">
-                            <Gift className="h-3 w-3" />
-                            <span>Incluye dedicatoria gratis</span>
+                        <div className="flex items-center justify-center gap-2 text-muted-foreground text-[10px] uppercase tracking-widest font-bold">
+                            <Gift className="h-4 w-4" />
+                            <span>Incluye dedicatoria personalizada gratis</span>
                         </div>
                     </div>
                 </div>
