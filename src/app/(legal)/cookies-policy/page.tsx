@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -14,13 +15,63 @@ import {
   Star,
   LineChart,
   Megaphone,
-  HelpCircle
+  HelpCircle,
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogFooter, 
+  DialogHeader, 
+  DialogTitle 
+} from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
 
 export default function CookiesPolicyPage() {
+  const { toast } = useToast();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [cookiePrefs, setCookiePrefs] = useState({
+    necessary: true,
+    functional: true,
+    analytics: false,
+    advertising: false
+  });
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(22);
+    doc.setTextColor(233, 30, 99);
+    doc.text('Florería Florarte', 20, 20);
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Aviso sobre el Uso de Cookies', 20, 35);
+    doc.setFontSize(10);
+    doc.text('Actualizado: 26 de julio de 2024', 20, 45);
+    doc.setLineWidth(0.5);
+    doc.line(20, 50, 190, 50);
+    doc.setFontSize(11);
+    const content = doc.splitTextToSize(
+      'Florería Florarte informa a los usuarios sobre el uso de cookies para mejorar la experiencia de compra. Utilizamos cookies necesarias para el funcionamiento del carrito y pagos, cookies de análisis para entender el tráfico y cookies de publicidad para ofrecer promociones relevantes.',
+      170
+    );
+    doc.text(content, 20, 60);
+    doc.save('politica-de-cookies-florarte.pdf');
+    toast({ title: 'Descarga iniciada', description: 'El documento PDF se está descargando.' });
+  };
+
+  const handleSaveSettings = () => {
+    localStorage.setItem('cookie_preferences', JSON.stringify(cookiePrefs));
+    setIsSettingsOpen(false);
+    toast({ title: 'Preferencias guardadas', description: 'Tus ajustes de privacidad han sido actualizados.', variant: 'success' });
   };
 
   const sections = [
@@ -79,7 +130,7 @@ export default function CookiesPolicyPage() {
                     <span>Última actualización: <strong className="text-slate-900 dark:text-slate-200 ml-1">26 de julio de 2024</strong></span>
                   </div>
                 </div>
-                <Button className="h-14 px-8 rounded-full font-bold shadow-xl shadow-primary/20 gap-3 group w-full md:w-auto">
+                <Button onClick={() => setIsSettingsOpen(true)} className="h-14 px-8 rounded-full font-bold shadow-xl shadow-primary/20 gap-3 group w-full md:w-auto">
                   <Settings className="w-5 h-5 group-hover:rotate-90 transition-transform duration-500" />
                   Configurar Cookies
                 </Button>
@@ -190,7 +241,10 @@ export default function CookiesPolicyPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap justify-center gap-3 md:gap-4 w-full md:w-auto">
-                  <Button variant="outline" className="flex-1 md:flex-initial h-12 px-6 rounded-full font-bold border-2">Descargar PDF</Button>
+                  <Button variant="outline" className="flex-1 md:flex-initial h-12 px-6 rounded-full font-bold border-2 gap-2" onClick={handleDownloadPDF}>
+                    <Download className="w-4 h-4" />
+                    Descargar PDF
+                  </Button>
                   <Button asChild className="flex-1 md:flex-initial h-12 px-6 rounded-full font-bold shadow-lg shadow-primary/20">
                     <Link href="/">Volver al Inicio</Link>
                   </Button>
@@ -210,6 +264,73 @@ export default function CookiesPolicyPage() {
       </button>
 
       <Footer />
+
+      {/* Modal de Configuración de Cookies */}
+      <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+        <DialogContent className="sm:max-w-md p-8 rounded-[2rem]">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-headline font-bold">Configuración de Privacidad</DialogTitle>
+            <DialogDescription className="text-muted-foreground mt-2">
+              Selecciona qué tipos de cookies deseas permitir durante tu navegación.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-6 space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base font-bold">Cookies Necesarias</Label>
+                <p className="text-xs text-muted-foreground">Obligatorias para el carrito y seguridad.</p>
+              </div>
+              <Switch checked={true} disabled />
+            </div>
+            
+            <Separator />
+            
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base font-bold">De Funcionalidad</Label>
+                <p className="text-xs text-muted-foreground">Recuerdan tus preferencias del sitio.</p>
+              </div>
+              <Switch 
+                checked={cookiePrefs.functional} 
+                onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, functional: val})} 
+              />
+            </div>
+
+            <Separator />
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base font-bold">De Análisis</Label>
+                <p className="text-xs text-muted-foreground">Nos ayudan a mejorar el servicio.</p>
+              </div>
+              <Switch 
+                checked={cookiePrefs.analytics} 
+                onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, analytics: val})} 
+              />
+            </div>
+
+            <Separator />
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base font-bold">De Publicidad</Label>
+                <p className="text-xs text-muted-foreground">Ofertas personalizadas para ti.</p>
+              </div>
+              <Switch 
+                checked={cookiePrefs.advertising} 
+                onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, advertising: val})} 
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button onClick={handleSaveSettings} className="w-full h-12 rounded-2xl font-bold text-lg">
+              Guardar Cambios
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

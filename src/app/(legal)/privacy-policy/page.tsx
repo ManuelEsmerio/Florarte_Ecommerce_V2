@@ -2,6 +2,7 @@
 
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { Button } from '@/components/ui/button';
 import { 
   Calendar, 
   CheckCircle2, 
@@ -9,13 +10,38 @@ import {
   Mail, 
   MessageSquare, 
   ArrowUp,
-  ArrowRight
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
 
 export default function PrivacyPolicyPage() {
+  const { toast } = useToast();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(22);
+    doc.setTextColor(233, 30, 99);
+    doc.text('Florería Florarte', 20, 20);
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Aviso de Privacidad Integral', 20, 35);
+    doc.setFontSize(10);
+    doc.text('Actualizado: 26 de julio de 2024', 20, 45);
+    doc.setLineWidth(0.5);
+    doc.line(20, 50, 190, 50);
+    doc.setFontSize(11);
+    const content = doc.splitTextToSize(
+      'En Florería Florarte, protegemos tus datos personales conforme a la LFPDPPP. Los datos recabados como nombre, teléfono y dirección son utilizados exclusivamente para la entrega de pedidos, facturación y mejora del servicio. Tienes derecho a ejercer tus derechos ARCO en cualquier momento escribiendo a soporte@floreriaflorarte.com.',
+      170
+    );
+    doc.text(content, 20, 60);
+    doc.save('aviso-privacidad-florarte.pdf');
+    toast({ title: 'Descarga iniciada', description: 'El documento PDF se está descargando.' });
   };
 
   const sections = [
@@ -62,15 +88,21 @@ export default function PrivacyPolicyPage() {
           {/* Contenido Principal */}
           <article className="flex-1 w-full">
             <div className="bg-white dark:bg-[#1A1A1A] rounded-[2rem] md:rounded-[2.5rem] p-6 sm:p-8 md:p-16 shadow-2xl shadow-black/5 dark:shadow-none border border-slate-100 dark:border-white/5 animate-fade-in">
-              <header className="mb-12 md:mb-16 border-b border-slate-50 dark:border-white/5 pb-10 md:pb-12 text-center md:text-left">
-                <span className="text-primary font-bold tracking-[0.3em] text-[10px] uppercase mb-4 block">Protección de Datos</span>
-                <h1 className="font-headline text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 dark:text-white leading-tight mb-8 text-balance" id="intro">
-                  Aviso de Privacidad <br className="hidden md:block"/><span className="italic text-primary">Integral</span>
-                </h1>
-                <div className="flex items-center justify-center md:justify-start gap-4 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest mt-6">
-                  <Calendar className="w-4 h-4 text-primary/60" />
-                  <span>Última actualización: <strong className="text-slate-900 dark:text-slate-200 ml-1">26 de julio de 2024</strong></span>
+              <header className="mb-12 md:mb-16 border-b border-slate-50 dark:border-white/5 pb-10 md:pb-12 text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-6">
+                <div>
+                  <span className="text-primary font-bold tracking-[0.3em] text-[10px] uppercase mb-4 block">Protección de Datos</span>
+                  <h1 className="font-headline text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 dark:text-white leading-tight mb-4 text-balance" id="intro">
+                    Aviso de Privacidad <br className="hidden md:block"/><span className="italic text-primary">Integral</span>
+                  </h1>
+                  <div className="flex items-center justify-center md:justify-start gap-4 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest mt-4">
+                    <Calendar className="w-4 h-4 text-primary/60" />
+                    <span>Última actualización: <strong className="text-slate-900 dark:text-slate-200 ml-1">26 de julio de 2024</strong></span>
+                  </div>
                 </div>
+                <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2">
+                  <Download className="w-4 h-4" />
+                  Descargar PDF
+                </Button>
               </header>
 
               <section className="space-y-16 md:space-y-20">

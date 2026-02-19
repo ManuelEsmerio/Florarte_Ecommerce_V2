@@ -17,14 +17,40 @@ import {
   Scale,
   ArrowRight,
   MessageCircle,
-  ArrowUp
+  ArrowUp,
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
 
 export default function ShippingPolicyPage() {
+  const { toast } = useToast();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(22);
+    doc.setTextColor(233, 30, 99);
+    doc.text('Florería Florarte', 20, 20);
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Políticas de Envío y Entrega', 20, 35);
+    doc.setFontSize(10);
+    doc.text('Actualizado: 26 de julio de 2024', 20, 45);
+    doc.setLineWidth(0.5);
+    doc.line(20, 50, 190, 50);
+    doc.setFontSize(11);
+    const content = doc.splitTextToSize(
+      'Ofrecemos envíos en Tequila y Región Valles. Los horarios se eligen en bloques de tiempo. El costo se calcula por código postal. Si el destinatario no se encuentra, se intentará contacto y de lo contrario se reprogramará con cargo extra. En fechas pico como 14 de febrero o 10 de mayo, el horario es abierto.',
+      170
+    );
+    doc.text(content, 20, 60);
+    doc.save('politica-envio-florarte.pdf');
+    toast({ title: 'Descarga iniciada', description: 'El documento PDF se está descargando.' });
   };
 
   const legalLinks = [
@@ -129,15 +155,21 @@ export default function ShippingPolicyPage() {
 
           {/* Contenido Principal de Políticas */}
           <article className="lg:w-3/4 space-y-12 md:space-y-16 pb-24 animate-fade-in w-full">
-            <header className="border-b border-slate-200 dark:border-slate-800 pb-10 md:pb-12 text-center md:text-left">
-              <span className="text-primary font-bold tracking-[0.3em] text-[10px] uppercase mb-4 block">Políticas y Procedimientos</span>
-              <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-6 md:mb-8 leading-tight tracking-tight text-balance">
-                Políticas de <span className="italic text-primary">Envío</span>
-              </h1>
-              <div className="flex items-center justify-center md:justify-start gap-3 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest">
-                <Truck className="w-4 h-4 text-primary/60" />
-                Última actualización: <span className="text-slate-900 dark:text-slate-200">26 de julio de 2024</span>
+            <header className="border-b border-slate-200 dark:border-slate-800 pb-10 md:pb-12 text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-8">
+              <div>
+                <span className="text-primary font-bold tracking-[0.3em] text-[10px] uppercase mb-4 block">Políticas y Procedimientos</span>
+                <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-6 md:mb-8 leading-tight tracking-tight text-balance">
+                  Políticas de <span className="italic text-primary">Envío</span>
+                </h1>
+                <div className="flex items-center justify-center md:justify-start gap-3 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest">
+                  <Truck className="w-4 h-4 text-primary/60" />
+                  Última actualización: <span className="text-slate-900 dark:text-slate-200">26 de julio de 2024</span>
+                </div>
               </div>
+              <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0">
+                <Download className="w-4 h-4" />
+                Descargar PDF
+              </Button>
             </header>
 
             <div className="space-y-12 md:space-y-16">

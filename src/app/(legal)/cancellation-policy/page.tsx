@@ -12,43 +12,79 @@ import {
   XCircle, 
   DollarSign, 
   Headphones,
-  ArrowUp
+  ArrowUp,
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
 
 export default function CancellationPolicyPage() {
+  const { toast } = useToast();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(22);
+    doc.setTextColor(233, 30, 99);
+    doc.text('Florería Florarte', 20, 20);
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Política de Reembolsos y Cancelaciones', 20, 35);
+    doc.setFontSize(10);
+    doc.text('Actualizado: 26 de julio de 2024', 20, 45);
+    doc.setLineWidth(0.5);
+    doc.line(20, 50, 190, 50);
+    doc.setFontSize(11);
+    const content = doc.splitTextToSize(
+      'Podrás cancelar tu pedido únicamente mientras se encuentre en estatus "Pendiente". Una vez en proceso, el reembolso no aplica debido a la naturaleza perecedera. Los reembolsos se procesan en un periodo de 3 a 7 días hábiles tras la validación de la solicitud.',
+      170
+    );
+    doc.text(content, 20, 60);
+    doc.save('politica-reembolsos-florarte.pdf');
+    toast({ title: 'Descarga iniciada', description: 'El documento PDF se está descargando.' });
+  };
+
+  const handleRefundRequest = () => {
+    window.location.href = 'mailto:soporte@floreriaflorarte.com?subject=Solicitud de Reembolso - ORD[Tu Numero]';
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FDFCFD] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-300 font-sans transition-colors duration-300">
       <Header />
       
-      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 py-10 md:py-20">
+      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 py-10 md:py-20 w-full">
         {/* Header de la página */}
-        <header className="mb-10 md:mb-12 animate-fade-in text-center md:text-left px-2">
-          <nav className="flex items-center justify-center md:justify-start gap-2 text-[10px] uppercase tracking-[0.3em] text-slate-500 mb-6 md:mb-8">
-            <Link href="/" className="hover:text-primary transition-colors font-bold">Inicio</Link>
-            <ChevronRight className="w-3 h-3 text-slate-300" />
-            <span className="text-slate-400 dark:text-slate-600 font-bold">Políticas</span>
-          </nav>
-          
-          <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-6 md:mb-8 leading-tight tracking-tight text-balance">
-            Política de Reembolsos y <br className="hidden md:block"/><span className="italic text-primary">Cancelaciones</span>
-          </h1>
-          
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 md:gap-6 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest">
-            <span className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-primary/60" />
-              Actualización: 26 de julio de 2024
-            </span>
-            <span className="hidden sm:block w-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800"></span>
-            <span className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-primary/60" />
-              Lectura de 4 min
-            </span>
+        <header className="mb-10 md:mb-12 animate-fade-in text-center md:text-left px-2 flex flex-col md:flex-row justify-between items-center gap-8">
+          <div>
+            <nav className="flex items-center justify-center md:justify-start gap-2 text-[10px] uppercase tracking-[0.3em] text-slate-500 mb-6 md:mb-8">
+              <Link href="/" className="hover:text-primary transition-colors font-bold">Inicio</Link>
+              <ChevronRight className="w-3 h-3 text-slate-300" />
+              <span className="text-slate-400 dark:text-slate-600 font-bold">Políticas</span>
+            </nav>
+            
+            <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-6 md:mb-8 leading-tight tracking-tight text-balance">
+              Política de Reembolsos y <br className="hidden md:block"/><span className="italic text-primary">Cancelaciones</span>
+            </h1>
+            
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 md:gap-6 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest">
+              <span className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-primary/60" />
+                Actualización: 26 de julio de 2024
+              </span>
+              <span className="hidden sm:block w-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800"></span>
+              <span className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-primary/60" />
+                Lectura de 4 min
+              </span>
+            </div>
           </div>
+          <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0">
+            <Download className="w-4 h-4" />
+            Descargar PDF
+          </Button>
         </header>
 
         {/* Contenido Principal */}
@@ -142,19 +178,6 @@ export default function CancellationPolicyPage() {
             </div>
           </div>
 
-          {/* Sección 3: Fuerza Mayor */}
-          <div className="mb-10 md:mb-12">
-            <div className="flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-              <span className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg md:text-xl shadow-lg shadow-primary/5 shrink-0">3</span>
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Casos de Fuerza Mayor</h2>
-            </div>
-            <div className="sm:pl-10 md:pl-16 text-slate-600 dark:text-slate-400">
-              <p className="text-base md:text-lg leading-relaxed font-medium">
-                Florería Florarte no será responsable por cancelaciones, retrasos o afectaciones derivadas de eventos fuera de su control, como fenómenos naturales, cierres viales, fallas en servicios externos o situaciones de emergencia sanitaria global.
-              </p>
-            </div>
-          </div>
-
           {/* Ayuda CTA */}
           <div className="mt-16 md:mt-20 pt-12 md:pt-16 border-t border-slate-100 dark:border-white/5 text-center">
             <div className="inline-flex p-4 bg-primary/5 rounded-full mb-6">
@@ -164,7 +187,7 @@ export default function CancellationPolicyPage() {
             <p className="text-sm md:text-base text-slate-500 dark:text-slate-400 mb-10 max-w-lg mx-auto font-medium px-4">Nuestro equipo de Atención al Cliente está listo para escucharte y resolver cualquier inconveniente con tu compra.</p>
             
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 md:gap-4 px-4">
-              <Button size="lg" className="w-full sm:w-auto h-14 md:h-16 px-8 md:px-10 rounded-full font-bold text-base md:text-lg shadow-xl shadow-primary/20 gap-3 group">
+              <Button size="lg" className="w-full sm:w-auto h-14 md:h-16 px-8 md:px-10 rounded-full font-bold text-base md:text-lg shadow-xl shadow-primary/20 gap-3 group" onClick={handleRefundRequest}>
                 <DollarSign className="w-5 h-5 group-hover:scale-110 transition-transform" />
                 Solicitar Reembolso
               </Button>
