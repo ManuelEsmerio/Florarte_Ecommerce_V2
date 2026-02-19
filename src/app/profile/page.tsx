@@ -259,7 +259,7 @@ function ProfilePageContent() {
                                             disabled={isChangingPassword}
                                             className="h-12 rounded-2xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium pr-12"
                                         />
-                                        <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 text-slate-400 hover:bg-transparent" onClick={() => setShowNewPassword(!showNewPassword)}>
+                                        <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 text-slate-400 hover:bg-primary/10 hover:text-primary" onClick={() => setShowNewPassword(!showNewPassword)}>
                                             {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                         </Button>
                                     </div>
@@ -278,7 +278,7 @@ function ProfilePageContent() {
                                             disabled={isChangingPassword}
                                             className="h-12 rounded-2xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium pr-12"
                                         />
-                                        <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 text-slate-400 hover:bg-transparent" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                                        <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 text-slate-400 hover:bg-primary/10 hover:text-primary" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
                                             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                         </Button>
                                     </div>
@@ -286,7 +286,7 @@ function ProfilePageContent() {
                                 <FormMessage />
                               </FormItem>
                           )} />
-                          <Button type="submit" variant="outline" className="w-full h-14 rounded-2xl border-2 border-primary text-primary font-bold hover:bg-primary/5 transition-all" loading={isChangingPassword}>
+                          <Button type="submit" variant="outline" className="w-full h-14 rounded-2xl border-2 border-primary text-primary font-bold hover:bg-primary/5 hover:text-primary transition-all" loading={isChangingPassword}>
                               Actualizar Contraseña
                           </Button>
                         </form>
