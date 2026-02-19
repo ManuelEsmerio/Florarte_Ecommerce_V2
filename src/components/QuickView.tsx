@@ -16,7 +16,6 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from './ui/label';
 import { DeliveryDateModal } from './DeliveryDateModal';
-import { ComplementSlider } from './ComplementSlider';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -93,7 +92,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
 
     const handleShare = async () => {
         if (!detailedProduct) return;
-        const shareUrl = `${window.location.origin}/products/${detailedProduct.slug}`;
+        const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/products/${detailedProduct.slug}` : '';
         const shareData = {
             title: detailedProduct.name,
             text: `Mira este hermoso arreglo en Florarte: ${detailedProduct.name}`,
@@ -152,7 +151,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-5xl w-[95vw] md:w-full p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl transition-all duration-500">
+            <DialogContent className="max-w-5xl w-[95vw] md:w-full p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl">
                  <DialogHeader className="sr-only">
                     <DialogTitle>{detailedProduct?.name || 'Vista Rápida'}</DialogTitle>
                 </DialogHeader>
@@ -254,10 +253,6 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                         </div>
                                     </div>
 
-                                    <div className="pt-2">
-                                        <ComplementSlider product={detailedProduct} />
-                                    </div>
-
                                     <div className="pt-4">
                                         <Tabs defaultValue="details" className="w-full">
                                             <TabsList className="flex w-full bg-muted p-1 rounded-full h-12">
@@ -265,7 +260,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                                 <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Envíos</TabsTrigger>
                                                 <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Sustitución</TabsTrigger>
                                             </TabsList>
-                                            <TabsContent value="details" className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                            <TabsContent value="details" className="mt-6 space-y-6">
                                                 <div className="flex items-start gap-4">
                                                     <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Flower2 className="w-5 h-5 text-primary"/></div>
                                                     <div>
@@ -276,26 +271,26 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                                 <div className="flex items-start gap-4">
                                                     <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Gift className="w-5 h-5 text-primary"/></div>
                                                     <div>
-                                                        <h4 className="font-bold text-sm text-foreground">Globos y Peluches</h4>
-                                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Su duración y modelo pueden variar según el clima, manejo y existencia.</p>
+                                                        <h4 className="font-bold text-sm text-foreground">Garantía</h4>
+                                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Flores frescas todos los días.</p>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-start gap-4">
                                                     <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Heart className="w-5 h-5 text-primary"/></div>
                                                     <div>
-                                                        <h4 className="font-bold text-sm text-foreground">Productos Dañados</h4>
-                                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Reportar dentro de las primeras 24 horas.</p>
+                                                        <h4 className="font-bold text-sm text-foreground">Cuidados</h4>
+                                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">{detailedProduct.care || 'Cambiar agua cada 2 días.'}</p>
                                                     </div>
                                                 </div>
                                             </TabsContent>
-                                            <TabsContent value="shipping" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                            <TabsContent value="shipping" className="mt-6">
                                                 <div className="space-y-4">
                                                     <div className="flex items-center gap-3 text-sm"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
                                                     <div className="flex items-center gap-3 text-sm"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
                                                     <div className="flex items-center gap-3 text-sm"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
                                                 </div>
                                             </TabsContent>
-                                            <TabsContent value="substitution" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                            <TabsContent value="substitution" className="mt-6">
                                                 <p className="text-xs text-muted-foreground leading-relaxed">Sustituciones de igual o mayor valor conservando la estética original.</p>
                                             </TabsContent>
                                         </Tabs>
@@ -318,7 +313,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                 </div>
 
                 {detailedProduct && !isLoading && (
-                    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom duration-500 ease-out">
+                    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)]">
                         <div className="flex flex-col">
                             <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
                             <span className="text-xl font-bold text-foreground">

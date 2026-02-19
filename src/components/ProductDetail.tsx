@@ -12,7 +12,6 @@ import { format } from "date-fns";
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Label } from "./ui/label";
-import { ComplementSlider } from './ComplementSlider';
 import { DeliveryDateModal } from "./DeliveryDateModal";
 
 interface ProductDetailProps {
@@ -20,7 +19,7 @@ interface ProductDetailProps {
     complementProducts: Product[];
 }
 
-export function ProductDetail({ product, complementProducts }: ProductDetailProps) {
+export function ProductDetail({ product }: ProductDetailProps) {
     const { toast } = useToast();
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
     const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
@@ -41,7 +40,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
     };
 
     const handleShare = async () => {
-        const shareUrl = `${window.location.origin}/products/${product.slug}`;
+        const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/products/${product.slug}` : '';
         const shareData = {
             title: product.name,
             text: `Mira este hermoso arreglo en Florarte: ${product.name}`,
@@ -74,7 +73,11 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
             toast({ title: '¡Selecciona una opción!', description: 'Por favor, elige una de las variantes del producto.', variant: 'info'});
             return;
         }
-        await addToCart({ product: { ...product, variants: selectedVariant ? [selectedVariant] : [] }, quantity: 1, deliveryDate: globalDateString });
+        await addToCart({ 
+            product: { ...product, variants: selectedVariant ? [selectedVariant] : [] }, 
+            quantity: 1, 
+            deliveryDate: globalDateString 
+        });
     };
 
     const imagesToShow = useMemo(() => {
@@ -192,10 +195,6 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                             </Button>
                         </div>
                     </div>
-                    
-                    <div className="pt-2">
-                        <ComplementSlider product={product} />
-                    </div>
 
                     <div className="pt-4">
                         <Tabs defaultValue="details" className="w-full">
@@ -204,7 +203,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                                 <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Envíos</TabsTrigger>
                                 <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Sustitución</TabsTrigger>
                             </TabsList>
-                            <TabsContent value="details" className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                            <TabsContent value="details" className="mt-6 space-y-6">
                                 <div className="flex items-start gap-4">
                                     <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Flower2 className="w-5 h-5 text-primary"/></div>
                                     <div>
@@ -215,26 +214,26 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                                 <div className="flex items-start gap-4">
                                     <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Gift className="w-5 h-5 text-primary"/></div>
                                     <div>
-                                        <h4 className="font-bold text-sm text-foreground">Globos y Peluches</h4>
-                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Su duración y modelo pueden variar según el clima, manejo y existencia. Se sustituirán por uno de valor equivalente si es necesario.</p>
+                                        <h4 className="font-bold text-sm text-foreground">Garantía de Frescura</h4>
+                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Nuestras flores son seleccionadas el mismo día de la entrega para garantizar la mayor duración posible.</p>
                                     </div>
                                 </div>
                                 <div className="flex items-start gap-4">
                                     <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Heart className="w-5 h-5 text-primary"/></div>
                                     <div>
-                                        <h4 className="font-bold text-sm text-foreground">Productos Dañados</h4>
-                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Podrán ser reembolsados si se presenta evidencia fotográfica dentro de las primeras 24 horas después de la entrega.</p>
+                                        <h4 className="font-bold text-sm text-foreground">Cuidado del Arreglo</h4>
+                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">{product.care || 'Mantener en un lugar fresco y añadir agua limpia cada dos días.'}</p>
                                     </div>
                                 </div>
                             </TabsContent>
-                            <TabsContent value="shipping" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                            <TabsContent value="shipping" className="mt-6">
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-3 text-sm"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
                                     <div className="flex items-center gap-3 text-sm"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
                                     <div className="flex items-center gap-3 text-sm"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
                                 </div>
                             </TabsContent>
-                            <TabsContent value="substitution" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                            <TabsContent value="substitution" className="mt-6">
                                 <p className="text-xs text-muted-foreground leading-relaxed">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando la estética del arreglo.</p>
                             </TabsContent>
                         </Tabs>
@@ -255,7 +254,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
             </div>
 
             {/* Fixed Mobile Footer */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom duration-500 ease-out">
+            <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)]">
                 <div className="flex flex-col">
                     <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
                     <span className="text-xl font-bold text-foreground">
