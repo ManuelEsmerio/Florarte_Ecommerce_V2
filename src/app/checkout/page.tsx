@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -68,7 +67,7 @@ interface ValidationIssue {
 }
 
 const CheckoutPageContent = () => {
-  const { cart, isLoading: isCartLoading, cartItemCount, clearCart, appliedCoupon, deliveryDate, removeFromCart } = useCart();
+  const { cart, subtotal, isLoading: isCartLoading, cartItemCount, clearCart, appliedCoupon, deliveryDate, removeFromCart, getDiscountAmount } = useCart();
   const { user, loading: authLoading, apiFetch } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -104,6 +103,15 @@ const CheckoutPageContent = () => {
   });
   
   const gateway = form.watch('gateway');
+
+  const totalDiscount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
+  const total = useMemo(() => {
+    const safeSubtotal = Number(subtotal) || 0;
+    const safeTotalDiscount = Number(totalDiscount) || 0;
+    const safeShipping = Number(shippingCost) || 0;
+    const finalTotal = safeSubtotal - safeTotalDiscount + safeShipping;
+    return finalTotal < 0 ? 0 : finalTotal;
+  }, [subtotal, shippingCost, totalDiscount]);
 
   const validateCart = useCallback(async () => {
     if (isCartLoading) return;
@@ -253,7 +261,7 @@ const CheckoutPageContent = () => {
     { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost, disabled: hasValidationIssues } },
     { id: 3, component: StepTimeSlot, props: { setActiveStep, disabled: hasValidationIssues } },
     { id: 4, component: StepDedication, props: { setActiveStep, disabled: hasValidationIssues } },
-    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, initializePayment, paypalOrderId: null, onPaymentSuccess, orderId: lastOrderId, disabled: hasValidationIssues } },
+    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, initializePayment, paypalOrderId: null, onPaymentSuccess, orderId: lastOrderId, disabled: hasValidationIssues, isActive: activeStep === 5 } },
   ];
 
   return (
@@ -273,7 +281,7 @@ const CheckoutPageContent = () => {
             <h1 className="text-3xl font-bold font-headline mb-8">Proceso de compra</h1>
             
             <FormProvider {...form}>
-                <form onSubmit={form.handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
+                <form id="checkout-form" onSubmit={form.handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
                     <div className="lg:col-span-2 space-y-4">
                         {isValidating && validationIssues.length === 0 ? (
                             <Skeleton className="h-24 w-full rounded-[2rem]" />
@@ -313,24 +321,42 @@ const CheckoutPageContent = () => {
       </div>
     </main>
 
-    {/* Floating Footer for Mobile (Next Step Action) */}
-    {activeStep < 5 && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-            <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+    {/* Floating Footer for Mobile (Total + Action) */}
+    <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
+        <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+            <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
+                    <span className="text-xl font-bold text-foreground">
+                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
+                    </span>
+                </div>
                 <Button 
-                    className="w-full h-16 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-3"
+                    className="flex-1 h-14 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                     onClick={() => {
-                        // This triggers the handleNext logic of the active step component
-                        const nextBtn = document.querySelector('button[type="button"].next-step-btn') as HTMLButtonElement;
-                        if (nextBtn) nextBtn.click();
+                        if (activeStep < 5) {
+                            const nextBtn = document.querySelector('button[type="button"].next-step-btn') as HTMLButtonElement;
+                            if (nextBtn) nextBtn.click();
+                        } else {
+                            form.handleSubmit(handleFormSubmit)();
+                        }
                     }}
-                    disabled={hasValidationIssues}
+                    disabled={hasValidationIssues || isProcessing}
+                    loading={isProcessing}
                 >
-                    Continuar <ArrowRight className="w-5 h-5" />
+                    {activeStep < 5 ? (
+                        <>Continuar <ArrowRight className="w-5 h-5" /></>
+                    ) : (
+                        "Pagar ahora"
+                    )}
                 </Button>
             </div>
+            <div className="mt-3 flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-widest text-muted-foreground/60 uppercase">
+                <Lock className="w-3 h-3 font-bold" />
+                PAGO SEGURO CON STRIPE
+            </div>
         </div>
-    )}
+    </div>
 
     {lastOrderId && (
         <OrderSuccessModal 
