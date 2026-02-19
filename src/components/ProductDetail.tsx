@@ -73,7 +73,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
             toast.info('¡Un momento!', {
                 description: 'Por favor, selecciona una fecha de envío.'
             });
-            setIsCalendarModalOpen(true);
+            isCalendarModalOpen === false && setIsCalendarModalOpen(true);
             return;
         }
         if (product.has_variants && !selectedVariant) {
@@ -109,12 +109,58 @@ export function ProductDetail({ product }: ProductDetailProps) {
         }
     }, [globalDateString]);
 
+    const TabsSection = () => (
+        <Tabs defaultValue="details" className="w-full">
+            <TabsList className="flex w-full bg-muted/50 p-1 rounded-full h-12">
+                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Detalles</TabsTrigger>
+                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Envíos</TabsTrigger>
+                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Sustitución</TabsTrigger>
+            </TabsList>
+            <TabsContent value="details" className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div className="flex items-start gap-4">
+                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Flower2 className="w-5 h-5 text-primary"/></div>
+                    <div className="space-y-1">
+                        <h4 className="font-bold text-sm text-foreground">Flores</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{product.description}</p>
+                    </div>
+                </div>
+                <div className="flex items-start gap-4">
+                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Gift className="w-5 h-5 text-primary"/></div>
+                    <div className="space-y-1">
+                        <h4 className="font-bold text-sm text-foreground">Garantía</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">Flores frescas seleccionadas el mismo día de la entrega.</p>
+                    </div>
+                </div>
+                <div className="flex items-start gap-4">
+                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Heart className="w-5 h-5 text-primary"/></div>
+                    <div className="space-y-1">
+                        <h4 className="font-bold text-sm text-foreground">Cuidados</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{product.care || 'Mantener en lugar fresco y añadir agua limpia cada dos días.'}</p>
+                    </div>
+                </div>
+            </TabsContent>
+            <TabsContent value="shipping" className="mt-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div className="flex items-center gap-3 text-sm font-medium"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
+                <div className="flex items-center gap-3 text-sm font-medium"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
+                <div className="flex items-center gap-3 text-sm font-medium"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
+            </TabsContent>
+            <TabsContent value="substitution" className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <p className="text-xs text-muted-foreground leading-relaxed font-medium">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando siempre la armonía del arreglo.</p>
+            </TabsContent>
+        </Tabs>
+    );
+
     return (
         <div className="container mx-auto px-4 py-6 md:py-12 pb-32 md:pb-12 animate-fade-in">
             <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
-                {/* Left Pane - Image */}
+                {/* Left Pane - Image & Tabs (Desktop) */}
                 <div className="w-full md:w-[45%] lg:w-[55%] space-y-6">
                     <ProductImageCarousel images={imagesToShow as any} />
+                    
+                    {/* Tabs Section - Solo visible en Desktop debajo de la imagen */}
+                    <div className="hidden md:block pt-8">
+                        <TabsSection />
+                    </div>
                 </div>
 
                 {/* Right Pane - Details & Actions */}
@@ -186,45 +232,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         </div>
                     </div>
 
-                    <div className="pt-4">
-                        <Tabs defaultValue="details" className="w-full">
-                            <TabsList className="flex w-full bg-muted/50 p-1 rounded-full h-12">
-                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Detalles</TabsTrigger>
-                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Envíos</TabsTrigger>
-                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Sustitución</TabsTrigger>
-                            </TabsList>
-                            <TabsContent value="details" className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                                <div className="flex items-start gap-4">
-                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Flower2 className="w-5 h-5 text-primary"/></div>
-                                    <div className="space-y-1">
-                                        <h4 className="font-bold text-sm text-foreground">Flores</h4>
-                                        <p className="text-xs text-muted-foreground leading-relaxed">{product.description}</p>
-                                    </div>
-                                </div>
-                                <div className="flex items-start gap-4">
-                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Gift className="w-5 h-5 text-primary"/></div>
-                                    <div className="space-y-1">
-                                        <h4 className="font-bold text-sm text-foreground">Garantía</h4>
-                                        <p className="text-xs text-muted-foreground leading-relaxed">Flores frescas seleccionadas el mismo día de la entrega.</p>
-                                    </div>
-                                </div>
-                                <div className="flex items-start gap-4">
-                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Heart className="w-5 h-5 text-primary"/></div>
-                                    <div className="space-y-1">
-                                        <h4 className="font-bold text-sm text-foreground">Cuidados</h4>
-                                        <p className="text-xs text-muted-foreground leading-relaxed">{product.care || 'Mantener en lugar fresco y añadir agua limpia cada dos días.'}</p>
-                                    </div>
-                                </div>
-                            </TabsContent>
-                            <TabsContent value="shipping" className="mt-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                                <div className="flex items-center gap-3 text-sm font-medium"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
-                                <div className="flex items-center gap-3 text-sm font-medium"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
-                                <div className="flex items-center gap-3 text-sm font-medium"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
-                            </TabsContent>
-                            <TabsContent value="substitution" className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                                <p className="text-xs text-muted-foreground leading-relaxed font-medium">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando siempre la armonía del arreglo.</p>
-                            </TabsContent>
-                        </Tabs>
+                    {/* Tabs Section - Solo visible en Móvil en su posición original */}
+                    <div className="md:hidden pt-4">
+                        <TabsSection />
                     </div>
 
                     <Separator className="opacity-50" />

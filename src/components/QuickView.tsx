@@ -27,7 +27,7 @@ interface QuickViewProps {
 
 const QuickViewSkeleton = () => (
     <div className="flex flex-col md:flex-row h-full">
-        <div className="w-full md:w-[45%] p-6 space-y-3">
+        <div className="w-full md:w-[45%] p-6 md:p-10 space-y-3">
             <Skeleton className="w-full aspect-square rounded-2xl" />
             <div className="flex gap-2">
                 <Skeleton className="w-16 h-16 rounded-lg" />
@@ -35,7 +35,7 @@ const QuickViewSkeleton = () => (
                 <Skeleton className="w-16 h-16 rounded-lg" />
             </div>
         </div>
-        <div className="w-full md:w-[55%] p-6 flex flex-col bg-muted/10">
+        <div className="w-full md:w-[55%] p-6 md:p-10 flex flex-col bg-muted/10">
             <div className="flex-grow space-y-6">
                 <div className="space-y-2"><Skeleton className="h-8 w-3/4" /><Skeleton className="h-4 w-1/4" /></div>
                 <Skeleton className="h-12 w-1/2" />
@@ -149,6 +149,46 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
         }
     }, [globalDateString]);
 
+    const TabsSection = () => (
+        <Tabs defaultValue="details" className="w-full">
+            <TabsList className="flex w-full bg-muted/50 p-1 rounded-full h-12">
+                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Detalles</TabsTrigger>
+                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Envíos</TabsTrigger>
+                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Sustitución</TabsTrigger>
+            </TabsList>
+            <TabsContent value="details" className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div className="flex items-start gap-4">
+                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Flower2 className="w-5 h-5 text-primary"/></div>
+                    <div className="space-y-1">
+                        <h4 className="font-bold text-sm text-foreground">Flores</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{detailedProduct?.description}</p>
+                    </div>
+                </div>
+                <div className="flex items-start gap-4">
+                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Gift className="w-5 h-5 text-primary"/></div>
+                    <div className="space-y-1">
+                        <h4 className="font-bold text-sm text-foreground">Garantía</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">Selección fresca diaria para máxima duración.</p>
+                    </div>
+                </div>
+                <div className="flex items-start gap-4">
+                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Heart className="w-5 h-5 text-primary"/></div>
+                    <div className="space-y-1">
+                        <h4 className="font-bold text-sm text-foreground">Cuidados</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{detailedProduct?.care || 'Cambiar agua limpia cada dos días.'}</p>
+                    </div>
+                </div>
+            </TabsContent>
+            <TabsContent value="shipping" className="mt-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div className="flex items-center gap-3 text-sm font-medium"><ShieldCheck className="w-5 h-5 text-primary" /><span>Entrega puntual garantizada</span></div>
+                <div className="flex items-center gap-3 text-sm font-medium"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
+            </TabsContent>
+            <TabsContent value="substitution" className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <p className="text-xs text-muted-foreground leading-relaxed font-medium">Sustituciones de igual o mayor valor si no hay disponibilidad de flores específicas.</p>
+            </TabsContent>
+        </Tabs>
+    );
+
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-5xl w-[95vw] p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl">
@@ -161,9 +201,14 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                         <QuickViewSkeleton />
                      ) : (
                         <div className="flex flex-col md:flex-row h-full animate-fade-in">
-                            {/* Left Pane - Image */}
+                            {/* Left Pane - Image & Tabs (Desktop) */}
                             <div className="w-full md:w-[45%] p-6 md:p-10 flex flex-col gap-4 md:border-r border-border/50 bg-background">
                                 <ProductImageCarousel images={imagesToShow as any} />
+                                
+                                {/* Tabs Section - Solo visible en Desktop debajo de la imagen */}
+                                <div className="hidden md:block pt-8">
+                                    <TabsSection />
+                                </div>
                             </div>
 
                             {/* Right Pane - Details */}
@@ -236,44 +281,9 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                         </div>
                                     </div>
 
-                                    <div className="pt-4">
-                                        <Tabs defaultValue="details" className="w-full">
-                                            <TabsList className="flex w-full bg-muted/50 p-1 rounded-full h-12">
-                                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Detalles</TabsTrigger>
-                                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Envíos</TabsTrigger>
-                                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Sustitución</TabsTrigger>
-                                            </TabsList>
-                                            <TabsContent value="details" className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                                                <div className="flex items-start gap-4">
-                                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Flower2 className="w-5 h-5 text-primary"/></div>
-                                                    <div className="space-y-1">
-                                                        <h4 className="font-bold text-sm text-foreground">Flores</h4>
-                                                        <p className="text-xs text-muted-foreground leading-relaxed">{detailedProduct.description}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-start gap-4">
-                                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Gift className="w-5 h-5 text-primary"/></div>
-                                                    <div className="space-y-1">
-                                                        <h4 className="font-bold text-sm text-foreground">Garantía</h4>
-                                                        <p className="text-xs text-muted-foreground leading-relaxed">Selección fresca diaria para máxima duración.</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-start gap-4">
-                                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Heart className="w-5 h-5 text-primary"/></div>
-                                                    <div className="space-y-1">
-                                                        <h4 className="font-bold text-sm text-foreground">Cuidados</h4>
-                                                        <p className="text-xs text-muted-foreground leading-relaxed">{detailedProduct.care || 'Cambiar agua limpia cada dos días.'}</p>
-                                                    </div>
-                                                </div>
-                                            </TabsContent>
-                                            <TabsContent value="shipping" className="mt-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                                                <div className="flex items-center gap-3 text-sm font-medium"><ShieldCheck className="w-5 h-5 text-primary" /><span>Entrega puntual garantizada</span></div>
-                                                <div className="flex items-center gap-3 text-sm font-medium"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
-                                            </TabsContent>
-                                            <TabsContent value="substitution" className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                                                <p className="text-xs text-muted-foreground leading-relaxed font-medium">Sustituciones de igual o mayor valor si no hay disponibilidad de flores específicas.</p>
-                                            </TabsContent>
-                                        </Tabs>
+                                    {/* Tabs Section - Solo visible en Móvil en su posición original */}
+                                    <div className="md:hidden pt-4">
+                                        <TabsSection />
                                     </div>
 
                                     <Separator className="opacity-50" />
