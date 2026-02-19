@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from "react";
@@ -7,7 +8,7 @@ import ProductImageCarousel from "@/components/ProductImageCarousel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
 import { useCart } from "@/context/CartContext";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { format } from "date-fns";
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -20,7 +21,6 @@ interface ProductDetailProps {
 }
 
 export function ProductDetail({ product }: ProductDetailProps) {
-    const { toast } = useToast();
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
     const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
     
@@ -52,10 +52,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 await navigator.share(shareData);
             } else {
                 await navigator.clipboard.writeText(shareUrl);
-                toast({
-                    title: "¡Enlace copiado!",
-                    description: "Se ha copiado el enlace al portapapeles.",
-                    variant: "success"
+                toast.success("¡Enlace copiado!", {
+                    description: "Se ha copiado el enlace al portapapeles."
                 });
             }
         } catch (error) {
@@ -65,12 +63,16 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
     const handleAddToCart = async () => {
         if (!globalDateString || globalDateString.includes('No especificada')) {
-            toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha de envío.', variant: 'info'});
+            toast.info('¡Un momento!', {
+                description: 'Por favor, selecciona una fecha de envío.'
+            });
             setIsCalendarModalOpen(true);
             return;
         }
         if (product.has_variants && !selectedVariant) {
-            toast({ title: '¡Selecciona una opción!', description: 'Por favor, elige una de las variantes del producto.', variant: 'info'});
+            toast.info('¡Selecciona una opción!', {
+                description: 'Por favor, elige una de las variantes del producto.'
+            });
             return;
         }
         await addToCart({ 

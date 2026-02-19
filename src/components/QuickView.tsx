@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -13,7 +14,7 @@ import { Button } from './ui/button';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Label } from './ui/label';
 import { DeliveryDateModal } from './DeliveryDateModal';
 
@@ -54,7 +55,6 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
-    const { toast } = useToast();
     
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
     const { addToCart, isAddingToCart, deliveryDate: globalDateString, setDeliveryDate: setGlobalDateString } = useCart();
@@ -74,7 +74,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                         setSelectedVariant(sortedVariants.find((v: ProductVariant) => v.stock > 0) || null);
                     }
                 } catch (error) {
-                    toast({ title: 'Error', description: 'No se pudo cargar el producto.', variant: 'destructive'});
+                    toast.error('Error', { description: 'No se pudo cargar el producto.'});
                     onOpenChange(false);
                 } finally {
                     setIsLoading(false);
@@ -82,7 +82,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
             }
         };
         fetchDetailedProduct();
-    }, [isOpen, initialProduct, toast, onOpenChange]);
+    }, [isOpen, initialProduct, onOpenChange]);
 
     const handleDateSave = (selectedDate: Date) => {
         if(setGlobalDateString) {
@@ -104,10 +104,8 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                 await navigator.share(shareData);
             } else {
                 await navigator.clipboard.writeText(shareUrl);
-                toast({
-                    title: "¡Enlace copiado!",
-                    description: "Se ha copiado el enlace al portapapeles.",
-                    variant: "success"
+                toast.success("¡Enlace copiado!", {
+                    description: "Se ha copiado el enlace al portapapeles."
                 });
             }
         } catch (error) {
@@ -118,7 +116,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
     const handleAddToCart = async () => {
         if (!detailedProduct) return;
         if (!globalDateString || globalDateString.includes('No especificada')) {
-            toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha de envío.', variant: 'info'});
+            toast.info('¡Un momento!', { description: 'Por favor, selecciona una fecha de envío.'});
             setIsCalendarModalOpen(true);
             return;
         }

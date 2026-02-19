@@ -4,7 +4,7 @@
 
 import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { CartItem, Coupon, Product, ProductVariant } from '@/lib/definitions';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { getCouponStatus } from '@/lib/business-logic/coupon-logic';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useAuth } from './AuthContext';
@@ -56,7 +56,6 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const { toast } = useToast();
   const { user, loading: authLoading, apiFetch } = useAuth();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,8 +77,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const data = await handleApiResponse(await apiFetch('/api/cart'), { items: [], subtotal: 0, coupon: null });
       setCart(data.items || []); // Ensure cart is always an array
       setSubtotal(data.subtotal || 0);
-      // No establecer el cupón aquí para evitar sobreescribir el estado local
-      // setAppliedCoupon(data.coupon || null);
     } catch (error) {
       //
     } finally {
@@ -122,18 +119,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const result = await handleApiResponse(res);
       newCartItemId = result.item_id?.toString() || null;
       
-      toast({
-        title: '¡Agregado al carrito!',
+      toast.success('¡Agregado al carrito!', {
         description: `${product.name} ha sido agregado a tu carrito.`,
       });
       fetchCart();
     } catch (error: any) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast.error('Error', { description: error.message });
     } finally {
       setIsAddingToCart(false);
     }
     return newCartItemId;
-  }, [toast, fetchCart, apiFetch]);
+  }, [fetchCart, apiFetch]);
 
   const removeFromCart = useCallback(async (cartItemId: string) => {
     setUpdatingItemId(cartItemId);
@@ -146,20 +142,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const res = await apiFetch(`/api/cart/remove/${cartItemId}`, {
         method: 'DELETE',
       });
-      // The response contains the new cart state, which we can use to sync.
       const result = await handleApiResponse(res);
       setCart(result.items || []);
       setSubtotal(result.subtotal || 0);
       setAppliedCoupon(result.coupon || null);
 
     } catch (error: any) {
-      // Revert if API call fails
       setCart(originalCart);
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast.error('Error', { description: error.message });
     } finally {
         setUpdatingItemId(null);
     }
-  }, [toast, cart, apiFetch]);
+  }, [cart, apiFetch]);
 
    const removeFromCartByProductId = useCallback(async (productId: number, variantId?: number) => {
       try {
@@ -169,9 +163,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         }));
         await fetchCart();
       } catch (error: any) {
-        toast({ title: "Error", description: `No se pudo eliminar el producto del carrito. ${error.message}`, variant: "destructive" });
+        toast.error("Error", { description: `No se pudo eliminar el producto del carrito. ${error.message}` });
       }
-    }, [fetchCart, toast, apiFetch]);
+    }, [fetchCart, apiFetch]);
 
 
   const updateQuantity = useCallback(async (cartItemId: string, newQuantity: number) => {
@@ -188,11 +182,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       }));
       fetchCart();
     } catch (error: any) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast.error('Error', { description: error.message });
     } finally {
       setUpdatingItemId(null);
     }
-  }, [toast, removeFromCart, fetchCart, apiFetch]);
+  }, [removeFromCart, fetchCart, apiFetch]);
 
   const toggleComplement = useCallback(async (complement: Product, parentCartItemId?: string) => {
     const tempId = `comp-${complement.id}-${(complement as any).variantId || 'base'}`;
@@ -202,14 +196,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     try {
         const existingComplement = cart.find(item => 
             item.id === complement.id &&
-            item.variantId == (complement as any).variantId && // Doble igual para comparar number con string
+            item.variantId == (complement as any).variantId && 
             item.isComplement && 
             (parentCartItemId ? item.parentCartItemId?.toString() === parentCartItemId : true)
         );
         
         if (existingComplement) {
             await removeFromCart(existingComplement.cartItemId);
-            toast({ title: 'Complemento quitado', description: `${complement.name} ha sido quitado.`});
+            toast.info('Complemento quitado', { description: `${complement.name} ha sido quitado.`});
         } else {
             const formData = new FormData();
             formData.append('productId', String(complement.id));
@@ -228,15 +222,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             }));
 
             await fetchCart();
-            toast({ title: 'Complemento agregado', description: `${complement.name} ha sido agregado a tu pedido.`});
+            toast.success('Complemento agregado', { description: `${complement.name} ha sido agregado a tu pedido.`});
         }
     } catch(e: any) {
-        toast({ title: 'Error', description: e.message || 'No se pudo agregar el complemento.', variant: 'destructive'});
+        toast.error('Error', { description: e.message || 'No se pudo agregar el complemento.'});
     } finally {
         setUpdatingItemId(null);
         setIsTogglingComplement(false);
     }
-  }, [cart, removeFromCart, toast, fetchCart, apiFetch]);
+  }, [cart, removeFromCart, fetchCart, apiFetch]);
 
   const editCartItem = useCallback(async (cartItemId: string, params: AddToCartParams) => {
     await fetchCart();
@@ -255,17 +249,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCart([]);
     setSubtotal(0);
     setAppliedCoupon(null);
-    toast({ title: 'Carrito vaciado', description: 'Todos los productos han sido eliminados.' });
+    toast.info('Carrito vaciado', { description: 'Todos los productos han sido eliminados.' });
 
     try {
       const response = await apiFetch('/api/cart', { method: 'DELETE' });
       await handleApiResponse(response);
     } catch (error: any) {
-      toast({ title: 'Error', description: 'No se pudo vaciar el carrito en el servidor. Reintentando...', variant: 'destructive'});
-      setCart(originalCart); // Revert optimistic update
-      // Optionally, retry or handle more gracefully
+      toast.error('Error', { description: 'No se pudo vaciar el carrito en el servidor. Reintentando...' });
+      setCart(originalCart); 
     }
-  }, [cart, toast, apiFetch]);
+  }, [cart, apiFetch]);
 
   const applyCoupon = async (code: string): Promise<boolean> => {
     try {
@@ -280,14 +273,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         
         setAppliedCoupon(coupon);
         
-        toast({
-            title: '¡Cupón aplicado!',
-            description: `Se aplicó el cupón ${coupon.code}.`,
-            variant: 'success'
+        toast.success('¡Cupón aplicado!', {
+            description: `Se aplicó el cupón ${coupon.code}.`
         });
         return true;
     } catch (error: any) {
-        toast({ title: 'Cupón no válido', description: error.message, variant: 'destructive' });
+        toast.error('Cupón no válido', { description: error.message });
         setAppliedCoupon(null);
         return false;
     }
@@ -300,7 +291,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     try {
         await apiFetch('/api/coupons/remove', { method: 'POST' });
     } catch (error: any) {
-        toast({ title: 'Error', description: 'No se pudo quitar el cupón del servidor.', variant: 'destructive' });
+        toast.error('Error', { description: 'No se pudo quitar el cupón del servidor.' });
     }
   }
 
