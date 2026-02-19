@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Product, ProductVariant, ProductRow } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
@@ -64,7 +65,6 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
         const fetchDetailedProduct = async () => {
             if (isOpen && initialProduct) {
                 setIsLoading(true);
-                setDetailedProduct(null);
                 try {
                     const res = await fetch(`/api/products/${initialProduct.slug}`);
                     const data = await handleApiResponse(res);
@@ -130,14 +130,15 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-5xl w-[95vw] md:w-full p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl transition-all duration-500">
                  <DialogHeader className="sr-only">
-                    <DialogTitle>{initialProduct?.name}</DialogTitle>
+                    <DialogTitle>{detailedProduct?.name || 'Vista Rápida'}</DialogTitle>
                 </DialogHeader>
 
-                <div className="overflow-y-auto custom-scrollbar flex-1 pb-24 md:pb-0">
+                <div className="overflow-y-auto flex-1 pb-24 md:pb-0">
                      {isLoading || !detailedProduct ? (
                         <QuickViewSkeleton />
                      ) : (
                         <div className="flex flex-col md:flex-row h-full animate-fade-in">
+                            {/* Panel Izquierdo - Imagen */}
                             <div className="w-full md:w-[45%] p-4 md:p-8 flex flex-col gap-4 md:border-r border-border/50 bg-background">
                                 <ProductImageCarousel images={imagesToShow as any} />
                                 
@@ -159,6 +160,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                 </div>
                             </div>
 
+                            {/* Panel Derecho - Detalles */}
                             <div className="w-full md:w-[55%] p-6 md:p-8 flex flex-col bg-muted/20">
                                 <div className="flex-grow space-y-8">
                                     <div className="hidden md:block space-y-6">
@@ -216,7 +218,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                                 onClick={() => setIsCalendarModalOpen(true)}
                                             >
                                                 <CalendarIcon className="mr-2 h-4 w-4 text-primary" />
-                                                <span className="truncate">{formattedDate}</span>
+                                                <span className="truncate text-sm">{formattedDate}</span>
                                             </Button>
                                         </div>
                                     </div>
@@ -258,7 +260,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                             <TabsContent value="shipping" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                                                 <div className="space-y-4">
                                                     <div className="flex items-center gap-3 text-sm"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
-                                                    <div className="flex items-center gap-3 text-sm"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales</span></div>
+                                                    <div className="flex items-center gap-3 text-sm"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
                                                     <div className="flex items-center gap-3 text-sm"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
                                                 </div>
                                             </TabsContent>
@@ -285,7 +287,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                 </div>
 
                 {detailedProduct && !isLoading && (
-                    <div className="md:hidden absolute bottom-0 left-0 right-0 z-[100] bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom duration-500 ease-out">
+                    <div className="md:hidden fixed bottom-0 left-0 right-0 z-[100] bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom duration-500 ease-out">
                         <div className="flex flex-col">
                             <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
                             <span className="text-xl font-bold text-foreground">

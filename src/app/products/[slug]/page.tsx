@@ -1,15 +1,13 @@
+
 // src/app/products/[slug]/page.tsx
 import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/ProductDetail';
-import ProductCarousel from '@/components/ProductCarousel';
-import RecentlyViewedProducts from '@/components/RecentlyViewedProducts';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { productService } from '@/services/productService';
 import type { Product } from '@/lib/definitions';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-
 
 const ProductPageSkeleton = () => (
   <div className="container mx-auto px-4 py-12">
@@ -37,28 +35,23 @@ type ProductPageProps = {
   params: { slug: string };
 };
 
-async function getProductData(slug: string): Promise<{ product: Product, relatedProducts: Product[], complementProducts: Product[] } | null> {
+async function getProductData(slug: string): Promise<{ product: Product, complementProducts: Product[] } | null> {
     try {
         const product = await productService.getCompleteProductDetailsBySlug(slug);
         if (!product) {
             return null;
         }
 
-        const [relatedProducts, allComplementProducts] = await Promise.all([
-            productService.findRelatedProducts(product.category.id, product.id, 6),
-            productService.getComplementProducts()
-        ]);
-        
+        const allComplementProducts = await productService.getComplementProducts();
         const complementProducts = allComplementProducts.slice(0, 6);
 
-        return { product, relatedProducts, complementProducts };
+        return { product, complementProducts };
 
     } catch (error) {
         console.error(`Failed to fetch product data for slug ${slug}:`, error);
         return null;
     }
 }
-
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = params;
@@ -68,29 +61,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const { product, relatedProducts, complementProducts } = data;
+  const { product, complementProducts } = data;
 
   return (
     <>
       <Header />
-      <main>
+      <main className="min-h-screen bg-background">
         <ProductDetail product={product} complementProducts={complementProducts} />
-        
-        <ProductCarousel
-          title="Productos Similares"
-          subtitle={`Otros productos en la categoría ${product.category.name}`}
-          products={relatedProducts}
-        />
-        
-        <ProductCarousel
-          title="Frecuentemente Comprados Juntos"
-          subtitle="Completa tu regalo con estos detalles"
-          products={complementProducts}
-        />
-
-        <Suspense fallback={null}>
-          <RecentlyViewedProducts currentSlug={slug} />
-        </Suspense>
       </main>
       <Footer />
     </>
