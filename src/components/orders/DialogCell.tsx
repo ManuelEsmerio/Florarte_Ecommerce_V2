@@ -205,9 +205,9 @@ export const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactN
                                                 {row.items?.map((item, index) => (
                                                     <li key={index} className='flex items-center justify-between'>
                                                         <div className='flex items-center gap-4'>
-                                                            <Image src={item.image || '/placehold.webp'} alt={item.name} width={50} height={50} className='rounded-md' />
+                                                            <Image src={item.image || '/placehold.webp'} alt={item.product_name || 'Producto'} width={50} height={50} className='rounded-md' />
                                                             <div>
-                                                                <p className='font-medium'>{item.name}</p>
+                                                                <p className='font-medium'>{item.product_name}</p>
                                                                 <p className='text-sm text-muted-foreground'>Cantidad: {item.quantity}</p>
                                                             </div>
                                                         </div>
@@ -297,7 +297,7 @@ export const DialogCell = ({ row, trigger }: { row: Order, trigger: React.ReactN
                                     </AlertDialogTrigger>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
-                                            <AlertDialogTitle>¿Confirmar cancelación?</AlertDialogTitle>
+                                            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                                             <AlertDialogDescription>
                                                 {cancellationInfo.message}
                                             </AlertDialogDescription>

@@ -379,7 +379,7 @@ export const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trig
                                 <h4 className="font-semibold mb-2">Detalles de Entrega</h4>
                                 <div className="flex items-center gap-4">
                                      <Avatar className="h-14 w-14 border">
-                                        <AvatarImage src={(order as any).deliveryDriverProfilePic} alt={order.deliveryDriverName} />
+                                        <AvatarImage src={(order as any).deliveryDriverProfilePic} alt={order.deliveryDriverName || 'Repartidor'} />
                                         <AvatarFallback>{order.deliveryDriverName ? order.deliveryDriverName.charAt(0) : '?'}</AvatarFallback>
                                     </Avatar>
                                     <div>
@@ -405,7 +405,7 @@ export const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trig
                                     <li key={i} className="flex items-center justify-between p-2 rounded-md bg-muted/50">
                                         <div className="flex items-center gap-4">
                                             <div className="relative h-12 w-12 flex-shrink-0">
-                                                <Image src={item.image || 'https://placehold.co/50x50.png'} alt={item.product_name} width={50} height={50} className="rounded-md" />
+                                                <Image src={item.image || 'https://placehold.co/50x50.png'} alt={item.product_name || 'Artículo'} width={50} height={50} className="rounded-md" />
                                                 {item.customPhotoUrl && (
                                                     <div className="absolute -bottom-1 -right-1 bg-primary rounded-full p-0.5"><ImageIcon className="w-3 h-3 text-white"/></div>
                                                 )}
