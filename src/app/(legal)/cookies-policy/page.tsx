@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 
@@ -92,7 +93,7 @@ export default function CookiesPolicyPage() {
           
           {/* Navegación Lateral (Sticky) */}
           <aside className="hidden lg:block w-64 flex-shrink-0 sticky top-28">
-            <h5 className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500 mb-8 ml-1">Contenido</h5>
+            <h5 className="text-[10px] font-bold uppercase tracking-[0.3em] text-gray-400 dark:text-gray-500 mb-8 ml-1">Contenido</h5>
             <nav className="flex flex-col space-y-4 text-sm border-l-2 border-slate-100 dark:border-white/5">
               {sections.map((section) => (
                 <a 
@@ -106,8 +107,8 @@ export default function CookiesPolicyPage() {
             </nav>
 
             <div className="mt-12 p-8 bg-primary/5 dark:bg-white/5 rounded-[2rem] border border-primary/10 space-y-4">
-              <p className="text-xs font-bold text-primary uppercase tracking-widest">¿Tienes dudas?</p>
-              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
+              <p className="text-xs font-medium text-primary uppercase tracking-widest">¿Tienes dudas?</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed font-medium">
                 Nuestro equipo de soporte está listo para ayudarte.
               </p>
               <Link href="/contact" className="text-sm font-bold text-primary hover:underline flex items-center gap-2 group">
