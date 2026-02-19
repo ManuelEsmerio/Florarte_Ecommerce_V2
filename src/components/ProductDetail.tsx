@@ -55,12 +55,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 throw new Error('Share not supported');
             }
         } catch (error: any) {
-            // Fallback: Copy to clipboard if share fails or is not supported
             if (error.name !== 'AbortError') {
                 try {
                     await navigator.clipboard.writeText(shareUrl);
                     toast.success("¡Enlace copiado!", {
-                        description: "Se ha copiado el enlace al portapapeles ya que el menú de compartir no está disponible."
+                        description: "Se ha copiado el enlace al portapapeles."
                     });
                 } catch (clipError) {
                     console.error("Error copying to clipboard:", clipError);
@@ -116,30 +115,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 {/* Left Pane - Image */}
                 <div className="w-full md:w-[45%] lg:w-[55%] space-y-6">
                     <ProductImageCarousel images={imagesToShow as any} />
-                    
-                    {/* Title & Price for Mobile */}
-                    <div className="md:hidden space-y-4 px-2">
-                        <div className="space-y-1">
-                            <h1 className="text-2xl font-headline font-bold text-foreground leading-tight">{product.name}</h1>
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">SKU: {selectedVariant?.code || product.code}</p>
-                        </div>
-                        <div className="flex items-baseline gap-3">
-                            <span className="text-3xl font-bold text-primary">
-                                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
-                            </span>
-                            {displaySalePrice && (
-                                <span className="text-lg text-muted-foreground line-through opacity-70">
-                                    {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
-                                </span>
-                            )}
-                        </div>
-                    </div>
                 </div>
 
                 {/* Right Pane - Details & Actions */}
                 <div className="w-full md:w-[55%] lg:w-[45%] space-y-8 md:sticky md:top-24 self-start">
-                    {/* Desktop Title & Price */}
-                    <div className="hidden md:block space-y-6">
+                    <div className="space-y-6">
                         <div className="flex justify-between items-start">
                             <div className="space-y-1">
                                 <h1 className="text-3xl lg:text-4xl font-headline font-bold text-foreground leading-tight">{product.name}</h1>
@@ -208,79 +188,74 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
                     <div className="pt-4">
                         <Tabs defaultValue="details" className="w-full">
-                            <TabsList className="flex w-full bg-muted p-1 rounded-full h-12">
-                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Detalles</TabsTrigger>
-                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Envíos</TabsTrigger>
-                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-xs font-bold">Sustitución</TabsTrigger>
+                            <TabsList className="flex w-full bg-muted/50 p-1 rounded-full h-12">
+                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Detalles</TabsTrigger>
+                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Envíos</TabsTrigger>
+                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Sustitución</TabsTrigger>
                             </TabsList>
-                            <TabsContent value="details" className="mt-6 space-y-6">
+                            <TabsContent value="details" className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
                                 <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Flower2 className="w-5 h-5 text-primary"/></div>
-                                    <div>
+                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Flower2 className="w-5 h-5 text-primary"/></div>
+                                    <div className="space-y-1">
                                         <h4 className="font-bold text-sm text-foreground">Flores</h4>
-                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">{product.description}</p>
+                                        <p className="text-xs text-muted-foreground leading-relaxed">{product.description}</p>
                                     </div>
                                 </div>
                                 <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Gift className="w-5 h-5 text-primary"/></div>
-                                    <div>
-                                        <h4 className="font-bold text-sm text-foreground">Garantía de Frescura</h4>
-                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Nuestras flores son seleccionadas el mismo día de la entrega para garantizar la mayor duración posible.</p>
+                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Gift className="w-5 h-5 text-primary"/></div>
+                                    <div className="space-y-1">
+                                        <h4 className="font-bold text-sm text-foreground">Garantía</h4>
+                                        <p className="text-xs text-muted-foreground leading-relaxed">Flores frescas seleccionadas el mismo día de la entrega.</p>
                                     </div>
                                 </div>
                                 <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Heart className="w-5 h-5 text-primary"/></div>
-                                    <div>
-                                        <h4 className="font-bold text-sm text-foreground">Cuidado del Arreglo</h4>
-                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">{product.care || 'Mantener en un lugar fresco y añadir agua limpia cada dos días.'}</p>
+                                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Heart className="w-5 h-5 text-primary"/></div>
+                                    <div className="space-y-1">
+                                        <h4 className="font-bold text-sm text-foreground">Cuidados</h4>
+                                        <p className="text-xs text-muted-foreground leading-relaxed">{product.care || 'Mantener en lugar fresco y añadir agua limpia cada dos días.'}</p>
                                     </div>
                                 </div>
                             </TabsContent>
-                            <TabsContent value="shipping" className="mt-6">
-                                <div className="space-y-4">
-                                    <div className="flex items-center gap-3 text-sm"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
-                                    <div className="flex items-center gap-3 text-sm"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
-                                    <div className="flex items-center gap-3 text-sm"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
-                                </div>
+                            <TabsContent value="shipping" className="mt-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                                <div className="flex items-center gap-3 text-sm font-medium"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
+                                <div className="flex items-center gap-3 text-sm font-medium"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
+                                <div className="flex items-center gap-3 text-sm font-medium"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
                             </TabsContent>
-                            <TabsContent value="substitution" className="mt-6">
-                                <p className="text-xs text-muted-foreground leading-relaxed">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando la estética del arreglo.</p>
+                            <TabsContent value="substitution" className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                                <p className="text-xs text-muted-foreground leading-relaxed font-medium">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando siempre la armonía del arreglo.</p>
                             </TabsContent>
                         </Tabs>
                     </div>
 
-                    <Separator />
+                    <Separator className="opacity-50" />
                     
-                    {/* Complementos Slider */}
                     <div className="pt-2">
                         <ComplementSlider product={product} />
                     </div>
                     
-                    {/* Desktop Add to Cart Button */}
-                    <div className="hidden md:block pt-6 border-t mt-auto">
+                    <div className="hidden md:block pt-6">
                         <Button 
                             onClick={handleAddToCart} 
                             size="lg" 
-                            className="w-full h-14 font-bold text-lg rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] hover:translate-y-[-2px]" 
+                            className="w-full h-14 font-bold text-lg rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] hover:-translate-y-1" 
                             disabled={isAddingToCart}
                         >
-                            {isAddingToCart ? <Loader2 className="animate-spin" /> : "Agregar al Carrito"}
+                            {isAddingToCart ? <Loader2 className="animate-spin h-6 w-6" /> : "Agregar al Carrito"}
                         </Button>
                     </div>
                 </div>
             </div>
 
-            {/* Fixed Mobile Footer */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.1)]">
+            <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.15)]">
                 <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total pedido</span>
                     <span className="text-xl font-bold text-foreground">
                         {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
                     </span>
                 </div>
                 <Button 
                     onClick={handleAddToCart} 
-                    className="h-12 px-8 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95"
+                    className="h-12 px-10 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95"
                     disabled={isAddingToCart}
                 >
                     {isAddingToCart ? <Loader2 className="animate-spin h-5 w-5" /> : "Comprar ahora"}
