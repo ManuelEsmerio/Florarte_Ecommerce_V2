@@ -1,268 +1,88 @@
+
 // src/repositories/orderRepository.ts
-import db from '@/lib/db';
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise';
-
-type InitializeCheckoutParams = {
-    p_session_id: string | null;
-    p_user_id: number;
-    p_address_id: number;
-    p_coupon_code_opt: string | null;
-    p_delivery_date: string;
-    p_delivery_time_slot: string;
-    p_dedication: string;
-    p_is_anonymous: boolean;
-    p_signature: string;
-    p_delivery_notes: string;
-    p_gateway: string;
-    p_currency: string;
-}
-
-type InitializeCheckoutResult = {
-    order_id: number | null;
-    order_token: string | null;
-    amount_subtotal: number | null;
-    amount_total: number | null;
-    currency: string | null;
-    customer_email: string | null;
-    result: number;
-    message: string;
-}
-
-type FinalizePaymentParams = {
-    p_order_id_opt: number | null;
-    p_gateway: string;
-    p_intent_id_opt: string | null;
-    p_transaction_id_opt: string | null;
-    p_status: string;
-    p_amount_captured: number;
-    p_fee_amount_opt: number | null;
-    p_currency: string;
-    p_raw_event_json: string;
-}
-
-type FinalizePaymentResult = {
-    orderId: number | null;
-    result: number;
-    message: string;
-}
+import { allOrders } from '@/lib/data/order-data';
+import { allProducts } from '@/lib/data/product-data';
+import { allUsers } from '@/lib/data/user-data';
 
 export const orderRepository = {
-  /**
-   * Obtiene todos los pedidos para el panel de administración.
-   */
-  async findAllForAdmin(filters: { search: string, status: string[], page: number, limit: number }): Promise<any[]> {
-    let sql = `
-      SELECT 
-        o.id, o.delivery_date, o.total, o.subtotal, o.shipping_cost, o.coupon_discount,
-        os.code as status,
-        u.name as customerName, u.email as customerEmail,
-        d.name as deliveryDriverName,
-        c.code as coupon_code,
-        o.delivery_time_slot,
-        o.created_at
-      FROM orders o
-      JOIN users u ON o.user_id = u.id
-      JOIN order_statuses os ON o.order_status_id = os.id
-      LEFT JOIN users d ON o.delivery_driver_id = d.id
-      LEFT JOIN coupons c ON o.coupon_id = c.id
-    `;
-    const params: (string | number | string[])[] = [];
-    const whereClauses: string[] = ["o.is_deleted = 0"];
-
-    if (filters.search) {
-      whereClauses.push('(u.name LIKE ? OR u.email LIKE ? OR o.id = ?)');
-      params.push(`%${filters.search}%`, `%${filters.search}%`, Number(filters.search) || 0);
-    }
-
-    if (filters.status.length > 0) {
-       whereClauses.push('os.code IN (?)');
-       params.push(filters.status);
-    }
-    
-    if (whereClauses.length > 0) {
-        sql += ` WHERE ${whereClauses.join(' AND ')}`;
-    }
-
-    sql += ' ORDER BY o.created_at DESC LIMIT ? OFFSET ?';
-    params.push(filters.limit, (filters.page - 1) * filters.limit);
-    
-    const [rows] = await db.query<RowDataPacket[]>(sql, params);
-    return rows as any[];
+  async findAllForAdmin(filters: any) {
+    return { orders: [...allOrders], total: allOrders.length };
   },
 
-  async countAllForAdmin(filters: { search: string, status: string[] }): Promise<number> {
-    let sql = 'SELECT COUNT(o.id) as total FROM orders o JOIN users u ON o.user_id = u.id JOIN order_statuses os ON o.order_status_id = os.id';
-    const params: (string | number | string[])[] = [];
-    const whereClauses: string[] = ["o.is_deleted = 0"];
-
-    if (filters.search) {
-      whereClauses.push('(u.name LIKE ? OR u.email LIKE ? OR o.id = ?)');
-      params.push(`%${filters.search}%`, `%${filters.search}%`, Number(filters.search) || 0);
-    }
-
-    if (filters.status.length > 0) {
-       whereClauses.push('os.code IN (?)');
-       params.push(filters.status);
-    }
-    
-    if (whereClauses.length > 0) {
-        sql += ` WHERE ${whereClauses.join(' AND ')}`;
-    }
-
-    const [rows] = await db.query<RowDataPacket[]>(sql, params);
-    return rows[0].total;
-  },
-  
-  async findUserOrdersWithItems(userId: number): Promise<any[]> {
-    const sql = `
-        SELECT
-            o.id,
-            o.user_id,
-            o.address_id,
-            o.subtotal,
-            o.total,
-            o.delivery_date,
-            o.delivery_time_slot,
-            o.created_at,
-            o.updated_at,
-            o.dedication,
-            o.is_anonymous,
-            o.signature,
-            u.name as customer_name,
-            u.email as customer_email,
-            os.code as status,
-            oi.id as order_item_id,
-            oi.product_id,
-            oi.quantity,
-            oi.unit_price,
-            oi.product_name,
-            (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = oi.product_id AND pi.is_primary = 1 LIMIT 1) as product_image,
-            t.id as testimonial_id,
-            t.rating as testimonial_rating,
-            t.comment as testimonial_comment,
-            t.status as testimonial_status,
-            a.recipient_name,
-            CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address,
-            a.recipient_phone
-        FROM orders o
-        JOIN users u ON o.user_id = u.id
-        JOIN order_statuses os ON o.order_status_id = os.id
-        JOIN addresses a ON o.address_id = a.id
-        LEFT JOIN order_items oi ON o.id = oi.order_id AND oi.is_deleted = 0
-        LEFT JOIN testimonials t ON o.id = t.order_id AND t.is_deleted = 0
-        WHERE o.user_id = ? AND o.is_deleted = 0
-        ORDER BY o.created_at DESC, oi.id ASC;
-    `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [userId]);
-    return rows;
+  async findUserOrdersWithItems(userId: number) {
+    // Aplanamos los pedidos y sus items para el mapper
+    return allOrders
+      .filter(o => o.user_id === userId)
+      .flatMap(o => (o.items || []).map(it => ({
+        ...o,
+        order_status_code: o.status,
+        order_item_id: it.id || Math.random(),
+        product_id: it.product_id,
+        quantity: it.quantity,
+        unit_price: it.price,
+        product_name: it.product_name,
+        product_image: it.image,
+        customer_name: o.customerName,
+        customer_email: o.customerEmail,
+      })));
   },
 
-  async findDetailsById(orderId: number): Promise<any | null> {
-    const sql = `
-        SELECT 
-            o.*,
-            os.code as order_status_code,
-            u.name as customer_name,
-            u.email as customer_email,
-            u.phone as customer_phone,
-            c.code as coupon_code,
-            d.name as delivery_driver_name,
-            d.profile_pic_url as delivery_driver_profile_pic,
-            a.recipient_name,
-            a.recipient_phone,
-            CONCAT(a.street_name, ' ', a.street_number, IF(a.interior_number IS NOT NULL, CONCAT(', int. ', a.interior_number), ''), ', ', a.neighborhood, ', ', a.city, ', ', a.state, ', CP ', a.postal_code) as shipping_address
-        FROM orders o
-        JOIN users u ON o.user_id = u.id
-        LEFT JOIN order_statuses os ON o.order_status_id = os.id
-        JOIN addresses a ON o.address_id = a.id
-        LEFT JOIN coupons c ON o.coupon_id = c.id
-        LEFT JOIN users d ON o.delivery_driver_id = d.id
-        WHERE o.id = ? AND o.is_deleted = 0;
-    `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [orderId]);
-    return rows.length > 0 ? rows[0] : null;
+  async findDetailsById(orderId: number) {
+    return allOrders.find(o => o.id === orderId) || null;
   },
 
-  async findItemsByOrderId(orderId: number): Promise<any[]> {
-    const sql = `
-        SELECT
-            oi.id,
-            oi.order_id,
-            oi.product_id,
-            oi.variant_id,
-            oi.quantity,
-            oi.unit_price AS price,
-            oi.product_name,
-            oi.custom_photo_url,
-            pv.name as variant_name,
-            (
-                SELECT pi.image_url
-                FROM product_images AS pi
-                WHERE pi.product_id = oi.product_id
-                ORDER BY pi.is_primary DESC, pi.id ASC
-                LIMIT 1
-            ) AS product_image
-        FROM order_items AS oi
-        LEFT JOIN product_variants AS pv ON pv.id = oi.variant_id
-        WHERE oi.order_id = ? AND oi.is_deleted = 0;
-    `;
-    const [rows] = await db.query<RowDataPacket[]>(sql, [orderId]);
-    return rows;
+  async findItemsByOrderId(orderId: number) {
+    const order = allOrders.find(o => o.id === orderId);
+    return order?.items || [];
   },
 
-  /**
-   * Llama al SP para iniciar el proceso de checkout.
-   */
-  async initializeCheckout(params: InitializeCheckoutParams): Promise<InitializeCheckoutResult> {
-    const { 
-        p_session_id, p_user_id, p_address_id, p_coupon_code_opt, p_delivery_date, 
-        p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, 
-        p_delivery_notes, p_gateway, p_currency 
-    } = params;
+  async initializeCheckout(params: any) {
+    const newId = Math.max(...allOrders.map(o => o.id)) + 1;
+    const user = allUsers.find(u => u.id === params.p_user_id);
     
-    // La llamada al SP ahora incluye los 12 parámetros de entrada
-    const sql = 'CALL sp_Checkout_Init(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-    
-    const queryParams = [
-        p_session_id, p_user_id, p_address_id, p_coupon_code_opt, p_delivery_date,
-        p_delivery_time_slot, p_dedication, p_is_anonymous, p_signature, 
-        p_delivery_notes, p_gateway, p_currency
-    ];
+    // Simulamos la creación de la orden en la "base de datos"
+    const newOrder: any = {
+      id: newId,
+      user_id: params.p_user_id,
+      customerName: user?.name || 'Cliente',
+      customerEmail: user?.email || '',
+      status: 'pendiente',
+      subtotal: 0, // Se calcularía en un flujo real
+      total: 0,
+      delivery_date: params.p_delivery_date,
+      delivery_time_slot: params.p_delivery_time_slot,
+      shippingAddress: 'Dirección de prueba',
+      created_at: new Date().toISOString(),
+      items: [],
+    };
 
-    const [rows] = await db.query<RowDataPacket[]>(sql, queryParams);
-    
-    // El SP devuelve un resultset con los datos
-    return (rows[0] as InitializeCheckoutResult[])[0];
-  },
-  
-  /**
-   * Llama al SP para finalizar un pago desde un webhook.
-   */
-  async finalizePayment(params: FinalizePaymentParams): Promise<FinalizePaymentResult> {
-    const {
-        p_gateway, p_intent_id_opt, p_transaction_id_opt, p_status,
-        p_amount_captured, p_fee_amount_opt, p_currency, p_raw_event_json,
-        p_order_id_opt
-    } = params;
+    allOrders.push(newOrder);
 
-    const sql = 'CALL sp_Checkout_Run(?, ?, ?, ?, ?, @o_result, @o_message)';
-    
-    const queryParams = [
-        p_order_id_opt, // p_order_id
-        p_gateway,      // p_payment_method
-        p_intent_id_opt,// p_transaction_id
-        p_amount_captured, // p_amount
-        p_status        // p_status_code
-    ];
-
-    await db.query(sql, queryParams);
-    
-    const [[result]] = await db.query<RowDataPacket[]>('SELECT @o_result as result, @o_message as message');
-    
     return {
-      orderId: p_order_id_opt,
-      result: Number(result.result),
-      message: result.message,
+      order_id: newId,
+      order_token: `token_${newId}`,
+      amount_total: 10000, // 100.00 MXN en centavos para Stripe
+      customer_email: user?.email || '',
+      result: 1,
+      message: 'Orden inicializada correctamente'
     };
   },
+
+  async finalizePayment(params: any) {
+    const order = allOrders.find(o => o.id === params.p_order_id_opt);
+    if (order) {
+      order.status = 'procesando';
+      return { orderId: order.id, result: 1, message: 'Pago finalizado' };
+    }
+    return { orderId: null, result: 0, message: 'Orden no encontrada' };
+  },
+
+  async update(orderId: number, data: any) {
+    const order = allOrders.find(o => o.id === orderId);
+    if (order) {
+      Object.assign(order, data);
+      return true;
+    }
+    return false;
+  }
 };
