@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import type { Product, ProductVariant } from "@/lib/definitions";
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2, Star, CheckCircle } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, CheckCircle } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
@@ -15,6 +15,7 @@ import { Label } from "./ui/label";
 import { DeliveryDateModal } from "./DeliveryDateModal";
 import { ComplementSlider } from "./ComplementSlider";
 import { Separator } from "./ui/separator";
+import Link from "next/link";
 
 interface ProductDetailProps {
     product: Product;
@@ -135,8 +136,20 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 </TabsContent>
                 <TabsContent value="shipping" className="mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
                     <div className="bg-muted/30 p-8 rounded-3xl space-y-6 border border-border/50">
-                        <div className="flex items-center gap-4 text-base font-semibold text-foreground/80"><Truck className="w-6 h-6 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
-                        <div className="flex items-center gap-4 text-base font-semibold text-foreground/80"><RefreshCw className="w-6 h-6 text-primary" /><span>Reprogramación disponible con 24h de anticipación</span></div>
+                        <div className="flex items-center gap-4 text-base font-semibold text-foreground/80">
+                            <Truck className="w-6 h-6 text-primary" />
+                            <span>Entregas en Tequila y Región Valles.</span>
+                        </div>
+                        <div className="flex items-center gap-4 text-base font-semibold text-foreground/80">
+                            <Clock className="w-6 h-6 text-primary" />
+                            <span>Horarios estimados según disponibilidad y temporada.</span>
+                        </div>
+                        <div className="flex items-center gap-4 text-base font-semibold text-foreground/80">
+                            <FileText className="w-6 h-6 text-primary" />
+                            <Link href="/shipping-policy" className="hover:text-primary transition-colors underline decoration-primary/30">
+                                Consulta nuestras Políticas de Envío.
+                            </Link>
+                        </div>
                     </div>
                 </TabsContent>
                 <TabsContent value="substitution" className="mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">

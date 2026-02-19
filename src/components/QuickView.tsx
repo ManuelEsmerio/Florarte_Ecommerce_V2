@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -8,7 +7,7 @@ import ProductImageCarousel from './ProductImageCarousel';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2, Star, X } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, X } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from './ui/button';
 import { format } from 'date-fns';
@@ -19,6 +18,7 @@ import { Label } from './ui/label';
 import { DeliveryDateModal } from './DeliveryDateModal';
 import { ComplementSlider } from './ComplementSlider';
 import { Separator } from './ui/separator';
+import Link from 'next/link';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -184,9 +184,21 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                     </div>
                 </TabsContent>
                 <TabsContent value="shipping" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <div className="bg-muted/30 p-6 rounded-2xl space-y-3 border border-border/50">
-                        <p className="text-xs font-semibold flex items-center gap-2 text-foreground/80"><Truck className="w-4 h-4 text-primary" /> Envíos locales en Tequila y Región Valles</p>
-                        <p className="text-xs font-semibold flex items-center gap-2 text-foreground/80"><RefreshCw className="w-4 h-4 text-primary" /> Cambios con 24h de anticipación</p>
+                    <div className="bg-muted/30 p-6 rounded-2xl space-y-4 border border-border/50">
+                        <p className="text-xs font-semibold flex items-center gap-3 text-foreground/80">
+                            <Truck className="w-4 h-4 text-primary" /> 
+                            <span>Entregas en Tequila y Región Valles.</span>
+                        </p>
+                        <p className="text-xs font-semibold flex items-center gap-3 text-foreground/80">
+                            <Clock className="w-4 h-4 text-primary" /> 
+                            <span>Horarios estimados según disponibilidad y temporada.</span>
+                        </p>
+                        <p className="text-xs font-semibold flex items-center gap-3 text-foreground/80">
+                            <FileText className="w-4 h-4 text-primary" /> 
+                            <Link href="/shipping-policy" className="hover:text-primary transition-colors underline decoration-primary/30">
+                                Consulta nuestras Políticas de Envío.
+                            </Link>
+                        </p>
                     </div>
                 </TabsContent>
                 <TabsContent value="substitution" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
