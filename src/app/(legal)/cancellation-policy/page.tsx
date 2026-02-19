@@ -6,20 +6,16 @@ import { Button } from '@/components/ui/button';
 import { 
   Calendar, 
   Clock, 
-  ChevronRight, 
   CheckCircle2, 
   XCircle, 
-  DollarSign, 
-  Headphones,
   ArrowUp,
   Download,
   Truck,
   Undo2,
   FileText,
   Scale,
-  MessageSquare,
-  History,
-  ShieldCheck
+  MessageCircle,
+  History
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -68,7 +64,7 @@ export default function CancellationPolicyPage() {
     cursorY += 8;
 
     doc.setFontSize(10);
-    doc.text('Última actualización: 26 de julio de 2026', margin, cursorY);
+    doc.text('Última actualización: 19 de febrero de 2026', margin, cursorY);
     doc.setLineWidth(0.5);
     cursorY += 5;
     doc.line(margin, cursorY, pageWidth - margin, cursorY);
@@ -124,10 +120,6 @@ export default function CancellationPolicyPage() {
     toast({ title: 'Descarga iniciada', description: 'El documento oficial se está descargando.' });
   };
 
-  const handleRefundRequest = () => {
-    window.location.href = 'mailto:soporte@floreriaflorarte.com?subject=Solicitud de Reembolso - ORD[Tu Numero]';
-  };
-
   const legalLinks = [
     { href: '/shipping-policy', label: 'Envío', icon: Truck, active: false },
     { href: '/cancellation-policy', label: 'Reembolsos', icon: Undo2, active: true },
@@ -140,7 +132,7 @@ export default function CancellationPolicyPage() {
       <Header />
       
       <main className="flex-grow max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-16 w-full">
-        {/* Pill Navigation */}
+        {/* Pill Navigation - Sticky */}
         <div className="flex justify-center mb-12 sticky top-24 z-40 px-2">
           <nav className="inline-flex items-center bg-white/80 dark:bg-[#1A1A1A]/80 backdrop-blur-xl p-1.5 rounded-full border border-slate-200 dark:border-white/10 shadow-xl shadow-black/5 overflow-x-auto no-scrollbar max-w-full">
             {legalLinks.map((link) => (
@@ -170,7 +162,7 @@ export default function CancellationPolicyPage() {
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest">
               <span className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-primary/60" />
-                Actualización: 2026
+                Actualización: 19 de febrero de 2026
               </span>
               <span className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-primary/60" />
@@ -243,11 +235,11 @@ export default function CancellationPolicyPage() {
               </div>
             </div>
 
-            {/* 4-9. Procedimiento y Contacto */}
+            {/* Procedimiento y Contacto */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:pl-14">
               <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 space-y-4">
                 <div className="flex items-center gap-3 text-primary">
-                  <MessageSquare className="w-5 h-5"/>
+                  <MessageCircle className="w-5 h-5"/>
                   <h3 className="font-bold">4. Solicitar Reembolso</h3>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">Enviar solicitud dentro de 24h con # pedido y fotos a <strong className="text-foreground">soporte@floreriaflorarte.com</strong></p>
@@ -262,29 +254,32 @@ export default function CancellationPolicyPage() {
             </div>
           </div>
 
-          {/* Support CTA */}
-          <div className="mt-20 pt-12 border-t border-slate-100 dark:border-white/5 text-center">
-            <div className="inline-flex p-4 bg-primary/5 rounded-full mb-6">
-              <Headphones className="w-8 h-8 text-primary" />
-            </div>
-            <h4 className="text-2xl font-headline font-bold text-slate-900 dark:text-white mb-3">¿Necesitas ayuda con tu pedido?</h4>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-10 max-w-lg mx-auto font-medium px-4">Nuestro equipo de Atención al Cliente está listo para escucharte.</p>
-            
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 px-4">
-              <Button size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg shadow-xl shadow-primary/20 gap-3 group" onClick={handleRefundRequest}>
-                <DollarSign className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                Solicitar Reembolso
-              </Button>
-              <Button 
-                variant="outline" 
-                size="lg" 
-                className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-primary/20 text-primary hover:bg-primary hover:text-white transition-all duration-300 gap-3 bg-transparent" 
-                asChild
-              >
-                <Link href="/customer-service">
-                  Ver Ayuda General
-                </Link>
-              </Button>
+          {/* Premium Support CTA (Dark Theme from Image) */}
+          <div className="mt-20 p-8 md:p-16 bg-slate-900 dark:bg-zinc-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
+            <div className="relative z-10 space-y-6">
+              <h3 className="font-headline text-3xl md:text-5xl text-white font-bold px-4">¿Aún tienes dudas?</h3>
+              <p className="text-slate-400 max-w-2xl mx-auto text-base md:text-xl font-medium leading-relaxed px-4">
+                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
+              </p>
+              
+              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4 px-4">
+                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
+                  <Link href="/contact">
+                    <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                    Hablar con Soporte
+                  </Link>
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="lg"
+                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
+                  asChild
+                >
+                  <Link href="/customer-service">
+                    Ver Ayuda General
+                  </Link>
+                </Button>
+              </div>
             </div>
           </div>
         </section>

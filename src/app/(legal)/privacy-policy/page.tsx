@@ -7,22 +7,13 @@ import {
   Calendar, 
   CheckCircle2, 
   ShieldCheck, 
-  Mail, 
-  MessageSquare, 
   ArrowUp,
   Download,
-  User,
-  Phone,
-  MapPin,
-  FileText,
-  CreditCard,
-  Globe,
-  Lock,
-  RefreshCw,
-  Info,
   Truck,
   Undo2,
-  Scale
+  Scale,
+  FileText,
+  MessageCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -68,10 +59,10 @@ export default function PrivacyPolicyPage() {
     doc.setFontSize(16);
     doc.setTextColor(0, 0, 0);
     doc.text('Aviso de Privacidad Integral', margin, cursorY);
-    cursorY += 10;
+    cursorY += 8;
 
     doc.setFontSize(10);
-    doc.text('Actualizado: 26 de julio de 2024', margin, cursorY);
+    doc.text('Actualizado: 19 de febrero de 2026', margin, cursorY);
     doc.setLineWidth(0.5);
     cursorY += 5;
     doc.line(margin, cursorY, pageWidth - margin, cursorY);
@@ -116,9 +107,9 @@ export default function PrivacyPolicyPage() {
       <Header />
       
       <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 py-8 md:py-16 w-full">
-        {/* Navegación tipo Cápsula */}
-        <div className="flex justify-center mb-12">
-          <nav className="inline-flex items-center bg-white dark:bg-[#1A1A1A] p-1.5 rounded-full border border-slate-200 dark:border-white/10 shadow-xl shadow-black/5 overflow-x-auto no-scrollbar max-w-full">
+        {/* Pill Navigation - Sticky */}
+        <div className="flex justify-center mb-12 sticky top-24 z-40 px-2">
+          <nav className="inline-flex items-center bg-white/80 dark:bg-[#1A1A1A]/80 backdrop-blur-xl p-1.5 rounded-full border border-slate-200 dark:border-white/10 shadow-xl shadow-black/5 overflow-x-auto no-scrollbar max-w-full">
             {legalLinks.map((link) => (
               <Link 
                 key={link.href}
@@ -139,7 +130,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="flex flex-col lg:flex-row gap-10 lg:gap-16 items-start">
           {/* Navegación Lateral Interna */}
-          <aside className="hidden lg:block w-64 flex-shrink-0 sticky top-28">
+          <aside className="hidden lg:block w-64 flex-shrink-0 sticky top-44">
             <h5 className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500 mb-6 ml-1">Contenido</h5>
             <nav className="flex flex-col space-y-4 text-sm border-l-2 border-slate-100 dark:border-white/5">
               {sections.map((section) => (
@@ -165,7 +156,7 @@ export default function PrivacyPolicyPage() {
                   </h1>
                   <div className="flex items-center justify-center md:justify-start gap-4 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest mt-4">
                     <Calendar className="w-4 h-4 text-primary/60" />
-                    <span>Última actualización: <strong className="text-slate-900 dark:text-slate-200 ml-1">26 de julio de 2024</strong></span>
+                    <span>Última actualización: <strong className="text-slate-900 dark:text-slate-200 ml-1">19 de febrero de 2026</strong></span>
                   </div>
                 </div>
                 <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 hover:bg-primary hover:text-white hover:border-primary transition-all">
@@ -188,8 +179,35 @@ export default function PrivacyPolicyPage() {
                   </div>
                 </div>
 
-                {/* Rest of sections following the same style... */}
+                {/* Rest of sections here... */}
               </section>
+
+              {/* Premium Support CTA (Dark Theme) */}
+              <div className="mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
+                <h3 className="font-headline text-3xl md:text-5xl text-white mb-4 md:mb-6 relative z-10 font-bold px-4">¿Aún tienes dudas?</h3>
+                <p className="text-slate-400 max-w-2xl mx-auto mb-8 md:mb-10 relative z-10 text-base md:text-xl font-medium leading-relaxed px-4">
+                  Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
+                </p>
+                
+                <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10 px-4 items-center">
+                  <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
+                    <Link href="/contact" className="flex items-center gap-2">
+                      <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                      Hablar con Soporte
+                    </Link>
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    size="lg"
+                    className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
+                    asChild
+                  >
+                    <Link href="/customer-service">
+                      Ver Ayuda General
+                    </Link>
+                  </Button>
+                </div>
+              </div>
             </div>
           </article>
         </div>

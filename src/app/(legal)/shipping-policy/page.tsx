@@ -64,18 +64,25 @@ export default function ShippingPolicyPage() {
     doc.setFontSize(14);
     doc.setTextColor(0, 0, 0);
     doc.text('Florería Florarte', margin, cursorY);
+    cursorY += 8;
+
+    doc.setFontSize(10);
+    doc.text('Última actualización: 19 de febrero de 2026', margin, cursorY);
+    doc.setLineWidth(0.5);
+    cursorY += 5;
+    doc.line(margin, cursorY, pageWidth - margin, cursorY);
     cursorY += 10;
 
     const policies = [
-      { title: '1. Cobertura', content: 'Entrega a domicilio en Tequila, Jalisco y municipios de la Región Valles. Zonas externas previa consulta.' },
-      { title: '2. Horarios', content: 'Bloques de tiempo estimados según tráfico, clima y demanda. No se garantizan horarios exactos.' },
-      { title: '3. Costos', content: 'Calculados automáticamente según dirección y CP. Cargos extra en zonas remotas informados previamente.' },
-      { title: '4. Proceso', content: 'Responsabilidad del cliente dar datos exactos. Si no se concreta la entrega por ausencia, hay costo de re-envío.' },
-      { title: '5. Sustituciones', content: 'Por estacionalidad, se pueden usar flores de igual o mayor valor conservando el estilo original.' },
+      { title: '1. Cobertura de Entrega', content: 'Florería Florarte ofrece servicio de entrega a domicilio en Tequila, Jalisco, y en los municipios que conforman la Región Valles. Para envíos fuera de esta zona, será necesario consultar previamente disponibilidad y costos adicionales.' },
+      { title: '2. Horarios de Entrega', content: 'Los horarios se realizan en bloques estimados. Aunque realizamos nuestro mayor esfuerzo por cumplir el horario elegido, este puede verse afectado por factores externos como tráfico, clima o alta demanda.' },
+      { title: '3. Costos de Envío', content: 'Calculados automáticamente durante el proceso de compra con base en la dirección exacta y zona de cobertura.' },
+      { title: '4. Proceso de Entrega', content: 'Es responsabilidad del cliente proporcionar información completa y correcta. En caso de ausencia del destinatario, intentaremos contactarlo.' },
+      { title: '5. Sustitución de Productos', content: 'Debido a la estacionalidad, en ocasiones podrá ser necesario realizar sustituciones por flores de igual o mayor valor conservando el estilo original.' },
       { title: '6. Responsabilidad', content: 'No somos responsables por retrasos ajenos (accidentes, desastres naturales, fallas de terceros).' },
-      { title: '7. Alta Demanda', content: 'En fechas como San Valentín o Día de las Madres se recomienda pedir con anticipación.' },
-      { title: '8. Confirmación', content: 'La entrega es oficial al ser recibida por el destinatario o una persona autorizada.' },
-      { title: '9. Soporte', content: 'Email: soporte@floreriaflorarte.com | Atención personalizada disponible.' }
+      { title: '7. Temporadas de Alta Demanda', content: 'En fechas como San Valentín o Día de las Madres, se recomienda pedir con anticipación ya que los horarios de entrega podrán ampliarse.' },
+      { title: '8. Confirmación de Entrega', content: 'La entrega es oficial al ser recibida por el destinatario o una persona autorizada en el domicilio.' },
+      { title: '9. Aclaraciones y Soporte', content: 'Email: soporte@floreriaflorarte.com | Atención personalizada disponible.' }
     ];
 
     policies.forEach(p => {
@@ -100,7 +107,7 @@ export default function ShippingPolicyPage() {
       <Header />
       
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-16 flex-grow w-full">
-        {/* Pill Navigation */}
+        {/* Pill Navigation - Sticky */}
         <div className="flex justify-center mb-12 sticky top-24 z-40 px-2">
           <nav className="inline-flex items-center bg-white/80 dark:bg-[#1A1A1A]/80 backdrop-blur-xl p-1.5 rounded-full border border-slate-200 dark:border-white/10 shadow-xl shadow-black/5 overflow-x-auto no-scrollbar max-w-full">
             {legalLinks.map((link) => (
@@ -127,7 +134,7 @@ export default function ShippingPolicyPage() {
               <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white leading-tight tracking-tight text-balance">
                 Políticas de <span className="italic text-primary">Envío</span>
               </h1>
-              <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mt-4">Última actualización: 2024</p>
+              <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mt-4">Actualización: 19 de febrero de 2026</p>
             </div>
             <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 bg-white dark:bg-zinc-900">
               <Download className="w-4 h-4" />
@@ -152,16 +159,16 @@ export default function ShippingPolicyPage() {
               <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">Horarios aproximados según bloques seleccionados. Pueden variar por tráfico, clima o alta demanda.</p>
             </section>
 
-            {/* CTA Final */}
-            <div className="mt-16 md:mt-20 p-8 md:p-16 bg-slate-900 dark:bg-zinc-900 rounded-[2rem] md:rounded-[3rem] text-center relative overflow-hidden shadow-2xl">
-              <h3 className="font-headline text-2xl md:text-4xl text-white mb-4 md:mb-6 relative z-10 font-bold px-4">¿Aún tienes dudas?</h3>
-              <p className="text-slate-400 max-w-xl mx-auto mb-8 md:mb-10 relative z-10 text-sm md:text-lg font-medium leading-relaxed px-4">
+            {/* Premium Support CTA (Dark Theme) */}
+            <div className="mt-16 md:mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
+              <h3 className="font-headline text-3xl md:text-5xl text-white mb-4 md:mb-6 relative z-10 font-bold px-4">¿Aún tienes dudas?</h3>
+              <p className="text-slate-400 max-w-2xl mx-auto mb-8 md:mb-10 relative z-10 text-base md:text-xl font-medium leading-relaxed px-4">
                 Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center relative z-10 px-4">
-                <Button asChild size="lg" className="h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 gap-3 group">
-                  <Link href="/contact">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10 px-4 items-center">
+                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
+                  <Link href="/contact" className="flex items-center gap-2">
                     <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
                     Hablar con Soporte
                   </Link>
@@ -169,7 +176,7 @@ export default function ShippingPolicyPage() {
                 <Button 
                   variant="outline"
                   size="lg"
-                  className="h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 gap-3 bg-transparent"
+                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
                   asChild
                 >
                   <Link href="/customer-service">

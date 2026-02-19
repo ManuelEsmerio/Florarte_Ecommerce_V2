@@ -4,18 +4,17 @@ import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { 
-  ChevronRight, 
   ArrowRight, 
   ShieldCheck, 
   Scale, 
   Image as ImageIcon, 
   Flower2, 
   Truck, 
-  History,
   ArrowUp,
   Download,
   Undo2,
-  FileText
+  FileText,
+  MessageCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -37,7 +36,7 @@ export default function TermsAndConditionsPage() {
     doc.setTextColor(0, 0, 0);
     doc.text('Términos y Condiciones de Uso', 20, 35);
     doc.setFontSize(10);
-    doc.text('Actualizado: 26 de julio de 2024', 20, 45);
+    doc.text('Actualizado: 19 de febrero de 2026', 20, 45);
     doc.setLineWidth(0.5);
     doc.line(20, 50, 190, 50);
     doc.setFontSize(11);
@@ -71,9 +70,9 @@ export default function TermsAndConditionsPage() {
       <Header />
       
       <main className="flex-grow max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-16 w-full">
-        {/* Navegación tipo Cápsula */}
-        <div className="flex justify-center mb-12">
-          <nav className="inline-flex items-center bg-white dark:bg-[#1A1A1A] p-1.5 rounded-full border border-slate-200 dark:border-white/10 shadow-xl shadow-black/5 overflow-x-auto no-scrollbar max-w-full">
+        {/* Pill Navigation - Sticky */}
+        <div className="flex justify-center mb-12 sticky top-24 z-40 px-2">
+          <nav className="inline-flex items-center bg-white/80 dark:bg-[#1A1A1A]/80 backdrop-blur-xl p-1.5 rounded-full border border-slate-200 dark:border-white/10 shadow-xl shadow-black/5 overflow-x-auto no-scrollbar max-w-full">
             {legalLinks.map((link) => (
               <Link 
                 key={link.href}
@@ -100,7 +99,7 @@ export default function TermsAndConditionsPage() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
-              Última actualización: 26 de julio de 2024
+              Actualización: 19 de febrero de 2026
             </div>
             
             <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-6 leading-tight tracking-tight text-balance">
@@ -120,7 +119,7 @@ export default function TermsAndConditionsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           
           {/* Navegación Lateral Interna */}
-          <aside className="lg:col-span-4 sticky top-28 hidden lg:block animate-fade-in">
+          <aside className="lg:col-span-4 sticky top-44 hidden lg:block animate-fade-in">
             <div className="space-y-8">
               <div className="bg-white dark:bg-[#1A1A1A] border border-slate-100 dark:border-white/5 p-8 rounded-[2rem] shadow-xl shadow-black/5">
                 <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-[0.2em] mb-8 border-b border-slate-50 dark:border-white/5 pb-4">
@@ -148,7 +147,7 @@ export default function TermsAndConditionsPage() {
                   ¿Necesitas ayuda legal?
                 </h4>
                 <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                  Nuestro equipo de atención al cliente está disponible para resolver cualquier duda sobre estos términos.
+                  Nuestro equipo de atención al cliente está disponible para resolver cualquier duda.
                 </p>
                 <Button variant="link" className="p-0 h-auto font-bold gap-2 group text-primary" asChild>
                   <Link href="/contact">
@@ -187,7 +186,7 @@ export default function TermsAndConditionsPage() {
                   <div className="absolute top-0 left-0 w-1.5 h-full bg-primary/40"></div>
                   <ShieldCheck className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0 mt-1" />
                   <p className="text-xs md:text-sm italic text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                    Recomendamos utilizar contraseñas seguras y únicas. Usted es responsable de todas las transacciones realizadas bajo su identidad de acceso.
+                    Recomendamos utilizar contraseñas seguras y únicas. Usted es responsable de todas las transacciones realizadas bajo su identidad.
                   </p>
                 </div>
               </div>
@@ -257,6 +256,33 @@ export default function TermsAndConditionsPage() {
                 </div>
               </div>
             </section>
+
+            {/* Premium Support CTA (Dark Theme) */}
+            <div className="mt-16 md:mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
+              <h3 className="font-headline text-3xl md:text-5xl text-white mb-4 md:mb-6 relative z-10 font-bold px-4">¿Aún tienes dudas?</h3>
+              <p className="text-slate-400 max-w-2xl mx-auto mb-8 md:mb-10 relative z-10 text-base md:text-xl font-medium leading-relaxed px-4">
+                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
+              </p>
+              
+              <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10 px-4 items-center">
+                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
+                  <Link href="/contact" className="flex items-center gap-2">
+                    <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                    Hablar con Soporte
+                  </Link>
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="lg"
+                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
+                  asChild
+                >
+                  <Link href="/customer-service">
+                    Ver Ayuda General
+                  </Link>
+                </Button>
+              </div>
+            </div>
 
           </article>
         </div>
