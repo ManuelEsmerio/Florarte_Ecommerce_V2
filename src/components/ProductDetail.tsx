@@ -40,6 +40,30 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
         }
     };
 
+    const handleShare = async () => {
+        const shareUrl = `${window.location.origin}/products/${product.slug}`;
+        const shareData = {
+            title: product.name,
+            text: `Mira este hermoso arreglo en Florarte: ${product.name}`,
+            url: shareUrl,
+        };
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                await navigator.clipboard.writeText(shareUrl);
+                toast({
+                    title: "¡Enlace copiado!",
+                    description: "Se ha copiado el enlace al portapapeles.",
+                    variant: "success"
+                });
+            }
+        } catch (error) {
+            console.error("Error al compartir:", error);
+        }
+    };
+
     const handleAddToCart = async () => {
         if (!globalDateString || globalDateString.includes('No especificada')) {
             toast({ title: '¡Un momento!', description: 'Por favor, selecciona una fecha de envío.', variant: 'info'});
@@ -108,7 +132,14 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                                 <h1 className="text-3xl lg:text-4xl font-headline font-bold text-foreground leading-tight">{product.name}</h1>
                                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">SKU: {selectedVariant?.code || product.code}</p>
                             </div>
-                            <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground shrink-0 hover:bg-primary/10 hover:text-primary transition-colors duration-300"><Share2 className="h-5 w-5"/></Button>
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-10 w-10 text-muted-foreground shrink-0 hover:bg-primary/10 hover:text-primary transition-colors duration-300"
+                                onClick={handleShare}
+                            >
+                                <Share2 className="h-5 w-5"/>
+                            </Button>
                         </div>
                         
                         <div className="flex items-baseline gap-3">
