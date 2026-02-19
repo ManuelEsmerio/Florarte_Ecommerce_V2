@@ -1,9 +1,8 @@
-// src/app/categories/[slug]/category-page-client.tsx
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { ProductCard } from '@/components/ProductCard';
-import type { Product, ProductCategory, Occasion, Announcement, Tag } from '@/lib/definitions';
+import type { Product, ProductCategory, Occasion, Announcement, Tag, ProductRow } from '@/lib/definitions';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import {
@@ -21,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { AdCard } from '@/components/AdCard';
-import { Search, Loader2, Filter, SlidersHorizontal, X } from 'lucide-react';
+import { Search, Loader2, Filter, SlidersHorizontal, X, LayoutGrid } from 'lucide-react';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import {
   Select,
@@ -30,13 +29,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetClose,
+  SheetFooter
+} from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useSearchParams } from 'next/navigation';
 
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
-const PRODUCT_LIMIT = 999; // Set a high limit to fetch all products for client-side filtering
+const PRODUCT_LIMIT = 999; 
 
 interface CategoryPageClientProps {
   categorySlug?: string | null;
@@ -61,7 +69,6 @@ export function CategoryPageClient({
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showFilters, setShowFilters] = useState(false); 
 
   const fetchInitialData = useCallback(async () => {
     setIsLoading(true);
@@ -105,7 +112,7 @@ export function CategoryPageClient({
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<SortOption>('recommended');
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<ProductRow | null>(null);
 
   const { currentCategory, subcategories } = useMemo(() => {
     let currentCategory: ProductCategory | null = null;
@@ -258,7 +265,7 @@ export function CategoryPageClient({
   };
 
   const itemsWithAds = useMemo(() => {
-    if (pageType !== 'all' || announcements.length === 0) {
+    if (announcements.length === 0) {
       return filteredClientProducts;
     }
   
@@ -269,24 +276,21 @@ export function CategoryPageClient({
     for (let i = 0; i < filteredClientProducts.length; i++) {
       items.push(filteredClientProducts[i]);
       
-      if ((i + 1) % 6 === 0 && adIndex < shuffledAds.length) {
+      if ((i + 1) % 8 === 0 && adIndex < shuffledAds.length) {
         const ad = shuffledAds[adIndex];
         items.push({ 
           isAd: true, 
-          adDetails: {
-            ...ad,
-            size: adIndex === 0 ? 'double' : 'single' 
-          } 
+          adDetails: { ...ad, size: 'double' } 
         });
         adIndex++;
       }
     }
     
     return items;
-  }, [filteredClientProducts, pageType, announcements]);
+  }, [filteredClientProducts, announcements]);
 
 
-  const handleQuickViewOpen = (product: Product) => {
+  const handleQuickViewOpen = (product: ProductRow) => {
     setSelectedProduct(product);
     setIsQuickViewOpen(true);
   };
@@ -312,217 +316,193 @@ export function CategoryPageClient({
     }
     return {
       pageTitle: 'Todos los Productos',
-      pageDescription: 'Descubre toda la magia floral en un solo lugar. Explora nuestra colección completa de flores, arreglos y detalles que transforman cada momento en especial.'
+      pageDescription: 'Descubre toda la magia floral en un solo lugar. Explora nuestra colección completa de flores y detalles.'
     }
   }, [pageType, currentCategory, currentOccasion]);
 
+  const FiltersContent = () => (
+    <div className="space-y-8">
+        <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+                placeholder="Buscar por nombre..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 h-12 rounded-xl"
+            />
+        </div>
+      
+        {pageType === 'all' && (
+            <div className="space-y-4">
+                <h3 className="font-bold uppercase text-muted-foreground text-xs tracking-widest">Categoría</h3>
+                <div className="space-y-3">
+                    {mainCategories.map(cat => (
+                        <div key={cat.id}>
+                            <div className="flex items-center space-x-2">
+                                <Checkbox id={cat.slug} checked={selectedCategories.includes(cat.slug)} onCheckedChange={() => handleCategoryChange(cat.slug)} />
+                                <Label htmlFor={cat.slug} className="font-semibold text-sm">{cat.name}</Label>
+                            </div>
+                            {getSubcategories(cat.id).length > 0 && (
+                                <div className="pl-6 mt-3 space-y-3">
+                                    {getSubcategories(cat.id).map(sub => (
+                                        <div key={sub.id} className="flex items-center space-x-2">
+                                            <Checkbox id={sub.slug} checked={selectedCategories.includes(sub.slug)} onCheckedChange={() => handleCategoryChange(sub.slug)} />
+                                            <Label htmlFor={sub.slug} className="font-normal text-sm text-muted-foreground">{sub.name}</Label>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            </div>
+        )}
+
+        <div>
+          <h3 className="font-bold uppercase text-muted-foreground text-xs tracking-widest mb-6">Precio Máximo</h3>
+          <Slider
+              max={maxPrice}
+              step={50}
+              value={priceRange}
+              onValueChange={(value) => setPriceRange(value as [number])}
+              className="py-4"
+          />
+          <div className="flex justify-between text-sm font-bold text-primary mt-2">
+              <span>$0</span>
+              <span>${priceRange[0]}</span>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+            <h3 className="font-bold uppercase text-muted-foreground text-xs tracking-widest">Ocasión</h3>
+            <div className="flex flex-wrap gap-2">
+                {allOccasions.map(occ => (
+                    <Button
+                        key={occ.id}
+                        variant={selectedOccasions.includes(occ.slug) ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => handleOccasionChange(occ.slug)}
+                        className="rounded-full h-9 px-4"
+                    >
+                        {occ.name}
+                    </Button>
+                ))}
+            </div>
+        </div>
+
+        <div className="space-y-4">
+            <h3 className="font-bold uppercase text-muted-foreground text-xs tracking-widest">Etiquetas</h3>
+            <div className="grid grid-cols-2 gap-3">
+                {allTags.map(tag => (
+                    <div key={tag.id} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-secondary/50 transition-colors">
+                        <Checkbox id={`tag-${tag.id}`} checked={selectedTags.includes(tag.name)} onCheckedChange={() => handleTagChange(tag.name)} />
+                        <Label htmlFor={`tag-${tag.id}`} className="font-medium text-xs">{tag.name}</Label>
+                    </div>
+                ))}
+            </div>
+        </div>
+    </div>
+  );
+
   return (
     <>
-      <div className="container mx-auto px-4 py-8 md:px-6 md:py-12">
-           <Breadcrumb className="mb-8">
+      <div className="container mx-auto px-4 py-6 md:px-6 md:py-12">
+           <Breadcrumb className="mb-6 md:mb-10 hidden md:flex">
                 <BreadcrumbList>
-                    <BreadcrumbItem>
-                        <BreadcrumbLink href="/">Inicio</BreadcrumbLink>
-                    </BreadcrumbItem>
+                    <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>
                     <BreadcrumbSeparator />
-                    {isLoading ? (
-                        <BreadcrumbItem>
-                            <Skeleton className="h-5 w-32" />
-                        </BreadcrumbItem>
-                    ) : pageType === 'category' && currentCategory ? (
-                        <>
-                            <BreadcrumbItem>
-                                <BreadcrumbLink href="/products/all">Productos</BreadcrumbLink>
-                            </BreadcrumbItem>
-                            <BreadcrumbSeparator />
-                            <BreadcrumbItem>
-                                <BreadcrumbPage>{currentCategory.name}</BreadcrumbPage>
-                            </BreadcrumbItem>
-                        </>
-                    ) : pageType === 'occasion' && currentOccasion ? (
-                        <>
-                            <BreadcrumbItem>
-                                <BreadcrumbPage>Ocasiones</BreadcrumbPage>
-                            </BreadcrumbItem>
-                             <BreadcrumbSeparator />
-                            <BreadcrumbItem>
-                                <BreadcrumbPage>{currentOccasion.name}</BreadcrumbPage>
-                            </BreadcrumbItem>
-                        </>
+                    {pageType === 'category' && currentCategory ? (
+                        <><BreadcrumbItem><BreadcrumbLink href="/products/all">Productos</BreadcrumbLink></BreadcrumbItem>
+                        <BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>{currentCategory.name}</BreadcrumbPage></BreadcrumbItem></>
                     ) : (
-                        <BreadcrumbItem>
-                            <BreadcrumbPage>Todos los Productos</BreadcrumbPage>
-                        </BreadcrumbItem>
+                        <BreadcrumbItem><BreadcrumbPage>Catálogo</BreadcrumbPage></BreadcrumbItem>
                     )}
                 </BreadcrumbList>
             </Breadcrumb>
           
-          <div className="text-center md:text-left mb-8">
-            <h1 className="text-3xl font-bold tracking-tight font-headline mb-2 animate-fade-in-up">
-                {isLoading ? <Skeleton className="h-9 w-3/4" /> : pageTitle}
+          <div className="mb-8 md:mb-12">
+            <h1 className="text-3xl md:text-5xl font-bold tracking-tight font-headline mb-3 text-center md:text-left animate-fade-in-up">
+                {isLoading ? <Skeleton className="h-10 w-2/3 mx-auto md:mx-0" /> : pageTitle}
             </h1>
-            <div className="text-muted-foreground text-sm max-w-3xl mx-auto md:mx-0">
-                 {isLoading ? <div className="space-y-1"><Skeleton className="h-4 w-full mt-2" /><Skeleton className="h-4 w-2/3 mt-1" /></div> : <p>{pageDescription}</p>}
-            </div>
+            <p className="text-muted-foreground text-sm md:text-lg max-w-3xl text-center md:text-left mx-auto md:mx-0 leading-relaxed">
+                 {isLoading ? <Skeleton className="h-4 w-full mt-2" /> : pageDescription}
+            </p>
           </div>
 
-          <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-              <div className="flex items-center gap-4 w-full md:w-auto">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8 sticky top-20 z-30 bg-background/95 backdrop-blur-md py-4 -mx-4 px-4 md:static md:bg-transparent md:py-0 md:px-0 md:mx-0">
+              <div className="flex items-center gap-3 w-full md:w-auto">
                   <Select value={sortOption} onValueChange={(value) => setSortOption(value as SortOption)}>
-                      <SelectTrigger className="w-full md:w-[280px]">
+                      <SelectTrigger className="flex-1 md:w-[240px] h-11 md:h-10 rounded-xl">
                           <SelectValue placeholder="Ordenar por..." />
                       </SelectTrigger>
                       <SelectContent>
-                          <SelectItem value="recommended">Productos recomendados</SelectItem>
+                          <SelectItem value="recommended">Destacados</SelectItem>
                           <SelectItem value="price-asc">Precio: Menor a mayor</SelectItem>
                           <SelectItem value="price-desc">Precio: Mayor a menor</SelectItem>
                       </SelectContent>
                   </Select>
-                   <Button variant="outline" className="h-9" onClick={() => setShowFilters(!showFilters)}>
-                      <SlidersHorizontal className="mr-2 h-4 w-4" />
-                      Filtros
-                  </Button>
+                  
+                  <Sheet>
+                    <SheetTrigger asChild>
+                        <Button variant="outline" className="h-11 md:h-10 px-4 rounded-xl flex items-center gap-2 font-bold">
+                            <SlidersHorizontal className="w-4 h-4" />
+                            <span>Filtros</span>
+                        </Button>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0 border-none shadow-2xl">
+                        <SheetHeader className="p-6 border-b">
+                            <SheetTitle className="text-2xl font-headline font-bold flex items-center gap-3">
+                                <Filter className="w-6 h-6 text-primary" />
+                                Filtrar Catálogo
+                            </SheetTitle>
+                        </SheetHeader>
+                        <div className="flex-grow overflow-y-auto px-6 py-8">
+                            <FiltersContent />
+                        </div>
+                        <SheetFooter className="p-6 border-t mt-auto">
+                            <SheetClose asChild>
+                                <Button className="w-full h-14 rounded-2xl text-lg font-bold">Ver Resultados</Button>
+                            </SheetClose>
+                        </SheetFooter>
+                    </SheetContent>
+                  </Sheet>
               </div>
-              <div className="flex items-center gap-2 flex-wrap justify-end w-full md:w-auto">
-                <div className="text-sm font-medium text-muted-foreground w-full md:w-auto text-right">
-                  {isLoading ? <div><Skeleton className="h-5 w-24" /></div> : `${filteredClientProducts.length} productos`}
-                </div>
+              <div className="hidden md:block text-sm font-bold text-muted-foreground">
+                {isLoading ? <Skeleton className="h-5 w-24" /> : `${filteredClientProducts.length} arreglos encontrados`}
               </div>
           </div>
 
-        
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            {showFilters && (
-              <aside className="md:col-span-1 animate-fade-in-up">
-                <h2 className="text-xl font-bold font-headline flex items-center gap-2 mb-6">
-                    <Filter className="w-5 h-5 text-primary"/>
-                    Filtrar
-                </h2>
-
-                {isLoading ? (
-                    <div className="space-y-8">
-                        <Skeleton className="h-10 w-full" />
-                        {Array.from({ length: 3 }).map((_, i) => (
-                             <div className="space-y-4" key={i}>
-                                <Skeleton className="h-5 w-1/3" />
-                                <div className="space-y-3 pl-2">
-                                    <Skeleton className="h-5 w-full" />
-                                    <Skeleton className="h-5 w-full" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                <div className="space-y-8">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            placeholder="Buscar por nombre..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-10"
-                        />
-                    </div>
-                  
-                    {pageType === 'all' && (
-                        <div className="space-y-4">
-                            <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Categoría</h3>
-                            <div className="space-y-2">
-                                {mainCategories.map(cat => (
-                                    <div key={cat.id}>
-                                        <div className="flex items-center space-x-2">
-                                            <Checkbox id={cat.slug} checked={selectedCategories.includes(cat.slug)} onCheckedChange={() => handleCategoryChange(cat.slug)} />
-                                            <Label htmlFor={cat.slug} className="font-semibold">{cat.name}</Label>
-                                        </div>
-                                        {getSubcategories(cat.id).length > 0 && (
-                                            <div className="pl-6 mt-2 space-y-2">
-                                                {getSubcategories(cat.id).map(sub => (
-                                                    <div key={sub.id} className="flex items-center space-x-2">
-                                                        <Checkbox id={sub.slug} checked={selectedCategories.includes(sub.slug)} onCheckedChange={() => handleCategoryChange(sub.slug)} />
-                                                        <Label htmlFor={sub.slug} className="font-normal text-sm">{sub.name}</Label>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    <div>
-                      <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider mb-4">Precio</h3>
-                      <Slider
-                          max={maxPrice}
-                          step={50}
-                          value={priceRange}
-                          onValueChange={(value) => setPriceRange(value as [number])}
-                      />
-                      <div className="flex justify-between text-sm text-muted-foreground mt-2">
-                          <span>$0</span>
-                          <span>${priceRange[0]}</span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                        <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Ocasión</h3>
-                        <div className="flex flex-wrap gap-2">
-                            {allOccasions.map(occ => (
-                                <Button
-                                    key={occ.id}
-                                    variant={selectedOccasions.includes(occ.slug) ? 'default' : 'outline'}
-                                    size="sm"
-                                    onClick={() => handleOccasionChange(occ.slug)}
-                                    className="rounded-full"
-                                >
-                                    {occ.name}
-                                </Button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="space-y-3">
-                        <h3 className="font-semibold uppercase text-muted-foreground text-sm tracking-wider">Etiquetas</h3>
-                        <div className="space-y-2">
-                            {allTags.map(tag => (
-                                <div key={tag.id} className="flex items-center space-x-2">
-                                    <Checkbox id={`tag-${tag.id}`} checked={selectedTags.includes(tag.name)} onCheckedChange={() => handleTagChange(tag.name)} />
-                                    <Label htmlFor={`tag-${tag.id}`} className="font-normal">{tag.name}</Label>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+        <div className="min-h-[400px]">
+             {isLoading ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
+                    {Array.from({ length: 8 }).map((_, index) => <ProductCardSkeleton key={index} />)}
                 </div>
-                )}
-              </aside>
+             ) : itemsWithAds.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
+                   {itemsWithAds.map((item, index) => 
+                       'isAd' in item && item.isAd ? (
+                        <AdCard key={`ad-${index}`} ad={item.adDetails} className="hidden lg:flex" />
+                       ) : 'slug' in item ? (
+                        <ProductCard 
+                          key={item.id} 
+                          product={item as any} 
+                          index={index}
+                          onQuickViewOpen={handleQuickViewOpen}
+                          variant="compact"
+                        />
+                       ) : null
+                    )}
+                </div>
+             ) : (
+              <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in">
+                <div className="p-6 bg-muted rounded-full mb-6">
+                    <Search className="w-12 h-12 text-muted-foreground/40" />
+                </div>
+                <h3 className="text-xl font-bold mb-2">No encontramos resultados</h3>
+                <p className="text-muted-foreground max-w-xs mx-auto">Intenta ajustar los filtros o busca con palabras más generales.</p>
+                <Button variant="link" className="mt-4" onClick={() => { setSearchTerm(''); setPriceRange([maxPrice]); setSelectedCategories([]); setSelectedOccasions([]); setSelectedTags([]); }}>Limpiar todos los filtros</Button>
+              </div>
             )}
-            <div className={cn("transition-all duration-300", showFilters ? "md:col-span-3" : "md:col-span-4")}>
-                 {isLoading ? (
-                    <div className={cn("product-grid", !showFilters && 'product-grid-4-cols')}>
-                        {Array.from({ length: 9 }).map((_, index) => <ProductCardSkeleton key={index} />)}
-                    </div>
-                 ) : itemsWithAds.length > 0 ? (
-                    <div className={cn("product-grid", !showFilters && 'product-grid-4-cols')}>
-                       {itemsWithAds.map((item, index) => 
-                           'isAd' in item && item.isAd ? (
-                            <AdCard key={`ad-${index}`} ad={item.adDetails} />
-                           ) : 'slug' in item ? (
-                            <ProductCard 
-                              key={item.slug} 
-                              product={item} 
-                              index={index}
-                              onQuickViewOpen={handleQuickViewOpen}
-                            />
-                           ) : null
-                        )}
-                    </div>
-                 ) : (
-                  <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground animate-fade-in py-16">
-                    <p className="text-lg">No se encontraron productos que coincidan con tu búsqueda.</p>
-                    <p className="text-sm">Intenta ajustar los filtros o explorar la categoría completa.</p>
-                  </div>
-                )}
-            </div>
         </div>
       </div>
       {selectedProduct && (

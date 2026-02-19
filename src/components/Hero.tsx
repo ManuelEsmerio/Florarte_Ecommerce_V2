@@ -1,11 +1,9 @@
-// src/components/Hero.tsx
 'use client';
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { ShippingDateSelector } from './ShippingDateSelector';
-import { Card, CardContent } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
 import * as React from 'react';
@@ -21,7 +19,7 @@ const slides = [
         dataAiHint: 'vibrant flower arrangement'
     },
     {
-        src: 'https://placehold.co/1920x800.png',
+        src: 'https://picsum.photos/seed/hero2/1920/1080',
         alt: 'Regalos y complementos para cumpleaños',
         title: 'Envía Alegría Hoy Mismo',
         description: 'Sorprende a esa persona especial con un detalle inolvidable. Envío el mismo día disponible.',
@@ -30,12 +28,12 @@ const slides = [
         dataAiHint: 'birthday gifts flowers'
     },
     {
-        src: 'https://placehold.co/1920x800.png',
+        src: 'https://picsum.photos/seed/hero3/1920/1080',
         alt: 'Ramos de rosas para aniversarios',
         title: 'Celebra el Amor y la Amistad',
         description: 'Nuestros ramos y arreglos son el lenguaje perfecto para expresar tus sentimientos.',
         buttonText: 'Ver Ramos de Amor',
-        buttonLink: '/categories/amor',
+        buttonLink: '/categories/ramos-florales',
         dataAiHint: 'romantic roses bouquet'
     }
 ];
@@ -46,7 +44,7 @@ export const Hero = () => {
   );
 
   return (
-    <section className="relative w-full bg-secondary text-white">
+    <section className="relative w-full bg-secondary overflow-hidden">
       <Carousel
         plugins={[plugin.current]}
         className="w-full"
@@ -56,25 +54,24 @@ export const Hero = () => {
         <CarouselContent>
           {slides.map((slide, index) => (
             <CarouselItem key={index}>
-              <div className="relative h-[60vh] lg:h-[70vh]">
+              <div className="relative h-[70vh] md:h-[60vh] lg:h-[75vh]">
                 <Image
                   src={slide.src}
                   alt={slide.alt}
-                  layout="fill"
-                  objectFit="cover"
-                  className="brightness-90"
+                  fill
+                  className="object-cover brightness-75 md:brightness-90"
                   priority={index === 0}
                   data-ai-hint={slide.dataAiHint}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4">
-                  <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold font-headline leading-tight mb-4 animate-fade-in-up text-shadow-lg">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 md:from-black/40" />
+                <div className="relative z-10 h-full container mx-auto px-4 flex flex-col items-center justify-center text-center">
+                  <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold font-headline leading-tight mb-4 animate-fade-in-up text-white text-shadow-lg max-w-4xl">
                     {slide.title}
                   </h1>
-                  <p className="text-lg sm:text-xl text-white/90 max-w-2xl mx-auto mb-8 animate-fade-in-up text-shadow-md" style={{ animationDelay: '150ms' }}>
+                  <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-8 animate-fade-in-up text-shadow-md px-4" style={{ animationDelay: '150ms' }}>
                     {slide.description}
                   </p>
-                  <Button asChild size="lg" className="animate-fade-in-up" style={{ animationDelay: '300ms' }}>
+                  <Button asChild size="lg" className="h-12 md:h-14 px-8 rounded-2xl font-bold text-lg animate-fade-in-up active:scale-95 transition-transform" style={{ animationDelay: '300ms' }}>
                     <Link href={slide.buttonLink}>{slide.buttonText}</Link>
                   </Button>
                 </div>
@@ -82,13 +79,14 @@ export const Hero = () => {
             </CarouselItem>
           ))}
         </CarouselContent>
-        <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/30 hover:bg-black/50 border-white/50" />
-        <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/30 hover:bg-black/50 border-white/50" />
+        <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
+        <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
       </Carousel>
 
-      <div className="bg-transparent w-full -mt-20 relative z-20">
+      <div className="absolute bottom-0 left-0 w-full z-30 transform translate-y-1/2 md:translate-y-1/2">
         <ShippingDateSelector />
       </div>
+      <div className="h-16 md:h-20 bg-background" /> {/* Spacer for the selector */}
     </section>
   );
 };

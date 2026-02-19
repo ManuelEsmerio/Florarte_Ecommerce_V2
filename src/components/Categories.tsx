@@ -1,4 +1,3 @@
-// src/components/Categories.tsx
 'use client';
 
 import Link from 'next/link';
@@ -27,48 +26,54 @@ export function Categories({ categories, isLoading }: CategoriesProps) {
   }
 
   return (
-    <section className="bg-secondary py-12">
-      <div className="mx-auto px-4">
-         <h2 className="text-xl font-semibold text-center mb-8">Entregas el mismo día, de lunes a domingo, a todo la Región Valles</h2>
+    <section className="bg-secondary/20 py-12 md:py-20">
+      <div className="container mx-auto px-4">
+         <div className="text-center mb-10 md:mb-16">
+            <h2 className="text-2xl md:text-4xl font-bold font-headline mb-4">Explora Nuestras Colecciones</h2>
+            <p className="text-muted-foreground text-sm md:text-lg max-w-2xl mx-auto">Entregas el mismo día, de lunes a domingo, en Tequila y toda la Región Valles.</p>
+         </div>
+        
         <Carousel
           opts={{
             align: 'start',
             loop: false,
+            skipSnaps: true
           }}
           className="w-full"
         >
-          <CarouselContent className="-ml-4">
+          <CarouselContent className="-ml-2 md:-ml-4">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, index) => (
-                 <CarouselItem key={index} className="md:basis-1/3 lg:basis-1/4 pl-4">
-                    <Card className="overflow-hidden aspect-square rounded-xl">
-                    <Skeleton className="h-full w-full" />
+                 <CarouselItem key={index} className="basis-[70%] sm:basis-1/3 lg:basis-1/4 pl-2 md:pl-4">
+                    <Card className="overflow-hidden aspect-[4/5] rounded-3xl">
+                        <Skeleton className="h-full w-full" />
                     </Card>
                 </CarouselItem>
               ))
             ) : (
               mainCategories.map((category) => (
-                 <CarouselItem key={category.id} className="md:basis-1/3 lg:basis-1/4 pl-4">
-                    <Link href={`/categories/${category.slug}`} passHref className="group relative block h-full">
-                    <Card className="overflow-hidden text-center h-full aspect-[4/5] rounded-xl">
-                        <Image
-                            src={category.image_url || '/placehold.webp'}
-                            alt={`Colección de ${category.name}`}
-                            fill
-                            className="object-cover w-full h-full rounded-xl"
-                            data-ai-hint={category.name.toLowerCase()}
-                        />
-                        <div className="absolute inset-0 p-4 flex items-start justify-start">
-                            <h3 className="text-2xl font-bold text-white" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.5)' }}>{category.name}</h3>
-                        </div>
-                    </Card>
+                 <CarouselItem key={category.id} className="basis-[70%] sm:basis-1/3 lg:basis-1/4 pl-2 md:pl-4">
+                    <Link href={`/categories/${category.slug}`} className="group relative block h-full">
+                        <Card className="overflow-hidden h-full aspect-[4/5] rounded-3xl shadow-md transition-all duration-500 group-hover:shadow-2xl group-hover:-translate-y-2 border-none">
+                            <Image
+                                src={category.image_url || '/placehold.webp'}
+                                alt={`Colección de ${category.name}`}
+                                fill
+                                className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-110"
+                                data-ai-hint={category.name.toLowerCase()}
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-6 flex flex-col justify-end items-center text-center">
+                                <h3 className="text-2xl md:text-3xl font-bold text-white mb-1 drop-shadow-md">{category.name}</h3>
+                                <div className="h-1 w-8 bg-primary rounded-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
+                            </div>
+                        </Card>
                     </Link>
                 </CarouselItem>
               ))
             )}
           </CarouselContent>
-          <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden sm:flex" />
-          <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2 hidden sm:flex" />
+          <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden lg:flex" />
+          <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2 hidden lg:flex" />
         </Carousel>
       </div>
     </section>
