@@ -1,4 +1,3 @@
-
 'use client';
 
 import Header from '@/components/Header';
@@ -35,9 +34,9 @@ export default function TermsAndConditionsPage() {
     <div className="flex min-h-screen flex-col bg-[#FDFCFB] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-300 font-sans transition-colors duration-300">
       <Header />
       
-      <main className="flex-grow max-w-6xl mx-auto px-6 py-12 md:py-20">
+      <main className="flex-grow max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20">
         {/* Header de la página */}
-        <header className="mb-16 animate-fade-in text-center md:text-left">
+        <header className="mb-12 md:mb-16 animate-fade-in text-center md:text-left">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-widest mb-6">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
@@ -46,16 +45,16 @@ export default function TermsAndConditionsPage() {
             Última actualización: 26 de julio de 2024
           </div>
           
-          <h1 className="font-headline text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-8 leading-tight tracking-tight">
-            Términos y <br/><span className="italic text-primary">Condiciones</span> de Uso
+          <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-6 md:mb-8 leading-tight tracking-tight text-balance">
+            Términos y <br className="hidden md:block"/><span className="italic text-primary">Condiciones</span> de Uso
           </h1>
           
-          <p className="text-xl text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed font-medium">
+          <p className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed font-medium mx-auto md:mx-0">
             Bienvenido a Florería Florarte. Al acceder, navegar y realizar compras en el sitio web <span className="text-primary">floreriaflorarte.com</span>, usted acepta estos Términos y Condiciones, así como nuestras políticas de privacidad y cookies.
           </p>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           
           {/* Navegación Lateral (Sticky) */}
           <aside className="lg:col-span-4 sticky top-28 hidden lg:block animate-fade-in">
@@ -98,15 +97,15 @@ export default function TermsAndConditionsPage() {
           </aside>
 
           {/* Contenido Principal */}
-          <article className="lg:col-span-8 space-y-20 animate-fade-in-up">
+          <article className="lg:col-span-8 space-y-16 md:space-y-20 animate-fade-in-up w-full">
             
             {/* Sección 1 */}
             <section id="aceptacion" className="scroll-mt-28 group">
-              <h2 className="text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-5 mb-8">
-                <span className="text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500">01.</span>
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
+                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">01.</span>
                 Aceptación de los Términos
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+              <div className="prose prose-slate dark:prose-invert max-w-none text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
                 <p>
                   El uso del Sitio implica la aceptación plena de estos Términos. Si no está de acuerdo con ellos, deberá abstenerse de utilizar el Sitio. Nos reservamos el derecho de modificar estos términos en cualquier momento para reflejar cambios en la legislación o en nuestros servicios operativos.
                 </p>
@@ -115,18 +114,18 @@ export default function TermsAndConditionsPage() {
 
             {/* Sección 2 */}
             <section id="cuentas" className="scroll-mt-28 group">
-              <h2 className="text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-5 mb-8">
-                <span className="text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500">02.</span>
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
+                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">02.</span>
                 Cuentas de Usuario
               </h2>
               <div className="space-y-6">
-                <p className="text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
                   El Usuario es responsable de mantener la confidencialidad de su cuenta y contraseña, así como de todas las actividades realizadas desde ella. Florería Florarte se reserva el derecho de suspender o cancelar cuentas en caso de uso indebido.
                 </p>
-                <div className="flex items-start gap-5 p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/10 relative overflow-hidden group">
+                <div className="flex items-start gap-4 md:gap-5 p-5 md:p-6 bg-slate-50 dark:bg-white/5 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-white/10 relative overflow-hidden group">
                   <div className="absolute top-0 left-0 w-1.5 h-full bg-primary/40"></div>
-                  <ShieldCheck className="w-6 h-6 text-primary shrink-0 mt-1" />
-                  <p className="text-sm italic text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
+                  <ShieldCheck className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0 mt-1" />
+                  <p className="text-xs md:text-sm italic text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
                     Recomendamos utilizar contraseñas seguras y únicas. Usted es responsable de todas las transacciones realizadas bajo su identidad de acceso.
                   </p>
                 </div>
@@ -135,11 +134,11 @@ export default function TermsAndConditionsPage() {
 
             {/* Sección 3 */}
             <section id="pagos" className="scroll-mt-28 group">
-              <h2 className="text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-5 mb-8">
-                <span className="text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500">03.</span>
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
+                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">03.</span>
                 Precios, Pagos y Facturación
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none text-lg leading-relaxed text-slate-600 dark:text-slate-400 space-y-6">
+              <div className="prose prose-slate dark:prose-invert max-w-none text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 space-y-6">
                 <p>
                   Los precios se muestran en Pesos Mexicanos (MXN) e incluyen IVA. Los costos de envío se detallan antes de finalizar la compra. Nos reservamos el derecho de corregir errores tipográficos o precios incorrectos incluso después de realizada la compra.
                 </p>
@@ -151,15 +150,15 @@ export default function TermsAndConditionsPage() {
 
             {/* Sección 4 */}
             <section id="intelectual" className="scroll-mt-28 group">
-              <h2 className="text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-5 mb-8">
-                <span className="text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500">04.</span>
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
+                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">04.</span>
                 Propiedad Intelectual
               </h2>
-              <div className="flex flex-col md:flex-row gap-8 items-start">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <ImageIcon className="w-8 h-8 text-primary" />
+              <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
+                <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+                  <ImageIcon className="w-7 h-7 md:w-8 md:h-8 text-primary" />
                 </div>
-                <p className="text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
                   Todo el contenido del Sitio (diseños florales, fotografías, logotipos y textos) es propiedad de Florería Florarte o de sus licenciantes. Queda prohibida su reproducción, distribución o uso comercial no autorizado por escrito.
                 </p>
               </div>
@@ -167,16 +166,16 @@ export default function TermsAndConditionsPage() {
 
             {/* Sección 5 */}
             <section id="perecederos" className="scroll-mt-28 group">
-              <h2 className="text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-5 mb-8">
-                <span className="text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500">05.</span>
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
+                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">05.</span>
                 Productos Perecederos
               </h2>
-              <div className="bg-white dark:bg-[#1A1A1A] p-8 rounded-[2.5rem] border border-slate-100 dark:border-white/5 shadow-sm space-y-6">
-                <div className="flex items-center gap-3 text-primary font-bold">
-                  <Flower2 className="w-6 h-6" />
+              <div className="bg-white dark:bg-[#1A1A1A] p-6 md:p-8 rounded-[2rem] border border-slate-100 dark:border-white/5 shadow-sm space-y-4 md:space-y-6">
+                <div className="flex items-center gap-3 text-primary font-bold text-sm md:text-base">
+                  <Flower2 className="w-5 h-5 md:w-6 md:h-6" />
                   Naturaleza y Variación
                 </div>
-                <p className="text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
                   Nuestros productos son de naturaleza viva. Las variaciones naturales en color, tamaño y apertura de los pétalos son normales y no constituyen un defecto. Nos esforzamos por que el arreglo entregado sea lo más fiel posible a la fotografía.
                 </p>
               </div>
@@ -184,23 +183,23 @@ export default function TermsAndConditionsPage() {
 
             {/* Sección 6 */}
             <section id="envios" className="scroll-mt-28 group pb-20">
-              <h2 className="text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-5 mb-8">
-                <span className="text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500">06.</span>
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
+                <span className="text-4xl md:text-5xl font-sans italic text-primary/20 group-hover:text-primary transition-colors duration-500 shrink-0">06.</span>
                 Envíos, Entregas y Cancelaciones
               </h2>
-              <p className="text-lg leading-relaxed text-slate-600 dark:text-slate-400 mb-10">
+              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 mb-8 md:mb-10">
                 Garantizamos que sus flores lleguen en el mejor estado posible siguiendo protocolos de transporte refrigerado y manejo delicado.
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="p-8 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/10 group/item hover:border-primary/30 transition-all">
-                  <Truck className="w-8 h-8 text-primary mb-4 group-hover/item:scale-110 transition-transform" />
-                  <h4 className="font-bold mb-2">Cobertura Regional</h4>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">Servicio especializado en Tequila, Jalisco y municipios de la Región Valles.</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <div className="p-6 md:p-8 bg-slate-50 dark:bg-white/5 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-white/10 group/item hover:border-primary/30 transition-all">
+                  <Truck className="w-7 h-7 md:w-8 md:h-8 text-primary mb-4 group-hover/item:scale-110 transition-transform" />
+                  <h4 className="font-bold mb-2 text-sm md:text-base">Cobertura Regional</h4>
+                  <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Servicio especializado en Tequila, Jalisco y municipios de la Región Valles.</p>
                 </div>
-                <div className="p-8 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/10 group/item hover:border-primary/30 transition-all">
-                  <History className="w-8 h-8 text-primary mb-4 group-hover/item:scale-110 transition-transform" />
-                  <h4 className="font-bold mb-2">Plazos de Cancelación</h4>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">Cancelaciones válidas únicamente en estatus "Pendiente" para reembolso total.</p>
+                <div className="p-6 md:p-8 bg-slate-50 dark:bg-white/5 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-white/10 group/item hover:border-primary/30 transition-all">
+                  <History className="w-7 h-7 md:w-8 md:h-8 text-primary mb-4 group-hover/item:scale-110 transition-transform" />
+                  <h4 className="font-bold mb-2 text-sm md:text-base">Plazos de Cancelación</h4>
+                  <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Cancelaciones válidas únicamente en estatus "Pendiente" para reembolso total.</p>
                 </div>
               </div>
             </section>
@@ -212,9 +211,9 @@ export default function TermsAndConditionsPage() {
       {/* Botón Flotante para subir */}
       <button 
         onClick={scrollToTop}
-        className="fixed bottom-8 right-8 w-14 h-14 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl flex items-center justify-center hover:bg-primary dark:hover:bg-primary dark:hover:text-white transition-all group z-40"
+        className="fixed bottom-6 right-6 w-12 h-12 md:w-14 md:h-14 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl flex items-center justify-center hover:bg-primary dark:hover:bg-primary dark:hover:text-white transition-all group z-40 active:scale-90"
       >
-        <ArrowUp className="w-6 h-6 group-hover:-translate-y-1 transition-transform" />
+        <ArrowUp className="w-5 h-5 md:w-6 md:h-6 group-hover:-translate-y-1 transition-transform" />
       </button>
 
       <Footer />
