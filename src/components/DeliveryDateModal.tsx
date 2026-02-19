@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
-import { format, parseISO, isValid } from 'date-fns';
+import { format, parseISO, isValid, addDays, startOfToday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -23,6 +23,10 @@ export function DeliveryDateModal({
   onSave,
 }: DeliveryDateModalProps) {
   const [date, setDate] = useState<Date | undefined>();
+
+  // Definir los límites de fecha (Hoy hasta 2 semanas en el futuro)
+  const today = useMemo(() => startOfToday(), []);
+  const maxDate = useMemo(() => addDays(today, 14), [today]);
 
   useEffect(() => {
     if (isOpen) {
@@ -73,7 +77,10 @@ export function DeliveryDateModal({
               mode="single"
               selected={date}
               onSelect={setDate}
-              disabled={{ before: new Date() }}
+              disabled={[
+                { before: today },
+                { after: maxDate }
+              ]}
               initialFocus
               locale={es}
               className="p-0 border-none bg-transparent"

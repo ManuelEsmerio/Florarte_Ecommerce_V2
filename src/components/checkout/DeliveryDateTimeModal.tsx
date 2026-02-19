@@ -1,4 +1,3 @@
-// src/components/checkout/DeliveryDateTimeModal.tsx
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -6,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
-import { format, parseISO, isValid } from 'date-fns';
+import { format, parseISO, isValid, addDays, startOfToday } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -50,6 +49,9 @@ export function DeliveryDateTimeModal({
   const { handleSubmit, control, watch, setValue } = form;
   const watchedDate = watch('deliveryDate');
   const watchedTimeSlot = watch('deliveryTimeSlot');
+
+  const today = useMemo(() => startOfToday(), []);
+  const maxDate = useMemo(() => addDays(today, 14), [today]);
 
   useEffect(() => {
     if (isOpen) {
@@ -97,7 +99,10 @@ export function DeliveryDateTimeModal({
                                     mode="single"
                                     selected={field.value}
                                     onSelect={field.onChange}
-                                    disabled={{ before: new Date() }}
+                                    disabled={[
+                                      { before: today },
+                                      { after: maxDate }
+                                    ]}
                                     initialFocus
                                     className="p-0 border-none bg-transparent"
                                     locale={es}
@@ -134,7 +139,7 @@ export function DeliveryDateTimeModal({
                     disabled={!watchedDate || !watchedTimeSlot}
                   >
                     Confirmar Fecha
-                    <CheckCircle className="ml-2 h-5 w-5" />
+                    <CheckCircle className="h-5 w-5" />
                   </Button>
                   
                   <Button 
