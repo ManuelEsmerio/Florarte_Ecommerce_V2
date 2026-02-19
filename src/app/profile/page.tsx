@@ -1,7 +1,8 @@
+
 // src/app/profile/page.tsx
 'use client';
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -18,17 +19,17 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Eye, EyeOff, Gem, Link as LinkIcon, LogOut, Trash2, Ticket, Copy, Check } from 'lucide-react';
+import { Eye, EyeOff, Gem, LogOut, Trash2, Ticket, Copy, Check, Camera, User as UserIcon, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import type { User, Coupon } from '@/lib/definitions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { handleApiResponse } from '@/utils/handleApiResponse';
-import { Dialog, DialogClose } from '@/components/ui/dialog';
-import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 const profileSchema = z.object({
   name: z.string().min(3, 'El nombre es requerido.'),
@@ -56,145 +57,16 @@ type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 const POINTS_PER_COUPON = 3000;
 
-const RedeemModal = ({ 
-    maxCoupons, 
-    onRedeem, 
-    isRedeeming 
-}: { 
-    maxCoupons: number, 
-    onRedeem: (quantity: number) => Promise<void>,
-    isRedeeming: boolean,
-}) => {
-    const [quantity, setQuantity] = useState(1);
-    const [isOpen, setIsOpen] = useState(false);
-    
-    const handleRedeemClick = async () => {
-        await onRedeem(quantity);
-        setIsOpen(false);
-    }
-    
-    return (
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild>
-                <Button className="w-full bg-blue-500 hover:bg-blue-600 text-white">
-                    <Ticket className="mr-2 h-4 w-4" />
-                    Canjear Puntos
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Canjear Puntos por Cupones</DialogTitle>
-                    <DialogDescription>
-                        Selecciona cuántos cupones de $200 MXN deseas canjear. Cada cupón requiere {POINTS_PER_COUPON} puntos.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                    <Label htmlFor="quantity-select">¿Cuántos cupones quieres?</Label>
-                    <Select value={String(quantity)} onValueChange={(val) => setQuantity(Number(val))}>
-                        <SelectTrigger id="quantity-select">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {Array.from({ length: maxCoupons }, (_, i) => i + 1).map(q => (
-                                <SelectItem key={q} value={String(q)}>
-                                    {q} cupón{q > 1 ? 'es' : ''} ({q * POINTS_PER_COUPON} puntos)
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild><Button variant="ghost" disabled={isRedeeming}>Cancelar</Button></DialogClose>
-                    <Button onClick={handleRedeemClick} loading={isRedeeming}>Canjear {quantity} Cupón{quantity > 1 ? 'es' : ''}</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    )
-}
-
-const RedeemedCouponModal = ({ isOpen, onOpenChange, coupon }: { isOpen: boolean, onOpenChange: (open: boolean) => void, coupon: Coupon | null }) => {
-    const { toast } = useToast();
-    const [isCopied, setIsCopied] = useState(false);
-
-    if (!coupon) return null;
-
-    const handleCopy = () => {
-        navigator.clipboard.writeText(coupon.code);
-        setIsCopied(true);
-        toast({ title: '¡Copiado!', description: 'El código se ha copiado a tu portapapeles.' });
-        setTimeout(() => setIsCopied(false), 2000);
-    };
-
-    return (
-        <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle className="font-headline text-2xl text-center">¡Felicidades!</DialogTitle>
-                    <DialogDescription className="text-center">Has canjeado tus puntos por un nuevo cupón.</DialogDescription>
-                </DialogHeader>
-                 <div className="my-6">
-                    <div className="relative bg-primary/10 border-2 border-dashed border-primary/50 rounded-lg p-6 text-center">
-                        <p className="text-muted-foreground text-sm">Tu cupón de descuento</p>
-                        <p className="text-3xl font-bold text-primary font-mono my-2">{coupon.code}</p>
-                        <p className="font-semibold">{coupon.description}</p>
-                        {coupon.valid_until && (
-                            <p className="text-xs text-muted-foreground mt-2">Válido hasta: {format(new Date(coupon.valid_until), 'PPP', { locale: es })}</p>
-                        )}
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            className="absolute top-2 right-2 h-8 w-8 text-primary"
-                            onClick={handleCopy}
-                        >
-                            {isCopied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                        </Button>
-                    </div>
-                </div>
-                <DialogFooter className="flex-col gap-2">
-                    <p className="text-xs text-muted-foreground text-center">Puedes encontrar este y otros cupones en la sección "Mis Cupones".</p>
-                    <Button onClick={() => onOpenChange(false)} className="w-full">Entendido</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    )
-};
-
 const ProfileSkeleton = () => (
-    <div className="space-y-8">
-        <Card>
-            <CardHeader>
-                <CardTitle>Información Personal</CardTitle>
-                <CardDescription>Actualiza tu información personal y foto de perfil.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-8">
-                 <div className="flex items-center space-x-6">
-                    <Skeleton className="h-24 w-24 rounded-full" />
-                    <div className="space-y-2 flex-1">
-                        <Skeleton className="h-5 w-32" />
-                        <Skeleton className="h-10 w-full max-w-sm" />
-                        <Skeleton className="h-4 w-48" />
-                    </div>
-                </div>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
-                    <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
-                    <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
-                 </div>
-                 <div className="flex justify-end"><Skeleton className="h-10 w-32" /></div>
-            </CardContent>
-        </Card>
-        <Card>
-             <CardHeader>
-                  <CardTitle>Privacidad y Seguridad</CardTitle>
-                  <CardDescription>Gestiona la seguridad de tu cuenta.</CardDescription>
-              </CardHeader>
-               <CardContent className="space-y-4 max-w-md">
-                   <Skeleton className="h-10 w-full" />
-                   <Skeleton className="h-10 w-full" />
-                   <Skeleton className="h-10 w-full" />
-                   <div className="flex justify-end"><Skeleton className="h-10 w-40" /></div>
-               </CardContent>
-        </Card>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+            <Skeleton className="h-[400px] w-full rounded-[2.5rem]" />
+            <Skeleton className="h-[300px] w-full rounded-[2.5rem]" />
+        </div>
+        <div className="space-y-8">
+            <Skeleton className="h-[250px] w-full rounded-[2.5rem]" />
+            <Skeleton className="h-[200px] w-full rounded-[2.5rem]" />
+        </div>
     </div>
 )
 
@@ -209,9 +81,6 @@ function ProfilePageContent() {
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-  const [isRedeeming, setIsRedeeming] = useState(false);
-  const [redeemedCoupon, setRedeemedCoupon] = useState<Coupon | null>(null);
-  const [isRedeemedModalOpen, setIsRedeemedModalOpen] = useState(false);
   
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -237,63 +106,15 @@ function ProfilePageContent() {
   useEffect(() => {
     if (!authLoading && !user) {
         router.push('/login?redirect=/profile');
-        return;
     }
-    // No es necesario llamar a fetchUserDataCallback aquí, ya que el useEffect principal del contexto se encarga
   }, [user, authLoading, router]);
-
-  const maxRedeemableCoupons = useMemo(() => {
-    if (!user || !user.loyalty_points) return 0;
-    return Math.floor(user.loyalty_points / POINTS_PER_COUPON);
-  }, [user]);
-
-  const handleRedeemPoints = async (quantity: number) => {
-    setIsRedeeming(true);
-    try {
-      const response = await apiFetch('/api/users/redeem-points', {
-        method: 'POST',
-        body: JSON.stringify({ quantity }),
-      });
-      const result = await handleApiResponse(response);
-      
-      setRedeemedCoupon(result.coupons[0]);
-      setIsRedeemedModalOpen(true);
-      
-      toast({
-        title: "¡Canje Exitoso!",
-        description: `Has generado ${result.coupons.length} cupón(es). Puedes verlos en "Mis Cupones".`,
-        variant: "success",
-      });
-
-      await fetchUserData(); // Volver a cargar los datos del usuario para actualizar los puntos
-    } catch (error: any) {
-      toast({
-        title: "Error en el Canje",
-        description: error.message || "No se pudieron canjear tus puntos. Intenta de nuevo.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsRedeeming(false);
-    }
-  };
-  
-  if (authLoading || !user) {
-    return (
-        <div className="flex-1 space-y-8 p-4 md:p-8 pt-6">
-            <h1 className="text-3xl font-bold font-headline">Mi Perfil</h1>
-            <ProfileSkeleton />
-        </div>
-    );
-  }
 
   const handleUpdateProfile = async (data: ProfileFormValues) => {
     if (!updateUser || !user) return;
     setIsSavingProfile(true);
-    
     const result = await updateUser(data);
-
     if (result.success) {
-        toast({ title: '¡Perfil Actualizado!', description: 'Tu información se ha guardado correctamente.' });
+        toast({ title: '¡Perfil Actualizado!', description: 'Tu información se ha guardado correctamente.', variant: 'success' });
     } else {
         toast({ title: 'Error al actualizar', description: result.message, variant: 'destructive' });
     }
@@ -305,14 +126,10 @@ function ProfilePageContent() {
       setIsChangingPassword(true);
       const { success, message } = await changePassword(data.newPassword);
       if (success) {
-        toast({ title: '¡Contraseña Cambiada!', description: 'Tu contraseña ha sido actualizada.' });
+        toast({ title: '¡Contraseña Cambiada!', description: 'Tu contraseña ha sido actualizada.', variant: 'success' });
         passwordForm.reset();
       } else {
-        toast({
-          title: 'Error',
-          description: message || 'Ocurrió un error al cambiar la contraseña.',
-          variant: 'destructive',
-        });
+        toast({ title: 'Error', description: message || 'Ocurrió un error al cambiar la contraseña.', variant: 'destructive' });
       }
       setIsChangingPassword(false);
     }
@@ -338,74 +155,149 @@ function ProfilePageContent() {
         const { success, message } = await deleteAccount();
         if (success) {
             if(clearCart) clearCart();
-            toast({
-                title: "Cuenta Eliminada",
-                description: "Tu cuenta ha sido eliminada permanentemente.",
-            });
+            toast({ title: "Cuenta Eliminada", description: "Tu cuenta ha sido eliminada permanentemente." });
             await logout();
         } else {
-            toast({
-                title: "No se puede eliminar la cuenta",
-                description: message || "Ocurrió un error inesperado.",
-                variant: 'destructive',
-            });
+            toast({ title: "Error", description: message || "Ocurrió un error inesperado.", variant: 'destructive' });
         }
         setIsDeletingAccount(false);
     }
   }
 
+  if (authLoading || !user) {
+    return <ProfileSkeleton />;
+  }
+
   return (
-    <div className="flex-1 space-y-8 p-4 md:p-8 pt-6">
-      <h1 className="text-3xl font-bold font-headline">Mi Perfil</h1>
+    <div className="space-y-10 animate-fade-in">
+      <div className="space-y-1">
+        <h1 className="text-4xl font-bold font-headline text-slate-900 dark:text-white">Mi Perfil</h1>
+        <p className="text-muted-foreground">Gestiona tu información personal y preferencias.</p>
+      </div>
       
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          {/* Main Info Column */}
           <div className="lg:col-span-2 space-y-8">
-            <Card>
-              <CardHeader>
-                <CardTitle>Información Personal</CardTitle>
-                <CardDescription>Actualiza tu información personal y foto de perfil.</CardDescription>
+            <Card className="rounded-[2.5rem] border-none shadow-sm overflow-hidden bg-background dark:bg-zinc-900">
+              <CardHeader className="p-8 pb-0">
+                <div className="flex items-center gap-3 mb-6">
+                    <UserIcon className="w-5 h-5 text-primary" />
+                    <CardTitle className="text-xl font-bold">Información Personal</CardTitle>
+                </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-8 pt-0">
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(handleUpdateProfile)} className="space-y-8">
-                    <div className="flex items-center space-x-6">
-                        <Avatar className="h-24 w-24">
-                            <AvatarImage src={profilePic || undefined} alt={user.name} />
-                            <AvatarFallback>{user.name.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div className="space-y-1">
-                            <Label htmlFor="picture">Foto de perfil</Label>
-                            <Input id="picture" type="file" onChange={handleImageUpload} accept="image/*" disabled={isSavingProfile} />
-                            <p className="text-xs text-muted-foreground">JPG, GIF o PNG. Tamaño máximo de 2MB.</p>
+                    {/* Avatar Section */}
+                    <div className="flex flex-col items-center justify-center mb-8">
+                        <div className="relative group">
+                            <Avatar className="h-28 w-24 bg-muted/50">
+                                <AvatarImage src={profilePic || undefined} alt={user.name} className="object-cover" />
+                                <AvatarFallback className="text-3xl bg-muted/50 text-slate-400">
+                                    <UserIcon className="w-12 h-12" />
+                                </AvatarFallback>
+                            </Avatar>
+                            <label 
+                                htmlFor="picture" 
+                                className="absolute bottom-0 -right-2 bg-primary text-white p-2 rounded-full shadow-lg cursor-pointer hover:scale-110 active:scale-95 transition-all"
+                            >
+                                <Camera className="w-4 h-4" />
+                                <input id="picture" type="file" className="hidden" onChange={handleImageUpload} accept="image/*" disabled={isSavingProfile} />
+                            </label>
                         </div>
+                        <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest mt-4">JPG, GIF o PNG. Máx 2MB</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} disabled={isSavingProfile} /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Correo Electrónico</FormLabel><FormControl><Input type="email" {...field} disabled={isSavingProfile} /></FormControl><FormMessage /></FormItem>)}/>
-                        <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} placeholder="Tu número de teléfono" disabled={isSavingProfile} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="name" render={({ field }) => (
+                            <FormItem className="space-y-1.5">
+                                <FormLabel className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Nombre Completo</FormLabel>
+                                <FormControl>
+                                    <Input {...field} disabled={isSavingProfile} className="h-14 rounded-2xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="email" render={({ field }) => (
+                            <FormItem className="space-y-1.5">
+                                <FormLabel className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Correo Electrónico</FormLabel>
+                                <FormControl>
+                                    <Input type="email" {...field} disabled={isSavingProfile} className="h-14 rounded-2xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                        <FormField control={form.control} name="phone" render={({ field }) => (
+                            <FormItem className="space-y-1.5 md:col-span-2">
+                                <FormLabel className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Teléfono</FormLabel>
+                                <FormControl>
+                                    <Input {...field} placeholder="3312345678" disabled={isSavingProfile} className="h-14 rounded-2xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
                     </div>
-                    <div className="flex justify-end">
-                        <Button type="submit" loading={isSavingProfile}>Guardar Cambios</Button>
-                    </div>
+                    <Button type="submit" className="w-full h-14 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20" loading={isSavingProfile}>
+                        Guardar Cambios
+                    </Button>
                   </form>
                 </Form>
               </CardContent>
             </Card>
 
-             <Card>
-                <CardHeader>
-                    <CardTitle>Privacidad y Seguridad</CardTitle>
-                    <CardDescription>Gestiona la seguridad de tu cuenta.</CardDescription>
+             <Card className="rounded-[2.5rem] border-none shadow-sm overflow-hidden bg-background dark:bg-zinc-900">
+                <CardHeader className="p-8 pb-0">
+                    <div className="flex items-center gap-3 mb-6">
+                        <ShieldCheck className="w-5 h-5 text-primary" />
+                        <CardTitle className="text-xl font-bold">Privacidad y Seguridad</CardTitle>
+                    </div>
                 </CardHeader>
-                <CardContent className="space-y-8">
-                  <div>
-                    <h3 className="font-semibold text-lg mb-4">Cambiar Contraseña</h3>
+                <CardContent className="p-8 pt-0 space-y-6">
+                  <div className="space-y-4">
+                    <p className="text-sm font-semibold text-muted-foreground">Cambiar Contraseña</p>
                      <Form {...passwordForm}>
-                        <form onSubmit={passwordForm.handleSubmit(handleChangePassword)} className="space-y-4 max-w-md">
-                          <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (<FormItem><FormLabel>Nueva Contraseña</FormLabel><div className="relative"><FormControl><Input type={showNewPassword ? 'text' : 'password'} {...field} disabled={isChangingPassword}/></FormControl><Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-primary" onClick={() => setShowNewPassword(!showNewPassword)}>{showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><FormMessage /></FormItem>)} />
-                          <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (<FormItem><FormLabel>Confirmar Nueva Contraseña</FormLabel><div className="relative"><FormControl><Input type={showConfirmPassword ? 'text' : 'password'} {...field} disabled={isChangingPassword}/></FormControl><Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-primary" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>{showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div><FormMessage /></FormItem>)} />
-                          <div className="flex justify-end pt-4"><Button type="submit" loading={isChangingPassword}>Cambiar Contraseña</Button></div>
+                        <form onSubmit={passwordForm.handleSubmit(handleChangePassword)} className="space-y-4">
+                          <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
+                              <FormItem className="relative">
+                                <FormControl>
+                                    <div className="relative">
+                                        <Input 
+                                            placeholder="Nueva Contraseña"
+                                            type={showNewPassword ? 'text' : 'password'} 
+                                            {...field} 
+                                            disabled={isChangingPassword}
+                                            className="h-14 rounded-2xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium pr-12"
+                                        />
+                                        <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 text-muted-foreground/50 hover:bg-transparent" onClick={() => setShowNewPassword(!showNewPassword)}>
+                                            {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                        </Button>
+                                    </div>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                          )} />
+                          <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (
+                              <FormItem className="relative">
+                                <FormControl>
+                                    <div className="relative">
+                                        <Input 
+                                            placeholder="Confirmar Nueva Contraseña"
+                                            type={showConfirmPassword ? 'text' : 'password'} 
+                                            {...field} 
+                                            disabled={isChangingPassword}
+                                            className="h-14 rounded-2xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium pr-12"
+                                        />
+                                        <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 text-muted-foreground/50 hover:bg-transparent" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                                            {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                        </Button>
+                                    </div>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                          )} />
+                          <Button type="submit" variant="outline" className="w-full h-14 rounded-2xl border-primary text-primary font-bold hover:bg-primary/5 transition-all" loading={isChangingPassword}>
+                              Actualizar Contraseña
+                          </Button>
                         </form>
                      </Form>
                   </div>
@@ -413,75 +305,65 @@ function ProfilePageContent() {
             </Card>
           </div>
           
-          <div className="lg:col-span-1 space-y-8">
+          {/* Sidebar Column */}
+          <div className="space-y-8">
             {user.role === 'customer' && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Gem className="w-6 h-6 text-blue-500" /> Lealtad Florarte</CardTitle>
-                    <CardDescription>Tus puntos acumulados por tus compras.</CardDescription>
+                <Card className="rounded-[2.5rem] border-none shadow-sm overflow-hidden bg-background dark:bg-zinc-900">
+                  <CardHeader className="p-8 pb-4 text-center border-b border-border/50">
+                    <div className="flex items-center justify-center gap-3">
+                        <Gem className="w-5 h-5 text-primary" />
+                        <CardTitle className="text-base font-bold">Lealtad Florarte</CardTitle>
+                    </div>
                   </CardHeader>
-                  <CardContent>
-                      <div className='flex flex-col items-center justify-center text-center p-6 bg-muted/50 rounded-lg'>
-                        <p className='text-muted-foreground'>Tu Saldo</p>
-                        <p className="text-5xl font-bold text-blue-500 my-2">{user.loyalty_points || 0}</p>
-                        <p className='font-semibold'>Puntos</p>
-                        <p className="text-xs text-muted-foreground mt-4 max-w-sm">Gana 1 punto por cada $1 gastado. Al juntar 3,000 puntos, obtienes un cupón de $200 MXN.</p>
+                  <CardContent className="p-10">
+                      <div className='flex flex-col items-center justify-center text-center space-y-2'>
+                        <p className='text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]'>Tu Saldo</p>
+                        <p className="text-6xl font-bold text-primary font-headline py-2">{user.loyalty_points || 0}</p>
+                        <p className='text-sm font-bold text-slate-700 dark:text-slate-300'>Puntos</p>
+                        <p className="text-[11px] leading-relaxed text-muted-foreground mt-6 pt-6 border-t border-border/50 w-full">
+                            Gana 1 punto por cada $1 gastado. Al juntar 3,000 puntos, obtienes un cupón de $200 MXN.
+                        </p>
                       </div>
                   </CardContent>
-                   {maxRedeemableCoupons > 0 && (
-                    <CardFooter className="flex-col gap-2 border-t pt-4">
-                       {maxRedeemableCoupons > 1 ? (
-                            <RedeemModal maxCoupons={maxRedeemableCoupons} onRedeem={handleRedeemPoints} isRedeeming={isRedeeming} />
-                       ) : (
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button className="w-full bg-blue-500 hover:bg-blue-600 text-white" loading={isRedeeming}>
-                                        <Ticket className="mr-2 h-4 w-4" />
-                                        Canjear {POINTS_PER_COUPON} Puntos
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>¿Confirmar Canje?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Estás a punto de canjear {POINTS_PER_COUPON} puntos por un cupón de $200 MXN. ¿Deseas continuar?
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleRedeemPoints(1)} className="bg-primary hover:bg-primary/90">Sí, canjear</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                       )}
-                        <p className="text-xs text-muted-foreground text-center">Este cupón tendrá una vigencia de 2 meses a partir de la fecha de canje.</p>
-                    </CardFooter>
-                  )}
                 </Card>
             )}
 
-            <Card className="border-destructive">
-                <CardHeader>
-                    <CardTitle className="text-destructive">Zona de Peligro</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className='flex flex-col sm:flex-row justify-between items-center gap-4'>
-                        <p className='font-semibold text-sm'>Eliminar tu cuenta</p>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild><Button variant="destructive" loading={isDeletingAccount} className="w-full sm:w-auto">Eliminar Cuenta</Button></AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader><AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle><AlertDialogDescription>Esta acción no se puede deshacer. Se eliminarán permanentemente tu cuenta y tus datos de nuestros servidores.</AlertDialogDescription></AlertDialogHeader>
-                            <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDeleteAccount} className='bg-destructive hover:bg-destructive/90' loading={isDeletingAccount}>Sí, eliminar cuenta</AlertDialogAction></AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+            <Card className="rounded-[2.5rem] border border-red-100 dark:border-red-900/30 bg-red-50/30 dark:bg-red-900/5 overflow-hidden">
+                <CardHeader className="p-8 pb-0">
+                    <div className="flex items-center gap-3">
+                        <AlertTriangle className="w-5 h-5 text-red-500" />
+                        <CardTitle className="text-xl font-bold text-red-600">Zona de Peligro</CardTitle>
                     </div>
-                     <p className="text-xs text-muted-foreground">Esta acción es permanente y no se puede deshacer.</p>
+                </CardHeader>
+                <CardContent className="p-8 space-y-6">
+                    <p className="text-sm text-slate-600 dark:text-red-200/70 leading-relaxed">
+                        Una vez que elimines tu cuenta, no podrás recuperar tu historial de pedidos ni tus puntos de lealtad.
+                    </p>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" className="w-full h-14 rounded-2xl font-bold shadow-lg shadow-red-500/20 bg-red-500 hover:bg-red-600 border-none">
+                                Eliminar Mi Cuenta
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl">
+                            <AlertDialogHeader>
+                                <AlertDialogTitle className="font-headline text-2xl">¿Estás absolutamente seguro?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Esta acción no se puede deshacer. Se eliminarán permanentemente tu cuenta y tus datos de nuestros servidores.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="gap-2">
+                                <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted/50 font-bold">Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleDeleteAccount} className='bg-red-500 hover:bg-red-600 rounded-2xl h-12 font-bold shadow-lg shadow-red-500/20' loading={isDeletingAccount}>
+                                    Sí, eliminar cuenta
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </CardContent>
             </Card>
-
           </div>
       </div>
-      <RedeemedCouponModal isOpen={isRedeemedModalOpen} onOpenChange={setIsRedeemedModalOpen} coupon={redeemedCoupon} />
     </div>
   );
 }
@@ -490,8 +372,8 @@ export default function ProfilePage() {
     return (
         <div className="flex min-h-screen flex-col bg-background">
             <Header />
-            <main className="flex-grow bg-secondary">
-                <div className="container mx-auto px-4 md:px-6">
+            <main className="flex-grow bg-secondary/30">
+                <div className="container mx-auto px-4 md:px-6 py-12 max-w-6xl">
                     <ProfilePageContent />
                 </div>
             </main>
