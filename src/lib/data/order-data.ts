@@ -2,7 +2,7 @@
 // src/lib/data/order-data.ts
 import type { Order } from '../definitions';
 
-export let allOrders: Order[] = [
+const initialOrders: Order[] = [
     {
         id: 101,
         user_id: 2,
@@ -25,3 +25,10 @@ export let allOrders: Order[] = [
         testimonial: { id: 1, rating: 5, comment: "¡Excelente servicio!", status: 'approved' },
     }
 ];
+
+const globalForOrders = global as unknown as { allOrders: Order[] };
+export let allOrders = globalForOrders.allOrders || initialOrders;
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForOrders.allOrders = allOrders;
+}

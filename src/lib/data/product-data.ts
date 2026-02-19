@@ -1,6 +1,6 @@
 
 // src/lib/data/product-data.ts
-import type { Address, Product, ProductCategory, ProductVariant, Tag, Occasion } from "../definitions";
+import type { Product, ProductCategory, ProductVariant, Tag, Occasion } from "../definitions";
 import { productCategories } from './categories-data';
 import { allOccasions } from './occasion-data';
 import { allTags } from './tag-data';
@@ -10,7 +10,7 @@ const findCat = (id: number): ProductCategory => productCategories.find(c => c.i
 const findOcc = (id: number): Occasion => allOccasions.find(o => o.id === id)!;
 const findTag = (id: number): Tag => allTags.find(t => t.id === id)!;
 
-export let allProducts: Product[] = [
+const initialProducts: Product[] = [
   // --- Arreglos Florales ---
   {
     id: 2,
@@ -117,3 +117,10 @@ export let allProducts: Product[] = [
     occasions: []
   },
 ].map(p => ({ ...p, is_deleted: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }));
+
+const globalForProducts = global as unknown as { allProducts: Product[] };
+export let allProducts = globalForProducts.allProducts || initialProducts;
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForProducts.allProducts = allProducts;
+}

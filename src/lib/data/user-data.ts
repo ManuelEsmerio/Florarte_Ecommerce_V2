@@ -1,7 +1,8 @@
+
 // src/lib/data/user-data.ts
 import type { User, Address } from '../definitions';
 
-export const allUsers: User[] = [
+const initialUsers: User[] = [
   {
     id: 1,
     dbId: 1,
@@ -103,3 +104,10 @@ export const allUsers: User[] = [
     loyalty_points: 0,
   },
 ].map(u => ({...u, is_deleted: false, created_at: new Date().toISOString() } as any));
+
+const globalForUsers = global as unknown as { allUsers: User[] };
+export let allUsers = globalForUsers.allUsers || initialUsers;
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForUsers.allUsers = allUsers;
+}
