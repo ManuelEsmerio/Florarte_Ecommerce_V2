@@ -31,18 +31,9 @@ import { StepPayment } from '@/components/checkout/StepPayment';
 import { OrderSummary } from '@/components/checkout/OrderSummary';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
-import { loadStripe, Stripe } from '@stripe/stripe-js';
-import { Elements, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import CheckoutItem from '@/components/CheckoutItem';
 import { Skeleton } from '@/components/ui/skeleton';
-
-const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-
-let stripePromise: Promise<Stripe | null> | null = null;
-if (STRIPE_PUBLISHABLE_KEY) {
-  stripePromise = loadStripe(STRIPE_PUBLISHABLE_KEY);
-}
 
 const checkoutSchema = z.object({
   phone: z.string().min(10, 'El teléfono debe tener 10 dígitos.'),
@@ -53,7 +44,7 @@ const checkoutSchema = z.object({
   isAnonymous: z.boolean().optional(),
   signature: z.string().optional(),
   couponCode: z.string().optional(),
-  gateway: z.string().min(1, 'Debes seleccionar un método de pago.').default('stripe'),
+  gateway: z.string().min(1, 'Debes seleccionar un método de pago.').default('mock'),
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
@@ -67,7 +58,7 @@ interface ValidationIssue {
 }
 
 const CheckoutPageContent = () => {
-  const { cart, subtotal, isLoading: isCartLoading, cartItemCount, clearCart, appliedCoupon, deliveryDate, removeFromCart, getDiscountAmount } = useCart();
+  const { cart, subtotal, isLoading: isCartLoading, cartItemCount, clearCart, appliedCoupon, deliveryDate, removeFromCart, getDiscountAmount, shippingCost: ctxShippingCost } = useCart();
   const { user, loading: authLoading, apiFetch } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -78,13 +69,8 @@ const CheckoutPageContent = () => {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [lastOrderId, setLastOrderId] = useState<number | null>(null);
   
-  const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
-
   const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
   const [isValidating, setIsValidating] = useState(true);
-
-  const stripe = useStripe();
-  const elements = useElements();
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -97,21 +83,19 @@ const CheckoutPageContent = () => {
       isAnonymous: false,
       signature: '',
       couponCode: appliedCoupon?.code || '',
-      gateway: 'stripe',
+      gateway: 'mock',
     },
     mode: 'onBlur'
   });
-  
-  const gateway = form.watch('gateway');
 
   const totalDiscount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   const total = useMemo(() => {
     const safeSubtotal = Number(subtotal) || 0;
     const safeTotalDiscount = Number(totalDiscount) || 0;
-    const safeShipping = Number(shippingCost) || 0;
+    const safeShipping = Number(shippingCost ?? ctxShippingCost) || 0;
     const finalTotal = safeSubtotal - safeTotalDiscount + safeShipping;
     return finalTotal < 0 ? 0 : finalTotal;
-  }, [subtotal, shippingCost, totalDiscount]);
+  }, [subtotal, shippingCost, ctxShippingCost, totalDiscount]);
 
   const validateCart = useCallback(async () => {
     if (isCartLoading) return;
@@ -121,7 +105,7 @@ const CheckoutPageContent = () => {
         const issues = await handleApiResponse(response, []);
         setValidationIssues(issues);
     } catch (error: any) {
-        // Validation error handled
+        console.error("Cart validation failed");
     } finally {
         setIsValidating(false);
     }
@@ -142,7 +126,7 @@ const CheckoutPageContent = () => {
   useEffect(() => {
     if (authLoading) return;
 
-    if (!isCartLoading && cartItemCount === 0 && !isProcessing) {
+    if (!isCartLoading && cartItemCount === 0 && !isProcessing && !isSuccessModalOpen) {
       router.push('/');
       return;
     }
@@ -152,16 +136,16 @@ const CheckoutPageContent = () => {
     }
     form.setValue('deliveryDate', deliveryDate || '');
 
-  }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form]);
+  }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form, isSuccessModalOpen]);
   
-   const initializePayment = useCallback(async (): Promise<{success: boolean, clientSecret?: string, orderId?: number}> => {
-    if (hasValidationIssues) return { success: false };
+  const handleFinalizeOrder = async () => {
+    if (hasValidationIssues) return;
 
     setIsProcessing(true);
-    setStripeClientSecret(null);
 
     try {
       const data = form.getValues();
+      // En modo mock, usamos el endpoint de init que ya crea la orden en nuestro repositorio global
       const response = await apiFetch('/api/checkout/init', {
         method: 'POST',
         body: JSON.stringify({
@@ -172,85 +156,43 @@ const CheckoutPageContent = () => {
           dedication: data.dedication,
           isAnonymous: data.isAnonymous,
           signature: data.signature,
+          shippingCost: shippingCost || ctxShippingCost || 0,
         }),
       });
 
-      const { orderId, clientSecret } = await handleApiResponse(response);
+      const result = await handleApiResponse(response);
       
-      setLastOrderId(orderId);
-      setStripeClientSecret(clientSecret);
-      return { success: true, clientSecret, orderId };
+      setLastOrderId(result.orderId);
+      setIsSuccessModalOpen(true);
+      
+      if(clearCart) clearCart();
+      
+      toast({
+        title: '¡Pedido Confirmado!',
+        description: `Tu pedido ORD${String(result.orderId).padStart(4, '0')} ha sido recibido.`,
+        variant: 'success'
+      });
 
     } catch (error: any) {
       toast({
-        title: 'Error al iniciar el pago',
+        title: 'Error al procesar pedido',
         description: error.message,
         variant: 'destructive',
       });
-      setActiveStep(4);
-      return { success: false };
     } finally {
       setIsProcessing(false);
-    }
-  }, [form, apiFetch, toast, hasValidationIssues]);
-  
-  const handleStripeSubmit = async () => {
-    if (!stripe || !elements || hasValidationIssues) return;
-
-    if (!user) {
-      toast({
-        title: "Un paso más para finalizar",
-        description: "Por favor, inicia sesión o crea una cuenta para completar tu compra.",
-        variant: 'info'
-      });
-      router.push(`/login?redirect=/checkout`);
-      return;
-    }
-
-    setIsProcessing(true);
-    
-    const { success, clientSecret, orderId: finalOrderId } = await initializePayment();
-
-    if (!success || !clientSecret || !finalOrderId) {
-        toast({ title: 'Error', description: 'No se pudo inicializar la transacción. Por favor, intenta de nuevo.', variant: 'destructive'});
-        setIsProcessing(false);
-        return;
-    }
-    
-    const { error } = await stripe.confirmPayment({
-      elements,
-      clientSecret,
-      redirect: 'if_required',
-    });
-
-    if (error) {
-      if (error.type === "card_error" || error.type === "validation_error") {
-        toast({ title: 'Error en el pago', description: error.message, variant: 'destructive'});
-      } else {
-        toast({ title: 'Error inesperado', description: 'Ocurrió un error al procesar tu pago. Intenta de nuevo.', variant: 'destructive'});
-      }
-      setIsProcessing(false);
-    } else {
-      onPaymentSuccess(finalOrderId);
     }
   };
 
   const handleFormSubmit = async () => {
       if (activeStep === 5) {
-          await handleStripeSubmit();
+          await handleFinalizeOrder();
       }
   };
 
-
-  const onPaymentSuccess = (orderId: number) => {
-    setLastOrderId(orderId);
-    setIsSuccessModalOpen(true);
-    if(clearCart) clearCart();
-  }
-
   if (authLoading) {
     return (
-        <div className="flex-grow flex items-center justify-center">
+        <div className="flex-grow flex items-center justify-center min-h-screen">
              <LoadingSpinner />
         </div>
     );
@@ -261,148 +203,118 @@ const CheckoutPageContent = () => {
     { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost, disabled: hasValidationIssues } },
     { id: 3, component: StepTimeSlot, props: { setActiveStep, disabled: hasValidationIssues } },
     { id: 4, component: StepDedication, props: { setActiveStep, disabled: hasValidationIssues } },
-    { id: 5, component: StepPayment, props: { isProcessing, stripeClientSecret, initializePayment, paypalOrderId: null, onPaymentSuccess, orderId: lastOrderId, disabled: hasValidationIssues, isActive: activeStep === 5 } },
+    { id: 5, component: StepPayment, props: { isProcessing, disabled: hasValidationIssues, isActive: activeStep === 5 } },
   ];
 
   return (
-    <>
-    <main className="flex-grow bg-secondary/30 py-8 pb-40">
-        <div className="container mx-auto px-4 md:px-6">
-            <Breadcrumb className="mb-6 hidden md:flex">
-                <BreadcrumbList>
-                    <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>
-                    <BreadcrumbSeparator />
-                    <BreadcrumbItem><BreadcrumbLink href="/cart">Carrito</BreadcrumbLink></BreadcrumbItem>
-                    <BreadcrumbSeparator />
-                    <BreadcrumbItem><BreadcrumbPage>Finalizar Compra</BreadcrumbPage></BreadcrumbItem>
-                </BreadcrumbList>
-            </Breadcrumb>
-            
-            <h1 className="text-3xl font-bold font-headline mb-8">Proceso de compra</h1>
-            
-            <FormProvider {...form}>
-                <form id="checkout-form" onSubmit={form.handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
-                    <div className="lg:col-span-2 space-y-4">
-                        {isValidating && validationIssues.length === 0 ? (
-                            <Skeleton className="h-24 w-full rounded-[2rem]" />
-                        ) : hasValidationIssues && (
-                            <Alert variant="destructive" className="rounded-[2rem]">
-                                <AlertCircle className="h-4 w-4" />
-                                <AlertTitle>Problemas con tu pedido</AlertTitle>
-                                <AlertDescription className="space-y-2 mt-2">
-                                    <p>Algunos productos en tu carrito no están disponibles. Por favor, elimínalos para continuar.</p>
-                                    <ul className="list-disc pl-5">
-                                        {validationIssues.map(issue => (
-                                            <li key={issue.cartItemId} className="flex items-center justify-between gap-2 py-1">
-                                                <span className="text-sm">{issue.name} - <strong>{issue.message}</strong></span>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="border-destructive text-destructive hover:bg-destructive/10 h-auto p-1.5 rounded-xl"
-                                                    onClick={() => handleRemoveAndRevalidate(issue.cartItemId)}
-                                                >
-                                                   <Trash2 className="w-4 h-4 mr-1"/> Eliminar
-                                                </Button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                       {steps.map(({ id, component: Component, props }) => (
-                            <Component key={id} isActive={activeStep === id} {...props} />
-                        ))}
-                    </div>
-                    <div className="lg:col-span-1 space-y-6">
-                        <OrderSummary shippingCost={shippingCost} validationIssues={validationIssues} isValidating={isValidating} />
-                    </div>
-                </form>
-            </FormProvider>
-      </div>
-    </main>
-
-    {/* Floating Footer for Mobile (Total + Action) */}
-    <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-        <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
-                    <span className="text-xl font-bold text-foreground">
-                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
-                    </span>
-                </div>
-                <Button 
-                    className="flex-1 h-14 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
-                    onClick={() => {
-                        if (activeStep < 5) {
-                            const nextBtn = document.querySelector('button[type="button"].next-step-btn') as HTMLButtonElement;
-                            if (nextBtn) nextBtn.click();
-                        } else {
-                            form.handleSubmit(handleFormSubmit)();
-                        }
-                    }}
-                    disabled={hasValidationIssues || isProcessing}
-                    loading={isProcessing}
-                >
-                    {activeStep < 5 ? (
-                        <>Continuar <ArrowRight className="w-5 h-5" /></>
-                    ) : (
-                        "Pagar ahora"
-                    )}
-                </Button>
-            </div>
-            <div className="mt-3 flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-widest text-muted-foreground/60 uppercase">
-                <Lock className="w-3 h-3 font-bold" />
-                PAGO SEGURO CON STRIPE
-            </div>
+    <div className="flex min-h-screen flex-col bg-background">
+      <Header />
+      <main className="flex-grow bg-secondary/30 py-8 pb-40">
+          <div className="container mx-auto px-4 md:px-6">
+              <Breadcrumb className="mb-6 hidden md:flex">
+                  <BreadcrumbList>
+                      <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem><BreadcrumbLink href="/cart">Carrito</BreadcrumbLink></BreadcrumbItem>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem><BreadcrumbPage>Finalizar Compra</BreadcrumbPage></BreadcrumbItem>
+                  </BreadcrumbList>
+              </Breadcrumb>
+              
+              <h1 className="text-3xl font-bold font-headline mb-8">Proceso de compra</h1>
+              
+              <FormProvider {...form}>
+                  <form id="checkout-form" onSubmit={form.handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-3 gap-8 items-start">
+                      <div className="lg:col-span-2 space-y-4">
+                          {isValidating && validationIssues.length === 0 ? (
+                              <Skeleton className="h-24 w-full rounded-[2rem]" />
+                          ) : hasValidationIssues && (
+                              <Alert variant="destructive" className="rounded-[2rem]">
+                                  <AlertCircle className="h-4 w-4" />
+                                  <AlertTitle>Problemas con tu pedido</AlertTitle>
+                                  <AlertDescription className="space-y-2 mt-2">
+                                      <p>Algunos productos en tu carrito no están disponibles. Por favor, elimínalos para continuar.</p>
+                                      <ul className="list-disc pl-5">
+                                          {validationIssues.map(issue => (
+                                              <li key={issue.cartItemId} className="flex items-center justify-between gap-2 py-1">
+                                                  <span className="text-sm">{issue.name} - <strong>{issue.message}</strong></span>
+                                                  <Button
+                                                      size="sm"
+                                                      variant="outline"
+                                                      className="border-destructive text-destructive hover:bg-destructive/10 h-auto p-1.5 rounded-xl"
+                                                      onClick={() => handleRemoveAndRevalidate(issue.cartItemId)}
+                                                  >
+                                                     <Trash2 className="w-4 h-4 mr-1"/> Eliminar
+                                                  </Button>
+                                              </li>
+                                          ))}
+                                      </ul>
+                                  </AlertDescription>
+                              </Alert>
+                          )}
+                         {steps.map(({ id, component: Component, props }) => (
+                              <Component key={id} isActive={activeStep === id} {...props} />
+                          ))}
+                      </div>
+                      <div className="lg:col-span-1 space-y-6">
+                          <OrderSummary shippingCost={shippingCost ?? ctxShippingCost} validationIssues={validationIssues} isValidating={isValidating} />
+                      </div>
+                  </form>
+              </FormProvider>
         </div>
-    </div>
+      </main>
 
-    {lastOrderId && (
-        <OrderSuccessModal 
-            isOpen={isSuccessModalOpen}
-            orderId={lastOrderId}
-        />
-    )}
-    </>
+      {/* Floating Footer for Mobile (Total + Action) */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
+          <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+              <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-col">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
+                      <span className="text-xl font-bold text-foreground">
+                          {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
+                      </span>
+                  </div>
+                  <Button 
+                      className="flex-1 h-14 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+                      onClick={() => {
+                          if (activeStep < 5) {
+                              const nextBtn = document.querySelector('button[type="button"].next-step-btn') as HTMLButtonElement;
+                              if (nextBtn) nextBtn.click();
+                          } else {
+                              form.handleSubmit(handleFormSubmit)();
+                          }
+                      }}
+                      disabled={hasValidationIssues || isProcessing}
+                      loading={isProcessing}
+                  >
+                      {activeStep < 5 ? (
+                          <>Continuar <ArrowRight className="w-5 h-5" /></>
+                      ) : (
+                          "Confirmar Pedido"
+                      )}
+                  </Button>
+              </div>
+              <div className="mt-3 flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-widest text-muted-foreground/60 uppercase">
+                  <Lock className="w-3 h-3 font-bold" />
+                  ENTORNO DE PRUEBA SEGURO
+              </div>
+          </div>
+      </div>
+
+      <Footer />
+
+      {lastOrderId && (
+          <OrderSuccessModal 
+              isOpen={isSuccessModalOpen}
+              orderId={lastOrderId}
+          />
+      )}
+    </div>
   );
 };
 
-
 export default function CheckoutPage() {
-  const [stripePromiseState, setStripePromiseState] = useState<Promise<Stripe | null> | null>(null);
-  
-  useEffect(() => {
-    if (STRIPE_PUBLISHABLE_KEY) {
-      setStripePromiseState(loadStripe(STRIPE_PUBLISHABLE_KEY));
-    }
-  }, []);
-
-  if (!STRIPE_PUBLISHABLE_KEY) {
-    return (
-       <div className="flex min-h-screen flex-col bg-background">
-          <Header />
-            <main className="flex-grow flex items-center justify-center text-center">
-              <Alert variant="destructive" className="max-w-md rounded-[2.5rem]">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Error de Configuración</AlertTitle>
-                <AlertDescription>
-                  La pasarela de pago no está configurada. Por favor, contacta al administrador del sitio.
-                </AlertDescription>
-              </Alert>
-            </main>
-          <Footer />
-      </div>
-    )
-  }
-
   return (
-    <Elements stripe={stripePromiseState}>
-      <div className="flex min-h-screen flex-col bg-background">
-          <Header />
-          <CheckoutPageContent />
-          <Footer />
-      </div>
-    </Elements>
+    <CheckoutPageContent />
   );
 }

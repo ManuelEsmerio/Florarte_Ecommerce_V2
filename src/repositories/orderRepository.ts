@@ -1,4 +1,3 @@
-
 // src/repositories/orderRepository.ts
 import { allOrders } from '@/lib/data/order-data';
 import { allProducts } from '@/lib/data/product-data';
@@ -37,22 +36,33 @@ export const orderRepository = {
   },
 
   async initializeCheckout(params: any) {
-    const newId = Math.max(...allOrders.map(o => o.id)) + 1;
+    const newId = Math.max(...allOrders.map(o => o.id), 100) + 1;
     const user = allUsers.find(u => u.id === params.p_user_id);
     
+    // Obtenemos la dirección seleccionada si existe
+    const address = user?.addresses?.find(a => a.id === params.addressId);
+    const shippingAddressString = address 
+        ? `${address.streetName} ${address.streetNumber}, ${address.neighborhood}, ${address.city}, ${address.state}`
+        : 'Dirección no especificada';
+
     // Simulamos la creación de la orden en la "base de datos"
     const newOrder: any = {
       id: newId,
       user_id: params.p_user_id,
       customerName: user?.name || 'Cliente',
       customerEmail: user?.email || '',
-      status: 'pendiente',
-      subtotal: 0, // Se calcularía en un flujo real
+      status: 'procesando', // En modo mock, la pasamos directo a procesando tras el checkout
+      subtotal: 0, 
       total: 0,
+      shipping_cost: params.shippingCost || 0,
       delivery_date: params.p_delivery_date,
       delivery_time_slot: params.p_delivery_time_slot,
-      shippingAddress: 'Dirección de prueba',
+      shippingAddress: shippingAddressString,
+      dedication: params.dedication || '',
+      is_anonymous: params.isAnonymous || false,
+      signature: params.signature || '',
       created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
       items: [],
     };
 
@@ -61,10 +71,10 @@ export const orderRepository = {
     return {
       order_id: newId,
       order_token: `token_${newId}`,
-      amount_total: 10000, // 100.00 MXN en centavos para Stripe
+      amount_total: 0, // Se actualizará en el servicio
       customer_email: user?.email || '',
       result: 1,
-      message: 'Orden inicializada correctamente'
+      message: 'Orden creada correctamente en el sistema mock'
     };
   },
 
@@ -72,7 +82,7 @@ export const orderRepository = {
     const order = allOrders.find(o => o.id === params.p_order_id_opt);
     if (order) {
       order.status = 'procesando';
-      return { orderId: order.id, result: 1, message: 'Pago finalizado' };
+      return { orderId: order.id, result: 1, message: 'Pago mock finalizado' };
     }
     return { orderId: null, result: 0, message: 'Orden no encontrada' };
   },

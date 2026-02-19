@@ -1,4 +1,3 @@
-
 // src/services/orderService.ts
 import { orderRepository } from '../repositories/orderRepository';
 import { cartRepository } from '../repositories/cartRepository';
@@ -23,9 +22,13 @@ export const orderService = {
                 status: row.status as OrderStatus,
                 subtotal: row.subtotal,
                 total: row.total,
-                shippingAddress: row.shipping_address || 'Dirección de prueba',
+                shipping_cost: row.shipping_cost,
+                shippingAddress: row.shippingAddress || 'Dirección de prueba',
                 delivery_date: row.delivery_date,
                 delivery_time_slot: row.delivery_time_slot,
+                dedication: row.dedication,
+                is_anonymous: row.is_anonymous,
+                signature: row.signature,
                 created_at: row.created_at,
                 items: [],
             } as Order);
@@ -39,7 +42,7 @@ export const orderService = {
             image: row.product_image,
         } as any);
     }
-    return Array.from(ordersMap.values());
+    return Array.from(ordersMap.values()).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   },
   
   async getOrderDetails(orderId: number): Promise<Order | null> {
@@ -57,10 +60,16 @@ export const orderService = {
     // Obtenemos el carrito para calcular el total real y pasar los items a la orden
     const cartData = await cartRepository.getContents({ userId: params.userId, sessionId: params.sessionId });
     
+    if (!cartData.items || cartData.items.length === 0) {
+        throw new Error("El carrito está vacío.");
+    }
+
     const result = await orderRepository.initializeCheckout({
         ...params,
         p_user_id: params.userId,
         p_session_id: params.sessionId,
+        p_delivery_date: params.deliveryDate,
+        p_delivery_time_slot: params.deliveryTimeSlot,
     });
     
     if (result.order_id) {
@@ -69,18 +78,18 @@ export const orderService = {
             order.subtotal = cartData.totals.subtotal;
             order.total = cartData.totals.subtotal + (params.shippingCost || 0);
             order.items = cartData.items.map(it => ({
-                product_id: it.id,
+                product_id: it.product_id,
                 quantity: it.quantity,
-                price: it.price,
-                product_name: it.name,
-                image: it.image
+                price: it.unit_price,
+                product_name: it.product_name,
+                image: it.product_image
             }));
         }
     }
 
     return { 
         orderId: result.order_id!, 
-        total: (cartData.totals.subtotal + (params.shippingCost || 0)) * 100, // centavos para stripe
+        total: (cartData.totals.subtotal + (params.shippingCost || 0)),
         customerEmail: result.customer_email || '',
         orderToken: result.order_token || '',
     };
@@ -88,9 +97,6 @@ export const orderService = {
   
   async finalizeOrderFromWebhook(params: any) {
     const result = await orderRepository.finalizePayment({ p_order_id_opt: params.orderId, ...params });
-    if (result.result > 0) {
-        // En una app real, aquí se vaciaría el carrito en la DB
-    }
     return { success: true, orderId: result.orderId };
   },
 };
