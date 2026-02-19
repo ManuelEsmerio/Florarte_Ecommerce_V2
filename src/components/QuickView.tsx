@@ -154,28 +154,33 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
     const TabsSection = () => (
         <div className="w-full">
             <Tabs defaultValue="details" className="w-full">
-                <div className="bg-slate-100 dark:bg-surface-dark p-1 rounded-2xl inline-flex mb-6">
+                <div className="bg-slate-50 dark:bg-neutral-900/50 p-1 rounded-2xl inline-flex mb-8">
                     <TabsList className="bg-transparent h-auto p-0 gap-1">
                         <TabsTrigger value="details" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">Detalles</TabsTrigger>
-                        <TabsTrigger value="shipping" className="px-6 py-2.5 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors">Envíos</TabsTrigger>
-                        <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors">Sustitución</TabsTrigger>
+                        <TabsTrigger value="shipping" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-slate-500">Envíos</TabsTrigger>
+                        <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300 text-slate-500">Sustitución</TabsTrigger>
                     </TabsList>
                 </div>
-                <TabsContent value="details" className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <TabsContent value="details" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
                     <div className="flex gap-4">
-                        <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><Flower2 className="w-5 h-5 text-primary"/></div>
-                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1">Flores Frescas</h4><p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">{detailedProduct?.description}</p></div>
+                        <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><Flower2 className="w-6 h-6 text-primary"/></div>
+                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1">Flores Frescas</h4><p className="text-[11px] text-slate-500 leading-relaxed line-clamp-3">{detailedProduct?.description}</p></div>
                     </div>
                     <div className="flex gap-4">
-                        <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><ShieldCheck className="w-5 h-5 text-primary"/></div>
-                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1">Garantía Premium</h4><p className="text-[11px] text-slate-500 leading-relaxed">Fresco y aromático al momento de entrega.</p></div>
+                        <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><ShieldCheck className="w-6 h-6 text-primary"/></div>
+                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1">Garantía Premium</h4><p className="text-[11px] text-slate-500 leading-relaxed">Seleccionamos cada flor manualmente para asegurar frescura y aroma máximo.</p></div>
                     </div>
                 </TabsContent>
                 <TabsContent value="shipping" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <p className="text-[11px] text-slate-500 leading-relaxed">Entregas el mismo día en Tequila y Región Valles.</p>
+                    <div className="bg-muted/30 p-6 rounded-2xl space-y-3">
+                        <p className="text-xs font-semibold flex items-center gap-2"><Truck className="w-4 h-4 text-primary" /> Envíos locales en Tequila y Región Valles</p>
+                        <p className="text-xs font-semibold flex items-center gap-2"><RefreshCw className="w-4 h-4 text-primary" /> Cambios con 24h de anticipación</p>
+                    </div>
                 </TabsContent>
                 <TabsContent value="substitution" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <p className="text-[11px] text-slate-500 leading-relaxed">Sustituciones de igual valor si no hay disponibilidad.</p>
+                    <div className="bg-muted/30 p-6 rounded-2xl">
+                        <p className="text-xs text-slate-500 leading-relaxed font-semibold">Sustituciones de igual o mayor valor si no hay disponibilidad, respetando el diseño original.</p>
+                    </div>
                 </TabsContent>
             </Tabs>
         </div>
@@ -188,98 +193,100 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                     <DialogTitle>{detailedProduct?.name || 'Vista Rápida'}</DialogTitle>
                 </DialogHeader>
 
-                <div className="overflow-y-auto flex-1 pb-24 lg:pb-0">
+                <div className="overflow-y-auto flex-1">
                      {isLoading || !detailedProduct ? (
                         <QuickViewSkeleton />
                      ) : (
-                        <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start h-full animate-fade-in">
-                            {/* Left Pane (Col 7) */}
-                            <div className="lg:col-span-7 p-6 md:p-10 space-y-10 bg-background lg:border-r border-border/50">
-                                <ProductImageCarousel images={imagesToShow as any} />
-                                <div className="hidden lg:block">
-                                    <TabsSection />
+                        <div className="animate-fade-in">
+                            <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start p-6 md:p-10">
+                                {/* Left Pane (Col 7) */}
+                                <div className="lg:col-span-7 space-y-10">
+                                    <ProductImageCarousel images={imagesToShow as any} />
+                                </div>
+
+                                {/* Right Pane (Col 5) */}
+                                <div className="lg:col-span-5 flex flex-col space-y-8">
+                                    <div className="space-y-6">
+                                        <div className="flex justify-between items-start">
+                                            <div className="space-y-2">
+                                                <h1 className="text-3xl font-headline font-bold text-slate-900 dark:text-white leading-tight">{detailedProduct.name}</h1>
+                                                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 tracking-widest uppercase">SKU: {selectedVariant?.code || detailedProduct.code}</p>
+                                            </div>
+                                            <Button 
+                                                variant="ghost" 
+                                                size="icon" 
+                                                className="h-10 w-10 rounded-full hover:bg-slate-100 shrink-0"
+                                                onClick={handleShare}
+                                            >
+                                                <Share2 className="h-5 w-5"/>
+                                            </Button>
+                                        </div>
+                                        
+                                        <h2 className="text-3xl font-bold text-primary">
+                                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
+                                        </h2>
+                                    </div>
+                                    
+                                    <div className="space-y-8">
+                                        {detailedProduct.has_variants && detailedProduct.variants && (
+                                            <div className="space-y-3">
+                                                <Label className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500 block">Opciones</Label>
+                                                <div className="flex flex-wrap gap-3">
+                                                    {detailedProduct.variants.map((variant) => (
+                                                        <button 
+                                                            key={variant.id} 
+                                                            onClick={() => setSelectedVariant(variant)} 
+                                                            className={cn(
+                                                                "px-4 py-2 rounded-lg border text-xs font-medium transition-all duration-300",
+                                                                selectedVariant?.id === variant.id 
+                                                                    ? "bg-primary text-white border-primary shadow-md font-bold" 
+                                                                    : "border-slate-200 dark:border-white/10 hover:border-primary"
+                                                            )}
+                                                        >
+                                                            {variant.name}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        <div className="space-y-3">
+                                            <Label className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500 block">Fecha de Envío</Label>
+                                            <Button
+                                                variant={'outline'}
+                                                className={cn(
+                                                    'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm',
+                                                    (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
+                                                )}
+                                                onClick={() => setIsCalendarModalOpen(true)}
+                                            >
+                                                <CalendarIcon className="mr-3 h-5 w-5 text-slate-400" />
+                                                <span className="truncate">{formattedDate}</span>
+                                            </Button>
+                                        </div>
+
+                                        <Separator />
+
+                                        <div className="pt-2">
+                                            <ComplementSlider product={detailedProduct} />
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="hidden lg:block pt-8 border-t border-border/50">
+                                        <Button 
+                                            onClick={handleAddToCart} 
+                                            size="lg" 
+                                            className="w-full h-14 font-bold text-lg rounded-2xl shadow-xl shadow-primary/25 transition-all active:scale-[0.98] btn-hover-glow" 
+                                            disabled={isAddingToCart}
+                                        >
+                                            {isAddingToCart ? <Loader2 className="animate-spin h-6 w-6" /> : "Agregar al Carrito"}
+                                        </Button>
+                                    </div>
                                 </div>
                             </div>
 
-                            {/* Right Pane (Col 5) */}
-                            <div className="lg:col-span-5 p-6 md:p-10 flex flex-col bg-muted/5 space-y-8">
-                                <div className="space-y-6">
-                                    <div className="flex justify-between items-start">
-                                        <div className="space-y-2">
-                                            <h1 className="text-3xl font-display font-bold text-slate-900 dark:text-white leading-tight">{detailedProduct.name}</h1>
-                                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 tracking-widest uppercase">SKU: {selectedVariant?.code || detailedProduct.code}</p>
-                                        </div>
-                                        <Button 
-                                            variant="ghost" 
-                                            size="icon" 
-                                            className="h-10 w-10 rounded-full hover:bg-slate-100 shrink-0"
-                                            onClick={handleShare}
-                                        >
-                                            <Share2 className="h-5 w-5"/>
-                                        </Button>
-                                    </div>
-                                    
-                                    <h2 className="text-3xl font-bold text-primary">
-                                        {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
-                                    </h2>
-                                </div>
-                                
-                                <div className="space-y-8 flex-grow">
-                                    {detailedProduct.has_variants && detailedProduct.variants && (
-                                        <div className="space-y-3">
-                                            <Label className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500 block">Opciones</Label>
-                                            <div className="flex flex-wrap gap-3">
-                                                {detailedProduct.variants.map((variant) => (
-                                                    <button 
-                                                        key={variant.id} 
-                                                        onClick={() => setSelectedVariant(variant)} 
-                                                        className={cn(
-                                                            "px-4 py-2 rounded-lg border text-xs font-medium transition-all duration-300",
-                                                            selectedVariant?.id === variant.id 
-                                                                ? "bg-primary text-white border-primary shadow-md font-bold" 
-                                                                : "border-slate-200 dark:border-white/10 hover:border-primary"
-                                                        )}
-                                                    >
-                                                        {variant.name}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                    <div className="space-y-3">
-                                        <Label className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500 block">Fecha de Envío</Label>
-                                        <Button
-                                            variant={'outline'}
-                                            className={cn(
-                                                'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-card border-slate-200 dark:border-white/5 pl-4 text-sm',
-                                                (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
-                                            )}
-                                            onClick={() => setIsCalendarModalOpen(true)}
-                                        >
-                                            <CalendarIcon className="mr-3 h-5 w-5 text-slate-400" />
-                                            <span className="truncate">{formattedDate}</span>
-                                        </Button>
-                                    </div>
-
-                                    <div className="lg:hidden">
-                                        <TabsSection />
-                                    </div>
-
-                                    <div className="pt-2">
-                                        <ComplementSlider product={detailedProduct} />
-                                    </div>
-                                </div>
-                                
-                                <div className="hidden lg:block pt-8 border-t border-border/50">
-                                    <Button 
-                                        onClick={handleAddToCart} 
-                                        size="lg" 
-                                        className="w-full h-14 font-bold text-lg rounded-2xl shadow-xl shadow-primary/25 transition-all active:scale-[0.98] btn-hover-glow" 
-                                        disabled={isAddingToCart}
-                                    >
-                                        {isAddingToCart ? <Loader2 className="animate-spin h-6 w-6" /> : "Agregar al Carrito"}
-                                    </Button>
-                                </div>
+                            {/* Full Width Tabs below columns */}
+                            <div className="px-6 md:px-10 pb-24 md:pb-10 w-full mt-12">
+                                <TabsSection />
                             </div>
                         </div>
                      )}

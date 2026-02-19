@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import type { Product, ProductVariant } from "@/lib/definitions";
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2, Star } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2, Star, CheckCircle } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
@@ -112,21 +112,21 @@ export function ProductDetail({ product }: ProductDetailProps) {
     const TabsSection = () => (
         <div className="w-full">
             <Tabs defaultValue="details" className="w-full">
-                <div className="bg-slate-100 dark:bg-surface-dark p-1 rounded-2xl inline-flex mb-10">
+                <div className="bg-slate-50 dark:bg-neutral-900/50 p-1 rounded-2xl inline-flex mb-12">
                     <TabsList className="bg-transparent h-auto p-0 gap-1">
-                        <TabsTrigger value="details" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">Detalles</TabsTrigger>
-                        <TabsTrigger value="shipping" className="px-8 py-3 rounded-xl text-sm font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors">Envíos</TabsTrigger>
-                        <TabsTrigger value="substitution" className="px-8 py-3 rounded-xl text-sm font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors">Sustitución</TabsTrigger>
+                        <TabsTrigger value="details" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Detalles</TabsTrigger>
+                        <TabsTrigger value="shipping" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 text-slate-500">Envíos</TabsTrigger>
+                        <TabsTrigger value="substitution" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300 text-slate-500">Sustitución</TabsTrigger>
                     </TabsList>
                 </div>
-                <TabsContent value="details" className="grid md:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <TabsContent value="details" className="grid md:grid-cols-3 gap-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
                     <div className="flex gap-5">
                         <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0"><Flower2 className="w-7 h-7 text-primary"/></div>
                         <div><h4 className="font-bold text-slate-900 dark:text-white mb-2">Flores Frescas</h4><p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{product.description}</p></div>
                     </div>
                     <div className="flex gap-5">
                         <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0"><ShieldCheck className="w-7 h-7 text-primary"/></div>
-                        <div><h4 className="font-bold text-slate-900 dark:text-white mb-2">Garantía Premium</h4><p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Seleccionamos manualmente cada flor el mismo día de la entrega para asegurar máxima vitalidad.</p></div>
+                        <div><h4 className="font-bold text-slate-900 dark:text-white mb-2">Garantía Premium</h4><p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Seleccionamos manualmente cada flor el mismo día de la entrega para asegurar máxima vitalidad y aroma.</p></div>
                     </div>
                     <div className="flex gap-5">
                         <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0"><Heart className="w-7 h-7 text-primary"/></div>
@@ -134,14 +134,14 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     </div>
                 </TabsContent>
                 <TabsContent value="shipping" className="mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="bg-muted/30 p-6 rounded-3xl space-y-4">
-                        <div className="flex items-center gap-3 text-sm font-medium"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
-                        <div className="flex items-center gap-3 text-sm font-medium"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible con 24h de anticipación</span></div>
+                    <div className="bg-muted/30 p-8 rounded-3xl space-y-6">
+                        <div className="flex items-center gap-4 text-base font-semibold"><Truck className="w-6 h-6 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
+                        <div className="flex items-center gap-4 text-base font-semibold"><RefreshCw className="w-6 h-6 text-primary" /><span>Reprogramación disponible con 24h de anticipación</span></div>
                     </div>
                 </TabsContent>
                 <TabsContent value="substitution" className="mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="bg-muted/30 p-6 rounded-3xl">
-                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">Sustituiremos flores por unas de igual o mayor valor si no hay disponibilidad, manteniendo siempre el estilo del diseño original.</p>
+                    <div className="bg-muted/30 p-8 rounded-3xl">
+                        <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed font-semibold">Sustituiremos flores por unas de igual o mayor valor si no hay disponibilidad, manteniendo siempre el estilo del diseño original.</p>
                     </div>
                 </TabsContent>
             </Tabs>
@@ -153,20 +153,15 @@ export function ProductDetail({ product }: ProductDetailProps) {
             <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start">
                 
                 {/* Image Section (Col 7) */}
-                <div className="lg:col-span-7 space-y-12">
+                <div className="lg:col-span-7">
                     <ProductImageCarousel images={imagesToShow as any} />
-                    
-                    {/* Tabs Section Desktop */}
-                    <div className="hidden lg:block">
-                        <TabsSection />
-                    </div>
                 </div>
 
                 {/* Info Section (Col 5) */}
                 <div className="lg:col-span-5 mt-10 lg:mt-0 space-y-8">
                     <div className="flex justify-between items-start">
                         <div className="space-y-2">
-                            <h1 className="text-4xl font-display font-bold text-slate-900 dark:text-white leading-tight">{product.name}</h1>
+                            <h1 className="text-4xl font-headline font-bold text-slate-900 dark:text-white leading-tight">{product.name}</h1>
                             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 tracking-widest uppercase">SKU: {selectedVariant?.code || product.code}</p>
                         </div>
                         <Button 
@@ -220,7 +215,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                                 <Button
                                     variant={'outline'}
                                     className={cn(
-                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-surface-dark border-slate-200 dark:border-white/5 pl-12 pr-4 text-sm focus:ring-primary',
+                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-12 pr-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-sm',
                                         (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
                                     )}
                                     onClick={() => setIsCalendarModalOpen(true)}
@@ -232,6 +227,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
                                 </Button>
                             </div>
                         </div>
+
+                        <Separator />
 
                         {/* Complementos */}
                         <div className="pt-2">
@@ -249,12 +246,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
                             </Button>
                         </div>
                     </div>
-
-                    {/* Tabs Section Mobile */}
-                    <div className="lg:hidden mt-12 pt-8 border-t">
-                        <TabsSection />
-                    </div>
                 </div>
+            </div>
+
+            {/* Tabs Section - Full Width below columns on Desktop, but kept responsive */}
+            <div className="mt-24 w-full">
+                <TabsSection />
             </div>
 
             {/* Sticky Mobile Footer */}
