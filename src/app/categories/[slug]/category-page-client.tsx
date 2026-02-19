@@ -442,7 +442,7 @@ export function CategoryPageClient({
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8 sticky top-20 z-30 bg-background/95 backdrop-blur-md py-4 -mx-4 px-4 md:static md:bg-transparent md:py-0 md:px-0 md:mx-0">
               <div className="flex items-center gap-3 w-full md:w-auto">
                   <Select value={sortOption} onValueChange={(value) => setSortOption(value as SortOption)}>
-                      <SelectTrigger className="flex-1 md:w-[240px] h-11 md:h-10 rounded-xl">
+                      <SelectTrigger className="flex-1 md:w-[240px] h-11 md:h-10 rounded-xl bg-background border-none shadow-sm">
                           <SelectValue placeholder="Ordenar por..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -454,7 +454,7 @@ export function CategoryPageClient({
                   
                   <Sheet>
                     <SheetTrigger asChild>
-                        <Button variant="outline" className="h-11 md:h-10 px-4 rounded-xl flex items-center gap-2 font-bold">
+                        <Button variant="ghost" className="h-11 md:h-10 px-4 rounded-xl bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-bold">
                             <SlidersHorizontal className="w-4 h-4" />
                             <span>Filtros</span>
                         </Button>

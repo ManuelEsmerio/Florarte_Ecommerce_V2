@@ -1,4 +1,5 @@
 
+// src/app/admin/coupons/page.tsx
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -130,7 +131,7 @@ export default function CouponsPage() {
         const res = await apiFetch(`/api/admin/coupons/${id}`, { method: 'DELETE' });
         await handleApiResponse(res);
         toast({ title: '¡Cupón Eliminado!', description: 'El cupón ha sido eliminado correctamente.', variant: 'success' });
-        await fetchData(); // Recargar datos
+        await fetchData(); 
     } catch (error: any) {
         toast({ title: 'Error', description: error.message, variant: 'destructive'});
     } finally {
@@ -297,8 +298,8 @@ export default function CouponsPage() {
                 />
                  <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-8 w-full md:w-auto">
-                      <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    <Button variant="ghost" className="h-8 w-full md:w-auto px-3 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-medium">
+                      <SlidersHorizontal className="h-4 w-4" />
                       Estado
                     </Button>
                   </DropdownMenuTrigger>

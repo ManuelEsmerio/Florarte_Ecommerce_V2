@@ -1,3 +1,4 @@
+
 // src/components/admin/products/product-table-toolbar.tsx
 import React from 'react';
 import { Table } from "@tanstack/react-table"
@@ -82,8 +83,8 @@ export function ProductTableToolbar<TData>({
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-8 w-full md:w-auto">
-              <SlidersHorizontal className="mr-2 h-4 w-4" />
+            <Button variant="ghost" className="h-8 w-full md:w-auto px-3 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-medium">
+              <SlidersHorizontal className="h-4 w-4" />
               Categoría
             </Button>
           </DropdownMenuTrigger>
@@ -120,8 +121,8 @@ export function ProductTableToolbar<TData>({
         </DropdownMenu>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-8 w-full md:w-auto">
-              <SlidersHorizontal className="mr-2 h-4 w-4" />
+            <Button variant="ghost" className="h-8 w-full md:w-auto px-3 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-medium">
+              <SlidersHorizontal className="h-4 w-4" />
               Estado
             </Button>
           </DropdownMenuTrigger>
@@ -144,7 +145,7 @@ export function ProductTableToolbar<TData>({
          {selectedRowsCount > 0 && (
            <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-8">
+              <Button variant="ghost" className="h-8 px-3 bg-background border-none shadow-sm text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-bold">
                 Acciones en lote ({selectedRowsCount})
                 <ChevronDown className="ml-2 h-4 w-4" />
               </Button>

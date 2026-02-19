@@ -1,3 +1,4 @@
+
 // src/app/admin/orders/page.tsx
 'use client';
 
@@ -65,7 +66,6 @@ export default function OrdersPage() {
       params.append('status', statusFilter.join(','));
       params.append('page', (pagination.pageIndex + 1).toString());
       params.append('limit', pagination.pageSize.toString());
-      // Aquí se podrían agregar parámetros de ordenación si se implementa en el backend
       
       const res = await apiFetch(`/api/admin/orders?${params.toString()}`);
       const data = await handleApiResponse(res, { orders: [], total: 0 });
@@ -111,7 +111,7 @@ export default function OrdersPage() {
         description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
         variant: 'success'
       });
-      fetchData(); // Recargar datos
+      fetchData(); 
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     }
@@ -122,7 +122,6 @@ export default function OrdersPage() {
         await handleUpdateStatus(orderId, 'cancelado', {});
         toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.', variant: 'success' });
     } catch (error) {
-        // The error toast is already shown in handleUpdateStatus
     }
   }, [handleUpdateStatus, toast]);
 
@@ -198,8 +197,8 @@ export default function OrdersPage() {
                 />
                  <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-8 w-full md:w-auto">
-                      <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    <Button variant="ghost" className="h-8 w-full md:w-auto px-3 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-medium">
+                      <SlidersHorizontal className="h-4 w-4" />
                       Estado
                     </Button>
                   </DropdownMenuTrigger>

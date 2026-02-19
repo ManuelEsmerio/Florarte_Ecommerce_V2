@@ -1,4 +1,5 @@
 
+// src/app/admin/customers/customer-table-toolbar.tsx
 "use client"
 
 import { Cross2Icon } from "@radix-ui/react-icons"
@@ -46,8 +47,8 @@ export function DataTableToolbar<TData>({
         />
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8">
-                    <SlidersHorizontal className="mr-2 h-4 w-4" />
+                <Button variant="ghost" className="h-8 px-3 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-medium">
+                    <SlidersHorizontal className="h-4 w-4" />
                     Estado
                 </Button>
             </DropdownMenuTrigger>
@@ -67,8 +68,8 @@ export function DataTableToolbar<TData>({
         </DropdownMenu>
          <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8">
-                    <SlidersHorizontal className="mr-2 h-4 w-4" />
+                <Button variant="ghost" className="h-8 px-3 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-medium">
+                    <SlidersHorizontal className="h-4 w-4" />
                     Rol
                 </Button>
             </DropdownMenuTrigger>
