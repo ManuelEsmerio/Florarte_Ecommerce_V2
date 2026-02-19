@@ -9,13 +9,7 @@ import {
   CheckCircle2, 
   Cookie, 
   Settings,
-  ArrowRight,
   ArrowUp,
-  Lock,
-  Star,
-  LineChart,
-  Megaphone,
-  HelpCircle,
   Download,
   MessageCircle,
   Truck,
@@ -24,7 +18,9 @@ import {
   Scale,
   ShieldCheck,
   Globe,
-  MousePointer2,
+  LineChart,
+  Megaphone,
+  RefreshCw,
   ExternalLink
 } from 'lucide-react';
 import Link from 'next/link';
@@ -100,14 +96,9 @@ export default function CookiesPolicyPage() {
 
     const sections = [
       { title: '1. ¿Qué son las Cookies?', content: 'Las cookies son pequeños archivos de texto que se almacenan en su dispositivo al visitar un sitio web. Estas permiten reconocer su navegador, recordar información y mejorar su experiencia de navegación.' },
-      { title: '2. Tipos de Cookies que Utilizamos', content: 'a) Necesarias: Funcionamiento básico (login, carrito, seguridad). b) Preferencias: Idioma y ubicación. c) Analíticas: Tráfico y comportamiento. d) Marketing: Anuncios relevantes.' },
+      { title: '2. Tipos de Cookies que Utilizamos', content: 'a) Necesarias: Funcionamiento básico (login, carrito). b) Preferencias: Idioma y ubicación. c) Analíticas: Tráfico y comportamiento. d) Marketing: Anuncios relevantes.' },
       { title: '3. Finalidad del Uso de Cookies', content: 'Optimizar navegación, facilitar procesos de compra, garantizar seguridad, analizar desempeño, mejorar contenidos y ofrecer promociones.' },
-      { title: '4. Cookies de Terceros', content: 'Podemos utilizar cookies de plataformas de pago, herramientas analíticas y redes sociales, las cuales se rigen por sus propias políticas.' },
-      { title: '5. Consentimiento del Usuario', content: 'Al acceder se solicita su consentimiento. Puede aceptar todas, rechazar no esenciales o configurar preferencias.' },
-      { title: '6. Gestión y Desactivación', content: 'El usuario puede configurar su navegador (Chrome, Firefox, Safari, Edge) para bloquear o eliminar cookies en cualquier momento.' },
-      { title: '7. Relación con Aviso de Privacidad', content: 'El tratamiento de datos se realiza conforme a nuestro Aviso de Privacidad disponible en el sitio web.' },
-      { title: '8. Cambios al Aviso', content: 'Nos reservamos el derecho de modificar este aviso. Las actualizaciones estarán disponibles en el sitio.' },
-      { title: '9. Contacto', content: 'Dudas: soporte@floreriaflorarte.com | +52 33 1109 1333' }
+      { title: '4. Cookies de Terceros', content: 'Podemos utilizar cookies de plataformas de pago y herramientas analíticas que se rigen por sus propias políticas.' }
     ];
 
     sections.forEach(s => {
@@ -132,6 +123,7 @@ export default function CookiesPolicyPage() {
     { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: false },
     { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: false },
     { href: '/cookies-policy', label: 'Cookies', icon: Cookie, active: true },
+    { href: '/substitution-policy', label: 'Sustitución', icon: RefreshCw, active: false },
   ];
 
   return (
@@ -186,7 +178,6 @@ export default function CookiesPolicyPage() {
             </header>
 
             <section className="space-y-16">
-              {/* 1. Definición */}
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
                   <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">1</span>
@@ -197,7 +188,6 @@ export default function CookiesPolicyPage() {
                 </p>
               </div>
 
-              {/* 2. Tipos */}
               <div className="space-y-8">
                 <div className="flex items-center gap-4">
                   <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">2</span>
@@ -216,44 +206,6 @@ export default function CookiesPolicyPage() {
                       <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{item.text}</p>
                     </div>
                   ))}
-                </div>
-              </div>
-
-              {/* 3. Finalidad */}
-              <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">3</span>
-                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Finalidad del Uso</h2>
-                </div>
-                <div className="bg-slate-50 dark:bg-white/5 rounded-3xl p-8 border border-slate-100 dark:border-white/5 sm:pl-14">
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 list-none p-0">
-                    {["Optimizar navegación", "Facilitar procesos de compra", "Garantizar seguridad", "Analizar desempeño", "Mejorar contenidos", "Ofrecer promociones"].map((f, i) => (
-                      <li key={i} className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400">
-                        <CheckCircle2 className="w-4 h-4 text-primary" /> {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              {/* 6. Gestión */}
-              <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">6</span>
-                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Gestión y Desactivación</h2>
-                </div>
-                <div className="sm:pl-14 space-y-6">
-                  <p className="text-base text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                    Puede configurar su navegador para bloquear, eliminar o restringir las cookies en cualquier momento. Tenga en cuenta que esto puede afectar el funcionamiento del sitio.
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {['Chrome', 'Firefox', 'Safari', 'Edge'].map(browser => (
-                      <Button key={browser} variant="outline" size="sm" className="rounded-xl h-10 font-bold gap-2 group">
-                        {browser}
-                        <ExternalLink className="w-3 h-3 text-muted-foreground group-hover:text-primary transition-colors" />
-                      </Button>
-                    ))}
-                  </div>
                 </div>
               </div>
             </section>
@@ -275,7 +227,7 @@ export default function CookiesPolicyPage() {
                 <Button 
                   variant="outline"
                   size="lg"
-                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-primary/20 text-white hover:bg-primary hover:text-white hover:border-primary transition-all duration-300 bg-transparent"
+                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-primary hover:text-white hover:border-primary transition-all duration-300 bg-transparent"
                   asChild
                 >
                   <Link href="/customer-service">
@@ -288,7 +240,6 @@ export default function CookiesPolicyPage() {
         </article>
       </main>
 
-      {/* Floating Scroll Top */}
       <button 
         onClick={scrollToTop}
         className="fixed bottom-24 right-6 w-12 h-12 md:w-14 md:h-14 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl flex items-center justify-center hover:bg-primary dark:hover:bg-primary dark:hover:text-white transition-all group z-40 active:scale-90"

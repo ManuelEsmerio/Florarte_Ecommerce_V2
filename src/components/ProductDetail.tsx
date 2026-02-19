@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import type { Product, ProductVariant } from "@/lib/definitions";
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, CheckCircle } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, CheckCircle, RefreshCw, Palette } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
@@ -153,8 +153,21 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     </div>
                 </TabsContent>
                 <TabsContent value="substitution" className="mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="bg-muted/30 p-8 rounded-3xl border border-border/50">
-                        <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed font-semibold">Sustituiremos flores por unas de igual o mayor valor si no hay disponibilidad, manteniendo siempre el estilo del diseño original.</p>
+                    <div className="bg-muted/30 p-8 rounded-3xl space-y-6 border border-border/50">
+                        <div className="flex items-center gap-4 text-base font-semibold text-foreground/80">
+                            <RefreshCw className="w-6 h-6 text-primary" />
+                            <span>Sustituimos por flores de igual o mayor valor cuando es necesario.</span>
+                        </div>
+                        <div className="flex items-center gap-4 text-base font-semibold text-foreground/80">
+                            <Palette className="w-6 h-6 text-primary" />
+                            <span>Respetamos siempre el estilo y diseño original.</span>
+                        </div>
+                        <div className="flex items-center gap-4 text-base font-semibold text-foreground/80">
+                            <FileText className="w-6 h-6 text-primary" />
+                            <Link href="/substitution-policy" className="hover:text-primary transition-colors underline decoration-primary/30">
+                                Consulta nuestra Política de Sustitución.
+                            </Link>
+                        </div>
                     </div>
                 </TabsContent>
             </Tabs>

@@ -18,7 +18,8 @@ import {
   History,
   Lock,
   Package,
-  CreditCard
+  CreditCard,
+  RefreshCw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -111,6 +112,7 @@ export default function TermsAndConditionsPage() {
     { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: true },
     { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: false },
     { href: '/cookies-policy', label: 'Cookies', icon: Cookie, active: false },
+    { href: '/substitution-policy', label: 'Sustitución', icon: RefreshCw, active: false },
   ];
 
   const sections = [
@@ -225,7 +227,7 @@ export default function TermsAndConditionsPage() {
             <section id="productos" className="scroll-mt-44 space-y-6">
               <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
                 <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">5</span>
-                Productos y Disponibilidad
+                Productos y Calidad
               </h2>
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="p-6 bg-white dark:bg-[#1A1A1A] rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm space-y-3">
@@ -233,32 +235,9 @@ export default function TermsAndConditionsPage() {
                   <p className="text-sm text-slate-500 leading-relaxed">Debido a la naturaleza floral, la apariencia, colores y flores pueden variar según la estacionalidad.</p>
                 </div>
                 <div className="p-6 bg-white dark:bg-[#1A1A1A] rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm space-y-3">
-                  <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest"><Undo2 className="w-4 h-4"/> Sustituciones</div>
+                  <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest"><RefreshCw className="w-4 h-4"/> Sustituciones</div>
                   <p className="text-sm text-slate-500 leading-relaxed">Podremos sustituir accesorios o follajes por otros de igual o mayor valor si no hay disponibilidad.</p>
                 </div>
-              </div>
-            </section>
-
-            <section id="pagos" className="scroll-mt-44 space-y-6">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
-                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">7</span>
-                Precios, Pagos e Impuestos
-              </h2>
-              <p className="text-base text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                Todos los precios se muestran en <span className="font-bold text-slate-900 dark:text-white">Pesos Mexicanos (MXN)</span> e incluyen el IVA. Los pagos se procesan a través de métodos seguros y no almacenamos datos completos de sus tarjetas.
-              </p>
-            </section>
-
-            <section id="entregas" className="scroll-mt-44 space-y-6">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
-                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">9</span>
-                Envíos y Entregas
-              </h2>
-              <div className="flex items-start gap-4 p-6 bg-primary/5 rounded-3xl border border-primary/10">
-                <Truck className="w-6 h-6 text-primary shrink-0 mt-1" />
-                <p className="text-sm md:text-base font-medium leading-relaxed">
-                  Las entregas se rigen por nuestras Políticas de Envío. Los horarios son estimados. La responsabilidad de Florarte concluye una vez entregado el producto conforme a dichas políticas.
-                </p>
               </div>
             </section>
 
@@ -272,16 +251,6 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <section id="jurisdiccion" className="scroll-mt-44 space-y-6">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
-                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">18</span>
-                Ley Aplicable y Jurisdicción
-              </h2>
-              <p className="text-base text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                Estos términos se rigen por las leyes de los Estados Unidos Mexicanos. Cualquier controversia será sometida a los tribunales competentes en el <span className="font-bold text-slate-900 dark:text-white">estado de Jalisco</span>, renunciando a cualquier otro fuero.
-              </p>
-            </section>
-
             {/* Premium Support CTA */}
             <div className="mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
               <h3 className="font-headline text-3xl md:text-5xl text-white mb-6 font-bold px-4">¿Aún tienes dudas?</h3>
@@ -290,7 +259,7 @@ export default function TermsAndConditionsPage() {
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center px-4">
-                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
+                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 border-none">
                   <Link href="/contact">
                     <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
                     Hablar con Soporte
@@ -299,7 +268,7 @@ export default function TermsAndConditionsPage() {
                 <Button 
                   variant="outline"
                   size="lg"
-                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
+                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-primary hover:text-white hover:border-primary transition-all duration-300 bg-transparent"
                   asChild
                 >
                   <Link href="/customer-service">

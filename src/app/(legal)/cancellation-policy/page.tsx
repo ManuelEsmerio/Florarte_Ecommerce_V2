@@ -15,9 +15,7 @@ import {
   Scale,
   MessageCircle,
   Cookie,
-  ArrowRight,
-  Clock,
-  RotateCcw
+  RefreshCw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -97,6 +95,7 @@ export default function CancellationPolicyPage() {
     { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: false },
     { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: false },
     { href: '/cookies-policy', label: 'Cookies', icon: Cookie, active: false },
+    { href: '/substitution-policy', label: 'Sustitución', icon: RefreshCw, active: false },
   ];
 
   return (
@@ -177,48 +176,6 @@ export default function CancellationPolicyPage() {
               </div>
             </div>
 
-            {/* 3. Reembolsos Grid */}
-            <div className="space-y-8">
-              <div className="flex items-center gap-4">
-                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0">3</span>
-                <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Política de Reembolsos</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:pl-14">
-                <div className="p-8 bg-slate-50 dark:bg-white/5 rounded-[2rem] border border-slate-100 dark:border-white/5 space-y-6">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-600 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4"/> Casos en los que aplica
-                  </h3>
-                  <ul className="space-y-4 list-none p-0 text-sm md:text-base font-medium">
-                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
-                      <span className="text-emerald-500 mt-1">✓</span> Pedido cancelado en plazo.
-                    </li>
-                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
-                      <span className="text-emerald-500 mt-1">✓</span> Error directo de Florarte.
-                    </li>
-                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
-                      <span className="text-emerald-500 mt-1">✓</span> Daños graves comprobables.
-                    </li>
-                  </ul>
-                </div>
-                <div className="p-8 bg-slate-50 dark:bg-white/5 rounded-[2rem] border border-slate-100 dark:border-white/5 space-y-6">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-red-600 flex items-center gap-2">
-                    <XCircle className="w-4 h-4"/> Casos en los que NO aplica
-                  </h3>
-                  <ul className="space-y-4 list-none p-0 text-sm md:text-base font-medium">
-                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
-                      <span className="text-red-500 mt-1">✕</span> Pedido ya elaborado.
-                    </li>
-                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
-                      <span className="text-red-500 mt-1">✕</span> Ausencia del destinatario.
-                    </li>
-                    <li className="flex gap-3 text-slate-600 dark:text-slate-400">
-                      <span className="text-red-500 mt-1">✕</span> Datos de entrega incorrectos.
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-
             {/* Premium Support CTA */}
             <div className="mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
               <div className="relative z-10 space-y-6">
@@ -237,7 +194,7 @@ export default function CancellationPolicyPage() {
                   <Button 
                     variant="outline"
                     size="lg"
-                    className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
+                    className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-primary hover:text-white hover:border-primary transition-all duration-300 bg-transparent"
                     asChild
                   >
                     <Link href="/customer-service">

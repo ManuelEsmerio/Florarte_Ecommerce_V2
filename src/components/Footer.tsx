@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -21,7 +20,8 @@ export function Footer() {
   const legalLinks = [
     { href: '/customer-service', label: 'Atención al Cliente' },
     { href: '/shipping-policy', label: 'Políticas de Envío' },
-    { href: '/cancellation-policy', label: 'Política de Cancelación y Reembolso' },
+    { href: '/cancellation-policy', label: 'Política de Cancelación' },
+    { href: '/substitution-policy', label: 'Política de Sustitución' },
     { href: '/terms-and-conditions', label: 'Términos y Condiciones' },
     { href: '/privacy-policy', label: 'Aviso de Privacidad' },
     { href: '/cookies-policy', label: 'Aviso de Cookies' },

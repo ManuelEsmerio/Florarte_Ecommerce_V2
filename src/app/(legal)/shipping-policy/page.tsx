@@ -18,7 +18,8 @@ import {
   Phone,
   AlertCircle,
   Calendar,
-  CheckCircle2
+  CheckCircle2,
+  RefreshCw
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -77,8 +78,8 @@ export default function ShippingPolicyPage() {
       { title: '3. Costos de Envío', content: 'Calculados por dirección y zona. Pueden aplicar cargos extras en zonas de difícil acceso o entregas urgentes.' },
       { title: '4. Proceso de Entrega', content: 'Es responsabilidad del cliente dar datos correctos. En ausencia del destinatario, se intentará contactar o el pedido retornará para reprogramación con costo extra.' },
       { title: '5. Sustitución de Productos', content: 'Se usarán flores de igual o mayor valor si no hay stock, manteniendo el diseño original.' },
-      { title: '6. Fuerza Mayor', content: 'No hay responsabilidad por retrasos derivados de accidentes, clima extremo o fallas de terceros.' },
-      { title: '7. Temporadas Especiales', content: 'En San Valentín o Día de las Madres los tiempos pueden ampliarse. Recomendamos pedir con anticipación.' },
+      { title: '6. Responsabilidad y Fuerza Mayor', content: 'No hay responsabilidad por retrasos derivados de accidentes, clima extremo o fallas de terceros.' },
+      { title: '7. Temporadas de Alta Demanda', content: 'En San Valentín o Día de las Madres los tiempos pueden ampliarse. Recomendamos pedir con anticipación.' },
       { title: '8. Confirmación de Entrega', content: 'Se considera realizada al recibirla el destinatario o autorizado en el domicilio.' },
       { title: '9. Soporte', content: 'Contacto: soporte@floreriaflorarte.com' }
     ];
@@ -99,6 +100,7 @@ export default function ShippingPolicyPage() {
     { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: false },
     { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: false },
     { href: '/cookies-policy', label: 'Cookies', icon: Cookie, active: false },
+    { href: '/substitution-policy', label: 'Sustitución', icon: RefreshCw, active: false },
   ];
 
   return (
@@ -142,7 +144,6 @@ export default function ShippingPolicyPage() {
           </header>
 
           <div className="space-y-16">
-            {/* 1. Cobertura */}
             <section className="group relative pl-0 md:pl-20 animate-fade-in-up">
               <div className="hidden md:flex absolute left-0 top-0 w-14 h-14 rounded-2xl bg-primary/10 items-center justify-center text-primary shadow-lg shadow-primary/5 transition-all group-hover:bg-primary group-hover:text-white">
                 <Map className="w-7 h-7" />
@@ -153,7 +154,6 @@ export default function ShippingPolicyPage() {
               </p>
             </section>
 
-            {/* 2. Horarios */}
             <section className="group relative pl-0 md:pl-20 animate-fade-in-up">
               <div className="hidden md:flex absolute left-0 top-0 w-14 h-14 rounded-2xl bg-primary/10 items-center justify-center text-primary shadow-lg shadow-primary/5 transition-all group-hover:bg-primary group-hover:text-white">
                 <Clock className="w-7 h-7" />
@@ -176,17 +176,6 @@ export default function ShippingPolicyPage() {
               </div>
             </section>
 
-            {/* 4. Proceso */}
-            <section className="group relative pl-0 md:pl-20 animate-fade-in-up">
-              <div className="hidden md:flex absolute left-0 top-0 w-14 h-14 rounded-2xl bg-primary/10 items-center justify-center text-primary shadow-lg shadow-primary/5 transition-all group-hover:bg-primary group-hover:text-white">
-                <CheckCircle2 className="w-7 h-7" />
-              </div>
-              <h2 className="font-headline text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-4">4. Proceso de Entrega</h2>
-              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
-                En caso de ausencia del destinatario, se intentará contactar. Si no se logra concretar, el pedido retornará para reprogramación con un costo adicional.
-              </p>
-            </section>
-
             {/* Premium Support CTA */}
             <div className="mt-16 md:mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
               <h3 className="font-headline text-3xl md:text-5xl text-white mb-4 md:mb-6 relative z-10 font-bold px-4">¿Aún tienes dudas?</h3>
@@ -195,7 +184,7 @@ export default function ShippingPolicyPage() {
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10 px-4 items-center">
-                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 group border-none">
+                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 border-none">
                   <Link href="/contact">
                     <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
                     Hablar con Soporte
@@ -204,7 +193,7 @@ export default function ShippingPolicyPage() {
                 <Button 
                   variant="outline"
                   size="lg"
-                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
+                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-primary hover:text-white hover:border-primary transition-all duration-300 bg-transparent"
                   asChild
                 >
                   <Link href="/customer-service">

@@ -7,7 +7,7 @@ import ProductImageCarousel from './ProductImageCarousel';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, X } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, X, RefreshCw, Palette } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from './ui/button';
 import { format } from 'date-fns';
@@ -202,8 +202,21 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                     </div>
                 </TabsContent>
                 <TabsContent value="substitution" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <div className="bg-muted/30 p-6 rounded-2xl border border-border/50">
-                        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-semibold">Sustituciones de igual o mayor valor si no hay disponibilidad, respetando el diseño original.</p>
+                    <div className="bg-muted/30 p-6 rounded-2xl space-y-4 border border-border/50">
+                        <p className="text-xs font-semibold flex items-center gap-3 text-foreground/80">
+                            <RefreshCw className="w-4 h-4 text-primary" /> 
+                            <span>Sustituimos por flores de igual o mayor valor cuando es necesario.</span>
+                        </p>
+                        <p className="text-xs font-semibold flex items-center gap-3 text-foreground/80">
+                            <Palette className="w-4 h-4 text-primary" /> 
+                            <span>Respetamos siempre el estilo y diseño original.</span>
+                        </p>
+                        <p className="text-xs font-semibold flex items-center gap-3 text-foreground/80">
+                            <FileText className="w-4 h-4 text-primary" /> 
+                            <Link href="/substitution-policy" className="hover:text-primary transition-colors underline decoration-primary/30">
+                                Consulta nuestra Política de Sustitución.
+                            </Link>
+                        </p>
                     </div>
                 </TabsContent>
             </Tabs>
