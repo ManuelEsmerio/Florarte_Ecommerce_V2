@@ -1,39 +1,22 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Product, ProductVariant, ProductRow } from '@/lib/definitions';
 import ProductImageCarousel from './ProductImageCarousel';
-import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, Heart, RefreshCw, ShieldCheck, Truck, X, Share2, CalendarIcon, Gift, PlusCircle, Check, Loader2 } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import ShippingPolicyDisplay from './ShippingPolicyDisplay';
-import SubstitutionPolicyDisplay from './SubstitutionPolicyDisplay';
-import { ComplementSlider } from './ComplementSlider';
 import { Button } from './ui/button';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
 import { Label } from './ui/label';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { WhatsAppIcon } from './icons/whatsapp-icon';
-import { FacebookIcon } from './icons/facebook-icon';
-import { Link as LinkIcon } from 'lucide-react';
 import { DeliveryDateModal } from './DeliveryDateModal';
+import { ComplementSlider } from './ComplementSlider';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -75,7 +58,6 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
     const { toast } = useToast();
     
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
-    
     const { addToCart, isAddingToCart, deliveryDate: globalDateString, setDeliveryDate: setGlobalDateString } = useCart();
     
     useEffect(() => {
@@ -145,49 +127,52 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-5xl w-[95vw] md:w-full p-0 flex flex-col max-h-[90vh] rounded-3xl overflow-hidden border-none shadow-2xl">
+            <DialogContent className="max-w-5xl w-[95vw] md:w-full p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl">
                  <DialogHeader className="sr-only">
                     <DialogTitle>{initialProduct.name}</DialogTitle>
                 </DialogHeader>
 
-                <div className="overflow-y-auto custom-scrollbar">
+                <div className="overflow-y-auto custom-scrollbar pb-32 md:pb-0">
                      {isLoading || !detailedProduct ? (
                         <QuickViewSkeleton />
                      ) : (
                         <div className="flex flex-col md:flex-row h-full">
                             <div className="w-full md:w-[45%] p-4 md:p-8 flex flex-col gap-4 md:border-r border-border/50">
                                 <ProductImageCarousel images={imagesToShow as any} />
-                                <div className="hidden md:block mt-4 border-t pt-6">
-                                    <Accordion type="single" collapsible className="w-full">
-                                        <AccordionItem value="description" className="border-none">
-                                            <AccordionTrigger className="text-sm font-bold uppercase tracking-widest text-muted-foreground py-2 hover:no-underline">
-                                                Descripción
-                                            </AccordionTrigger>
-                                            <AccordionContent className="text-sm text-muted-foreground leading-relaxed pt-2">
-                                                <p>{detailedProduct.description}</p>
-                                            </AccordionContent>
-                                        </AccordionItem>
-                                    </Accordion>
+                                
+                                {/* Mobile Header Info */}
+                                <div className="md:hidden space-y-2 mt-4 px-2">
+                                    <h1 className="text-2xl font-headline font-bold text-foreground leading-tight">{detailedProduct.name}</h1>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">SKU: {selectedVariant?.code || detailedProduct.code}</p>
+                                    <div className="flex items-baseline gap-2">
+                                        <span className="text-2xl font-bold text-primary">
+                                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
+                                        </span>
+                                        {displaySalePrice && (
+                                            <span className="text-sm text-muted-foreground line-through">
+                                                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
                             <div className="w-full md:w-[55%] p-6 md:p-8 flex flex-col bg-muted/20">
                                 <div className="flex-grow space-y-6">
-                                    <div className="space-y-1">
+                                    {/* Desktop Header Info */}
+                                    <div className="hidden md:block space-y-1">
                                         <h1 className="text-2xl md:text-3xl font-headline font-bold text-foreground leading-tight">{detailedProduct.name}</h1>
                                         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">SKU: {selectedVariant?.code || detailedProduct.code}</p>
-                                    </div>
-
-                                    <div className="flex items-baseline gap-3">
-                                        <span className="text-3xl font-bold text-primary">
-                                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
-                                        </span>
-                                        {displaySalePrice && (
-                                            <span className="text-lg text-muted-foreground line-through">
-                                                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
+                                        <div className="flex items-baseline gap-3 pt-2">
+                                            <span className="text-3xl font-bold text-primary">
+                                                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
                                             </span>
-                                        )}
-                                        <span className="text-xs font-medium text-primary/80">MXN</span>
+                                            {displaySalePrice && (
+                                                <span className="text-lg text-muted-foreground line-through">
+                                                    {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
                                     
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -225,12 +210,53 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                             </Button>
                                         </div>
                                     </div>
-                                    <div className="pt-2">
-                                        <ComplementSlider product={detailedProduct} />
+
+                                    <div className="pt-4">
+                                        <Tabs defaultValue="details" className="w-full">
+                                            <TabsList className="flex w-full bg-muted p-1 rounded-full h-12">
+                                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all text-xs font-bold">Detalles</TabsTrigger>
+                                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all text-xs font-bold">Envíos</TabsTrigger>
+                                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all text-xs font-bold">Sustitución</TabsTrigger>
+                                            </TabsList>
+                                            <TabsContent value="details" className="mt-6 space-y-6">
+                                                <div className="flex items-start gap-4">
+                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Flower2 className="w-5 h-5 text-primary"/></div>
+                                                    <div>
+                                                        <h4 className="font-bold text-sm text-foreground">Flores</h4>
+                                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">{detailedProduct.description}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-start gap-4">
+                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Gift className="w-5 h-5 text-primary"/></div>
+                                                    <div>
+                                                        <h4 className="font-bold text-sm text-foreground">Globos y Peluches</h4>
+                                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Su duración y modelo pueden variar según el clima, manejo y existencia. Se sustituirán por uno de valor equivalente si es necesario.</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-start gap-4">
+                                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Heart className="w-5 h-5 text-primary"/></div>
+                                                    <div>
+                                                        <h4 className="font-bold text-sm text-foreground">Productos Dañados</h4>
+                                                        <p className="text-xs text-muted-foreground leading-relaxed mt-1">Podrán ser reembolsados si se presenta evidencia fotográfica dentro de las primeras 24 horas después de la entrega.</p>
+                                                    </div>
+                                                </div>
+                                            </TabsContent>
+                                            <TabsContent value="shipping" className="mt-6">
+                                                <div className="space-y-4">
+                                                    <div className="flex items-center gap-3 text-sm"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
+                                                    <div className="flex items-center gap-3 text-sm"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
+                                                    <div className="flex items-center gap-3 text-sm"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
+                                                </div>
+                                            </TabsContent>
+                                            <TabsContent value="substitution" className="mt-6">
+                                                <p className="text-xs text-muted-foreground leading-relaxed">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando la estética del arreglo.</p>
+                                            </TabsContent>
+                                        </Tabs>
                                     </div>
                                 </div>
                                 
-                                <div className="pt-6 border-t border-border/50 mt-8 space-y-4">
+                                {/* Desktop Footer */}
+                                <div className="hidden md:block pt-6 border-t border-border/50 mt-8 space-y-4">
                                     <Button 
                                         onClick={handleAddToCart} 
                                         size="lg" 
@@ -239,16 +265,31 @@ const QuickView = ({ isOpen, onOpenChange, product: initialProduct }: QuickViewP
                                     >
                                         {isAddingToCart ? <Loader2 className="animate-spin h-6 w-6" /> : "Agregar al Carrito"}
                                     </Button>
-                                    <div className="flex items-center justify-center gap-2 text-muted-foreground text-[10px] uppercase tracking-widest font-bold">
-                                        <Gift className="h-4 w-4" />
-                                        <span>Incluye dedicatoria gratis</span>
-                                    </div>
                                 </div>
                             </div>
                         </div>
                      )}
                 </div>
-            </DialogContent>
+            </div>
+
+            {/* Fixed Mobile Footer */}
+            {detailedProduct && !isLoading && (
+                <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-md border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.05)] animate-in slide-in-from-bottom duration-500">
+                    <div className="flex flex-col">
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
+                        <span className="text-xl font-bold text-foreground">
+                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
+                        </span>
+                    </div>
+                    <Button 
+                        onClick={handleAddToCart} 
+                        className="h-12 px-8 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white"
+                        disabled={isAddingToCart}
+                    >
+                        {isAddingToCart ? <Loader2 className="animate-spin h-5 w-5" /> : "Comprar ahora"}
+                    </Button>
+                </div>
+            )}
 
             <DeliveryDateModal 
                 isOpen={isCalendarModalOpen}
