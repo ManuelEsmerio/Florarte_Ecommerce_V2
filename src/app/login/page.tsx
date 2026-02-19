@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, EyeOff, ArrowLeft, Store, Mail, Lock } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Store, Mail } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { Isotype } from '@/components/icons/Isotype';
 
@@ -55,7 +55,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-4">
-      {/* Header */}
       <div className="w-full max-w-md flex items-center justify-between mb-8 px-2">
         <Link href="/" className="flex items-center text-muted-foreground hover:text-foreground transition-colors group">
           <ArrowLeft className="h-6 w-6" />
@@ -95,7 +94,7 @@ export default function LoginPage() {
           <div className="space-y-2">
             <div className="flex justify-between items-center px-1">
               <Label className="block text-sm font-medium text-foreground/80" htmlFor="password">Contraseña</Label>
-              <Link href="/forgot-password" size="sm" className="text-xs text-primary hover:underline font-bold">
+              <Link href="/forgot-password" title="¿Olvidaste tu contraseña?" className="text-xs text-primary hover:underline font-bold">
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>

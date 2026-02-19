@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff, ArrowLeft, Store, User, Mail, Lock } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Store, User, Mail } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { Isotype } from '@/components/icons/Isotype';
@@ -78,7 +78,6 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-4">
-      {/* Header */}
       <div className="w-full max-w-md flex items-center justify-between mb-8 px-2">
         <Link href="/login" className="flex items-center text-muted-foreground hover:text-foreground transition-colors group">
           <ArrowLeft className="h-6 w-6" />
@@ -104,7 +103,7 @@ export default function RegisterPage() {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-foreground/80 px-1">Nombre Completo</Label>
+                  <FormLabel className="text-foreground/80 px-1">Nombre Completo</FormLabel>
                   <FormControl>
                     <div className="relative">
                       <Input 
