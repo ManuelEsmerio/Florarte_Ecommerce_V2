@@ -17,7 +17,11 @@ import {
   Truck,
   Undo2,
   FileText,
-  Scale
+  Scale,
+  MessageSquare,
+  AlertTriangle,
+  ShieldCheck,
+  History
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -26,30 +30,85 @@ import { cn } from '@/lib/utils';
 
 export default function CancellationPolicyPage() {
   const { toast } = useToast();
+  
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDownloadPDF = () => {
     const doc = new jsPDF();
+    const margin = 20;
+    const pageWidth = 210;
+    const contentWidth = pageWidth - (margin * 2);
+    let cursorY = 20;
+
+    const addText = (text: string, size = 11, style = 'normal', color = [0, 0, 0]) => {
+      doc.setFontSize(size);
+      doc.setFont('helvetica', style);
+      doc.setTextColor(color[0], color[1], color[2]);
+      const lines = doc.splitTextToSize(text, contentWidth);
+      
+      if (cursorY + (lines.length * (size * 0.5)) > 280) {
+        doc.addPage();
+        cursorY = 20;
+      }
+      
+      doc.text(lines, margin, cursorY);
+      cursorY += (lines.length * (size * 0.5)) + 5;
+    };
+
+    // Header
     doc.setFontSize(22);
-    doc.setTextColor(233, 30, 99);
-    doc.text('Florería Florarte', 20, 20);
-    doc.setFontSize(16);
+    doc.setTextColor(255, 46, 128); // Rosa Florarte
+    doc.setFont('helvetica', 'bold');
+    doc.text('Políticas de Reembolsos y Cancelaciones', margin, cursorY);
+    cursorY += 10;
+
+    doc.setFontSize(14);
     doc.setTextColor(0, 0, 0);
-    doc.text('Política de Reembolsos y Cancelaciones', 20, 35);
+    doc.text('Florería Florarte', margin, cursorY);
+    cursorY += 8;
+
     doc.setFontSize(10);
-    doc.text('Actualizado: 26 de julio de 2024', 20, 45);
+    doc.text('Última actualización: 26 de julio de 2026', margin, cursorY);
     doc.setLineWidth(0.5);
-    doc.line(20, 50, 190, 50);
-    doc.setFontSize(11);
-    const content = doc.splitTextToSize(
-      'Podrás cancelar tu pedido únicamente mientras se encuentre en estatus "Pendiente". Una vez en proceso, el reembolso no aplica debido a la naturaleza perecedera. Los reembolsos se procesan en un periodo de 3 a 7 días hábiles tras la validación de la solicitud.',
-      170
-    );
-    doc.text(content, 20, 60);
-    doc.save('politica-reembolsos-florarte.pdf');
-    toast({ title: 'Descarga iniciada', description: 'El documento PDF se está descargando.' });
+    cursorY += 5;
+    doc.line(margin, cursorY, pageWidth - margin, cursorY);
+    cursorY += 10;
+
+    // Content
+    addText('1. Consideraciones Generales', 13, 'bold', [255, 46, 128]);
+    addText('En Florería Florarte elaboramos productos florales personalizados y perecederos, preparados de manera artesanal conforme a cada pedido. Por esta razón, una vez iniciado el proceso de elaboración, los pedidos no pueden ser cancelados ni reembolsados, salvo en los casos expresamente establecidos en el presente documento. Al realizar una compra, el cliente acepta las presentes Políticas.');
+
+    addText('2. Política de Cancelaciones', 13, 'bold', [255, 46, 128]);
+    addText('2.1 Cancelaciones Permitidas: Podrá solicitar la cancelación únicamente en estatus "Pendiente" o "Confirmado", antes de iniciar su preparación. Se realizará reembolso completo al mismo método de pago.');
+    addText('2.2 Cancelaciones No Permitidas: No es posible cancelar en estatus "En Proceso", "En Preparación", "En Ruta" o "Entregado". Tampoco en pedidos con menos de 24h de anticipación o temporadas de alta demanda.');
+    addText('2.3 Temporadas Especiales: En fechas como San Valentín o Día de las Madres, las cancelaciones tienen restricciones adicionales por saturación de taller.');
+
+    addText('3. Política de Reembolsos', 13, 'bold', [255, 46, 128]);
+    addText('3.1 Casos en los que aplica: Pedido cancelado en plazo, error atribuible a Florarte, daños graves comprobables o entrega incorrecta.');
+    addText('3.2 Casos en los que No aplica: Pedido elaborado, personalizado, error en datos del cliente, ausencia del destinatario o cambios de opinión tras preparación.');
+
+    addText('4. Procedimiento para Solicitar Reembolso', 13, 'bold', [255, 46, 128]);
+    addText('Contactar a Atención al Cliente dentro de las primeras 24h. Proporcionar número de pedido, evidencia fotográfica y descripción al correo: soporte@floreriaflorarte.com');
+
+    addText('5. Evaluación y Resolución', 13, 'bold', [255, 46, 128]);
+    addText('Florarte se reserva el derecho de ofrecer reembolso total o parcial, reposición del producto o saldo a favor según cada caso analizado.');
+
+    addText('6. Plazo de Reembolso', 13, 'bold', [255, 46, 128]);
+    addText('Se procesará en un plazo de 3 a 7 días hábiles, dependiendo del banco.');
+
+    addText('7. Responsabilidad y Limitación', 13, 'bold', [255, 46, 128]);
+    addText('La responsabilidad se limita al monto efectivamente pagado por el cliente.');
+
+    addText('8. Modificaciones', 13, 'bold', [255, 46, 128]);
+    addText('Nos reservamos el derecho de modificar estas políticas. Actualizaciones en floreriaflorarte.com');
+
+    addText('9. Contacto', 13, 'bold', [255, 46, 128]);
+    addText('Email: soporte@floreriaflorarte.com | Teléfono: Consulte canales oficiales.');
+
+    doc.save('politicas-reembolsos-cancelaciones-florarte.pdf');
+    toast({ title: 'Descarga iniciada', description: 'El documento oficial se está descargando.' });
   };
 
   const handleRefundRequest = () => {
@@ -98,19 +157,19 @@ export default function CancellationPolicyPage() {
               <span className="text-slate-400 dark:text-slate-600 font-bold">Políticas</span>
             </nav>
             
-            <h1 className="font-headline text-4xl sm:text-5xl md:text-7xl font-bold text-slate-900 dark:text-white mb-6 md:mb-8 leading-tight tracking-tight text-balance">
+            <h1 className="font-headline text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-6 leading-tight tracking-tight text-balance">
               Política de Reembolsos y <br className="hidden md:block"/><span className="italic text-primary">Cancelaciones</span>
             </h1>
             
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 md:gap-6 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-widest">
               <span className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-primary/60" />
-                Actualización: 26 de julio de 2024
+                Actualización: 26 de julio de 2026
               </span>
               <span className="hidden sm:block w-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800"></span>
               <span className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-primary/60" />
-                Lectura de 4 min
+                Lectura de 6 min
               </span>
             </div>
           </div>
@@ -122,109 +181,132 @@ export default function CancellationPolicyPage() {
 
         {/* Contenido Principal */}
         <section className="bg-white dark:bg-[#1A1A1A] rounded-[2rem] md:rounded-[2.5rem] p-6 sm:p-8 md:p-16 shadow-2xl shadow-black/5 dark:shadow-none border border-slate-100 dark:border-white/5 animate-fade-in-up">
-          <div className="prose prose-slate dark:prose-invert max-w-none mb-12 md:mb-16">
-            <p className="text-lg md:text-xl leading-relaxed text-slate-600 dark:text-slate-400 font-medium italic border-l-4 border-primary/20 pl-5 md:pl-6">
-              En Florería Florarte, nos esforzamos por ofrecer la más alta calidad en cada uno de nuestros productos. Entendemos que los planes pueden cambiar, por lo que hemos diseñado políticas claras para brindarte la mejor experiencia de servicio.
-            </p>
+          
+          {/* 1. Consideraciones Generales */}
+          <div className="mb-12 md:mb-16">
+            <div className="flex items-center gap-4 mb-6 md:mb-8">
+              <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shadow-lg shadow-primary/5 shrink-0">1</span>
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Consideraciones Generales</h2>
+            </div>
+            <div className="prose prose-slate dark:prose-invert max-w-none sm:pl-14">
+              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
+                En Florería Florarte elaboramos productos florales personalizados y perecederos, preparados de manera artesanal conforme a cada pedido. Por esta razón, una vez iniciado el proceso de elaboración, los pedidos no pueden ser cancelados ni reembolsados, salvo en los casos expresamente establecidos en este documento.
+              </p>
+            </div>
           </div>
 
-          {/* Sección 1: Cancelación */}
-          <div className="mb-16 md:mb-20">
-            <div className="flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-              <span className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg md:text-xl shadow-lg shadow-primary/5 shrink-0">1</span>
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Política de Cancelación</h2>
+          {/* 2. Política de Cancelación */}
+          <div className="mb-12 md:mb-16">
+            <div className="flex items-center gap-4 mb-6 md:mb-8">
+              <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shadow-lg shadow-primary/5 shrink-0">2</span>
+              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Política de Cancelaciones</h2>
             </div>
             
-            <div className="space-y-6 sm:pl-10 md:pl-16">
-              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-                Podrás cancelar tu pedido desde tu cuenta únicamente mientras se encuentre en estatus <span className="text-primary font-bold uppercase tracking-tighter bg-primary/5 px-2 py-0.5 rounded">"Pendiente"</span>. En este caso, el reembolso se realizará al mismo método de pago utilizado.
-              </p>
-              
-              <div className="flex items-start gap-4 md:gap-5 p-5 md:p-6 bg-slate-50 dark:bg-white/5 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-white/10 relative overflow-hidden group">
-                <div className="absolute top-0 left-0 w-1.5 h-full bg-primary/40"></div>
-                <Info className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0 mt-1" />
-                <p className="text-sm italic text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Una vez que el pedido cambie a estatus <span className="text-slate-900 dark:text-white font-bold">"En Proceso"</span> o posterior, no será posible cancelarlo, ya que el arreglo comienza su preparación artesanal personalizada.
-                </p>
+            <div className="space-y-8 sm:pl-14">
+              <div>
+                <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-500"/> 2.1 Cancelaciones Permitidas</h3>
+                <p className="text-sm md:text-base text-slate-600 dark:text-slate-400">Podrás solicitar la cancelación únicamente mientras el pedido esté en estatus <span className="font-bold uppercase tracking-tighter text-slate-900 dark:text-white bg-slate-100 dark:bg-white/5 px-2 py-0.5 rounded">"Pendiente"</span> o "Confirmado". Se realizará reembolso completo.</p>
               </div>
 
-              <ul className="grid gap-3 md:gap-4 mt-6">
-                <li className="flex items-start gap-3 md:gap-4 p-3 md:p-4 rounded-xl md:rounded-2xl hover:bg-muted/30 transition-colors">
-                  <CheckCircle2 className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0 mt-0.5" />
-                  <span className="text-sm md:text-base font-medium">Pedidos realizados con menos de 24 horas de anticipación no son cancelables automáticamente.</span>
-                </li>
-                <li className="flex items-start gap-3 md:gap-4 p-3 md:p-4 rounded-xl md:rounded-2xl hover:bg-muted/30 transition-colors">
-                  <CheckCircle2 className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0 mt-0.5" />
-                  <span className="text-sm md:text-base font-medium">Durante temporadas de alta demanda (San Valentín, Día de las Madres), las cancelaciones están sujetas a restricciones adicionales por saturación de taller.</span>
-                </li>
-              </ul>
+              <div>
+                <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><XCircle className="w-5 h-5 text-red-500"/> 2.2 Cancelaciones No Permitidas</h3>
+                <p className="text-sm md:text-base text-slate-600 dark:text-slate-400 mb-4">No será posible cancelar cuando el pedido esté "En Proceso", "En Preparación", "En Ruta" o "Entregado".</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {["Pedidos con < 24h de anticipación", "Pedidos urgentes", "Temporadas de alta demanda", "Pedidos corporativos"].map((text, i) => (
+                    <div key={i} className="flex items-center gap-3 bg-slate-50 dark:bg-white/5 p-3 rounded-xl border border-slate-100 dark:border-white/5">
+                      <div className="w-1.5 h-1.5 rounded-full bg-red-500"></div>
+                      <span className="text-xs font-bold">{text}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-primary/5 p-6 rounded-3xl border border-primary/10">
+                <h3 className="text-sm font-bold uppercase tracking-widest text-primary mb-3">2.3 Temporadas Especiales</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-400 italic">En San Valentín, Día de las Madres y festivos, las cancelaciones están sujetas a restricciones adicionales por saturación.</p>
+              </div>
             </div>
           </div>
 
-          {/* Sección 2: Reembolsos */}
-          <div className="mb-16 md:mb-20">
-            <div className="flex items-center gap-4 md:gap-5 mb-6 md:mb-8">
-              <span className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg md:text-xl shadow-lg shadow-primary/5 shrink-0">2</span>
+          {/* 3. Política de Reembolsos */}
+          <div className="mb-12 md:mb-16">
+            <div className="flex items-center gap-4 mb-6 md:mb-8">
+              <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shadow-lg shadow-primary/5 shrink-0">3</span>
               <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Política de Reembolsos</h2>
             </div>
             
-            <div className="sm:pl-10 md:pl-16 space-y-8 md:space-y-10">
-              <div>
-                <h3 className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-slate-400 mb-6 ml-1">Casos en los que aplica</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:pl-14">
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-600">3.1 Casos que APLICA</h3>
+                <div className="space-y-2">
                   {[
-                    "Pedido cancelado en el plazo permitido",
-                    "Daños comprobables al momento de la entrega",
-                    "Error atribuible a Florería Florarte"
+                    "Cancelación en plazo permitido",
+                    "Producto no elaborado",
+                    "Error atribuible a Florarte",
+                    "Daños graves comprobables",
+                    "Entrega incorrecta"
                   ].map((text, i) => (
-                    <div key={i} className="flex items-center gap-3 md:gap-4 bg-slate-50 dark:bg-white/5 p-4 md:p-5 rounded-xl md:rounded-2xl border border-slate-100 dark:border-white/10 group hover:border-emerald-500/30 transition-all">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                      <span className="text-xs md:text-sm font-bold">{text}</span>
+                    <div key={i} className="flex items-center gap-3 p-3 bg-emerald-50/50 dark:bg-emerald-500/5 rounded-xl border border-emerald-100 dark:border-emerald-500/20">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                      <span className="text-xs font-bold">{text}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="border-2 border-dashed border-primary/20 bg-primary/5 rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10">
-                <h3 className="text-lg md:text-xl font-bold mb-6 md:mb-8 flex items-center gap-3 text-primary">
-                  <XCircle className="w-5 h-5 md:w-6 md:h-6" />
-                  No aplican reembolsos en:
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4 md:gap-y-6 md:gap-x-10">
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-widest text-red-600">3.2 Casos que NO APLICA</h3>
+                <div className="space-y-2">
                   {[
-                    "Error en datos de entrega del cliente",
-                    "Ausencia del destinatario en domicilio",
-                    "Cambios de opinión tras preparación",
-                    "Retrasos por causas ajenas a la empresa"
+                    "Pedido ya elaborado",
+                    "Error en datos del cliente",
+                    "Ausencia del destinatario",
+                    "Cambios de opinión",
+                    "Retrasos por causas externas"
                   ].map((text, i) => (
-                    <div key={i} className="flex items-center gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></div>
-                      <span className="text-xs md:text-sm font-medium text-slate-600 dark:text-slate-300">{text}</span>
+                    <div key={i} className="flex items-center gap-3 p-3 bg-red-50/50 dark:bg-red-500/5 rounded-xl border border-red-100 dark:border-red-500/20">
+                      <XCircle className="w-4 h-4 text-red-500" />
+                      <span className="text-xs font-bold">{text}</span>
                     </div>
                   ))}
                 </div>
               </div>
-              
-              <p className="text-[10px] md:text-xs text-muted-foreground font-medium italic bg-muted/30 p-4 rounded-xl">
-                * Los reembolsos se procesan en un plazo de 3 a 7 días hábiles, dependiendo del método de pago y la institución bancaria correspondiente.
-              </p>
+            </div>
+          </div>
+
+          {/* 4-9. Procedimientos, Plazos y Contacto */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:pl-14 mb-12">
+            <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5">
+              <div className="flex items-center gap-3 mb-4 text-primary">
+                <MessageSquare className="w-5 h-5"/>
+                <h3 className="font-bold">4. Solicitar Reembolso</h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">Contactar dentro de las 24h posteriores enviando # pedido y fotos a <strong className="text-foreground">soporte@floreriaflorarte.com</strong></p>
+            </div>
+
+            <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5">
+              <div className="flex items-center gap-3 mb-4 text-primary">
+                <History className="w-5 h-5"/>
+                <h3 className="font-bold">6. Plazo de Reembolso</h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">Una vez aprobado, el reembolso se procesa en un plazo de <strong className="text-foreground font-headline">3 a 7 días hábiles</strong>.</p>
             </div>
           </div>
 
           {/* Ayuda CTA */}
-          <div className="mt-16 md:mt-20 pt-12 md:pt-16 border-t border-slate-100 dark:border-white/5 text-center">
+          <div className="mt-16 pt-12 border-t border-slate-100 dark:border-white/5 text-center">
             <div className="inline-flex p-4 bg-primary/5 rounded-full mb-6">
-              <Headphones className="w-8 h-8 md:w-10 md:h-10 text-primary" />
+              <Headphones className="w-8 h-8 text-primary" />
             </div>
-            <h4 className="text-xl md:text-2xl font-headline font-bold text-slate-900 dark:text-white mb-3">¿Necesitas ayuda con tu pedido?</h4>
+            <h4 className="text-2xl font-headline font-bold text-slate-900 dark:text-white mb-3">¿Necesitas ayuda con tu pedido?</h4>
             <p className="text-sm md:text-base text-slate-500 dark:text-slate-400 mb-10 max-w-lg mx-auto font-medium px-4">Nuestro equipo de Atención al Cliente está listo para escucharte y resolver cualquier inconveniente con tu compra.</p>
             
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 md:gap-4 px-4">
-              <Button size="lg" className="w-full sm:w-auto h-14 md:h-16 px-8 md:px-10 rounded-full font-bold text-base md:text-lg shadow-xl shadow-primary/20 gap-3 group" onClick={handleRefundRequest}>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 px-4">
+              <Button size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg shadow-xl shadow-primary/20 gap-3 group" onClick={handleRefundRequest}>
                 <DollarSign className="w-5 h-5 group-hover:scale-110 transition-transform" />
                 Solicitar Reembolso
               </Button>
-              <Button variant="outline" size="lg" className="w-full sm:w-auto h-14 md:h-16 px-8 md:px-10 rounded-full font-bold text-base md:text-lg border-2 border-primary/30 text-white hover:bg-white/10 gap-3 bg-transparent" asChild>
+              <Button variant="outline" size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-primary/30 text-slate-700 dark:text-white hover:bg-primary/5 gap-3" asChild>
                 <Link href="/customer-service">
                   Ver Ayuda General
                 </Link>
