@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -7,7 +8,7 @@ import ProductImageCarousel from './ProductImageCarousel';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, X, RefreshCw, Palette } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, X, RefreshCw, Palette, Info } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from './ui/button';
 import { format } from 'date-fns';
@@ -19,6 +20,8 @@ import { DeliveryDateModal } from './DeliveryDateModal';
 import { ComplementSlider } from './ComplementSlider';
 import { Separator } from './ui/separator';
 import Link from 'next/link';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -163,6 +166,60 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
         }
     }, [globalDateString]);
 
+    const FullDetailsSidebar = () => (
+        <Sheet>
+            <SheetTrigger asChild>
+                <button className="text-primary font-bold hover:underline text-xs mt-2 focus:outline-none">
+                    Ver detalles
+                </button>
+            </SheetTrigger>
+            <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+                <SheetHeader className="pb-6">
+                    <SheetTitle className="font-headline text-2xl">Detalles del Producto</SheetTitle>
+                </SheetHeader>
+                <div className="space-y-8">
+                    <div className="space-y-3">
+                        <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                            <Info className="w-4 h-4" /> Descripción
+                        </h4>
+                        <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                            {detailedProduct?.description}
+                        </p>
+                    </div>
+
+                    {detailedProduct?.specifications && detailedProduct.specifications.length > 0 && (
+                        <div className="space-y-3">
+                            <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                                <Palette className="w-4 h-4" /> Especificaciones
+                            </h4>
+                            <div className="border rounded-2xl overflow-hidden">
+                                <Table>
+                                    <TableBody>
+                                        {detailedProduct.specifications.map((spec, i) => (
+                                            <TableRow key={i} className="border-b last:border-0">
+                                                <TableCell className="font-bold text-xs bg-muted/30 w-1/3">{spec.key}</TableCell>
+                                                <TableCell className="text-xs">{spec.value}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="space-y-3">
+                        <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                            <Heart className="w-4 h-4" /> Cuidados
+                        </h4>
+                        <p className="text-sm text-muted-foreground leading-relaxed bg-primary/5 p-4 rounded-2xl border border-primary/10 italic">
+                            {detailedProduct?.care || 'Mantener en lugar fresco y añadir agua limpia cada dos días.'}
+                        </p>
+                    </div>
+                </div>
+            </SheetContent>
+        </Sheet>
+    );
+
     const TabsSection = () => (
         <div className="w-full">
             <Tabs defaultValue="details" className="w-full">
@@ -173,14 +230,13 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                         <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Sustitución</TabsTrigger>
                     </TabsList>
                 </div>
-                <TabsContent value="details" className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <div className="flex gap-4">
-                        <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><Flower2 className="w-6 h-6 text-primary"/></div>
-                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1 text-shadow-sm">Flores Frescas</h4><p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">{detailedProduct?.description}</p></div>
-                    </div>
-                    <div className="flex gap-4">
-                        <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><ShieldCheck className="w-6 h-6 text-primary"/></div>
-                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1 text-shadow-sm">Garantía Premium</h4><p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Seleccionamos cada flor manualmente para asegurar frescura y aroma máximo.</p></div>
+                <TabsContent value="details" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                    <div className="space-y-4">
+                        <h3 className="text-lg font-bold">Descripción</h3>
+                        <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
+                            {detailedProduct?.short_description || detailedProduct?.description?.substring(0, 150) + "..."}
+                        </p>
+                        <FullDetailsSidebar />
                     </div>
                 </TabsContent>
                 <TabsContent value="shipping" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
