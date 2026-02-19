@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -26,9 +27,9 @@ interface QuickViewProps {
 }
 
 const QuickViewSkeleton = () => (
-    <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start h-full">
+    <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start h-full animate-pulse">
         <div className="lg:col-span-7 p-6 md:p-10 space-y-6">
-            <Skeleton className="w-full aspect-[4/5] rounded-3xl" />
+            <Skeleton className="w-full aspect-[4/5] rounded-[2.5rem]" />
             <div className="flex gap-4">
                 <Skeleton className="w-20 h-20 rounded-xl" />
                 <Skeleton className="w-20 h-20 rounded-xl" />
@@ -37,16 +38,25 @@ const QuickViewSkeleton = () => (
         </div>
         <div className="lg:col-span-5 p-6 md:p-10 flex flex-col space-y-8">
             <div className="space-y-4">
-                <Skeleton className="h-10 w-3/4" />
-                <Skeleton className="h-4 w-1/4" />
+                <Skeleton className="h-10 w-3/4 rounded-lg" />
+                <Skeleton className="h-4 w-1/4 rounded-md" />
             </div>
-            <Skeleton className="h-8 w-1/3" />
-            <div className="space-y-4">
-                <Skeleton className="h-14 w-full rounded-xl" />
-                <Skeleton className="h-14 w-full rounded-xl" />
-            </div>
-            <div className="mt-auto pt-6">
-                <Skeleton className="h-14 w-full rounded-2xl" />
+            <Skeleton className="h-10 w-1/3 rounded-lg" />
+            <div className="space-y-6">
+                <div className="space-y-3">
+                    <Skeleton className="h-3 w-20 rounded-md" />
+                    <div className="flex gap-3">
+                        <Skeleton className="h-10 w-24 rounded-lg" />
+                        <Skeleton className="h-10 w-24 rounded-lg" />
+                    </div>
+                </div>
+                <div className="space-y-3">
+                    <Skeleton className="h-3 w-24 rounded-md" />
+                    <Skeleton className="h-12 w-full rounded-xl" />
+                </div>
+                <div className="mt-auto pt-8 border-t border-border/50">
+                    <Skeleton className="h-14 w-full rounded-2xl" />
+                </div>
             </div>
         </div>
     </div>

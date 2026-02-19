@@ -50,35 +50,61 @@ import { es } from 'date-fns/locale';
 import { Label } from '@/components/ui/label';
 
 const CartItemSkeleton = () => (
-    <div className="flex p-4 space-x-4 border-b last:border-b-0 animate-pulse">
-        <Skeleton className="w-20 h-20 rounded-2xl flex-shrink-0" />
-        <div className="flex-1 space-y-2">
-            <Skeleton className="h-5 rounded w-3/4" />
-            <Skeleton className="h-4 rounded w-1/2" />
-            <div className="flex items-center space-x-2 mt-2">
-                <Skeleton className="h-8 w-24 rounded-full" />
+    <div className="flex gap-4 p-4 border-b last:border-b-0 animate-pulse bg-background">
+        <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
+        <div className="flex-grow flex flex-col justify-between py-1">
+            <div className="flex justify-between items-start">
+                <div className="space-y-2 w-full">
+                    <Skeleton className="h-4 w-3/4 rounded-md" />
+                    <Skeleton className="h-3 w-1/4 rounded-md" />
+                </div>
+                <Skeleton className="h-8 w-8 rounded-full" />
             </div>
-        </div>
-        <div className="text-right flex flex-col items-end gap-2">
-             <Skeleton className="h-6 w-20 rounded" />
-             <Skeleton className="h-8 w-8 rounded-full" />
+            <div className="flex items-center justify-between mt-auto">
+                <Skeleton className="h-6 w-20 rounded-md" />
+                <Skeleton className="h-10 w-24 rounded-full" />
+            </div>
         </div>
     </div>
 );
 
 const CartPageSkeleton = () => (
-    <div className="max-w-4xl mx-auto space-y-8">
-        <div className="space-y-4">
-            <div className="bg-background rounded-[2rem] shadow-sm border border-border/50">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-7 space-y-6">
+            <div className="bg-background rounded-[2rem] shadow-sm border border-border/50 overflow-hidden">
+                <CartItemSkeleton />
                 <CartItemSkeleton />
                 <CartItemSkeleton />
             </div>
+            <div className="space-y-3">
+                <Skeleton className="h-16 w-full rounded-2xl" />
+                <Skeleton className="h-16 w-full rounded-2xl" />
+            </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Skeleton className="h-20 w-full rounded-2xl" />
-            <Skeleton className="h-20 w-full rounded-2xl" />
+        <div className="lg:col-span-5">
+            <div className="bg-background rounded-[2.5rem] shadow-sm border border-border/50 p-8 space-y-8">
+                <div className="space-y-4">
+                    <Skeleton className="h-4 w-1/3 rounded-md" />
+                    <Skeleton className="h-14 w-full rounded-2xl" />
+                    <Skeleton className="h-14 w-full rounded-2xl" />
+                    <Skeleton className="h-16 w-full rounded-2xl" />
+                </div>
+                <div className="pt-6 border-t border-border/50">
+                    <Skeleton className="h-14 w-full rounded-2xl" />
+                </div>
+                <div className="pt-6 space-y-4">
+                    <Skeleton className="h-4 w-1/4 rounded-md" />
+                    <div className="space-y-3">
+                        <div className="flex justify-between"><Skeleton className="h-4 w-20 rounded-md" /><Skeleton className="h-4 w-16 rounded-md" /></div>
+                        <div className="flex justify-between"><Skeleton className="h-4 w-20 rounded-md" /><Skeleton className="h-4 w-16 rounded-md" /></div>
+                        <div className="pt-4 flex justify-between border-t border-border/50"><Skeleton className="h-6 w-16 rounded-md" /><Skeleton className="h-8 w-24 rounded-md" /></div>
+                    </div>
+                </div>
+                <div className="pt-4">
+                    <Skeleton className="h-16 w-full rounded-2xl" />
+                </div>
+            </div>
         </div>
-        <Skeleton className="h-64 w-full rounded-[2rem]" />
     </div>
 );
 
@@ -124,7 +150,7 @@ export default function CartPage() {
     try {
       const safeDate = new Date(dateString.replace(/-/g, '/'));
       if (isNaN(safeDate.getTime())) return dateString;
-      return format(safeDate, "d 'de' MMMM, yyyy", { locale: es });
+      return format(safeDate, "d 'de' MMMM", { locale: es });
     } catch (error) {
       return dateString;
     }

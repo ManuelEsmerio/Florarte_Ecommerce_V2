@@ -1,3 +1,4 @@
+
 // src/app/products/[slug]/page.tsx
 import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/ProductDetail';
@@ -9,22 +10,49 @@ import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const ProductPageSkeleton = () => (
-  <div className="container mx-auto px-4 py-12">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12 items-start">
-        <div className="lg:col-span-2">
-            <Skeleton className="w-full aspect-square" />
-             <div className="flex gap-2 mt-4">
-                <Skeleton className="w-20 h-20" />
-                <Skeleton className="w-20 h-20" />
-                <Skeleton className="w-20 h-20" />
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-pulse">
+      <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start">
+        {/* Carousel Skeleton */}
+        <div className="lg:col-span-7 space-y-4">
+            <Skeleton className="w-full aspect-[4/5] rounded-[3rem]" />
+            <div className="flex gap-4 overflow-hidden">
+                <Skeleton className="h-24 w-24 rounded-xl flex-shrink-0" />
+                <Skeleton className="h-24 w-24 rounded-xl flex-shrink-0" />
+                <Skeleton className="h-24 w-24 rounded-xl flex-shrink-0" />
             </div>
         </div>
-        <div className="space-y-6">
-            <Skeleton className="h-10 w-3/4" />
-            <Skeleton className="h-8 w-1/2" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6" />
-            <Skeleton className="h-12 w-full mt-6" />
+        {/* Info Skeleton */}
+        <div className="lg:col-span-5 mt-10 lg:mt-0 space-y-8">
+            <div className="space-y-4">
+                <Skeleton className="h-10 w-3/4 rounded-lg" />
+                <Skeleton className="h-4 w-1/4 rounded-md" />
+            </div>
+            <Skeleton className="h-10 w-1/3 rounded-lg" />
+            <div className="space-y-6">
+                <div className="space-y-3">
+                    <Skeleton className="h-3 w-20 rounded-md" />
+                    <div className="flex gap-3">
+                        <Skeleton className="h-10 w-24 rounded-lg" />
+                        <Skeleton className="h-10 w-24 rounded-lg" />
+                    </div>
+                </div>
+                <div className="space-y-3">
+                    <Skeleton className="h-3 w-24 rounded-md" />
+                    <Skeleton className="h-12 w-full rounded-xl" />
+                </div>
+                <div className="pt-8 border-t border-border/50">
+                    <Skeleton className="h-14 w-full rounded-2xl" />
+                </div>
+            </div>
+        </div>
+    </div>
+    {/* Tabs Skeleton */}
+    <div className="mt-24 w-full space-y-8">
+        <Skeleton className="h-12 w-full max-w-md rounded-2xl mx-auto md:mx-0" />
+        <div className="grid md:grid-cols-3 gap-12">
+            <Skeleton className="h-32 w-full rounded-3xl" />
+            <Skeleton className="h-32 w-full rounded-3xl" />
+            <Skeleton className="h-32 w-full rounded-3xl" />
         </div>
     </div>
   </div>
@@ -66,7 +94,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
     <>
       <Header />
       <main className="min-h-screen bg-background">
-        <ProductDetail product={product} complementProducts={complementProducts} />
+        <Suspense fallback={<ProductPageSkeleton />}>
+            <ProductDetail product={product} complementProducts={complementProducts} />
+        </Suspense>
       </main>
       <Footer />
     </>
