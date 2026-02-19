@@ -166,14 +166,14 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
                 size="icon"
                 onClick={handleWishlistToggle}
                 aria-label="Añadir a la lista de deseos"
-                className="absolute top-3 right-3 z-10 h-8 w-8 rounded-full bg-background/80 text-foreground backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-background"
+                className="absolute top-3 right-3 z-10 h-9 w-9 rounded-full bg-white/90 text-slate-600 shadow-sm opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-white hover:text-primary"
             >
                 <Heart className={cn("h-5 w-5 transition-colors", isProductInWishlist && "fill-primary text-primary")} />
             </Button>
              <Button 
                 variant="secondary" 
                 size="icon"
-                className="absolute bottom-3 right-3 z-10 h-8 w-8 rounded-full bg-primary/80 text-primary-foreground backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 hover:bg-primary"
+                className="absolute bottom-3 right-3 z-10 h-9 w-9 rounded-full bg-primary text-white shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-primary hover:scale-110 active:scale-95"
                 onClick={handleQuickViewClick}
                 aria-label="Vista Rápida"
             >
