@@ -10,7 +10,7 @@
     --card-foreground: 20 14.3% 4.1%;
     --popover: 336 60% 99%;
     --popover-foreground: 20 14.3% 4.1%;
-    --primary: 335 78% 60%; /* #e84a8c - Vibrant Pink from new design */
+    --primary: 335 78% 60%; /* #e6518e updated from дизайн */
     --primary-foreground: 0 0% 100%;
     --secondary: 336 20% 96%; /* Lighter pink */
     --secondary-foreground: 24 9.8% 10%;
@@ -43,11 +43,11 @@
   }
 
   .dark:root, .dark .theme-default {
-    --background: 336 10% 4%; /* #0a0a0a */
+    --background: 222 47% 11%; /* #0f172a from дизайн */
     --foreground: 0 0% 98%;
-    --card: 336 10% 8%; /* #161616 */
+    --card: 217 33% 17%; /* #1e293b from дизайн */
     --card-foreground: 0 0% 98%;
-    --popover: 336 10% 8%;
+    --popover: 217 33% 17%;
     --popover-foreground: 0 0% 98%;
     --primary: 335 78% 60%;
     --primary-foreground: 0 0% 100%;
@@ -61,11 +61,11 @@
     --destructive-foreground: 0 0% 98%;
     --success: 142.1 70.2% 46.3%;
     --success-foreground: 142.1 76.2% 98%;
-    --border: 336 10% 15%;
-    --input: 336 10% 15%;
+    --border: 217 33% 25%;
+    --input: 217 33% 25%;
     --ring: 335 78% 60%;
 
-    --sidebar-background: 336 10% 4%;
+    --sidebar-background: 222 47% 11%;
     --sidebar-foreground: 0 0% 95%;
     --sidebar-primary: hsl(var(--primary));
     --sidebar-primary-foreground: hsl(var(--primary-foreground));

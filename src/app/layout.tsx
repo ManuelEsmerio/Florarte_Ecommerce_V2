@@ -1,11 +1,10 @@
-
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/context/CartContext';
 import { AuthProvider } from '@/context/AuthContext';
-import { Alegreya, Alegreya_Sans } from 'next/font/google';
+import { Inter, Playfair_Display } from 'next/font/google';
 import GlobalComponents from '@/components/GlobalComponents';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import CartSessionBootstrap from '@/components/CartSessionBootstrap';
@@ -60,23 +59,22 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f472b6' },
-    { media: '(prefers-color-scheme: dark)', color: '#201a24' },
+    { media: '(prefers-color-scheme: light)', color: '#e6518e' },
+    { media: '(prefers-color-scheme: dark)', color: '#0f172a' },
   ],
 }
 
-const fontSans = Alegreya_Sans({
+const fontSans = Inter({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-sans',
-  weight: ['300', '400', '500', '700', '800']
 });
 
-const fontHeadline = Alegreya({
+const fontHeadline = Playfair_Display({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-headline',
-  weight: ['400', '500', '700', '800']
+  weight: ['400', '500', '600', '700', '800', '900']
 });
 
 
