@@ -5,19 +5,20 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { Cookie } from 'lucide-react';
+import { Cookie, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const CookieConsentBanner = () => {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
+    // Si ya existe una decisión guardada, no lo mostramos
     const consent = localStorage.getItem('cookie_consent');
     if (consent === null) {
-      // Use a timeout to avoid layout shift on initial load
+      // Tiempo reducido para una aparición más inmediata pero suave
       const timer = setTimeout(() => {
         setIsVisible(true);
-      }, 1500);
+      }, 800);
       return () => clearTimeout(timer);
     }
   }, []);
@@ -39,24 +40,47 @@ export const CookieConsentBanner = () => {
   return (
     <div
       className={cn(
-        "fixed bottom-0 left-0 right-0 z-50 p-4 transition-transform duration-500",
-        isVisible ? "translate-y-0" : "translate-y-full"
+        "fixed bottom-0 left-0 right-0 z-[100] p-4 md:p-6 transition-all duration-700 ease-out transform",
+        isVisible ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
       )}
     >
-      <Card className="shadow-2xl max-w-4xl mx-auto">
-        <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex items-start gap-4">
-                 <Cookie className="h-8 w-8 text-primary flex-shrink-0 mt-1" />
-                 <div className="text-sm">
-                    <h3 className="font-bold text-base text-foreground">Este sitio web utiliza cookies</h3>
-                    <p className="text-muted-foreground mt-1">
-                        Usamos cookies para mejorar tu experiencia, analizar el tráfico y personalizar el contenido. Al continuar navegando, aceptas nuestro uso de cookies. Lee nuestro <Link href="/cookies-policy" className="underline text-primary hover:text-primary/80">Aviso de Cookies</Link> para más información.
+      <Card className="shadow-[0_20px_50px_rgba(0,0,0,0.2)] max-w-5xl mx-auto border-primary/10 bg-background/95 backdrop-blur-xl rounded-[2rem] overflow-hidden">
+        <CardContent className="p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-10">
+            <div className="flex items-start gap-5">
+                 <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                    <Cookie className="h-6 w-6" />
+                 </div>
+                 <div className="text-sm md:text-base text-left">
+                    <h3 className="font-headline font-bold text-lg text-foreground mb-1">Tu privacidad es nuestra prioridad</h3>
+                    <p className="text-muted-foreground leading-relaxed font-medium">
+                        Utilizamos cookies para mejorar tu experiencia, analizar el uso del sitio y ofrecerte contenido personalizado. Al continuar navegando, aceptas su uso. Consulta nuestro <Link href="/privacy-policy" className="text-primary hover:underline font-bold">Aviso de Privacidad</Link> para más información.
                     </p>
                  </div>
             </div>
-          <div className="flex gap-2 flex-shrink-0 w-full sm:w-auto">
-            <Button onClick={handleDecline} variant="outline" className="flex-1 sm:flex-initial">Rechazar</Button>
-            <Button onClick={handleAccept} className="flex-1 sm:flex-initial">Aceptar</Button>
+          <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0 w-full md:w-auto">
+            <Button 
+                asChild
+                variant="ghost" 
+                className="flex-1 sm:flex-initial rounded-xl font-bold text-muted-foreground hover:text-primary transition-all h-12"
+            >
+                <Link href="/cookies-policy">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Configurar
+                </Link>
+            </Button>
+            <Button 
+                onClick={handleDecline} 
+                variant="outline" 
+                className="flex-1 sm:flex-initial rounded-xl border-2 font-bold h-12 px-6"
+            >
+                Rechazar
+            </Button>
+            <Button 
+                onClick={handleAccept} 
+                className="flex-1 sm:flex-initial rounded-xl font-bold shadow-lg shadow-primary/20 h-12 px-8"
+            >
+                Aceptar todas
+            </Button>
           </div>
         </CardContent>
       </Card>

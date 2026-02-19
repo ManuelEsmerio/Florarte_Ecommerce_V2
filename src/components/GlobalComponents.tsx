@@ -10,28 +10,22 @@ const GlobalComponents = () => {
 
   const isAdminRoute = pathname.startsWith('/admin');
 
-  // Do not render these components on legal or auth pages for a cleaner UI
-  const isExcludedRoute = 
+  // Solo ocultamos el banner en rutas de autenticación para no interrumpir el flujo crítico
+  const isAuthRoute = 
     pathname.startsWith('/login') ||
     pathname.startsWith('/register') ||
     pathname.startsWith('/forgot-password') ||
-    pathname.startsWith('/reset-password') ||
-    pathname.startsWith('/cancellation-policy') ||
-    pathname.startsWith('/cookies-policy') ||
-    pathname.startsWith('/customer-service') ||
-    pathname.startsWith('/privacy-policy') ||
-    pathname.startsWith('/shipping-policy') ||
-    pathname.startsWith('/terms-and-conditions');
+    pathname.startsWith('/reset-password');
 
 
-  if (isAdminRoute || isExcludedRoute) {
+  if (isAdminRoute) {
     return null;
   }
 
   return (
     <>
       <FloatingWhatsApp />
-      <CookieConsentBanner />
+      {!isAuthRoute && <CookieConsentBanner />}
     </>
   );
 };
