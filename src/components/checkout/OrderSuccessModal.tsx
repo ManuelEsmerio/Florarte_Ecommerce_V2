@@ -5,7 +5,6 @@ import { useEffect, useState, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { CheckCircle, ShoppingBag, Truck, Calendar, Flower2, Facebook, Instagram, Twitter } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -27,25 +26,27 @@ export function OrderSuccessModal({ isOpen, orderId }: OrderSuccessModalProps) {
     const [countdown, setCountdown] = useState(COUNTDOWN_SECONDS);
     const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+    // Efecto 1: Gestionar el intervalo del contador
     useEffect(() => {
         if (isOpen) {
             setCountdown(COUNTDOWN_SECONDS);
             timerRef.current = setInterval(() => {
-                setCountdown(prev => {
-                    if (prev <= 1) {
-                        if (timerRef.current) clearInterval(timerRef.current);
-                        router.push('/');
-                        return 0;
-                    }
-                    return prev - 1;
-                });
+                setCountdown(prev => (prev > 0 ? prev - 1 : 0));
             }, 1000);
         }
 
         return () => {
             if (timerRef.current) clearInterval(timerRef.current);
         };
-    }, [isOpen, router]);
+    }, [isOpen]);
+
+    // Efecto 2: Gestionar la redirección (Side Effect seguro)
+    useEffect(() => {
+        if (isOpen && countdown === 0) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            router.push('/');
+        }
+    }, [countdown, isOpen, router]);
 
     const progressValue = (countdown / COUNTDOWN_SECONDS) * 100;
 
@@ -66,12 +67,12 @@ export function OrderSuccessModal({ isOpen, orderId }: OrderSuccessModalProps) {
                 hideCloseButton={true}
             >
                 <div className="relative overflow-hidden p-8 md:p-12 flex flex-col items-center text-center space-y-8">
-                    {/* Decorative Background */}
+                    {/* Fondo decorativo floral sutil */}
                     <div className="absolute inset-0 opacity-[0.03] pointer-events-none -z-10">
                         <Flower2 className="w-full h-full scale-150 text-primary" />
                     </div>
 
-                    {/* Success Animation */}
+                    {/* Animación de Éxito */}
                     <div className="relative">
                         <div className="absolute inset-0 animate-pulse bg-green-500/20 blur-3xl rounded-full"></div>
                         <div className="relative w-24 h-24 flex items-center justify-center rounded-full border-2 border-green-500/30 bg-background/50">
@@ -80,7 +81,7 @@ export function OrderSuccessModal({ isOpen, orderId }: OrderSuccessModalProps) {
                         </div>
                     </div>
 
-                    {/* Content */}
+                    {/* Títulos */}
                     <div className="space-y-3">
                         <DialogTitle className="font-headline text-3xl md:text-4xl font-bold tracking-tight text-foreground">
                             ¡Gracias por florecer con nosotros!
@@ -90,7 +91,7 @@ export function OrderSuccessModal({ isOpen, orderId }: OrderSuccessModalProps) {
                         </DialogDescription>
                     </div>
 
-                    {/* Order Summary Card */}
+                    {/* Tarjeta de Resumen del Pedido */}
                     <div className="w-full bg-muted/30 dark:bg-white/5 rounded-3xl p-5 border border-border/50 flex items-center space-x-5 text-left transition-all hover:bg-muted/40">
                         <div className="w-20 h-20 rounded-2xl overflow-hidden shadow-lg flex-shrink-0 relative">
                             <Image 
@@ -102,16 +103,16 @@ export function OrderSuccessModal({ isOpen, orderId }: OrderSuccessModalProps) {
                             />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary mb-1">Orden #ORD{String(orderId).padStart(4, '0')}</p>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary mb-1 font-sans">ORDEN #ORD{String(orderId).padStart(4, '0')}</p>
                             <h3 className="font-headline text-lg font-bold text-foreground leading-tight truncate">Tu detalle floral</h3>
                             <div className="flex items-center mt-2 text-muted-foreground text-xs">
                                 <Calendar className="w-3.5 h-3.5 mr-1.5 text-primary" />
-                                <span>Llegará el {formattedDeliveryDate}</span>
+                                <span className="font-sans">Llegará el {formattedDeliveryDate}</span>
                             </div>
                         </div>
                     </div>
 
-                    {/* Action Buttons */}
+                    {/* Botones de Acción */}
                     <div className="w-full flex flex-col space-y-3">
                         <Button 
                             asChild 
@@ -134,9 +135,9 @@ export function OrderSuccessModal({ isOpen, orderId }: OrderSuccessModalProps) {
                         </Button>
                     </div>
 
-                    {/* Social Share */}
+                    {/* Compartir en Redes */}
                     <div className="space-y-3 pt-2">
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Comparte tu elección</p>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] font-sans">Comparte tu elección</p>
                         <div className="flex justify-center space-x-6">
                             <button className="text-muted-foreground hover:text-primary transition-colors active:scale-90">
                                 <Facebook className="w-5 h-5" />
@@ -150,9 +151,9 @@ export function OrderSuccessModal({ isOpen, orderId }: OrderSuccessModalProps) {
                         </div>
                     </div>
 
-                    {/* Redirection Countdown */}
+                    {/* Barra de progreso y cuenta regresiva */}
                     <div className="w-full space-y-3 pt-4">
-                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-bold">
+                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-bold font-sans">
                             Redirigiendo a la tienda en <span className="text-primary font-sans">{countdown}</span>s...
                         </p>
                         <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
