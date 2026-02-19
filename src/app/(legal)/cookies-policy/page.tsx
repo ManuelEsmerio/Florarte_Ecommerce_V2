@@ -1,116 +1,217 @@
-
 'use client';
 
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { Calendar, CheckCircle2, Cookie, Info, ShieldCheck, MousePointer2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { 
+  Calendar, 
+  CheckCircle2, 
+  Cookie, 
+  Info, 
+  ShieldCheck, 
+  MousePointer2, 
+  Settings,
+  ArrowRight,
+  ArrowUp,
+  Lock,
+  Star,
+  LineChart,
+  Megaphone,
+  HelpCircle
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 export default function CookiesPolicyPage() {
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const sections = [
     { id: 'intro', label: 'Introducción' },
-    { id: 'tipos', label: '1. Tipos de Cookies' },
-    { id: 'terceros', label: '2. Cookies de Terceros' },
-    { id: 'control', label: '3. Control y Gestión' },
+    { id: 'definition', label: '1. ¿Qué son?' },
+    { id: 'types', label: '2. Tipos de Cookies' },
+    { id: 'third-party', label: '3. Terceros' },
+    { id: 'consent', label: '4. Consentimiento' },
+    { id: 'manage', label: '5. Gestión' },
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FDFCFD] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-300 font-sans transition-colors duration-300">
       <Header />
       
-      <main className="flex-grow max-w-6xl mx-auto px-6 py-12 md:py-20 w-full">
+      <main className="flex-grow max-w-7xl mx-auto px-6 py-12 md:py-20 w-full">
         <div className="flex flex-col lg:flex-row gap-16 items-start">
           
           {/* Navegación Lateral (Sticky) */}
           <aside className="hidden lg:block w-64 flex-shrink-0 sticky top-28">
             <h5 className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500 mb-8 ml-1">Contenido</h5>
-            <nav className="space-y-5">
+            <nav className="flex flex-col space-y-4 text-sm border-l-2 border-slate-100 dark:border-white/5">
               {sections.map((section) => (
                 <a 
                   key={section.id}
                   href={`#${section.id}`} 
-                  className="group flex items-center gap-4 text-sm font-bold text-slate-500 hover:text-primary transition-all"
+                  className="pl-4 border-l-2 border-transparent -ml-[2px] text-slate-500 hover:text-primary hover:border-primary transition-all font-medium"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 group-hover:bg-primary transition-colors"></span>
                   {section.label}
                 </a>
               ))}
             </nav>
 
             <div className="mt-12 p-8 bg-primary/5 dark:bg-white/5 rounded-[2rem] border border-primary/10 space-y-4">
-              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
-                <Cookie className="w-5 h-5" />
-              </div>
+              <p className="text-xs font-bold text-primary uppercase tracking-widest">¿Tienes dudas?</p>
               <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                Al usar nuestro sitio, usted acepta el uso de cookies para mejorar su experiencia floral.
+                Nuestro equipo de soporte está listo para ayudarte.
               </p>
+              <Link href="/contact" className="text-sm font-bold text-primary hover:underline flex items-center gap-2 group">
+                Contactar soporte <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
             </div>
           </aside>
 
           {/* Contenido Principal */}
-          <article className="flex-1 bg-white dark:bg-[#1A1A1A] rounded-[2.5rem] p-8 md:p-16 shadow-2xl shadow-black/5 dark:shadow-none border border-slate-100 dark:border-white/5 animate-fade-in">
-            <header className="mb-16">
-              <h1 className="font-headline text-4xl md:text-6xl font-bold text-slate-900 dark:text-white leading-tight mb-8" id="intro">
-                Aviso sobre el <br/><span className="italic text-primary">Uso de Cookies</span>
-              </h1>
-              <div className="flex items-center gap-4 text-slate-500 text-xs font-bold uppercase tracking-widest">
-                <Calendar className="w-4 h-4 text-primary/60" />
-                <span>Última actualización: <strong className="text-slate-900 dark:text-slate-200 ml-1">26 de julio de 2024</strong></span>
-              </div>
-            </header>
-
-            <section className="space-y-16">
-              <div className="prose prose-slate dark:prose-invert max-w-none">
-                <p className="text-xl leading-relaxed text-slate-600 dark:text-slate-400 font-medium italic border-l-4 border-primary/20 pl-6 mb-12">
-                  En Florería Florarte utilizamos cookies para reconocer su navegador, recordar sus preferencias y ofrecerle una experiencia de compra personalizada y segura.
-                </p>
-              </div>
-
-              {/* Sección 1 */}
-              <div id="tipos" className="scroll-mt-28">
-                <div className="flex items-center gap-5 mb-8">
-                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg">1</span>
-                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Tipos de cookies que utilizamos</h2>
-                </div>
-                <div className="grid gap-4">
-                  {[
-                    { title: "Cookies Necesarias", desc: "Permiten el funcionamiento básico, acceso a áreas seguras y el carrito de compras.", icon: ShieldCheck },
-                    { title: "Cookies de Funcionalidad", desc: "Recuerdan sus preferencias y configuraciones personalizadas.", icon: CheckCircle2 },
-                    { title: "Cookies de Análisis", desc: "Nos ayudan a entender el uso del sitio mediante estadísticas anónimas.", icon: MousePointer2 }
-                  ].map((item, i) => (
-                    <div key={i} className="flex items-start gap-5 p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/10 transition-all hover:border-primary/20">
-                      <item.icon className="w-6 h-6 text-primary shrink-0 mt-1" />
-                      <div>
-                        <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-1">{item.title}</h4>
-                        <p className="text-base text-slate-500 dark:text-slate-400 font-medium">{item.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Sección 2 */}
-              <div id="control" className="scroll-mt-28">
-                <div className="flex items-center gap-5 mb-8">
-                  <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg">2</span>
-                  <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Control de cookies</h2>
-                </div>
-                <div className="space-y-6 md:pl-14">
-                  <p className="text-lg text-slate-600 dark:text-slate-400 font-medium">
-                    Usted puede configurar su navegador para rechazar o eliminar las cookies en cualquier momento. Tenga en cuenta que la desactivación de algunas cookies puede afectar la funcionalidad del sitio y su experiencia de compra.
-                  </p>
-                  <div className="flex items-start gap-5 p-6 bg-primary/5 dark:bg-white/5 rounded-3xl border border-primary/10 relative overflow-hidden">
-                    <Info className="w-6 h-6 text-primary shrink-0 mt-1" />
-                    <p className="text-sm italic text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                      Para gestionar sus preferencias, consulte la sección de <span className="font-bold text-primary">Ayuda</span> de su navegador preferido (Chrome, Safari, Firefox, etc.).
-                    </p>
+          <article className="flex-1">
+            <div className="bg-white dark:bg-[#1A1A1A] rounded-[2.5rem] p-8 md:p-16 shadow-2xl shadow-black/5 dark:shadow-none border border-slate-100 dark:border-white/5 animate-fade-in">
+              <header className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16 border-b border-slate-50 dark:border-white/5 pb-12">
+                <div>
+                  <span className="text-primary font-bold tracking-[0.3em] text-[10px] uppercase mb-4 block">Información Legal</span>
+                  <h1 className="font-headline text-4xl md:text-6xl font-bold text-slate-900 dark:text-white leading-tight" id="intro">
+                    Aviso sobre el <br/><span className="italic text-primary">Uso de Cookies</span>
+                  </h1>
+                  <div className="flex items-center gap-4 text-slate-500 text-xs font-bold uppercase tracking-widest mt-6">
+                    <Calendar className="w-4 h-4 text-primary/60" />
+                    <span>Última actualización: <strong className="text-slate-900 dark:text-slate-200 ml-1">26 de julio de 2024</strong></span>
                   </div>
                 </div>
+                <Button className="h-14 px-8 rounded-full font-bold shadow-xl shadow-primary/20 gap-3 group">
+                  <Settings className="w-5 h-5 group-hover:rotate-90 transition-transform duration-500" />
+                  Configurar Cookies
+                </Button>
+              </header>
+
+              <section className="space-y-20">
+                <div className="prose prose-slate dark:prose-invert max-w-none">
+                  <p className="text-xl leading-relaxed text-slate-600 dark:text-slate-400 font-medium italic border-l-4 border-primary/20 pl-6 mb-12">
+                    Florería Florarte informa a los usuarios del sitio web floreríaflorarte.com sobre el uso de cookies y tecnologías similares, para ofrecerle una experiencia de compra personalizada y segura.
+                  </p>
+                </div>
+
+                {/* Sección 1: Definición */}
+                <div id="definition" className="scroll-mt-28">
+                  <div className="flex items-center gap-5 mb-8">
+                    <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shadow-lg shadow-primary/5">1</span>
+                    <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">¿Qué son las cookies?</h2>
+                  </div>
+                  <p className="text-lg text-slate-600 dark:text-slate-400 font-medium leading-relaxed md:pl-14">
+                    Las cookies son pequeños archivos de texto que se almacenan en su dispositivo al visitar un sitio web. Permiten reconocer su navegador, recordar sus preferencias y mejorar su experiencia de navegación, asegurando que el sitio funcione de manera eficiente.
+                  </p>
+                </div>
+
+                {/* Sección 2: Tipos */}
+                <div id="types" className="scroll-mt-28">
+                  <div className="flex items-center gap-5 mb-10">
+                    <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shadow-lg shadow-primary/5">2</span>
+                    <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Tipos de cookies que utilizamos</h2>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:pl-14">
+                    {[
+                      { title: "Cookies Necesarias", desc: "Permiten el funcionamiento básico, acceso a áreas seguras y el carrito de compras.", icon: Lock },
+                      { title: "De Funcionalidad", desc: "Recuerdan sus preferencias, historial y configuraciones personalizadas.", icon: Star },
+                      { title: "De Análisis", desc: "Nos ayudan a entender el uso del sitio mediante estadísticas anónimas.", icon: LineChart },
+                      { title: "De Publicidad", desc: "Permiten mostrar contenido promocional relevante basado en sus intereses.", icon: Megaphone }
+                    ].map((item, i) => (
+                      <div key={i} className="flex flex-col p-8 bg-slate-50 dark:bg-white/5 rounded-[2rem] border border-slate-100 dark:border-white/10 transition-all hover:border-primary/30 group">
+                        <item.icon className="w-8 h-8 text-primary mb-6 transition-transform group-hover:scale-110" />
+                        <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{item.title}</h4>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed">{item.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Sección 3: Terceros */}
+                <div id="third-party" className="scroll-mt-28">
+                  <div className="flex items-center gap-5 mb-8">
+                    <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shadow-lg shadow-primary/5">3</span>
+                    <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Cookies de terceros</h2>
+                  </div>
+                  <div className="md:pl-14">
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-[2rem] p-8 border-l-4 border-primary">
+                      <p className="text-lg text-slate-600 dark:text-slate-400 font-medium m-0 leading-relaxed">
+                        Algunas cookies pueden ser gestionadas por proveedores externos, tales como Google Analytics o redes sociales. Estos terceros son responsables de sus propias políticas de privacidad.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sección 4: Consentimiento */}
+                <div id="consent" className="scroll-mt-28">
+                  <div className="flex items-center gap-5 mb-8">
+                    <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shadow-lg shadow-primary/5">4</span>
+                    <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">Consentimiento</h2>
+                  </div>
+                  <p className="text-lg text-slate-600 dark:text-slate-400 font-medium leading-relaxed md:pl-14">
+                    Al acceder por primera vez al sitio, se mostrará un banner de consentimiento. Si continúa navegando sin cambiar su configuración, consideraremos que acepta el uso de las cookies necesarias para el sitio.
+                  </p>
+                </div>
+
+                {/* Sección 5: Gestión */}
+                <div id="manage" className="scroll-mt-28">
+                  <div className="flex items-center gap-5 mb-10">
+                    <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold text-lg shadow-lg shadow-primary/5">5</span>
+                    <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white">¿Cómo gestionar las cookies?</h2>
+                  </div>
+                  <div className="md:pl-14 space-y-8">
+                    <p className="text-lg text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
+                      Usted puede configurar su navegador para rechazar o eliminar las cookies en cualquier momento:
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {[
+                        "Google Chrome: Configuración > Privacidad",
+                        "Safari: Preferencias > Privacidad",
+                        "Firefox: Opciones > Privacidad y Seguridad",
+                        "Edge: Configuración > Cookies y Permisos"
+                      ].map((text, i) => (
+                        <div key={i} className="flex items-center gap-4 bg-slate-50 dark:bg-white/5 p-5 rounded-2xl border border-slate-100 dark:border-white/10 group hover:border-primary/20 transition-all">
+                          <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
+                          <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{text}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Footer de la tarjeta */}
+              <div className="mt-20 pt-16 border-t border-slate-100 dark:border-white/5 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div className="flex items-center gap-5">
+                  <div className="w-14 h-14 rounded-2xl bg-primary/5 flex items-center justify-center text-primary">
+                    <HelpCircle className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">Para más información</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Consulte nuestro Aviso de Privacidad Integral</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap justify-center gap-4">
+                  <Button variant="outline" className="h-12 px-8 rounded-full font-bold border-2">Descargar PDF</Button>
+                  <Button asChild className="h-12 px-8 rounded-full font-bold shadow-lg shadow-primary/20">
+                    <Link href="/">Volver al Inicio</Link>
+                  </Button>
+                </div>
               </div>
-            </section>
+            </div>
           </article>
         </div>
       </main>
+
+      {/* Botón Flotante para subir */}
+      <button 
+        onClick={scrollToTop}
+        className="fixed bottom-8 right-8 w-14 h-14 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl flex items-center justify-center hover:bg-primary dark:hover:bg-primary dark:hover:text-white transition-all group z-40"
+      >
+        <ArrowUp className="w-6 h-6 group-hover:-translate-y-1 transition-transform" />
+      </button>
 
       <Footer />
     </div>
