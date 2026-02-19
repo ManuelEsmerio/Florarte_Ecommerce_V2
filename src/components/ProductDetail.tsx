@@ -73,24 +73,24 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
     }, [globalDateString]);
 
     return (
-        <div className="container mx-auto px-4 py-6 md:py-12 pb-32 md:pb-12">
+        <div className="container mx-auto px-4 py-6 md:py-12 pb-32 md:pb-12 animate-fade-in">
             <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
                 {/* Left Pane - Image */}
                 <div className="w-full md:w-[45%] lg:w-[55%] space-y-6">
                     <ProductImageCarousel images={imagesToShow as any} />
                     
-                    {/* Title & Price for Mobile (Visible only on mobile) */}
-                    <div className="md:hidden space-y-4 px-2">
+                    {/* Title & Price for Mobile */}
+                    <div className="md:hidden space-y-4 px-2 transition-all duration-500">
                         <div className="space-y-1">
                             <h1 className="text-2xl font-headline font-bold text-foreground leading-tight">{product.name}</h1>
                             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">SKU: {selectedVariant?.code || product.code}</p>
                         </div>
                         <div className="flex items-baseline gap-3">
-                            <span className="text-3xl font-bold text-primary">
+                            <span className="text-3xl font-bold text-primary transition-all duration-300">
                                 {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
                             </span>
                             {displaySalePrice && (
-                                <span className="text-lg text-muted-foreground line-through">
+                                <span className="text-lg text-muted-foreground line-through opacity-70 transition-all duration-300">
                                     {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
                                 </span>
                             )}
@@ -107,15 +107,15 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                                 <h1 className="text-3xl lg:text-4xl font-headline font-bold text-foreground leading-tight">{product.name}</h1>
                                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">SKU: {selectedVariant?.code || product.code}</p>
                             </div>
-                            <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground shrink-0"><Share2 className="h-5 w-5"/></Button>
+                            <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground shrink-0 hover:bg-primary/10 hover:text-primary transition-colors duration-300"><Share2 className="h-5 w-5"/></Button>
                         </div>
                         
                         <div className="flex items-baseline gap-3">
-                            <span className="text-4xl font-bold text-primary">
+                            <span className="text-4xl font-bold text-primary transition-all duration-300">
                                 {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
                             </span>
                             {displaySalePrice && (
-                                <span className="text-lg text-muted-foreground line-through">
+                                <span className="text-lg text-muted-foreground line-through opacity-70 transition-all duration-300">
                                     {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
                                 </span>
                             )}
@@ -134,7 +134,10 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                                             variant={selectedVariant?.id === variant.id ? "default" : "outline"} 
                                             onClick={() => setSelectedVariant(variant)} 
                                             disabled={variant.stock <= 0}
-                                            className="h-11 px-4 text-sm font-medium rounded-xl transition-all"
+                                            className={cn(
+                                                "h-11 px-4 text-sm font-medium rounded-xl transition-all duration-300",
+                                                selectedVariant?.id === variant.id && "shadow-lg shadow-primary/20 scale-105"
+                                            )}
                                         >
                                             {variant.name}
                                         </Button>
@@ -147,7 +150,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                             <Button
                                 variant={'outline'}
                                 className={cn(
-                                    'w-full h-11 justify-start text-left font-normal rounded-xl transition-all',
+                                    'w-full h-11 justify-start text-left font-normal rounded-xl transition-all duration-300',
                                     (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
                                 )}
                                 onClick={() => setIsCalendarModalOpen(true)}
@@ -164,28 +167,28 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
 
                     <div className="pt-4">
                         <Tabs defaultValue="details" className="w-full">
-                            <TabsList className="flex w-full bg-muted p-1 rounded-full h-12">
-                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all text-xs font-bold">Detalles</TabsTrigger>
-                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all text-xs font-bold">Envíos</TabsTrigger>
-                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all text-xs font-bold">Sustitución</TabsTrigger>
+                            <TabsList className="flex w-full bg-muted p-1 rounded-full h-12 transition-all duration-300">
+                                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 text-xs font-bold">Detalles</TabsTrigger>
+                                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 text-xs font-bold">Envíos</TabsTrigger>
+                                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 text-xs font-bold">Sustitución</TabsTrigger>
                             </TabsList>
                             <TabsContent value="details" className="mt-6 space-y-6">
-                                <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Flower2 className="w-5 h-5 text-primary"/></div>
+                                <div className="flex items-start gap-4 animate-in fade-in slide-in-from-left-4 duration-500">
+                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0 transition-colors duration-300"><Flower2 className="w-5 h-5 text-primary"/></div>
                                     <div>
                                         <h4 className="font-bold text-sm text-foreground">Flores</h4>
                                         <p className="text-xs text-muted-foreground leading-relaxed mt-1">{product.description}</p>
                                     </div>
                                 </div>
-                                <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Gift className="w-5 h-5 text-primary"/></div>
+                                <div className="flex items-start gap-4 animate-in fade-in slide-in-from-left-4 duration-500 delay-150">
+                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0 transition-colors duration-300"><Gift className="w-5 h-5 text-primary"/></div>
                                     <div>
                                         <h4 className="font-bold text-sm text-foreground">Globos y Peluches</h4>
                                         <p className="text-xs text-muted-foreground leading-relaxed mt-1">Su duración y modelo pueden variar según el clima, manejo y existencia. Se sustituirán por uno de valor equivalente si es necesario.</p>
                                     </div>
                                 </div>
-                                <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Heart className="w-5 h-5 text-primary"/></div>
+                                <div className="flex items-start gap-4 animate-in fade-in slide-in-from-left-4 duration-500 delay-300">
+                                    <div className="p-2 bg-primary/10 rounded-lg shrink-0 transition-colors duration-300"><Heart className="w-5 h-5 text-primary"/></div>
                                     <div>
                                         <h4 className="font-bold text-sm text-foreground">Productos Dañados</h4>
                                         <p className="text-xs text-muted-foreground leading-relaxed mt-1">Podrán ser reembolsados si se presenta evidencia fotográfica dentro de las primeras 24 horas después de la entrega.</p>
@@ -194,12 +197,12 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                             </TabsContent>
                             <TabsContent value="shipping" className="mt-6">
                                 <div className="space-y-4">
-                                    <div className="flex items-center gap-3 text-sm"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
-                                    <div className="flex items-center gap-3 text-sm"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
-                                    <div className="flex items-center gap-3 text-sm"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
+                                    <div className="flex items-center gap-3 text-sm animate-in fade-in slide-in-from-left-4 duration-500"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
+                                    <div className="flex items-center gap-3 text-sm animate-in fade-in slide-in-from-left-4 duration-500 delay-150"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
+                                    <div className="flex items-center gap-3 text-sm animate-in fade-in slide-in-from-left-4 duration-500 delay-300"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
                                 </div>
                             </TabsContent>
-                            <TabsContent value="substitution" className="mt-6">
+                            <TabsContent value="substitution" className="mt-6 animate-in fade-in duration-500">
                                 <p className="text-xs text-muted-foreground leading-relaxed">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando la estética del arreglo.</p>
                             </TabsContent>
                         </Tabs>
@@ -210,7 +213,7 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
                         <Button 
                             onClick={handleAddToCart} 
                             size="lg" 
-                            className="w-full h-14 font-bold text-lg rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98]" 
+                            className="w-full h-14 font-bold text-lg rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] hover:translate-y-[-2px]" 
                             disabled={isAddingToCart}
                         >
                             {isAddingToCart ? <Loader2 className="animate-spin" /> : "Agregar al Carrito"}
@@ -220,16 +223,16 @@ export function ProductDetail({ product, complementProducts }: ProductDetailProp
             </div>
 
             {/* Fixed Mobile Footer */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-md border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.05)] animate-in slide-in-from-bottom duration-500">
+            <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-md border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_20px_rgba(0,0,0,0.05)] animate-in slide-in-from-bottom duration-500 ease-out">
                 <div className="flex flex-col">
                     <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
-                    <span className="text-xl font-bold text-foreground">
+                    <span className="text-xl font-bold text-foreground transition-all duration-300">
                         {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
                     </span>
                 </div>
                 <Button 
                     onClick={handleAddToCart} 
-                    className="h-12 px-8 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white"
+                    className="h-12 px-8 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95"
                     disabled={isAddingToCart}
                 >
                     {isAddingToCart ? <Loader2 className="animate-spin h-5 w-5" /> : "Comprar ahora"}

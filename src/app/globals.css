@@ -74,48 +74,6 @@
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 335 78% 60%;
   }
-
-  /* Lavender Theme */
-  .theme-lavender {
-    --primary: 255 60% 80%;
-    --primary-foreground: 255 20% 15%;
-    --secondary: 255 60% 97%;
-    --accent: 255 60% 80%;
-  }
-  .dark .theme-lavender {
-    --primary: 255 50% 70%;
-    --primary-foreground: 255 10% 10%;
-    --secondary: 255 10% 20%;
-    --accent: 255 50% 70%;
-  }
-
-  /* Mint Theme */
-  .theme-mint {
-    --primary: 150 55% 75%;
-    --primary-foreground: 150 25% 15%;
-    --secondary: 150 55% 96%;
-    --accent: 150 55% 75%;
-  }
-  .dark .theme-mint {
-    --primary: 150 50% 65%;
-    --primary-foreground: 150 15% 10%;
-    --secondary: 150 15% 20%;
-    --accent: 150 50% 65%;
-  }
-
-  /* Peach Theme */
-  .theme-peach {
-    --primary: 28 100% 82%;
-    --primary-foreground: 28 30% 15%;
-    --secondary: 28 100% 97%;
-    --accent: 28 100% 82%;
-  }
-  .dark .theme-peach {
-    --primary: 28 90% 75%;
-    --primary-foreground: 28 20% 10%;
-    --secondary: 28 20% 20%;
-    --accent: 28 90% 75%;
-  }
 }
 
 @layer base {
@@ -123,7 +81,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans transition-colors duration-300 ease-in-out;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

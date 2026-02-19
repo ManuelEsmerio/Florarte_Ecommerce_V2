@@ -26,9 +26,9 @@ export function Categories({ categories, isLoading }: CategoriesProps) {
   }
 
   return (
-    <section className="bg-secondary/20 py-12 md:py-20">
+    <section className="bg-secondary/20 py-12 md:py-20 overflow-hidden">
       <div className="container mx-auto px-4">
-         <div className="text-center mb-10 md:mb-16">
+         <div className="text-center mb-10 md:mb-16 animate-fade-in-up">
             <h2 className="text-2xl md:text-4xl font-bold font-headline mb-4">Explora Nuestras Colecciones</h2>
             <p className="text-muted-foreground text-sm md:text-lg max-w-2xl mx-auto">Entregas el mismo día, de lunes a domingo, en Tequila y toda la Región Valles.</p>
          </div>
@@ -51,8 +51,8 @@ export function Categories({ categories, isLoading }: CategoriesProps) {
                 </CarouselItem>
               ))
             ) : (
-              mainCategories.map((category) => (
-                 <CarouselItem key={category.id} className="basis-[70%] sm:basis-1/3 lg:basis-1/4 pl-2 md:pl-4">
+              mainCategories.map((category, index) => (
+                 <CarouselItem key={category.id} className="basis-[70%] sm:basis-1/3 lg:basis-1/4 pl-2 md:pl-4 animate-fade-in-up" style={{ animationDelay: `${index * 100}ms` }}>
                     <Link href={`/categories/${category.slug}`} className="group relative block h-full">
                         <Card className="overflow-hidden h-full aspect-[4/5] rounded-3xl shadow-md transition-all duration-500 group-hover:shadow-2xl group-hover:-translate-y-2 border-none">
                             <Image
@@ -62,9 +62,9 @@ export function Categories({ categories, isLoading }: CategoriesProps) {
                                 className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-110"
                                 data-ai-hint={category.name.toLowerCase()}
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-6 flex flex-col justify-end items-center text-center">
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-6 flex flex-col justify-end items-center text-center transition-all duration-500 group-hover:via-black/40">
                                 <h3 className="text-2xl md:text-3xl font-bold text-white mb-1 drop-shadow-md">{category.name}</h3>
-                                <div className="h-1 w-8 bg-primary rounded-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
+                                <div className="h-1 w-8 bg-primary rounded-full transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500" />
                             </div>
                         </Card>
                     </Link>
@@ -72,8 +72,8 @@ export function Categories({ categories, isLoading }: CategoriesProps) {
               ))
             )}
           </CarouselContent>
-          <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden lg:flex" />
-          <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2 hidden lg:flex" />
+          <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden lg:flex transition-opacity duration-300 opacity-0 group-hover:opacity-100" />
+          <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2 hidden lg:flex transition-opacity duration-300 opacity-0 group-hover:opacity-100" />
         </Carousel>
       </div>
     </section>
