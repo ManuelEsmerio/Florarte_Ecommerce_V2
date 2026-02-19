@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from 'sonner';
@@ -96,7 +97,7 @@ export default function RootLayout({
           <AuthProvider>
             <CartProvider>
                 {children}
-                <Toaster position="top-center" richColors closeButton expand={false} />
+                <Toaster position="bottom-left" richColors closeButton expand={false} />
                 <GlobalComponents />
             </CartProvider>
           </AuthProvider>
