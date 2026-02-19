@@ -13,11 +13,16 @@ import {
   DollarSign, 
   Headphones,
   ArrowUp,
-  Download
+  Download,
+  Truck,
+  Undo2,
+  FileText,
+  Scale
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
+import { cn } from '@/lib/utils';
 
 export default function CancellationPolicyPage() {
   const { toast } = useToast();
@@ -51,11 +56,39 @@ export default function CancellationPolicyPage() {
     window.location.href = 'mailto:soporte@floreriaflorarte.com?subject=Solicitud de Reembolso - ORD[Tu Numero]';
   };
 
+  const legalLinks = [
+    { href: '/shipping-policy', label: 'Envío', icon: Truck, active: false },
+    { href: '/cancellation-policy', label: 'Reembolsos', icon: Undo2, active: true },
+    { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: false },
+    { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: false },
+  ];
+
   return (
     <div className="flex min-h-screen flex-col bg-[#FDFCFD] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-300 font-sans transition-colors duration-300">
       <Header />
       
-      <main className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 py-10 md:py-20 w-full">
+      <main className="flex-grow max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-16 w-full">
+        {/* Navegación tipo Cápsula */}
+        <div className="flex justify-center mb-12">
+          <nav className="inline-flex items-center bg-white dark:bg-[#1A1A1A] p-1.5 rounded-full border border-slate-200 dark:border-white/10 shadow-xl shadow-black/5 overflow-x-auto no-scrollbar max-w-full">
+            {legalLinks.map((link) => (
+              <Link 
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 font-bold text-xs md:text-sm whitespace-nowrap",
+                  link.active 
+                    ? "bg-primary text-white shadow-lg shadow-primary/20" 
+                    : "text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-white"
+                )}
+              >
+                <link.icon className={cn("w-4 h-4", link.active ? "text-white" : "text-slate-400")} />
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
         {/* Header de la página */}
         <header className="mb-10 md:mb-12 animate-fade-in text-center md:text-left px-2 flex flex-col md:flex-row justify-between items-center gap-8">
           <div>
@@ -191,10 +224,9 @@ export default function CancellationPolicyPage() {
                 <DollarSign className="w-5 h-5 group-hover:scale-110 transition-transform" />
                 Solicitar Reembolso
               </Button>
-              <Button variant="outline" size="lg" className="w-full sm:w-auto h-14 md:h-16 px-8 md:px-10 rounded-full font-bold text-base md:text-lg border-2 gap-3" asChild>
-                <Link href="/contact">
-                  <Headphones className="w-5 h-5" />
-                  Contactar Soporte
+              <Button variant="outline" size="lg" className="w-full sm:w-auto h-14 md:h-16 px-8 md:px-10 rounded-full font-bold text-base md:text-lg border-2 border-primary/30 text-white hover:bg-white/10 gap-3 bg-transparent" asChild>
+                <Link href="/customer-service">
+                  Ver Ayuda General
                 </Link>
               </Button>
             </div>

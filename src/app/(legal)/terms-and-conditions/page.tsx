@@ -13,11 +13,14 @@ import {
   Truck, 
   History,
   ArrowUp,
-  Download
+  Download,
+  Undo2,
+  FileText
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
+import { cn } from '@/lib/utils';
 
 export default function TermsAndConditionsPage() {
   const { toast } = useToast();
@@ -47,6 +50,13 @@ export default function TermsAndConditionsPage() {
     toast({ title: 'Descarga iniciada', description: 'El documento PDF se está descargando.' });
   };
 
+  const legalLinks = [
+    { href: '/shipping-policy', label: 'Envío', icon: Truck, active: false },
+    { href: '/cancellation-policy', label: 'Reembolsos', icon: Undo2, active: false },
+    { href: '/terms-and-conditions', label: 'Términos', icon: FileText, active: true },
+    { href: '/privacy-policy', label: 'Privacidad', icon: Scale, active: false },
+  ];
+
   const sections = [
     { id: 'aceptacion', title: 'Aceptación de Términos', num: '01' },
     { id: 'cuentas', title: 'Cuentas de Usuario', num: '02' },
@@ -60,7 +70,28 @@ export default function TermsAndConditionsPage() {
     <div className="flex min-h-screen flex-col bg-[#FDFCFB] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-300 font-sans transition-colors duration-300">
       <Header />
       
-      <main className="flex-grow max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 w-full">
+      <main className="flex-grow max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-16 w-full">
+        {/* Navegación tipo Cápsula */}
+        <div className="flex justify-center mb-12">
+          <nav className="inline-flex items-center bg-white dark:bg-[#1A1A1A] p-1.5 rounded-full border border-slate-200 dark:border-white/10 shadow-xl shadow-black/5 overflow-x-auto no-scrollbar max-w-full">
+            {legalLinks.map((link) => (
+              <Link 
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 font-bold text-xs md:text-sm whitespace-nowrap",
+                  link.active 
+                    ? "bg-primary text-white shadow-lg shadow-primary/20" 
+                    : "text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-white"
+                )}
+              >
+                <link.icon className={cn("w-4 h-4", link.active ? "text-white" : "text-slate-400")} />
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
         {/* Header de la página */}
         <header className="mb-12 md:mb-16 animate-fade-in text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-8">
           <div>
@@ -88,7 +119,7 @@ export default function TermsAndConditionsPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           
-          {/* Navegación Lateral (Sticky) */}
+          {/* Navegación Lateral Interna */}
           <aside className="lg:col-span-4 sticky top-28 hidden lg:block animate-fade-in">
             <div className="space-y-8">
               <div className="bg-white dark:bg-[#1A1A1A] border border-slate-100 dark:border-white/5 p-8 rounded-[2rem] shadow-xl shadow-black/5">
