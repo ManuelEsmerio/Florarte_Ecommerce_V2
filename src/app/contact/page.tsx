@@ -10,16 +10,16 @@ export default function ContactPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex-grow bg-secondary">
-        <div className="container mx-auto px-4 py-8 md:px-6 md:py-12">
-           <Breadcrumb className="mb-8">
-                <BreadcrumbList>
+      <main className="flex-grow bg-background">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+           <Breadcrumb className="hidden md:flex">
+                <BreadcrumbList className="text-[10px] uppercase tracking-[0.2em] font-bold">
                 <BreadcrumbItem>
-                    <BreadcrumbLink href="/">Inicio</BreadcrumbLink>
+                    <BreadcrumbLink href="/" className="hover:text-primary transition-colors">Inicio</BreadcrumbLink>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator />
+                <BreadcrumbSeparator className="text-muted-foreground/30">›</BreadcrumbSeparator>
                  <BreadcrumbItem>
-                    <BreadcrumbPage>Contacto</BreadcrumbPage>
+                    <BreadcrumbPage className="text-foreground">Contacto</BreadcrumbPage>
                  </BreadcrumbItem>
                 </BreadcrumbList>
             </Breadcrumb>
