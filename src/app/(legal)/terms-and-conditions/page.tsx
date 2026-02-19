@@ -211,7 +211,7 @@ export default function TermsAndConditionsPage() {
                 Envíos, Entregas y Cancelaciones
               </h2>
               <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 mb-8 md:mb-10">
-                Garantizamos que sus flores lleguen en el mejor estado posible siguiendo protocolos de manejo delicado.
+                Contamos con políticas específicas para garantizar que sus flores lleguen en el mejor estado posible siguiendo protocolos de manejo delicado.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                 <div className="p-6 md:p-8 bg-slate-50 dark:bg-white/5 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-white/10 group/item hover:border-primary/30 transition-all">
@@ -231,9 +231,10 @@ export default function TermsAndConditionsPage() {
         </div>
       </main>
 
+      {/* Botón Flotante para subir */}
       <button 
         onClick={scrollToTop}
-        className="fixed bottom-6 right-6 w-12 h-12 md:w-14 md:h-14 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl flex items-center justify-center hover:bg-primary dark:hover:bg-primary dark:hover:text-white transition-all group z-40 active:scale-90"
+        className="fixed bottom-24 right-6 w-12 h-12 md:w-14 md:h-14 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl flex items-center justify-center hover:bg-primary dark:hover:bg-primary dark:hover:text-white transition-all group z-40 active:scale-90"
       >
         <ArrowUp className="w-5 h-5 md:w-6 md:h-6 group-hover:-translate-y-1 transition-transform" />
       </button>
