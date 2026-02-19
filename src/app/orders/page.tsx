@@ -1,8 +1,7 @@
 
-// src/app/orders/page.tsx
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import {
@@ -13,7 +12,7 @@ import {
   TableRow,
   TableHead,
 } from '@/components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { Order, OrderStatus } from '@/lib/definitions';
@@ -39,10 +38,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { SlidersHorizontal, Package } from 'lucide-react';
+import { SlidersHorizontal, Package, Search, Star, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DataTablePagination } from '@/components/ui/data-table/data-table-pagination';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { DialogCell } from '@/components/orders/DialogCell';
 
 export default function OrdersPage() {
   const { user, getOrders } = useAuth();
@@ -55,19 +57,18 @@ export default function OrdersPage() {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
 
-  const fetchUserOrders = useMemo(() => async () => {
+  const fetchUserOrders = useCallback(async () => {
     if (!getOrders) return;
     setIsLoading(true);
     try {
       const data = await getOrders();
       setUserOrders(data);
     } catch (error) {
-      // Error toast is handled in getOrders now
+      console.error("Error fetching orders:", error);
     } finally {
       setIsLoading(false);
     }
   }, [getOrders]);
-
 
   useEffect(() => {
     if (!user) {
@@ -102,145 +103,219 @@ export default function OrdersPage() {
   const statusTranslations: { [key in OrderStatus]: string } = {
     'pendiente': 'Pendiente',
     'procesando': 'En Proceso',
-    'en_reparto': 'En Reparto',
+    'en_reparto': 'En Camino',
     'completado': 'Completado',
     'cancelado': 'Cancelado',
-}
+  };
+
+  const getStatusBadgeClass = (status: OrderStatus) => {
+    switch (status) {
+      case 'completado': return 'bg-green-100 text-green-600 border-none px-3 py-1 text-[10px] font-bold tracking-wider';
+      case 'en_reparto': return 'bg-blue-100 text-blue-600 border-none px-3 py-1 text-[10px] font-bold tracking-wider';
+      case 'cancelado': return 'bg-slate-100 text-slate-500 border-none px-3 py-1 text-[10px] font-bold tracking-wider';
+      default: return 'bg-amber-100 text-amber-600 border-none px-3 py-1 text-[10px] font-bold tracking-wider';
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex-grow flex flex-col bg-secondary/40">
-        <div className="container-fluid mx-auto px-4 sm:px-6 py-6 md:py-12 flex-grow">
-          <div className="max-w-5xl mx-auto">
-            <h1 className="text-2xl md:text-3xl font-bold font-headline mb-6">Mis Pedidos</h1>
-            <Card className="rounded-[1.5rem] md:rounded-[2rem] shadow-sm border-none overflow-hidden bg-background">
-              <CardHeader className="px-4 py-6 md:p-6">
-                <CardTitle className="font-headline text-xl md:text-2xl">Historial de Pedidos</CardTitle>
-                <CardDescription className="text-xs md:text-sm">
-                  Haz clic en un pedido para ver los detalles. Revisa nuestras <Link href="/cancellation-policy" className="underline font-semibold text-primary">políticas de cancelación</Link> para devoluciones.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0 md:p-6 space-y-4">
-                {isLoading ? (
-                  <div className="p-4"><DataTableSkeleton columnCount={4} rowCount={5} /></div>
-                ) : userOrders.length > 0 ? (
-                  <>
-                  {/* Toolbar */}
-                  <div className="px-4 md:px-0 flex items-center justify-between gap-2">
-                      <div className="flex flex-1 items-center space-x-2">
-                          <Input
-                              placeholder="Buscar ID..."
-                              value={(table.getColumn("id")?.getFilterValue() as string) ?? ""}
-                              onChange={(event) =>
-                                  table.getColumn("id")?.setFilterValue(event.target.value)
-                              }
-                              className="h-10 rounded-xl max-w-[140px] md:max-w-[200px]"
-                          />
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="outline" className="h-10 rounded-xl px-3">
-                                <SlidersHorizontal className="mr-2 h-4 w-4" />
-                                <span className="hidden sm:inline">Estado</span>
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="rounded-xl">
-                              <DropdownMenuLabel>Filtrar por estado</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuCheckboxItem
-                                  checked={!table.getColumn("status")?.getFilterValue()}
-                                  onCheckedChange={() => table.getColumn("status")?.setFilterValue(undefined)}
-                              >
-                                  Ver todos
-                              </DropdownMenuCheckboxItem>
-                              <DropdownMenuSeparator />
-                              {statusOptions.map(status => (
-                                <DropdownMenuCheckboxItem
-                                    key={status}
-                                    className="capitalize"
-                                    checked={(table.getColumn("status")?.getFilterValue() as string[] | undefined)?.includes(status)}
-                                    onCheckedChange={(value) => {
-                                          const currentFilter = (table.getColumn("status")?.getFilterValue() as string[] | undefined) || [];
-                                        if (value) {
-                                            table.getColumn("status")?.setFilterValue([...currentFilter, status]);
-                                        } else {
-                                            table.getColumn("status")?.setFilterValue(currentFilter.filter(s => s !== status));
-                                        }
-                                    }}
-                                  >
-                                    {statusTranslations[status]}
-                                  </DropdownMenuCheckboxItem>
-                              ))}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                      </div>
-                  </div>
-
-                  {/* Table */}
-                  <div className="border-y md:border md:rounded-xl overflow-x-auto bg-background">
-                    <Table>
-                      <TableHeader className="bg-muted/30">
-                        {table.getHeaderGroups().map((headerGroup) => (
-                          <TableRow key={headerGroup.id}>
-                            {headerGroup.headers.map((header) => {
-                              return (
-                                <TableHead key={header.id} className="text-[10px] md:text-xs font-bold uppercase tracking-wider">
-                                  {header.isPlaceholder
-                                    ? null
-                                    : flexRender(
-                                        header.column.columnDef.header,
-                                        header.getContext()
-                                      )}
-                                </TableHead>
-                              )
-                            })}
-                          </TableRow>
-                        ))}
-                      </TableHeader>
-                      <TableBody>
-                        {table.getRowModel().rows?.length ? (
-                          table.getRowModel().rows.map((row) => (
-                            <TableRow
-                              key={row.id}
-                              data-state={row.getIsSelected() && "selected"}
-                              className="hover:bg-primary/5 transition-colors"
-                            >
-                              {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id} className="py-4 md:py-4 px-2 md:px-4 text-xs md:text-sm">
-                                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                </TableCell>
-                              ))}
-                            </TableRow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <TableCell colSpan={tableColumns.length} className="h-24 text-center">
-                              Sin resultados.
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  <div className="px-4 py-4">
-                    <DataTablePagination table={table} />
-                  </div>
-                  </>
-                ) : (
-                  <div className="text-center py-20 px-4">
-                    <Package className="mx-auto h-12 w-12 text-muted-foreground/30" />
-                    <h3 className="mt-4 text-lg font-bold font-headline">No has realizado pedidos aún</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Tus compras aparecerán aquí para que puedas darles seguimiento.
-                    </p>
-                    <Button asChild className="mt-8 rounded-2xl h-12 px-8">
-                      <Link href="/products/all">Explorar productos</Link>
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+      <main className="flex-grow flex flex-col bg-secondary/40 pb-20">
+        <div className="container mx-auto px-4 sm:px-6 py-8 md:py-12 max-w-5xl">
+          <h1 className="text-2xl md:text-4xl font-bold font-headline mb-8 text-slate-900 dark:text-white">Mis Pedidos</h1>
+          
+          {/* Search and Filters Bar */}
+          <div className="flex items-center gap-2 mb-8">
+            <div className="relative flex-1 group">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+              <Input
+                placeholder="Buscar por ID de pedido..."
+                value={(table.getColumn("id")?.getFilterValue() as string) ?? ""}
+                onChange={(event) => table.getColumn("id")?.setFilterValue(event.target.value)}
+                className="h-14 rounded-2xl pl-12 pr-4 bg-background border-none shadow-sm focus-visible:ring-primary/20 transition-all text-sm"
+              />
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="h-14 w-14 rounded-2xl bg-background border-none shadow-sm text-muted-foreground hover:text-primary transition-colors">
+                  <SlidersHorizontal className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="rounded-2xl p-2 min-w-[200px]">
+                <DropdownMenuLabel className="text-xs uppercase tracking-widest text-muted-foreground font-bold px-3 py-2">Filtrar por estado</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem
+                  checked={!table.getColumn("status")?.getFilterValue()}
+                  onCheckedChange={() => table.getColumn("status")?.setFilterValue(undefined)}
+                  className="rounded-xl my-1"
+                >
+                  Todos los pedidos
+                </DropdownMenuCheckboxItem>
+                {statusOptions.map(status => (
+                  <DropdownMenuCheckboxItem
+                    key={status}
+                    className="capitalize rounded-xl my-1"
+                    checked={(table.getColumn("status")?.getFilterValue() as string[] | undefined)?.includes(status)}
+                    onCheckedChange={(value) => {
+                      const currentFilter = (table.getColumn("status")?.getFilterValue() as string[] | undefined) || [];
+                      if (value) table.getColumn("status")?.setFilterValue([...currentFilter, status]);
+                      else table.getColumn("status")?.setFilterValue(currentFilter.filter(s => s !== status));
+                    }}
+                  >
+                    {statusTranslations[status]}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
+
+          {isLoading ? (
+            <DataTableSkeleton columnCount={4} rowCount={5} />
+          ) : userOrders.length > 0 ? (
+            <>
+              {/* MOBILE VIEW: CARDS */}
+              <div className="grid grid-cols-1 gap-6 md:hidden">
+                {table.getRowModel().rows.map((row) => {
+                  const order = row.original;
+                  return (
+                    <Card key={order.id} className="rounded-[2rem] border-none shadow-sm bg-background overflow-hidden animate-fade-in-up">
+                      <CardContent className="p-6 space-y-6">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Pedido</p>
+                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">ORD#{String(order.id).padStart(4, '0')}</h3>
+                          </div>
+                          <Badge className={cn("uppercase", getStatusBadgeClass(order.status))}>
+                            {statusTranslations[order.status]}
+                          </Badge>
+                        </div>
+
+                        <div className="flex justify-between items-end">
+                          <div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+                              {order.status === 'cancelado' ? 'Fecha Programada' : 'Fecha de Entrega'}
+                            </p>
+                            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{formatDate(order.delivery_date)}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total</p>
+                            <p className="text-xl font-bold text-primary">{formatCurrency(order.total)}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-3 pt-2">
+                          {order.status === 'completado' && (
+                            <DialogCell 
+                              row={order} 
+                              onDataChange={fetchUserOrders}
+                              trigger={
+                                <Button variant="outline" className="flex-1 h-12 rounded-xl border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-slate-300 font-bold text-sm gap-2 active:scale-95 transition-all">
+                                  <Star className="w-4 h-4" />
+                                  Opinar
+                                </Button>
+                              }
+                            />
+                          )}
+                          <DialogCell 
+                            row={order} 
+                            onDataChange={fetchUserOrders}
+                            trigger={
+                              <Button className="flex-1 h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm gap-2 active:scale-95 transition-all shadow-lg shadow-primary/20">
+                                <Eye className="w-4 h-4" />
+                                Ver Detalle
+                              </Button>
+                            }
+                          />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              {/* DESKTOP VIEW: TABLE */}
+              <Card className="hidden md:block rounded-[2.5rem] border-none shadow-sm bg-background overflow-hidden">
+                <Table>
+                  <TableHeader className="bg-muted/30">
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id} className="hover:bg-transparent border-b-border/50">
+                        {headerGroup.headers.map((header) => (
+                          <TableHead key={header.id} className="h-14 px-6 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+                            {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableHeader>
+                  <TableBody>
+                    {table.getRowModel().rows.map((row) => (
+                      <TableRow key={row.id} className="hover:bg-primary/5 transition-colors border-b-border/50 group">
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id} className="px-6 py-5">
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+
+              {/* CUSTOM MOBILE PAGINATION */}
+              <div className="mt-10 flex items-center justify-between gap-4 md:hidden">
+                <Button 
+                  variant="ghost" 
+                  onClick={() => table.previousPage()} 
+                  disabled={!table.getCanPreviousPage()}
+                  className="rounded-2xl h-12 px-6 bg-background/50 border-none shadow-sm text-slate-500 font-bold text-xs gap-2 active:scale-95"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Anterior
+                </Button>
+                
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                  PÁG {table.getState().pagination.pageIndex + 1} DE {table.getPageCount()}
+                </span>
+
+                <Button 
+                  variant="ghost" 
+                  onClick={() => table.nextPage()} 
+                  disabled={!table.getCanNextPage()}
+                  className="rounded-2xl h-12 px-6 bg-background/50 border-none shadow-sm text-slate-500 font-bold text-xs gap-2 active:scale-95"
+                >
+                  Siguiente
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+
+              {/* DESKTOP PAGINATION */}
+              <div className="hidden md:block mt-6">
+                <DataTablePagination table={table} />
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-32 px-4 bg-background rounded-[3rem] shadow-sm animate-fade-in">
+              <div className="inline-flex p-8 bg-secondary/50 rounded-full mb-6">
+                <Package className="h-16 w-16 text-muted-foreground/20" />
+              </div>
+              <h3 className="text-2xl font-bold font-headline mb-2 text-slate-900">No has realizado pedidos aún</h3>
+              <p className="text-muted-foreground max-w-sm mx-auto mb-10">
+                Tus compras aparecerán aquí para que puedas darles seguimiento.
+              </p>
+              <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold shadow-lg shadow-primary/20">
+                <Link href="/products/all">Explorar productos</Link>
+              </Button>
+            </div>
+          )}
         </div>
       </main>
       <Footer />
