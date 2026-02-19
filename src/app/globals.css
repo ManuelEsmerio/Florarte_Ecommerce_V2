@@ -4,19 +4,19 @@
 
 @layer base {
   :root, .theme-default {
-    --background: 336 60% 99%; /* #fde4ec */
+    --background: 0 0% 98%; /* #FAFAFA */
     --foreground: 20 14.3% 4.1%;
-    --card: 336 60% 99%;
+    --card: 0 0% 100%;
     --card-foreground: 20 14.3% 4.1%;
-    --popover: 336 60% 99%;
+    --popover: 0 0% 100%;
     --popover-foreground: 20 14.3% 4.1%;
-    --primary: 335 78% 60%; /* #e6518e updated from дизайн */
+    --primary: 339 100% 59%; /* #FF2D78 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 336 20% 96%; /* Lighter pink */
+    --secondary: 336 20% 96%;
     --secondary-foreground: 24 9.8% 10%;
     --muted: 336 15% 94%;
     --muted-foreground: 240 3.8% 46.1%;
-    --accent: 335 78% 60%;
+    --accent: 340 100% 63%; /* #FF4081 */
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
@@ -24,55 +24,55 @@
     --success-foreground: 142.1 76.2% 98%;
     --border: 336 20% 90%;
     --input: 336 20% 92%;
-    --ring: 335 78% 60%;
+    --ring: 339 100% 59%;
     --radius: 1.5rem;
-    --chart-1: 335 78% 60%;
+    --chart-1: 339 100% 59%;
     --chart-2: 322 70% 50%;
     --chart-3: 336 70% 75%;
     --chart-4: 322 60% 60%;
     --chart-5: 336 60% 80%;
 
-    --sidebar-background: 336 40% 98%;
+    --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 20 14.3% 20%;
     --sidebar-primary: hsl(var(--primary));
     --sidebar-primary-foreground: hsl(var(--primary-foreground));
     --sidebar-accent: hsl(var(--primary) / 0.1);
     --sidebar-accent-foreground: hsl(var(--primary));
     --sidebar-border: 336 20% 90%;
-    --sidebar-ring: 335 78% 60%;
+    --sidebar-ring: 339 100% 59%;
   }
 
   .dark:root, .dark .theme-default {
-    --background: 222 47% 11%; /* #0f172a from дизайн */
+    --background: 240 5% 4%; /* #0A0A0B */
     --foreground: 0 0% 98%;
-    --card: 217 33% 17%; /* #1e293b from дизайн */
+    --card: 0 0% 12%; /* #1E1E1E */
     --card-foreground: 0 0% 98%;
-    --popover: 217 33% 17%;
+    --popover: 0 0% 12%; /* #1E1E1E */
     --popover-foreground: 0 0% 98%;
-    --primary: 335 78% 60%;
+    --primary: 339 100% 59%; /* #FF2D78 */
     --primary-foreground: 0 0% 100%;
     --secondary: 240 3.7% 15.9%;
     --secondary-foreground: 0 0% 98%;
     --muted: 240 3.7% 15.9%;
     --muted-foreground: 240 5.9% 64.9%;
-    --accent: 335 78% 60%;
+    --accent: 340 100% 63%; /* #FF4081 */
     --accent-foreground: 0 0% 98%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
     --success: 142.1 70.2% 46.3%;
     --success-foreground: 142.1 76.2% 98%;
-    --border: 217 33% 25%;
-    --input: 217 33% 25%;
-    --ring: 335 78% 60%;
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
+    --ring: 339 100% 59%;
 
-    --sidebar-background: 222 47% 11%;
+    --sidebar-background: 240 5% 4%;
     --sidebar-foreground: 0 0% 95%;
     --sidebar-primary: hsl(var(--primary));
     --sidebar-primary-foreground: hsl(var(--primary-foreground));
     --sidebar-accent: hsl(var(--primary) / 0.1);
     --sidebar-accent-foreground: hsl(var(--primary));
     --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 335 78% 60%;
+    --sidebar-ring: 339 100% 59%;
   }
 }
 
@@ -94,14 +94,14 @@
 
 @layer utilities {
   .premium-glow {
-    box-shadow: 0 0 30px rgba(233, 82, 149, 0.15);
+    box-shadow: 0 0 30px rgba(255, 45, 120, 0.15);
   }
   .btn-hover-glow:hover {
-    box-shadow: 0 0 20px rgba(233, 82, 149, 0.4);
+    box-shadow: 0 0 20px rgba(255, 45, 120, 0.4);
   }
   .card-hover:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 25px -5px rgba(233, 82, 149, 0.15);
+    box-shadow: 0 10px 25px -5px rgba(255, 45, 120, 0.15);
   }
 }
 
