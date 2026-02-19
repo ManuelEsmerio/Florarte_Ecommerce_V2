@@ -7,7 +7,7 @@ import ProductImageCarousel from './ProductImageCarousel';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2 } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2, Star, X } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from './ui/button';
 import { format } from 'date-fns';
@@ -156,32 +156,32 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
     const TabsSection = () => (
         <div className="w-full">
             <Tabs defaultValue="details" className="w-full">
-                <div className="bg-slate-50 dark:bg-neutral-900/50 p-1 rounded-2xl inline-flex mb-8">
-                    <TabsList className="bg-transparent h-auto p-0 gap-1">
-                        <TabsTrigger value="details" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">Detalles</TabsTrigger>
-                        <TabsTrigger value="shipping" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">Envíos</TabsTrigger>
-                        <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">Sustitución</TabsTrigger>
+                <div className="bg-slate-100 dark:bg-neutral-900/50 p-1.5 rounded-2xl flex w-full mb-8">
+                    <TabsList className="bg-transparent h-auto p-0 gap-1.5 w-full grid grid-cols-3">
+                        <TabsTrigger value="details" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Detalles</TabsTrigger>
+                        <TabsTrigger value="shipping" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Envíos</TabsTrigger>
+                        <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Sustitución</TabsTrigger>
                     </TabsList>
                 </div>
                 <TabsContent value="details" className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
                     <div className="flex gap-4">
                         <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><Flower2 className="w-6 h-6 text-primary"/></div>
-                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1">Flores Frescas</h4><p className="text-[11px] text-slate-500 leading-relaxed line-clamp-3">{detailedProduct?.description}</p></div>
+                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1 text-shadow-sm">Flores Frescas</h4><p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">{detailedProduct?.description}</p></div>
                     </div>
                     <div className="flex gap-4">
                         <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0"><ShieldCheck className="w-6 h-6 text-primary"/></div>
-                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1">Garantía Premium</h4><p className="text-[11px] text-slate-500 leading-relaxed">Seleccionamos cada flor manualmente para asegurar frescura y aroma máximo.</p></div>
+                        <div><h4 className="font-bold text-sm text-slate-900 dark:text-white mb-1 text-shadow-sm">Garantía Premium</h4><p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Seleccionamos cada flor manualmente para asegurar frescura y aroma máximo.</p></div>
                     </div>
                 </TabsContent>
                 <TabsContent value="shipping" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <div className="bg-muted/30 p-6 rounded-2xl space-y-3">
-                        <p className="text-xs font-semibold flex items-center gap-2"><Truck className="w-4 h-4 text-primary" /> Envíos locales en Tequila y Región Valles</p>
-                        <p className="text-xs font-semibold flex items-center gap-2"><RefreshCw className="w-4 h-4 text-primary" /> Cambios con 24h de anticipación</p>
+                    <div className="bg-muted/30 p-6 rounded-2xl space-y-3 border border-border/50">
+                        <p className="text-xs font-semibold flex items-center gap-2 text-foreground/80"><Truck className="w-4 h-4 text-primary" /> Envíos locales en Tequila y Región Valles</p>
+                        <p className="text-xs font-semibold flex items-center gap-2 text-foreground/80"><RefreshCw className="w-4 h-4 text-primary" /> Cambios con 24h de anticipación</p>
                     </div>
                 </TabsContent>
                 <TabsContent value="substitution" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <div className="bg-muted/30 p-6 rounded-2xl">
-                        <p className="text-xs text-slate-500 leading-relaxed font-semibold">Sustituciones de igual o mayor valor si no hay disponibilidad, respetando el diseño original.</p>
+                    <div className="bg-muted/30 p-6 rounded-2xl border border-border/50">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-semibold">Sustituciones de igual o mayor valor si no hay disponibilidad, respetando el diseño original.</p>
                     </div>
                 </TabsContent>
             </Tabs>
@@ -217,10 +217,10 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                             <Button 
                                                 variant="ghost" 
                                                 size="icon" 
-                                                className="h-10 w-10 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 shrink-0 active:scale-95"
+                                                className="h-10 w-10 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 shrink-0 active:scale-95 group"
                                                 onClick={handleShare}
                                             >
-                                                <Share2 className="h-5 w-5"/>
+                                                <Share2 className="h-5 w-5 transition-colors group-hover:text-primary"/>
                                             </Button>
                                         </div>
                                         
@@ -257,7 +257,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                                 <Button
                                                     variant={'outline'}
                                                     className={cn(
-                                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-4 text-sm transition-all hover:bg-white hover:border-primary/50 group-hover:border-primary/50 hover:shadow-sm hover:text-foreground',
+                                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-neutral-900/30 border-slate-200 dark:border-white/5 pl-4 text-sm transition-all hover:bg-white hover:border-primary/50 hover:shadow-md hover:ring-4 hover:ring-primary/5 hover:text-foreground',
                                                         (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
                                                     )}
                                                     onClick={() => setIsCalendarModalOpen(true)}
