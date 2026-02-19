@@ -14,11 +14,9 @@ import {
   FileText,
   Scale,
   MessageCircle,
-  History,
   Cookie,
   ArrowRight,
   Clock,
-  AlertTriangle,
   RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
@@ -57,7 +55,7 @@ export default function CancellationPolicyPage() {
 
     // Header
     doc.setFontSize(22);
-    doc.setTextColor(255, 46, 128); // Rosa Florarte
+    doc.setTextColor(255, 46, 128);
     doc.setFont('helvetica', 'bold');
     doc.text('Políticas de Reembolsos y Cancelaciones', margin, cursorY);
     cursorY += 10;
@@ -75,15 +73,12 @@ export default function CancellationPolicyPage() {
     cursorY += 10;
 
     const sections = [
-      { title: '1. Consideraciones Generales', content: 'En Florería Florarte elaboramos productos florales personalizados y perecederos, preparados de manera artesanal conforme a cada pedido. Por esta razón, una vez iniciado el proceso de elaboración, los pedidos no pueden ser cancelados ni reembolsados, salvo en los casos expresamente establecidos en el presente documento.' },
-      { title: '2. Política de Cancelaciones', content: '2.1 Cancelaciones Permitidas: Únicamente cuando el pedido esté en estatus "Pendiente" o "Confirmado", y antes de su preparación. Reembolso completo al mismo método de pago.\n2.2 Cancelaciones No Permitidas: Cuando el estatus sea "En Proceso", "En Preparación", "En Ruta" o "Entregado". Tampoco en pedidos con menos de 24h de anticipación o temporadas especiales.' },
-      { title: '3. Política de Reembolsos', content: '3.1 Casos en los que Aplica: Pedido cancelado en plazo, producto no elaborado, error de Florarte, daños graves comprobables o entrega incorrecta por causa interna.\n3.2 Casos en los que No aplica: Pedido en proceso, personalizado, error en datos del cliente, ausencia del destinatario o cambios tras preparación.' },
-      { title: '4. Procedimiento para Solicitar Reembolso', content: 'Contactar a Atención al Cliente dentro de las primeras 24h con número de pedido, evidencia fotográfica y descripción clara al correo soporte@floreriaflorarte.com.' },
-      { title: '5. Evaluación y Resolución', content: 'Todas las solicitudes serán analizadas. Nos reservamos el derecho de ofrecer reembolso, reposición o saldo a favor según el caso.' },
-      { title: '6. Plazo de Reembolso', content: 'De 3 a 7 días hábiles, dependiendo del método de pago y la institución financiera.' },
-      { title: '7. Responsabilidad y Limitación', content: 'No somos responsables por pérdidas indirectas. La responsabilidad máxima se limita al monto efectivamente pagado.' },
-      { title: '8. Modificaciones a la Política', content: 'Nos reservamos el derecho de modificar estas políticas en cualquier momento. Actualizaciones disponibles en el sitio.' },
-      { title: '9. Contacto', content: 'Email: soporte@floreriaflorarte.com | Teléfono: Consulte canales oficiales.' }
+      { title: '1. Consideraciones Generales', content: 'Productos personalizados y perecederos elaborados artesanalmente. No pueden ser cancelados ni reembolsados una vez iniciada su preparación.' },
+      { title: '2. Política de Cancelaciones', content: '2.1 Permitidas: En estatus "Pendiente" o "Confirmado" antes de preparación. Reembolso al mismo método de pago. 2.2 No permitidas: Estatus "En Proceso", "Ruta" o "Entregado". Pedidos urgentes (<24h) o personalizados.' },
+      { title: '3. Política de Reembolsos', content: '3.1 Aplica: Cancelado en plazo, daños graves comprobables o error de Florarte. 3.2 No aplica: Pedido ya elaborado, ausencia del destinatario o errores en datos del cliente.' },
+      { title: '4. Procedimiento', content: 'Contactar en las primeras 24h a soporte@floreriaflorarte.com con número de pedido y fotos.' },
+      { title: '6. Plazo de Reembolso', content: 'De 3 a 7 días hábiles una vez aprobado.' },
+      { title: '7. Responsabilidad', content: 'Limitada al monto efectivamente pagado por el cliente.' }
     ];
 
     sections.forEach(s => {
@@ -143,7 +138,7 @@ export default function CancellationPolicyPage() {
               </span>
             </div>
           </div>
-          <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0 bg-white dark:bg-zinc-900">
+          <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 shrink-0 bg-white dark:bg-zinc-900 transition-all hover:bg-primary hover:text-white hover:border-primary">
             <Download className="w-4 h-4" />
             Descargar PDF
           </Button>
@@ -177,7 +172,7 @@ export default function CancellationPolicyPage() {
                 </div>
                 <div className="p-6 bg-red-50/50 dark:bg-red-500/5 rounded-3xl border border-red-100 dark:border-red-500/20">
                   <h3 className="text-sm font-bold uppercase tracking-widest text-red-600 mb-3 flex items-center gap-2"><XCircle className="w-4 h-4"/> 2.2 Cancelaciones No Permitidas</h3>
-                  <p className="text-sm md:text-base text-slate-600 dark:text-slate-400">No será posible cancelar cuando el estatus sea "En Proceso", "En Preparación", "En Ruta" o "Entregado", o en pedidos con menos de 24h de anticipación.</p>
+                  <p className="text-sm md:text-base text-slate-600 dark:text-slate-400">No será posible cancelar cuando el estatus sea "En Proceso", "En Preparación", "En Ruta" o "Entregado".</p>
                 </div>
               </div>
             </div>
@@ -224,49 +219,32 @@ export default function CancellationPolicyPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:pl-14">
-              <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 space-y-4">
-                <div className="flex items-center gap-3 text-primary">
-                  <MessageCircle className="w-5 h-5"/>
-                  <h3 className="font-bold">4. Solicitar Reembolso</h3>
+            {/* Premium Support CTA */}
+            <div className="mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
+              <div className="relative z-10 space-y-6">
+                <h3 className="font-headline text-3xl md:text-5xl text-white font-bold px-4">¿Aún tienes dudas?</h3>
+                <p className="text-slate-400 max-w-2xl mx-auto text-base md:text-xl font-medium leading-relaxed px-4">
+                  Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
+                </p>
+                
+                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4 px-4">
+                  <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 border-none">
+                    <Link href="/contact">
+                      <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                      Hablar con Soporte
+                    </Link>
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    size="lg"
+                    className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
+                    asChild
+                  >
+                    <Link href="/customer-service">
+                      Ver Ayuda General
+                    </Link>
+                  </Button>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">Enviar solicitud dentro de 24h con # pedido y fotos a <strong className="text-foreground">soporte@floreriaflorarte.com</strong></p>
-              </div>
-              <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 space-y-4">
-                <div className="flex items-center gap-3 text-primary">
-                  <History className="w-5 h-5"/>
-                  <h3 className="font-bold">6. Plazo de Reembolso</h3>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">Una vez aprobado, el proceso toma de <strong className="text-foreground">3 a 7 días hábiles</strong>.</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Premium Support CTA */}
-          <div className="mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
-            <div className="relative z-10 space-y-6">
-              <h3 className="font-headline text-3xl md:text-5xl text-white font-bold px-4">¿Aún tienes dudas?</h3>
-              <p className="text-slate-400 max-w-2xl mx-auto text-base md:text-xl font-medium leading-relaxed px-4">
-                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4 px-4">
-                <Button asChild size="lg" className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(255,45,120,0.3)] gap-3 border-none">
-                  <Link href="/contact">
-                    <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                    Hablar con Soporte
-                  </Link>
-                </Button>
-                <Button 
-                  variant="outline"
-                  size="lg"
-                  className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold text-base md:text-lg border-2 border-white/20 text-white hover:bg-white hover:text-slate-900 transition-all duration-300 bg-transparent"
-                  asChild
-                >
-                  <Link href="/customer-service">
-                    Ver Ayuda General
-                  </Link>
-                </Button>
               </div>
             </div>
           </div>

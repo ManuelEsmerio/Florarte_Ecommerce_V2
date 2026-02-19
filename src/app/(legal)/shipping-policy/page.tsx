@@ -13,7 +13,12 @@ import {
   MessageCircle,
   ArrowUp,
   Download,
-  Cookie
+  Cookie,
+  Zap,
+  Phone,
+  AlertCircle,
+  Calendar,
+  CheckCircle2
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -67,9 +72,15 @@ export default function ShippingPolicyPage() {
     cursorY += 10;
 
     const policies = [
-      { title: '1. Cobertura de Entrega', content: 'Florería Florarte ofrece servicio en Tequila, Jalisco, y municipios de la Región Valles.' },
-      { title: '2. Horarios de Entrega', content: 'Se realizan en bloques estimados. Sujetos a tráfico, clima y demanda.' },
-      { title: '3. Costos de Envío', content: 'Calculados por dirección y zona en el proceso de compra.' }
+      { title: '1. Cobertura de Entrega', content: 'Florería Florarte ofrece servicio en Tequila, Jalisco, y municipios de la Región Valles. Envíos externos requieren consulta previa.' },
+      { title: '2. Horarios de Entrega', content: 'Realizados en bloques seleccionables. Sujetos a tráfico, clima y demanda. Se consideran estimados, no garantizados.' },
+      { title: '3. Costos de Envío', content: 'Calculados por dirección y zona. Pueden aplicar cargos extras en zonas de difícil acceso o entregas urgentes.' },
+      { title: '4. Proceso de Entrega', content: 'Es responsabilidad del cliente dar datos correctos. En ausencia del destinatario, se intentará contactar o el pedido retornará para reprogramación con costo extra.' },
+      { title: '5. Sustitución de Productos', content: 'Se usarán flores de igual o mayor valor si no hay stock, manteniendo el diseño original.' },
+      { title: '6. Fuerza Mayor', content: 'No hay responsabilidad por retrasos derivados de accidentes, clima extremo o fallas de terceros.' },
+      { title: '7. Temporadas Especiales', content: 'En San Valentín o Día de las Madres los tiempos pueden ampliarse. Recomendamos pedir con anticipación.' },
+      { title: '8. Confirmación de Entrega', content: 'Se considera realizada al recibirla el destinatario o autorizado en el domicilio.' },
+      { title: '9. Soporte', content: 'Contacto: soporte@floreriaflorarte.com' }
     ];
 
     policies.forEach(p => {
@@ -124,34 +135,63 @@ export default function ShippingPolicyPage() {
               </h1>
               <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mt-4">Actualización: 19 de febrero de 2026</p>
             </div>
-            <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 bg-white dark:bg-zinc-900">
+            <Button onClick={handleDownloadPDF} variant="outline" className="rounded-full h-12 px-6 border-2 font-bold gap-2 bg-white dark:bg-zinc-900 transition-all hover:bg-primary hover:text-white hover:border-primary">
               <Download className="w-4 h-4" />
               Descargar PDF
             </Button>
           </header>
 
-          <div className="space-y-12 md:space-y-16">
+          <div className="space-y-16">
+            {/* 1. Cobertura */}
             <section className="group relative pl-0 md:pl-20 animate-fade-in-up">
               <div className="hidden md:flex absolute left-0 top-0 w-14 h-14 rounded-2xl bg-primary/10 items-center justify-center text-primary shadow-lg shadow-primary/5 transition-all group-hover:bg-primary group-hover:text-white">
                 <Map className="w-7 h-7" />
               </div>
               <h2 className="font-headline text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-4">1. Cobertura de Entrega</h2>
-              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">Servicio en Tequila, Jalisco y municipios de la Región Valles. Para envíos externos, consultar disponibilidad previamente.</p>
+              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
+                Servicio en Tequila, Jalisco y municipios de la Región Valles. Para envíos externos, consultar disponibilidad y costos adicionales previamente.
+              </p>
             </section>
 
+            {/* 2. Horarios */}
             <section className="group relative pl-0 md:pl-20 animate-fade-in-up">
               <div className="hidden md:flex absolute left-0 top-0 w-14 h-14 rounded-2xl bg-primary/10 items-center justify-center text-primary shadow-lg shadow-primary/5 transition-all group-hover:bg-primary group-hover:text-white">
                 <Clock className="w-7 h-7" />
               </div>
               <h2 className="font-headline text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-4">2. Horarios de Entrega</h2>
-              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">Horarios aproximados según bloques seleccionados. Pueden variar por tráfico, clima o alta demanda.</p>
+              <div className="space-y-4">
+                <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
+                  Los horarios se realizan en bloques estimados. Factores como tráfico, clima o alta demanda pueden afectar los tiempos.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 bg-muted/30 rounded-2xl border border-border/50 text-sm font-bold flex items-center gap-3">
+                    <Zap className="w-4 h-4 text-primary" />
+                    Entrega Hoy (L-S antes 2:30 PM)
+                  </div>
+                  <div className="p-4 bg-muted/30 rounded-2xl border border-border/50 text-sm font-bold flex items-center gap-3">
+                    <Calendar className="w-4 h-4 text-primary" />
+                    Entregas Domingo (9:00 AM - 2:30 PM)
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 4. Proceso */}
+            <section className="group relative pl-0 md:pl-20 animate-fade-in-up">
+              <div className="hidden md:flex absolute left-0 top-0 w-14 h-14 rounded-2xl bg-primary/10 items-center justify-center text-primary shadow-lg shadow-primary/5 transition-all group-hover:bg-primary group-hover:text-white">
+                <CheckCircle2 className="w-7 h-7" />
+              </div>
+              <h2 className="font-headline text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-4">4. Proceso de Entrega</h2>
+              <p className="text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
+                En caso de ausencia del destinatario, se intentará contactar. Si no se logra concretar, el pedido retornará para reprogramación con un costo adicional.
+              </p>
             </section>
 
             {/* Premium Support CTA */}
             <div className="mt-16 md:mt-20 p-8 md:p-16 bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] text-center relative overflow-hidden shadow-2xl">
               <h3 className="font-headline text-3xl md:text-5xl text-white mb-4 md:mb-6 relative z-10 font-bold px-4">¿Aún tienes dudas?</h3>
               <p className="text-slate-400 max-w-2xl mx-auto mb-8 md:mb-10 relative z-10 text-base md:text-xl font-medium leading-relaxed px-4">
-                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta.
+                Nuestro equipo de atención al cliente está listo para ayudarte con cualquier consulta sobre tu envío.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center relative z-10 px-4 items-center">

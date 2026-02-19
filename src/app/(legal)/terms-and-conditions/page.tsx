@@ -5,23 +5,20 @@ import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { 
   ArrowRight, 
-  ShieldCheck, 
-  Scale, 
-  Image as ImageIcon, 
-  Truck, 
   ArrowUp,
   Download,
+  Truck,
   Undo2,
   FileText,
+  Scale,
   MessageCircle,
-  History,
-  Lock,
+  Cookie,
   Globe,
   Gavel,
-  AlertTriangle,
-  CreditCard,
+  History,
+  Lock,
   Package,
-  Cookie
+  CreditCard
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -77,25 +74,25 @@ export default function TermsAndConditionsPage() {
     cursorY += 10;
 
     const fullContent = [
-      { t: '1. Aceptación de los Términos', c: 'Al acceder, navegar y realizar compras en el sitio web www.floreriaflorarte.com, el usuario acepta plena y expresamente los presentes Términos y Condiciones. Si el usuario no está de acuerdo, deberá abstenerse de utilizar el sitio y los servicios.' },
-      { t: '2. Identidad del Responsable', c: 'El presente sitio es operado por: Irene García Hernández. Nombre comercial: Florería Florarte. Domicilio: Tequila, Jalisco, México. Correo: soporte@floreriaflorarte.com.' },
-      { t: '3. Uso del Sitio Web', c: 'El usuario se compromete a utilizar el sitio de manera lícita y responsable. Queda prohibido: proporcionar información falsa, usar el sitio con fines fraudulentos, alterar sistemas, interferir con la operación o intentar accesos no autorizados.' },
-      { t: '4. Registro y Cuenta', c: 'El usuario podrá crear una cuenta proporcionando información veraz. El usuario es responsable de la confidencialidad de su cuenta y de las operaciones realizadas desde su perfil.' },
-      { t: '5. Productos y Disponibilidad', c: 'Todos los productos están sujetos a disponibilidad. Debido a la naturaleza floral, la apariencia puede variar, los colores pueden diferir y las flores están sujetas a estacionalidad.' },
-      { t: '6. Sustitución de Productos', c: 'En caso de falta de disponibilidad, Florería Florarte podrá sustituir flores, follajes, bases o accesorios por otros de igual o mayor valor y calidad, procurando mantener el diseño original.' },
-      { t: '7. Precios, Pagos e Impuestos', c: 'Todos los precios se muestran en pesos mexicanos (MXN) e incluyen el IVA. Florería Florarte se reserva el derecho de modificar precios en cualquier momento.' },
-      { t: '8. Confirmación de Pedidos', c: 'Un pedido se considera confirmado únicamente cuando el pago ha sido acreditado y el sistema emite confirmación con estatus "Confirmado".' },
-      { t: '9. Envíos y Entregas', c: 'Las entregas se realizan conforme a las Políticas de Envío vigentes. Los horarios son estimados y no garantizados.' },
-      { t: '10. Cancelaciones, Reembolsos y Cambios', c: 'Se rigen por las Políticas de Reembolsos y Cancelaciones. Una vez iniciado el proceso de elaboración no procede cancelación ni reembolso.' },
-      { t: '11. Facturación', c: 'El usuario podrá solicitar factura proporcionando datos fiscales correctos. Florería Florarte no será responsable por errores en datos del cliente.' },
-      { t: '12. Propiedad Intelectual', c: 'Todos los contenidos (logotipos, imágenes, diseños, textos) son propiedad de Florería Florarte. Queda prohibida su reproducción sin autorización.' },
-      { t: '13. Protección de Datos Personales', c: 'El tratamiento de datos se realiza conforme al Aviso de Privacidad disponible en el sitio web.' },
-      { t: '14. Limitación de Responsabilidad', c: 'Florería Florarte no será responsable por daños indirectos, fallas técnicas o interrupciones. La responsabilidad máxima se limita al monto pagado.' },
-      { t: '15. Fuerza Mayor', c: 'No habrá responsabilidad por incumplimientos derivados de desastres naturales, fallas eléctricas, cierres viales o casos fortuitos.' },
-      { t: '16. Enlaces a Terceros', c: 'No nos hacemos responsables del contenido o políticas de sitios externos enlazados.' },
-      { t: '17. Modificaciones', c: 'Florería Florarte podrá modificar estos Términos en cualquier momento, entrando en vigor al publicarse.' },
-      { t: '18. Legislación Aplicable y Jurisdicción', c: 'Estos términos se rigen por las leyes mexicanas. Cualquier controversia será sometida a los tribunales competentes en Jalisco.' },
-      { t: '19. Contacto', c: 'Para dudas o aclaraciones: soporte@floreriaflorarte.com' }
+      { t: '1. Aceptación de los Términos', c: 'Al acceder y realizar compras en www.floreriaflorarte.com, el usuario acepta plena y expresamente los presentes Términos. Si no está de acuerdo, deberá abstenerse de utilizar el sitio.' },
+      { t: '2. Identidad del Responsable', c: 'Irene García Hernández. Nombre comercial: Florería Florarte. Tequila, Jalisco, México. Correo: soporte@floreriaflorarte.com.' },
+      { t: '3. Uso del Sitio Web', c: 'Prohibido: proporcionar información falsa, usar el sitio para fraudes, alterar sistemas o reproducir contenidos sin autorización.' },
+      { t: '4. Registro y Cuenta', c: 'El usuario es responsable de la confidencialidad de sus credenciales y de las operaciones realizadas desde su perfil.' },
+      { t: '5. Productos y Disponibilidad', c: 'Sujetos a disponibilidad. Por su naturaleza floral, la apariencia y colores pueden variar levemente según estacionalidad.' },
+      { t: '6. Sustitución de Productos', c: 'En falta de stock, se podrán sustituir flores o accesorios por otros de igual o mayor valor, manteniendo el diseño original.' },
+      { t: '7. Precios y Pagos', c: 'Precios en MXN incluyen IVA. No almacenamos datos completos de tarjetas bancarias.' },
+      { t: '8. Confirmación de Pedidos', c: 'Un pedido se confirma tras acreditar el pago y emitir estatus "Confirmado".' },
+      { t: '9. Envíos y Entregas', c: 'Regidos por las Políticas de Envío vigentes. Los horarios son estimados y no garantizados.' },
+      { t: '10. Cancelaciones y Reembolsos', c: 'Regidos por sus propias políticas. No procede tras inicio de elaboración.' },
+      { t: '11. Facturación', c: 'El usuario puede solicitar factura con datos fiscales correctos.' },
+      { t: '12. Propiedad Intelectual', c: 'Logotipos, imágenes y diseños son propiedad exclusiva de Florería Florarte.' },
+      { t: '13. Protección de Datos', c: 'Conforme al Aviso de Privacidad disponible en el sitio.' },
+      { t: '14. Limitación de Responsabilidad', c: 'Limitada al monto efectivamente pagado por el cliente.' },
+      { t: '15. Fuerza Mayor', c: 'No hay responsabilidad por desastres naturales, fallas eléctricas o cierres viales.' },
+      { t: '16. Enlaces a Terceros', c: 'No nos hacemos responsables de contenidos en sitios externos enlazados.' },
+      { t: '17. Modificaciones', c: 'Entran en vigor al publicarse en el sitio web.' },
+      { t: '18. Legislación y Jurisdicción', c: 'Leyes mexicanas. Tribunales competentes en el estado de Jalisco.' },
+      { t: '19. Contacto', c: 'Email: soporte@floreriaflorarte.com' }
     ];
 
     fullContent.forEach(item => {
@@ -117,12 +114,12 @@ export default function TermsAndConditionsPage() {
   ];
 
   const sections = [
-    { id: 'aceptacion', title: 'Aceptación y Alcance', num: '01' },
-    { id: 'productos', title: 'Productos y Calidad', num: '05' },
-    { id: 'pagos', title: 'Precios y Facturación', num: '07' },
-    { id: 'entregas', title: 'Envíos y Entregas', num: '09' },
-    { id: 'intelectual', title: 'Propiedad Intelectual', num: '12' },
-    { id: 'jurisdiccion', title: 'Ley Aplicable', num: '18' },
+    { id: 'aceptacion', title: 'Aceptación y Alcance', num: '01', icon: Gavel },
+    { id: 'productos', title: 'Productos y Calidad', num: '05', icon: Package },
+    { id: 'pagos', title: 'Precios y Pagos', num: '07', icon: CreditCard },
+    { id: 'entregas', title: 'Envíos y Entregas', num: '09', icon: Truck },
+    { id: 'intelectual', title: 'Propiedad Intelectual', num: '12', icon: Lock },
+    { id: 'jurisdiccion', title: 'Ley Aplicable', num: '18', icon: Globe },
   ];
 
   return (
@@ -187,7 +184,7 @@ export default function TermsAndConditionsPage() {
                       className="group flex items-center gap-4 text-sm font-bold text-slate-500 hover:text-primary transition-all"
                     >
                       <span className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-white/5 flex items-center justify-center text-[10px] group-hover:bg-primary group-hover:text-white transition-all shadow-sm">
-                        {section.num}
+                        <section.icon className="w-4 h-4" />
                       </span>
                       {section.title}
                     </a>
@@ -215,7 +212,6 @@ export default function TermsAndConditionsPage() {
           {/* Contenido Principal */}
           <article className="lg:col-span-8 space-y-12 md:space-y-16 animate-fade-in-up w-full pb-20">
             
-            {/* Secciones del 1 al 19 simplificadas para la vista */}
             <section id="aceptacion" className="scroll-mt-44 space-y-6">
               <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
                 <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">1</span>
@@ -226,19 +222,6 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <section className="space-y-6">
-              <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
-                <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">2</span>
-                Identidad del Responsable
-              </h2>
-              <div className="p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 space-y-2 text-sm md:text-base font-medium">
-                <p><strong>Responsable:</strong> Irene García Hernández</p>
-                <p><strong>Nombre comercial:</strong> Florería Florarte</p>
-                <p><strong>Domicilio:</strong> Tequila, Jalisco, México</p>
-                <p><strong>Contacto:</strong> soporte@floreriaflorarte.com</p>
-              </div>
-            </section>
-
             <section id="productos" className="scroll-mt-44 space-y-6">
               <h2 className="text-2xl md:text-3xl font-headline font-bold text-slate-900 dark:text-white flex items-center gap-4">
                 <span className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-sm font-bold">5</span>
@@ -247,11 +230,11 @@ export default function TermsAndConditionsPage() {
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="p-6 bg-white dark:bg-[#1A1A1A] rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm space-y-3">
                   <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest"><Globe className="w-4 h-4"/> Naturaleza Floral</div>
-                  <p className="text-sm text-slate-500 leading-relaxed">Debido a la naturaleza de los productos, la apariencia y colores pueden variar levemente según la estacionalidad.</p>
+                  <p className="text-sm text-slate-500 leading-relaxed">Debido a la naturaleza floral, la apariencia, colores y flores pueden variar según la estacionalidad.</p>
                 </div>
                 <div className="p-6 bg-white dark:bg-[#1A1A1A] rounded-2xl border border-slate-100 dark:border-white/5 shadow-sm space-y-3">
                   <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest"><Undo2 className="w-4 h-4"/> Sustituciones</div>
-                  <p className="text-sm text-slate-500 leading-relaxed">Podremos sustituir accesorios o follajes por otros de igual o mayor valor si no hay disponibilidad, respetando el diseño.</p>
+                  <p className="text-sm text-slate-500 leading-relaxed">Podremos sustituir accesorios o follajes por otros de igual o mayor valor si no hay disponibilidad.</p>
                 </div>
               </div>
             </section>
@@ -274,7 +257,7 @@ export default function TermsAndConditionsPage() {
               <div className="flex items-start gap-4 p-6 bg-primary/5 rounded-3xl border border-primary/10">
                 <Truck className="w-6 h-6 text-primary shrink-0 mt-1" />
                 <p className="text-sm md:text-base font-medium leading-relaxed">
-                  Las entregas se rigen por nuestras Políticas de Envío. Los horarios proporcionados son estimados. La responsabilidad de Florarte concluye una vez entregado el producto conforme a dichas políticas.
+                  Las entregas se rigen por nuestras Políticas de Envío. Los horarios son estimados. La responsabilidad de Florarte concluye una vez entregado el producto conforme a dichas políticas.
                 </p>
               </div>
             </section>
