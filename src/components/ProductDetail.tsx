@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { Label } from "./ui/label";
 import { DeliveryDateModal } from "./DeliveryDateModal";
 import { ComplementSlider } from "./ComplementSlider";
+import { Separator } from "./ui/separator";
 
 interface ProductDetailProps {
     product: Product;
@@ -49,22 +50,22 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
         try {
             if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                throw new Error('Share not supported');
+            }
+        } catch (error: any) {
+            // Fallback: Copy to clipboard if share fails or is not supported
+            if (error.name !== 'AbortError') {
                 try {
-                    await navigator.share(shareData);
-                    return;
-                } catch (err: any) {
-                    if (err.name === 'AbortError') return;
-                    console.warn("Share failed, using fallback:", err);
+                    await navigator.clipboard.writeText(shareUrl);
+                    toast.success("¡Enlace copiado!", {
+                        description: "Se ha copiado el enlace al portapapeles ya que el menú de compartir no está disponible."
+                    });
+                } catch (clipError) {
+                    console.error("Error copying to clipboard:", clipError);
                 }
             }
-            
-            await navigator.clipboard.writeText(shareUrl);
-            toast.success("¡Enlace copiado!", {
-                description: "Se ha copiado el enlace al portapapeles."
-            });
-        } catch (error) {
-            console.error("Error al compartir:", error);
-            toast.error("Error al copiar el enlace");
         }
     };
 

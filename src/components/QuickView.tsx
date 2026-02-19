@@ -101,22 +101,21 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
 
         try {
             if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                throw new Error('Share not supported');
+            }
+        } catch (error: any) {
+            if (error.name !== 'AbortError') {
                 try {
-                    await navigator.share(shareData);
-                    return;
-                } catch (err: any) {
-                    if (err.name === 'AbortError') return;
-                    console.warn("Share menu blocked or failed:", err);
+                    await navigator.clipboard.writeText(shareUrl);
+                    toast.success("¡Enlace copiado!", {
+                        description: "Se ha copiado el enlace al portapapeles."
+                    });
+                } catch (clipError) {
+                    console.error("Error copying to clipboard:", clipError);
                 }
             }
-            
-            await navigator.clipboard.writeText(shareUrl);
-            toast.success("¡Enlace copiado!", {
-                description: "Se ha copiado el enlace al portapapeles."
-            });
-        } catch (error) {
-            console.error("Error al compartir:", error);
-            toast.error("No se pudo compartir");
         }
     };
 
