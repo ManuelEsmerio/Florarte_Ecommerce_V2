@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -22,6 +23,7 @@ import { LoadingSpinner } from '@/components/LoadingSpinner';
 import type { User } from '@/lib/definitions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
+import Image from 'next/image';
 
 const profileSchema = z.object({
   name: z.string().min(3, 'El nombre es requerido.'),
@@ -172,7 +174,7 @@ function ProfilePageContent() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Main Info Column */}
           <div className="lg:col-span-2 space-y-8">
-            <section className="bg-background dark:bg-zinc-900 p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800">
+            <section className="bg-background dark:bg-zinc-900 p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3 mb-8">
                   <UserIcon className="w-5 h-5 text-primary" />
                   <h2 className="text-xl font-bold">Información Personal</h2>
@@ -236,7 +238,7 @@ function ProfilePageContent() {
               </Form>
             </section>
 
-             <section className="bg-background dark:bg-zinc-900 p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800">
+             <section className="bg-background dark:bg-zinc-900 p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3 mb-8">
                     <ShieldCheck className="w-5 h-5 text-primary" />
                     <h2 className="text-xl font-bold">Privacidad y Seguridad</h2>
@@ -297,7 +299,7 @@ function ProfilePageContent() {
           {/* Sidebar Column */}
           <div className="space-y-8">
             {user.role === 'customer' && (
-                <section className="bg-background dark:bg-zinc-900 p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden relative">
+                <section className="bg-background dark:bg-zinc-900 p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden relative">
                   <div className="absolute -top-4 -right-4 w-24 h-24 bg-primary/10 rounded-full blur-3xl"></div>
                   <div className="flex items-center gap-3 mb-8">
                       <Gem className="w-5 h-5 text-primary" />
@@ -314,7 +316,7 @@ function ProfilePageContent() {
                 </section>
             )}
 
-            <section className="bg-red-50/30 dark:bg-red-900/5 p-6 md:p-8 rounded-[2rem] border-2 border-red-100 dark:border-red-900/30">
+            <section className="bg-red-50/30 dark:bg-red-900/5 p-6 md:p-8 rounded-3xl border-2 border-red-100 dark:border-red-900/30">
                 <div className="flex items-center gap-3 mb-4">
                     <AlertTriangle className="w-5 h-5 text-red-500" />
                     <h2 className="text-lg font-bold text-red-600 dark:text-red-400">Zona de Peligro</h2>
