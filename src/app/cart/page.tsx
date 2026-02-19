@@ -354,8 +354,8 @@ export default function CartPage() {
                                     )}
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">Envío</span>
-                                        <span className={cn("font-medium", !shippingCost && "italic text-muted-foreground/50")}>
-                                            {shippingCost !== null ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost) : "Pendiente"}
+                                        <span className={cn("font-medium", (shippingCost === null || isNaN(shippingCost as number)) && "italic text-muted-foreground/50")}>
+                                            {(shippingCost !== null && !isNaN(shippingCost as number)) ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(shippingCost as number) : "Pendiente"}
                                         </span>
                                     </div>
                                     <div className="pt-4 flex justify-between items-center border-t border-border/50">
@@ -365,6 +365,25 @@ export default function CartPage() {
                                         </span>
                                     </div>
                                 </div>
+                            </div>
+
+                            {/* Main CTA Button for Desktop */}
+                            <div className="hidden lg:block pt-4">
+                                <Button 
+                                    size="lg" 
+                                    className="w-full h-16 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2" 
+                                    disabled={!canProceed || isNavigating} 
+                                    onClick={handleCheckoutClick}
+                                    loading={isNavigating}
+                                >
+                                    <span>Finalizar Compra</span>
+                                    <ChevronRightIcon className="w-5 h-5" />
+                                </Button>
+                                {!canProceed && (
+                                    <p className="text-[10px] text-center text-muted-foreground mt-3 font-bold uppercase tracking-[0.15em]">
+                                        Configura el envío para continuar
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </div>
