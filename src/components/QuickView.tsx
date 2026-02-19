@@ -7,7 +7,7 @@ import ProductImageCarousel from './ProductImageCarousel';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2, CheckCircle } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from './ui/button';
 import { format } from 'date-fns';
@@ -16,6 +16,8 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Label } from './ui/label';
 import { DeliveryDateModal } from './DeliveryDateModal';
+import { ComplementSlider } from './ComplementSlider';
+import { Separator } from './ui/separator';
 
 interface QuickViewProps {
     isOpen: boolean;
@@ -297,6 +299,13 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                                                 <p className="text-xs text-muted-foreground leading-relaxed">Sustituciones de igual o mayor valor conservando la estética original.</p>
                                             </TabsContent>
                                         </Tabs>
+                                    </div>
+
+                                    <Separator />
+
+                                    {/* Complementos Slider */}
+                                    <div className="pt-2">
+                                        <ComplementSlider product={detailedProduct} />
                                     </div>
                                 </div>
                                 

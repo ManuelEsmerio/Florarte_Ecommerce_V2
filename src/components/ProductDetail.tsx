@@ -13,6 +13,7 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Label } from "./ui/label";
 import { DeliveryDateModal } from "./DeliveryDateModal";
+import { ComplementSlider } from "./ComplementSlider";
 
 interface ProductDetailProps {
     product: Product;
@@ -245,6 +246,13 @@ export function ProductDetail({ product }: ProductDetailProps) {
                                 <p className="text-xs text-muted-foreground leading-relaxed">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando la estética del arreglo.</p>
                             </TabsContent>
                         </Tabs>
+                    </div>
+
+                    <Separator />
+                    
+                    {/* Complementos Slider */}
+                    <div className="pt-2">
+                        <ComplementSlider product={product} />
                     </div>
                     
                     {/* Desktop Add to Cart Button */}
