@@ -1,4 +1,3 @@
-// src/components/ComplementCard.tsx
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -6,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCart } from '@/context/CartContext';
 import type { Product } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
-import { PlusCircle, Loader2, Check, Plus } from 'lucide-react';
+import { Loader2, Check, Plus } from 'lucide-react';
 import Image from 'next/image';
 
 interface ComplementCardProps {
@@ -33,10 +32,10 @@ export function ComplementCard({ complement, parentCartItemId, onQuickView }: Co
 
   return (
     <div 
-        className="bg-muted/30 rounded-[1.5rem] p-3 border border-transparent hover:border-primary/20 transition-all text-center cursor-pointer h-full flex flex-col group"
+        className="bg-slate-50 dark:bg-card/50 rounded-2xl p-3 border border-slate-100 dark:border-white/5 transition-all text-center cursor-pointer h-full flex flex-col group card-hover"
         onClick={onQuickView}
     >
-        <div className="rounded-2xl mb-3 overflow-hidden aspect-square relative shadow-sm">
+        <div className="rounded-xl mb-3 overflow-hidden aspect-square relative shadow-sm">
             <Image
                 src={complement.image || '/placehold.webp'}
                 alt={complement.name}
@@ -61,7 +60,7 @@ export function ComplementCard({ complement, parentCartItemId, onQuickView }: Co
                 )}
             </Button>
         </div>
-        <h4 className="text-[9px] font-extrabold text-muted-foreground uppercase tracking-wider truncate mb-1">{complement.name}</h4>
+        <h4 className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest truncate mb-1 px-1">{complement.name}</h4>
         <p className="text-xs font-bold text-primary mt-auto">
             {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(complement.price)}
         </p>
@@ -70,8 +69,8 @@ export function ComplementCard({ complement, parentCartItemId, onQuickView }: Co
 }
 
 export const ComplementCardSkeleton = () => (
-    <div className="bg-muted/30 rounded-[1.5rem] p-3 h-full flex flex-col">
-        <Skeleton className="w-full aspect-square rounded-2xl mb-3" />
+    <div className="bg-slate-50 dark:bg-card/50 rounded-2xl p-3 h-full flex flex-col border border-slate-100 dark:border-white/5">
+        <Skeleton className="w-full aspect-square rounded-xl mb-3" />
         <div className="space-y-2">
             <Skeleton className="h-3 w-3/4 mx-auto" />
             <Skeleton className="h-4 w-1/2 mx-auto" />

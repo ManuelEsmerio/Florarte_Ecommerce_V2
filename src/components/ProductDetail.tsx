@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import type { Product, ProductVariant } from "@/lib/definitions";
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2 } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, RefreshCw, Share2, Star } from 'lucide-react';
 import ProductImageCarousel from "@/components/ProductImageCarousel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
@@ -73,7 +73,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
             toast.info('¡Un momento!', {
                 description: 'Por favor, selecciona una fecha de envío.'
             });
-            isCalendarModalOpen === false && setIsCalendarModalOpen(true);
+            setIsCalendarModalOpen(true);
             return;
         }
         if (product.has_variants && !selectedVariant) {
@@ -103,169 +103,171 @@ export function ProductDetail({ product }: ProductDetailProps) {
         try {
             const dateString = globalDateString.includes('T') ? globalDateString : `${globalDateString}T12:00:00`;
             const date = new Date(dateString);
-            return format(date, 'PPP', { locale: es });
+            return format(date, 'd \'de\' MMMM \'de\' yyyy', { locale: es });
         } catch (e) {
             return globalDateString;
         }
     }, [globalDateString]);
 
     const TabsSection = () => (
-        <Tabs defaultValue="details" className="w-full">
-            <TabsList className="flex w-full bg-muted/50 p-1 rounded-full h-12">
-                <TabsTrigger value="details" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Detalles</TabsTrigger>
-                <TabsTrigger value="shipping" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Envíos</TabsTrigger>
-                <TabsTrigger value="substitution" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-500 text-xs font-bold">Sustitución</TabsTrigger>
-            </TabsList>
-            <TabsContent value="details" className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                <div className="flex items-start gap-4">
-                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Flower2 className="w-5 h-5 text-primary"/></div>
-                    <div className="space-y-1">
-                        <h4 className="font-bold text-sm text-foreground">Flores</h4>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{product.description}</p>
-                    </div>
+        <div className="w-full">
+            <Tabs defaultValue="details" className="w-full">
+                <div className="bg-slate-100 dark:bg-surface-dark p-1 rounded-2xl inline-flex mb-10">
+                    <TabsList className="bg-transparent h-auto p-0 gap-1">
+                        <TabsTrigger value="details" className="px-8 py-3 rounded-xl text-sm font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">Detalles</TabsTrigger>
+                        <TabsTrigger value="shipping" className="px-8 py-3 rounded-xl text-sm font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors">Envíos</TabsTrigger>
+                        <TabsTrigger value="substitution" className="px-8 py-3 rounded-xl text-sm font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors">Sustitución</TabsTrigger>
+                    </TabsList>
                 </div>
-                <div className="flex items-start gap-4">
-                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Gift className="w-5 h-5 text-primary"/></div>
-                    <div className="space-y-1">
-                        <h4 className="font-bold text-sm text-foreground">Garantía</h4>
-                        <p className="text-xs text-muted-foreground leading-relaxed">Flores frescas seleccionadas el mismo día de la entrega.</p>
+                <TabsContent value="details" className="grid md:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="flex gap-5">
+                        <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0"><Flower2 className="w-7 h-7 text-primary"/></div>
+                        <div><h4 className="font-bold text-slate-900 dark:text-white mb-2">Flores Frescas</h4><p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{product.description}</p></div>
                     </div>
-                </div>
-                <div className="flex items-start gap-4">
-                    <div className="p-2.5 bg-primary/10 rounded-full shrink-0 flex items-center justify-center"><Heart className="w-5 h-5 text-primary"/></div>
-                    <div className="space-y-1">
-                        <h4 className="font-bold text-sm text-foreground">Cuidados</h4>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{product.care || 'Mantener en lugar fresco y añadir agua limpia cada dos días.'}</p>
+                    <div className="flex gap-5">
+                        <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0"><ShieldCheck className="w-7 h-7 text-primary"/></div>
+                        <div><h4 className="font-bold text-slate-900 dark:text-white mb-2">Garantía Premium</h4><p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Seleccionamos manualmente cada flor el mismo día de la entrega para asegurar máxima vitalidad.</p></div>
                     </div>
-                </div>
-            </TabsContent>
-            <TabsContent value="shipping" className="mt-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                <div className="flex items-center gap-3 text-sm font-medium"><ShieldCheck className="w-5 h-5 text-primary" /><span>Garantía de entrega puntual</span></div>
-                <div className="flex items-center gap-3 text-sm font-medium"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
-                <div className="flex items-center gap-3 text-sm font-medium"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible</span></div>
-            </TabsContent>
-            <TabsContent value="substitution" className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                <p className="text-xs text-muted-foreground leading-relaxed font-medium">En caso de falta de stock de alguna flor específica, se sustituirá por una de igual o mayor valor conservando siempre la armonía del arreglo.</p>
-            </TabsContent>
-        </Tabs>
+                    <div className="flex gap-5">
+                        <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center flex-shrink-0"><Heart className="w-7 h-7 text-primary"/></div>
+                        <div><h4 className="font-bold text-slate-900 dark:text-white mb-2">Guía de Cuidados</h4><p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{product.care || 'Mantener en lugar fresco y añadir agua limpia cada dos días.'}</p></div>
+                    </div>
+                </TabsContent>
+                <TabsContent value="shipping" className="mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="bg-muted/30 p-6 rounded-3xl space-y-4">
+                        <div className="flex items-center gap-3 text-sm font-medium"><Truck className="w-5 h-5 text-primary" /><span>Envíos locales en Tequila y Región Valles</span></div>
+                        <div className="flex items-center gap-3 text-sm font-medium"><RefreshCw className="w-5 h-5 text-primary" /><span>Reprogramación disponible con 24h de anticipación</span></div>
+                    </div>
+                </TabsContent>
+                <TabsContent value="substitution" className="mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="bg-muted/30 p-6 rounded-3xl">
+                        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">Sustituiremos flores por unas de igual o mayor valor si no hay disponibilidad, manteniendo siempre el estilo del diseño original.</p>
+                    </div>
+                </TabsContent>
+            </Tabs>
+        </div>
     );
 
     return (
-        <div className="container mx-auto px-4 py-6 md:py-12 pb-32 md:pb-12 animate-fade-in">
-            <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
-                {/* Left Pane - Image & Tabs (Desktop) */}
-                <div className="w-full md:w-[45%] lg:w-[55%] space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-32 md:pb-24 animate-fade-in">
+            <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start">
+                
+                {/* Image Section (Col 7) */}
+                <div className="lg:col-span-7 space-y-12">
                     <ProductImageCarousel images={imagesToShow as any} />
                     
-                    {/* Tabs Section - Solo visible en Desktop debajo de la imagen */}
-                    <div className="hidden md:block pt-8">
+                    {/* Tabs Section Desktop */}
+                    <div className="hidden lg:block">
                         <TabsSection />
                     </div>
                 </div>
 
-                {/* Right Pane - Details & Actions */}
-                <div className="w-full md:w-[55%] lg:w-[45%] space-y-8 md:sticky md:top-24 self-start">
-                    <div className="space-y-6">
-                        <div className="flex justify-between items-start">
-                            <div className="space-y-1">
-                                <h1 className="text-3xl lg:text-4xl font-headline font-bold text-foreground leading-tight">{product.name}</h1>
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">SKU: {selectedVariant?.code || product.code}</p>
-                            </div>
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-10 w-10 text-muted-foreground shrink-0 hover:bg-primary/10 hover:text-primary transition-colors duration-300"
-                                onClick={handleShare}
-                            >
-                                <Share2 className="h-5 w-5"/>
-                            </Button>
+                {/* Info Section (Col 5) */}
+                <div className="lg:col-span-5 mt-10 lg:mt-0 space-y-8">
+                    <div className="flex justify-between items-start">
+                        <div className="space-y-2">
+                            <h1 className="text-4xl font-display font-bold text-slate-900 dark:text-white leading-tight">{product.name}</h1>
+                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 tracking-widest uppercase">SKU: {selectedVariant?.code || product.code}</p>
                         </div>
-                        
-                        <div className="flex items-baseline gap-3">
-                            <span className="text-4xl font-bold text-primary">
-                                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-10 w-10 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 shrink-0"
+                            onClick={handleShare}
+                        >
+                            <Share2 className="h-5 w-5"/>
+                        </Button>
+                    </div>
+                    
+                    <div>
+                        <h2 className="text-3xl font-bold text-primary">
+                            {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)} 
+                        </h2>
+                        {displaySalePrice && (
+                            <span className="text-sm text-muted-foreground line-through opacity-60 ml-2">
+                                {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
                             </span>
-                            {displaySalePrice && (
-                                <span className="text-lg text-muted-foreground line-through opacity-70">
-                                    {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(displayPrice || 0)}
-                                </span>
-                            )}
-                        </div>
+                        )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="space-y-8">
                         {product.has_variants && product.variants && (
                             <div className="space-y-3">
-                                <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Opciones</Label>
-                                <div className="flex flex-wrap gap-2">
+                                <Label className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500 block">Opciones</Label>
+                                <div className="flex flex-wrap gap-3">
                                     {product.variants.map((variant) => (
-                                        <Button 
+                                        <button 
                                             key={variant.id} 
-                                            size="sm" 
-                                            variant={selectedVariant?.id === variant.id ? "default" : "outline"} 
                                             onClick={() => setSelectedVariant(variant)} 
                                             disabled={variant.stock <= 0}
                                             className={cn(
-                                                "h-11 px-4 text-sm font-medium rounded-xl transition-all duration-300",
-                                                selectedVariant?.id === variant.id && "shadow-lg shadow-primary/20 scale-105"
+                                                "px-5 py-2.5 rounded-lg border text-sm font-medium transition-all duration-300",
+                                                selectedVariant?.id === variant.id 
+                                                    ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 font-bold" 
+                                                    : "border-slate-200 dark:border-white/10 hover:border-primary"
                                             )}
                                         >
                                             {variant.name}
-                                        </Button>
+                                        </button>
                                     ))}
                                 </div>
                             </div>
                         )}
+
                         <div className="space-y-3">
-                            <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Fecha de Envío</Label>
-                            <Button
-                                variant={'outline'}
-                                className={cn(
-                                    'w-full h-11 justify-start text-left font-normal rounded-xl transition-all duration-300',
-                                    (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
-                                )}
-                                onClick={() => setIsCalendarModalOpen(true)}
+                            <Label className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-slate-500 block">Fecha de Envío</Label>
+                            <div className="relative max-w-sm">
+                                <Button
+                                    variant={'outline'}
+                                    className={cn(
+                                        'w-full h-12 justify-start text-left font-medium rounded-xl bg-slate-50 dark:bg-surface-dark border-slate-200 dark:border-white/5 pl-12 pr-4 text-sm focus:ring-primary',
+                                        (!globalDateString || globalDateString.includes('No especificada')) && 'text-muted-foreground'
+                                    )}
+                                    onClick={() => setIsCalendarModalOpen(true)}
+                                >
+                                    <span className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-slate-400">
+                                        <CalendarIcon className="w-5 h-5" />
+                                    </span>
+                                    <span className="truncate">{formattedDate}</span>
+                                </Button>
+                            </div>
+                        </div>
+
+                        {/* Complementos */}
+                        <div className="pt-2">
+                            <ComplementSlider product={product} />
+                        </div>
+                        
+                        <div className="hidden lg:block pt-4">
+                            <Button 
+                                onClick={handleAddToCart} 
+                                size="lg" 
+                                className="w-full h-14 font-bold text-lg rounded-2xl shadow-xl shadow-primary/25 transition-all active:scale-[0.98] btn-hover-glow" 
+                                disabled={isAddingToCart}
                             >
-                                <CalendarIcon className="mr-2 h-4 w-4 text-primary" />
-                                <span className="truncate">{formattedDate}</span>
+                                {isAddingToCart ? <Loader2 className="animate-spin h-6 w-6" /> : "Agregar al Carrito"}
                             </Button>
                         </div>
                     </div>
 
-                    {/* Tabs Section - Solo visible en Móvil en su posición original */}
-                    <div className="md:hidden pt-4">
+                    {/* Tabs Section Mobile */}
+                    <div className="lg:hidden mt-12 pt-8 border-t">
                         <TabsSection />
-                    </div>
-
-                    <Separator className="opacity-50" />
-                    
-                    <div className="pt-2">
-                        <ComplementSlider product={product} />
-                    </div>
-                    
-                    <div className="hidden md:block pt-6">
-                        <Button 
-                            onClick={handleAddToCart} 
-                            size="lg" 
-                            className="w-full h-14 font-bold text-lg rounded-2xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] hover:-translate-y-1" 
-                            disabled={isAddingToCart}
-                        >
-                            {isAddingToCart ? <Loader2 className="animate-spin h-6 w-6" /> : "Agregar al Carrito"}
-                        </Button>
                     </div>
                 </div>
             </div>
 
-            <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.15)]">
+            {/* Sticky Mobile Footer */}
+            <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 p-4 px-6 flex items-center justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.15)]">
                 <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total pedido</span>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
                     <span className="text-xl font-bold text-foreground">
                         {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(priceToShow || 0)}
                     </span>
                 </div>
                 <Button 
                     onClick={handleAddToCart} 
-                    className="h-12 px-10 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95"
+                    className="h-12 px-10 font-bold rounded-2xl shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95 btn-hover-glow"
                     disabled={isAddingToCart}
                 >
                     {isAddingToCart ? <Loader2 className="animate-spin h-5 w-5" /> : "Comprar ahora"}

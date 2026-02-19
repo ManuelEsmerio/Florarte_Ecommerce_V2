@@ -1,6 +1,3 @@
-
-// src/components/ProductImageCarousel.tsx
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -50,10 +47,10 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
 
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+    <div className="flex flex-col md:flex-row gap-4 w-full">
       {/* Thumbnail Carousel (vertical on md+) */}
       {images.length > 1 && (
-        <div className="md:col-span-1 md:order-1 order-2">
+        <div className="md:w-24 w-full order-2 md:order-1">
             <Carousel
                 setApi={setThumbApi}
                 opts={{
@@ -64,14 +61,16 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
                 orientation="vertical"
                 className="w-full h-full hidden md:block"
             >
-                <CarouselContent className="-mt-2 h-full">
+                <CarouselContent className="-mt-4 h-full">
                     {images.map((image, index) => (
-                    <CarouselItem key={image.id || index} className="pt-2 basis-1/4">
+                    <CarouselItem key={image.id || index} className="pt-4 basis-1/4">
                         <div
                             onClick={() => onThumbClick(index)}
                             className={cn(
-                                "aspect-square relative cursor-pointer rounded-md overflow-hidden transition-all",
-                                selectedIndex === index ? "border-2 border-primary ring-2 ring-primary/50" : "border border-border/50"
+                                "aspect-square relative cursor-pointer rounded-xl overflow-hidden transition-all duration-300",
+                                selectedIndex === index 
+                                    ? "border-2 border-primary premium-glow ring-2 ring-primary/20 scale-105" 
+                                    : "border border-border/50 opacity-70 hover:opacity-100"
                             )}
                         >
                         <Image
@@ -86,20 +85,20 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
                 </CarouselContent>
             </Carousel>
              {/* Thumbnail Carousel (horizontal on mobile) */}
-             <div className="md:hidden">
+             <div className="md:hidden mt-2">
                 <Carousel
-                    setApi={thumbApi ? undefined : setThumbApi} // Only set API once
+                    setApi={thumbApi ? undefined : setThumbApi}
                     opts={{ containScroll: 'keepSnaps', dragFree: true, align: 'start' }}
                     className="w-full"
                 >
-                    <CarouselContent className="-ml-2">
+                    <CarouselContent className="-ml-3">
                         {images.map((image, index) => (
-                        <CarouselItem key={image.id || index} className="pl-2 basis-1/4">
+                        <CarouselItem key={image.id || index} className="pl-3 basis-1/4">
                             <div
                                 onClick={() => onThumbClick(index)}
                                 className={cn(
-                                    "aspect-square relative cursor-pointer rounded-md overflow-hidden transition-all",
-                                    selectedIndex === index ? "border-2 border-primary ring-2 ring-primary/50" : "border border-border/50"
+                                    "aspect-square relative cursor-pointer rounded-xl overflow-hidden transition-all",
+                                    selectedIndex === index ? "border-2 border-primary premium-glow" : "border border-border/50 opacity-70"
                                 )}
                             >
                             <Image
@@ -118,29 +117,26 @@ const ProductImageCarousel = ({ images }: ProductImageCarouselProps) => {
       )}
 
       {/* Main Carousel */}
-      <div className="relative md:col-span-4 md:order-2 order-1">
+      <div className="relative flex-grow order-1 md:order-2">
         <Carousel className="w-full" setApi={setMainApi} opts={{ loop: true }}>
           <CarouselContent>
             {images.map((image, index) => (
               <CarouselItem key={image.id || index}>
-                <Card className="overflow-hidden rounded-lg">
-                  <CardContent className="flex aspect-square items-center justify-center p-0">
+                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl premium-glow bg-muted/20">
                     <Image
                       src={image.src || '/placehold.webp'}
                       alt={image.alt}
-                      width={600}
-                      height={600}
+                      fill
                       className="h-full w-full object-cover"
                       priority={index === 0}
                       data-ai-hint={image.hint}
                     />
-                  </CardContent>
-                </Card>
+                </div>
               </CarouselItem>
             ))}
           </CarouselContent>
-          <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 sm:left-4" />
-          <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 sm:right-4" />
+          <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 backdrop-blur-md border-white/20 text-white hover:bg-white/20" />
+          <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 backdrop-blur-md border-white/20 text-white hover:bg-white/20" />
         </Carousel>
       </div>
 

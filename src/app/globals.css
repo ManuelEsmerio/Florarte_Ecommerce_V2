@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -26,7 +25,7 @@
     --border: 336 20% 90%;
     --input: 336 20% 92%;
     --ring: 335 78% 60%;
-    --radius: 1rem;
+    --radius: 1.5rem;
     --chart-1: 335 78% 60%;
     --chart-2: 322 70% 50%;
     --chart-3: 336 70% 75%;
@@ -44,11 +43,11 @@
   }
 
   .dark:root, .dark .theme-default {
-    --background: 240 5% 10%; /* #1a1a1a */
+    --background: 336 10% 4%; /* #0a0a0a */
     --foreground: 0 0% 98%;
-    --card: 240 5% 15%; /* #262626 */
+    --card: 336 10% 8%; /* #161616 */
     --card-foreground: 0 0% 98%;
-    --popover: 240 5% 15%;
+    --popover: 336 10% 8%;
     --popover-foreground: 0 0% 98%;
     --primary: 335 78% 60%;
     --primary-foreground: 0 0% 100%;
@@ -62,11 +61,11 @@
     --destructive-foreground: 0 0% 98%;
     --success: 142.1 70.2% 46.3%;
     --success-foreground: 142.1 76.2% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
+    --border: 336 10% 15%;
+    --input: 336 10% 15%;
     --ring: 335 78% 60%;
 
-    --sidebar-background: 240 5% 10%;
+    --sidebar-background: 336 10% 4%;
     --sidebar-foreground: 0 0% 95%;
     --sidebar-primary: hsl(var(--primary));
     --sidebar-primary-foreground: hsl(var(--primary-foreground));
@@ -87,7 +86,6 @@
     -moz-osx-font-smoothing: grayscale;
   }
   
-  /* Hide native browser password reveal button */
   input::-ms-reveal,
   input::-ms-clear {
     display: none;
@@ -95,34 +93,22 @@
 }
 
 @layer utilities {
-  .link-underline {
-    @apply relative;
+  .premium-glow {
+    box-shadow: 0 0 30px rgba(233, 82, 149, 0.15);
   }
-  .link-underline::after {
-    content: '';
-    @apply absolute bottom-0 left-1/2 block h-[1px] w-0 bg-primary transition-all duration-300;
-    transform: translateX(-50%);
+  .btn-hover-glow:hover {
+    box-shadow: 0 0 20px rgba(233, 82, 149, 0.4);
   }
-  .link-underline:hover::after {
-    @apply w-full;
-  }
-  
-  .product-grid {
-    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6;
-  }
-  .product-grid-4-cols {
-    @apply grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6;
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(233, 82, 149, 0.15);
   }
 }
 
 @layer base {
   @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
   
   @keyframes fade-in-up {
@@ -136,30 +122,6 @@
     }
   }
   
-  @keyframes heartbeat {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.15); }
-    100% { transform: scale(1); }
-  }
-
-  @keyframes fill {
-    0% {
-      transform: scale(0.8);
-      fill: transparent;
-      stroke: currentColor;
-    }
-    50% {
-      transform: scale(1.2);
-      fill: hsl(var(--primary));
-      stroke: hsl(var(--primary));
-    }
-    100% {
-      transform: scale(1);
-      fill: hsl(var(--primary));
-      stroke: hsl(var(--primary));
-    }
-  }
-  
   @keyframes shake {
     0%, 100% { transform: translateX(0); }
     10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
@@ -168,16 +130,6 @@
 
   .animate-shake {
     animation: shake 0.5s ease-in-out;
-  }
-
-  .heart-icon.filled {
-    animation: fill 0.4s ease-out forwards;
-    fill: hsl(var(--primary));
-    stroke: hsl(var(--primary));
-  }
-  
-  .group:hover .heartbeat {
-    animation: heartbeat 0.8s ease-in-out;
   }
 
   .animate-fade-in {
