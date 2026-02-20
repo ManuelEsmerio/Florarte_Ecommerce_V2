@@ -42,6 +42,7 @@ const categoryIcons: { [key: string]: React.ElementType } = {
     'chocolates-dulces': Gift,
     'vinos-licores': Wine,
     'complementos': Package,
+    'cajas-decorativas': Package,
 };
 
 export function ComplementCategoryModal({
@@ -146,7 +147,7 @@ export function ComplementCategoryModal({
             variant="ghost" 
             size="icon" 
             onClick={() => onOpenChange(false)}
-            className="absolute right-6 top-6 rounded-full text-gray-400 hover:text-primary transition-colors"
+            className="absolute right-6 top-6 rounded-full text-slate-400 dark:text-slate-500 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/10 transition-all duration-300 h-10 w-10"
           >
             <X className="h-6 w-6" />
           </Button>
