@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -87,9 +86,9 @@ export function ShippingDateSelector() {
     return (
         <div className="container mx-auto px-4">
             <div className="group bg-card p-5 md:p-8 rounded-[2rem] shadow-2xl border border-border/50 relative z-20 transition-all duration-300 overflow-hidden">
-                {/* Decoración de Flor en la parte superior con animación */}
-                <div className="absolute -top-6 -right-6 opacity-50 pointer-events-none -z-10 transition-transform duration-700 group-hover:rotate-12 group-hover:scale-110">
-                    <Flower2 className="w-16 h-16 md:w-20 md:h-20 text-primary" />
+                {/* Decoración de Flor en la parte superior con animación - Ahora completamente visible */}
+                <div className="absolute top-4 right-4 opacity-50 pointer-events-none -z-10 transition-transform duration-700 group-hover:rotate-12 group-hover:scale-110">
+                    <Flower2 className="w-12 h-12 md:w-16 md:h-16 text-primary" />
                 </div>
 
                 <p className="font-headline text-lg md:text-xl font-bold mb-4 md:mb-6 text-foreground text-center md:text-left relative z-10">¿A dónde quieres enviar?</p>
