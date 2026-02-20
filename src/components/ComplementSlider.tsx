@@ -72,21 +72,21 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
     return null;
   }
 
-  const itemsToShow = complements.slice(0, 10); // Show more items in the slider
+  const itemsToShow = complements.slice(0, 10);
   const hasMoreItems = complements.length > 0;
 
   return (
     <>
-      <div className="space-y-8 pt-4">
+      <div className="space-y-6 pt-4">
         <div className="text-center md:text-left space-y-1">
-            <h2 className="text-[10px] font-bold tracking-[0.3em] text-primary uppercase">Eleva tu detalle</h2>
-            <h1 className="text-2xl md:text-3xl font-headline font-bold text-foreground tracking-tight">
+            <h2 className="text-[9px] font-bold tracking-[0.3em] text-primary uppercase">Eleva tu detalle</h2>
+            <h1 className="text-lg md:text-xl font-headline font-bold text-foreground tracking-tight">
                 COMPLEMENTA TU REGALO
             </h1>
         </div>
 
         <div className="relative group/slider px-2">
-            {/* Custom Navigation */}
+            {/* Custom Navigation - Desktop Only */}
             <Button 
                 variant="ghost" 
                 size="icon" 
@@ -149,14 +149,13 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                     </CarouselContent>
                 </Carousel>
                 
-                {/* Visual fading edges for premium look */}
                 <div className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-background to-transparent pointer-events-none z-10 hidden md:block"></div>
                 <div className="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent pointer-events-none z-10 hidden md:block"></div>
             </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="mt-4 max-w-xs mx-auto">
+        {/* Progress bar - Mobile Only */}
+        <div className="mt-4 max-w-xs mx-auto md:hidden">
             <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
                 <div 
                     className="h-full bg-primary rounded-full shadow-[0_0_10px_rgba(255,45,117,0.5)] transition-all duration-300"

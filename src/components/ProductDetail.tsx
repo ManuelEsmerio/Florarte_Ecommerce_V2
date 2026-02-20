@@ -347,8 +347,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
     );
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-32 md:pb-24 animate-fade-in">
-            <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 items-start">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-32 md:pb-24 animate-fade-in">
+            <div className="lg:grid lg:grid-cols-12 lg:gap-x-16 items-start">
                 
                 {/* Image Section (Col 7) */}
                 <div className="lg:col-span-7">
@@ -428,7 +428,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
                         <Separator />
 
-                        {/* Complementos */}
                         <div className="pt-2">
                             <ComplementSlider product={product} />
                         </div>
