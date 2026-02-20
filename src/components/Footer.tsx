@@ -13,7 +13,6 @@ import { Input } from './ui/input';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Flower2, RefreshCw } from 'lucide-react';
 
 const newsletterSchema = z.object({
   email: z.string().email('Ingresa un correo electrónico válido.'),
@@ -37,7 +36,7 @@ const PaymentIcons = () => (
   <div className="flex flex-wrap justify-center items-center gap-8 mb-8">
     <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.87 16.513l2.257-5.75h1.22l-2.257 5.75h-1.22zm4.312-5.75h1.166c.21 0 .376.1.488.318l2.094 5.432h-1.272l-.254-.716h-2.348l-.22 0.716h-1.24l1.586-5.75zm1.513 1.156l-.805 2.536h1.61l-.805-2.536zm-8.243-1.156h-1.118l.848 3.525-1.025-3.525h-1.19L6.5 16.513h1.22l1.378-5.75h1.246l-0.89 5.75h1.22l1.09-5.75zm-6.023 0h1.118l-1.09 5.75h-1.118l1.09-5.75z"></path></svg>
     <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15.111 15.633a3.611 3.611 0 1 0 0-7.222 3.611 3.611 0 0 0 0 7.222zm-6.222 0a3.611 3.611 0 1 0 0-7.222 3.611 3.611 0 0 0 0 7.222zm3.111-5.61a3.593 3.593 0 0 1 1.556 2.001 3.593 3.593 0 0 1-1.556 2a3.593 3.593 0 0 1-1.555-2c0-.773.245-1.487.666-2.068.256-.056.518-.088.789-.088l.1-.001z"></path></svg>
-    <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M1 4h22v16H1V4zm2.1 2.1v11.8h17.8V6.1H3.1zM5 14h2.5l.4-1.2h1.6l.4 1.2H12l-1.8-5.3H9.2L7.4 14H5zm4.2-2.3l-.6-1.8-.6 1.8h1.2zM13 8.7v5.3h1.2V9.8l1.5 2.5 1.5-2.5v4.2h1.2V8.7h-1.4L15.7 11l-1.3-2.3H13z"></path></svg>
+    <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M1 4h22v16H1V4zm2.1v11.8h17.8V6.1H3.1zM5 14h2.5l.4-1.2h1.6l.4 1.2H12l-1.8-5.3H9.2L7.4 14H5zm4.2-2.3l-.6-1.8-.6 1.8h1.2zM13 8.7v5.3h1.2V9.8l1.5 2.5 1.5-2.5v4.2h1.2V8.7h-1.4L15.7 11l-1.3-2.3H13z"></path></svg>
     <svg className="h-5 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18.17 7.02c-.34 2.85-2.25 4.35-4.8 4.35H11.5c-.35 0-.6.25-.65.6l-.75 4.8c-.05.3.15.55.45.55h2.15c.35 0 .6-.25.65-.6l.05-.25.5-3.1.05-.3c.05-.3.3-.55.6-.55h.45c2.45 0 4.35-1 4.9-3.85.25-1.25.1-2.2-.6-2.9-.35-.35-.8-.55-1.35-.7zM15.4 3c-.55 0-1.05.15-1.45.45-.65.45-1.05 1.2-1.2 2.15l-.8 5c-.05.3.15.55.45.55h1.9c2.45 0 4.35-1 4.9-3.85.25-1.25.1-2.2-.6-2.9C18.05 3.55 16.9 3 15.4 3z"></path></svg>
     <div className="flex items-center text-[10px] font-bold tracking-tighter text-slate-400 dark:text-slate-500 border border-current px-2 py-0.5 rounded opacity-70 hover:opacity-100 transition-opacity">OXXO PAY</div>
   </div>
@@ -79,9 +78,9 @@ export function Footer() {
       pathname !== '/' && "max-md:hidden"
     )}>
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-16">
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-12 mb-16">
           {/* Brand Info */}
-          <div className="lg:col-span-4 space-y-8">
+          <div className="col-span-2 lg:col-span-4 space-y-8">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/20">
                 <Isotype className="h-6 w-6 brightness-0 invert dark:brightness-0" />
@@ -105,7 +104,7 @@ export function Footer() {
           </div>
 
           {/* Collections */}
-          <div className="lg:col-span-2">
+          <div className="col-span-1 lg:col-span-2">
             <h4 className="text-xs font-bold uppercase tracking-widest text-slate-900 dark:text-white mb-8">Colecciones</h4>
             <ul className="space-y-4 text-sm font-medium">
               <li><Link href="/products/all" className="hover:text-primary transition-colors">Ver Todo</Link></li>
@@ -118,7 +117,7 @@ export function Footer() {
           </div>
 
           {/* Company */}
-          <div className="lg:col-span-2">
+          <div className="col-span-1 lg:col-span-2">
             <h4 className="text-xs font-bold uppercase tracking-widest text-slate-900 dark:text-white mb-8">Empresa</h4>
             <ul className="space-y-4 text-sm font-medium">
               <li><Link href="/about" className="hover:text-primary transition-colors">Sobre Nosotros</Link></li>
@@ -129,7 +128,7 @@ export function Footer() {
           </div>
 
           {/* Newsletter */}
-          <div className="lg:col-span-4">
+          <div className="col-span-2 lg:col-span-4">
             <h4 className="text-xs font-bold uppercase tracking-widest text-slate-900 dark:text-white mb-8">Newsletter</h4>
             <p className="text-sm mb-6 leading-relaxed">Suscríbete para recibir ofertas exclusivas y consejos de cuidado floral.</p>
             
