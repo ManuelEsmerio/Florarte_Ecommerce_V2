@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -47,9 +48,10 @@ interface StepAddressProps {
   setActiveStep: (step: number) => void;
   setShippingCost: (cost: number | null) => void;
   disabled?: boolean;
+  currentStep: number;
 }
 
-export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled = false }: StepAddressProps) {
+export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled = false, currentStep }: StepAddressProps) {
   const { watch, setValue, trigger } = useFormContext<CheckoutFormValues>();
   const { user, shippingZones, addAddress, updateAddress, deleteAddress, loading: authLoading } = useAuth();
   const { toast } = useToast();
@@ -61,7 +63,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
   const currentZone = selectedAddress ? shippingZones.find(z => z.postalCode === selectedAddress.postalCode) : null;
   const shippingCostValue = currentZone?.shippingCost ?? null;
   
-  const isCompleted = !!selectedAddress && shippingCostValue !== null;
+  const isCompleted = (!!selectedAddress && shippingCostValue !== null) || currentStep > 2;
 
   useEffect(() => {
     if (selectedAddress) {

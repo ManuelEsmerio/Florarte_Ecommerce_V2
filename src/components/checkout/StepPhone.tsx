@@ -14,17 +14,18 @@ interface StepPhoneProps {
   isActive: boolean;
   setActiveStep: (step: number) => void;
   disabled?: boolean;
+  currentStep: number;
 }
 
-export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPhoneProps) {
+export function StepPhone({ isActive, setActiveStep, disabled = false, currentStep }: StepPhoneProps) {
   const { control, trigger, watch } = useFormContext<CheckoutFormValues>();
   const phone = watch('phone');
   
-  const isCompleted = !!phone && /^\d{10}$/.test(phone);
+  const isCompleted = (!!phone && /^\d{10}$/.test(phone)) || currentStep > 1;
 
   const handleNext = async () => {
     const isValid = await trigger('phone');
-    if (isValid && isCompleted) {
+    if (isValid) {
       setActiveStep(2);
     }
   };
@@ -37,7 +38,7 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
     )}>
       <CardHeader 
         className={cn("p-6 md:p-8 !pb-4", !isActive && "cursor-pointer")} 
-        onClick={() => !isActive && setActiveStep(1)}
+        onClick={() => !isActive && isCompleted && setActiveStep(1)}
       >
         <div className="flex flex-row justify-between items-center w-full gap-4">
           <div className="flex items-center gap-3 md:gap-4 min-w-0">
@@ -101,7 +102,7 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
             <Button 
                 type="button" 
                 onClick={handleNext} 
-                disabled={!isCompleted}
+                disabled={!(!!phone && /^\d{10}$/.test(phone))}
                 className="w-full sm:w-auto h-14 px-10 rounded-2xl font-bold shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
             >
                 Continuar

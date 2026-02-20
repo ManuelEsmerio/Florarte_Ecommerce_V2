@@ -1,3 +1,4 @@
+
 // src/components/checkout/StepDedication.tsx
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,15 +16,16 @@ interface StepDedicationProps {
   isActive: boolean;
   setActiveStep: (step: number) => void;
   disabled?: boolean;
+  currentStep: number;
 }
 
-export function StepDedication({ isActive, setActiveStep, disabled = false }: StepDedicationProps) {
+export function StepDedication({ isActive, setActiveStep, disabled = false, currentStep }: StepDedicationProps) {
   const { control, watch, setValue } = useFormContext<CheckoutFormValues>();
   const isAnonymous = watch('isAnonymous');
   const dedication = watch('dedication');
   const signature = watch('signature');
 
-  const isCompleted = !!(dedication || isAnonymous || signature);
+  const isCompleted = !!(dedication || isAnonymous || signature) || currentStep > 4;
 
   useEffect(() => {
     if (isAnonymous) {
@@ -44,10 +46,10 @@ export function StepDedication({ isActive, setActiveStep, disabled = false }: St
         <div className="flex items-center gap-4">
           <div className={cn(
               "w-12 h-12 rounded-2xl flex items-center justify-center text-lg transition-all", 
-              isCompleted ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
-              isActive && !isCompleted && "bg-primary text-white"
+              isCompleted && !isActive ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
+              isActive && "bg-primary text-white"
           )}>
-            {isCompleted ? <CheckCircle className="w-6 h-6"/> : <Heart className="w-5 h-5" />}
+            {isCompleted && !isActive ? <CheckCircle className="w-6 h-6"/> : <Heart className="w-5 h-5" />}
           </div>
           <div>
             <h3 className="text-xl font-bold font-headline">Agrega una dedicatoria</h3>

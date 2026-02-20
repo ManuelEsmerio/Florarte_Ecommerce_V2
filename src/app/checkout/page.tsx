@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
@@ -15,12 +16,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { Lock, AlertCircle, Trash2, ArrowRight, Loader2 } from 'lucide-react';
+import { Lock, AlertCircle, Trash2, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { StepPhone } from '@/components/checkout/StepPhone';
 import { StepAddress } from '@/components/checkout/StepAddress';
 import { StepTimeSlot } from '@/components/checkout/StepTimeSlot';
@@ -225,10 +225,10 @@ const CheckoutPageContent = () => {
   }
 
   const steps = [
-    { id: 1, component: StepPhone, props: { setActiveStep, disabled: hasValidationIssues } },
-    { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost, disabled: hasValidationIssues } },
-    { id: 3, component: StepTimeSlot, props: { setActiveStep, disabled: hasValidationIssues } },
-    { id: 4, component: StepDedication, props: { setActiveStep, disabled: hasValidationIssues } },
+    { id: 1, component: StepPhone, props: { setActiveStep, disabled: hasValidationIssues, currentStep: activeStep } },
+    { id: 2, component: StepAddress, props: { setActiveStep, setShippingCost, disabled: hasValidationIssues, currentStep: activeStep } },
+    { id: 3, component: StepTimeSlot, props: { setActiveStep, disabled: hasValidationIssues, currentStep: activeStep } },
+    { id: 4, component: StepDedication, props: { setActiveStep, disabled: hasValidationIssues, currentStep: activeStep } },
     { id: 5, component: StepPayment, props: { isProcessing, disabled: hasValidationIssues, isActive: activeStep === 5 } },
   ];
 

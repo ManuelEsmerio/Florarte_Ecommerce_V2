@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -16,9 +17,10 @@ interface StepTimeSlotProps {
   isActive: boolean;
   setActiveStep: (step: number) => void;
   disabled?: boolean;
+  currentStep: number;
 }
 
-export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: StepTimeSlotProps) {
+export function StepTimeSlot({ isActive, setActiveStep, disabled = false, currentStep }: StepTimeSlotProps) {
   const { trigger, watch, setValue } = useFormContext<CheckoutFormValues>();
   const { setDeliveryDate: setGlobalDeliveryDate } = useCart();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,7 +28,7 @@ export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: Step
   const deliveryDate = watch('deliveryDate');
   const deliveryTimeSlot = watch('deliveryTimeSlot');
 
-  const isCompleted = !!deliveryDate && !!deliveryTimeSlot;
+  const isCompleted = (!!deliveryDate && !!deliveryTimeSlot) || currentStep > 3;
 
   const handleNext = async () => {
     const isValid = await trigger(['deliveryDate', 'deliveryTimeSlot']);
@@ -131,7 +133,7 @@ export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: Step
             <Button 
                 type="button" 
                 onClick={handleNext} 
-                disabled={!isCompleted}
+                disabled={!(!!deliveryDate && !!deliveryTimeSlot)}
                 className="h-14 px-10 rounded-2xl font-bold shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
             >
                 Continuar
