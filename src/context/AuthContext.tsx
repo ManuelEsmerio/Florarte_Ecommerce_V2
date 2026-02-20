@@ -39,6 +39,7 @@ interface AuthContextType {
   addAddress: (address: Omit<Address, 'id'>) => Promise<AuthResult>;
   updateAddress: (address: Address) => Promise<AuthResult>;
   deleteAddress: (addressId: number) => Promise<AuthResult>;
+  setDefaultAddress: (addressId: number) => Promise<AuthResult>;
   getOrders: () => Promise<Order[]>;
   getCoupons: () => Promise<Coupon[]>;
   toggleWishlist: (productId: number, product: Product) => Promise<ToggleWishlistResult>;
@@ -178,12 +179,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     register,
-    // Las siguientes son funciones simuladas para la demo, puedes expandirlas si es necesario
     updateUser: async () => ({ success: true, message: 'Actualizado (simulado)' }),
     deleteAccount: async () => { logout(); return { success: true, message: 'Eliminado (simulado)'}; },
-    addAddress: async () => ({ success: true, message: 'Dirección agregada (simulada)' }),
-    updateAddress: async () => ({ success: true, message: 'Dirección actualizada (simulada)' }),
-    deleteAddress: async () => ({ success: true, message: 'Dirección eliminada (simulada)' }),
+    addAddress: async (address) => {
+        // Mock logic for adding address
+        if (user) {
+            const newAddress = { ...address, id: Date.now() };
+            const updatedUser = { ...user, addresses: [...(user.addresses || []), newAddress] };
+            setUser(updatedUser);
+            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
+            return { success: true, message: 'Dirección agregada (simulada)', data: updatedUser };
+        }
+        return { success: false, message: 'Usuario no autenticado' };
+    },
+    updateAddress: async (address) => {
+        // Mock logic for updating address
+        if (user && user.addresses) {
+            const updatedAddresses = user.addresses.map(a => a.id === address.id ? address : a);
+            const updatedUser = { ...user, addresses: updatedAddresses };
+            setUser(updatedUser);
+            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
+            return { success: true, message: 'Dirección actualizada (simulada)', data: updatedUser };
+        }
+        return { success: false, message: 'Usuario no autenticado' };
+    },
+    deleteAddress: async (addressId) => {
+        if (user && user.addresses) {
+            const updatedAddresses = user.addresses.filter(a => a.id !== addressId);
+            const updatedUser = { ...user, addresses: updatedAddresses };
+            setUser(updatedUser);
+            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
+            return { success: true, message: 'Dirección eliminada (simulada)', data: updatedUser };
+        }
+        return { success: false, message: 'Usuario no autenticado' };
+    },
+    setDefaultAddress: async (addressId) => {
+        if (user && user.addresses) {
+            const updatedAddresses = user.addresses.map(a => ({
+                ...a,
+                isDefault: a.id === addressId
+            }));
+            const updatedUser = { ...user, addresses: updatedAddresses };
+            setUser(updatedUser);
+            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
+            return { success: true, message: 'Dirección predeterminada actualizada (simulada)' };
+        }
+        return { success: false, message: 'Usuario no autenticado' };
+    },
     getOrders,
     getCoupons,
     toggleWishlist,

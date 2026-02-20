@@ -81,6 +81,7 @@ export interface Address {
   postalCode: string;
   addressType: AddressType;
   reference_notes?: string;
+  isDefault?: boolean;
 }
 
 // --- Tipos de Producto, Categoría, Ocasión y Etiqueta ---
