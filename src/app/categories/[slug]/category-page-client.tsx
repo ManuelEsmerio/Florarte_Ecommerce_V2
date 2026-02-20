@@ -46,6 +46,7 @@ import { useSearchParams } from 'next/navigation';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 const PRODUCT_LIMIT = 999; 
+const ITEMS_PER_PAGE = 16;
 
 interface CategoryPageClientProps {
   categorySlug?: string | null;
@@ -70,6 +71,7 @@ export function CategoryPageClient({
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
 
   const fetchInitialData = useCallback(async () => {
     setIsLoading(true);
@@ -105,7 +107,6 @@ export function CategoryPageClient({
   }, [fetchInitialData]);
 
 
-  const [filteredClientProducts, setFilteredClientProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [priceRange, setPriceRange] = useState<[number]>([5000]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -148,72 +149,83 @@ export function CategoryPageClient({
     setSelectedCategories([]);
     setSelectedOccasions(initialOccasionSlug ? [initialOccasionSlug] : []);
     setSelectedTags([]);
+    setVisibleCount(ITEMS_PER_PAGE); // Reset count on category change
   }, [maxPrice, currentCategory, subcategories, pageType, currentOccasion, initialOccasionSlug]);
   
-  useEffect(() => {
-    const filterAndSortProducts = () => {
-        let filtered = allProducts.filter(product => {
-            const searchMatch =
-                product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                product.code.toLowerCase().includes(searchTerm.toLowerCase());
-            
-            const productPrice =
-                product.sale_price ??
-                product.variants?.[0]?.sale_price ??
-                product.variants?.[0]?.price ??
-                product.price;
-            
-            const priceMatch = productPrice <= priceRange[0];
+  const filteredClientProducts = useMemo(() => {
+    let filtered = allProducts.filter(product => {
+        const searchMatch =
+            product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            product.code.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        const productPrice =
+            product.sale_price ??
+            product.variants?.[0]?.sale_price ??
+            product.variants?.[0]?.price ??
+            product.price;
+        
+        const priceMatch = productPrice <= priceRange[0];
 
-            let categoryMatch = true;
-            if (pageType === 'all') {
-                categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.category.slug);
-            } else if (pageType === 'category' && currentCategory) {
-                const isFilteringSubcategories = selectedCategories.length > 0;
-                if(isFilteringSubcategories) {
-                    categoryMatch = selectedCategories.includes(product.category.slug);
-                } else {
-                    const descendantSlugs = allCategories.filter(c => c.parent_id === currentCategory.id).map(c => c.slug);
-                    categoryMatch = product.category.slug === currentCategory.slug || descendantSlugs.includes(product.category.slug);
-                }
+        let categoryMatch = true;
+        if (pageType === 'all') {
+            categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(product.category.slug);
+        } else if (pageType === 'category' && currentCategory) {
+            const isFilteringSubcategories = selectedCategories.length > 0;
+            if(isFilteringSubcategories) {
+                categoryMatch = selectedCategories.includes(product.category.slug);
+            } else {
+                const descendantSlugs = allCategories.filter(c => c.parent_id === currentCategory.id).map(c => c.slug);
+                categoryMatch = product.category.slug === currentCategory.slug || descendantSlugs.includes(product.category.slug);
             }
-            
-            const occasionMatch = selectedOccasions.length === 0 || product.occasions?.some(occ => selectedOccasions.includes(occ.slug));
-            const tagMatch = selectedTags.length === 0 || product.tags?.some(tag => selectedTags.includes(tag.name));
+        }
+        
+        const occasionMatch = selectedOccasions.length === 0 || product.occasions?.some(occ => selectedOccasions.includes(occ.slug));
+        const tagMatch = selectedTags.length === 0 || product.tags?.some(tag => selectedTags.includes(tag.name));
 
-            let initialOccasionMatch = true;
-            if(pageType === 'occasion' && currentOccasion) {
-                initialOccasionMatch = product.occasions?.some(o => o.id === currentOccasion.id) || false;
-            }
+        let initialOccasionMatch = true;
+        if(pageType === 'occasion' && currentOccasion) {
+            initialOccasionMatch = product.occasions?.some(o => o.id === currentOccasion.id) || false;
+        }
 
-            return searchMatch && priceMatch && categoryMatch && occasionMatch && tagMatch && initialOccasionMatch;
-        });
+        return searchMatch && priceMatch && categoryMatch && occasionMatch && tagMatch && initialOccasionMatch;
+    });
 
-        const sorted = [...filtered].sort((a, b) => {
-            const priceA = a.sale_price ?? (a.variants?.[0]?.sale_price ?? a.variants?.[0]?.price ?? a.price);
-            const priceB = b.sale_price ?? (b.variants?.[0]?.sale_price ?? b.variants?.[0]?.price ?? b.price);
+    const sorted = [...filtered].sort((a, b) => {
+        const priceA = a.sale_price ?? (a.variants?.[0]?.sale_price ?? a.variants?.[0]?.price ?? a.price);
+        const priceB = b.sale_price ?? (b.variants?.[0]?.sale_price ?? b.variants?.[0]?.price ?? b.price);
 
-            switch (sortOption) {
-                case 'price-asc':
-                    return priceA - priceB;
-                case 'price-desc':
-                    return priceB - priceA;
-                case 'recommended':
-                default:
-                    const isARecommended = a.tags?.some(t => t.name === 'más vendido');
-                    const isBRecommended = b.tags?.some(t => t.name === 'más vendido');
-                    if (isARecommended && !isBRecommended) return -1;
-                    if (!isARecommended && isBRecommended) return 1;
-                    return 0; 
-            }
-        });
+        switch (sortOption) {
+            case 'price-asc':
+                return priceA - priceB;
+            case 'price-desc':
+                return priceB - priceA;
+            case 'recommended':
+            default:
+                const isARecommended = a.tags?.some(t => t.name === 'más vendido');
+                const isBRecommended = b.tags?.some(t => t.name === 'más vendido');
+                if (isARecommended && !isBRecommended) return -1;
+                if (!isARecommended && isBRecommended) return 1;
+                return 0; 
+        }
+    });
 
-        setFilteredClientProducts(sorted);
-    };
-
-    filterAndSortProducts();
+    return sorted;
   }, [searchTerm, priceRange, selectedCategories, selectedOccasions, selectedTags, sortOption, allProducts, allCategories, pageType, currentCategory, currentOccasion]);
 
+  // Reset count when filters change
+  useEffect(() => {
+    setVisibleCount(ITEMS_PER_PAGE);
+  }, [searchTerm, selectedCategories, selectedOccasions, selectedTags, priceRange, sortOption]);
+
+  const displayedProducts = useMemo(() => {
+    return filteredClientProducts.slice(0, visibleCount);
+  }, [filteredClientProducts, visibleCount]);
+
+  const hasMore = visibleCount < filteredClientProducts.length;
+
+  const handleLoadMore = () => {
+    setVisibleCount(prev => prev + ITEMS_PER_PAGE);
+  };
 
   const handleCategoryChange = (slug: string) => {
     setSelectedCategories(prev => {
@@ -267,15 +279,15 @@ export function CategoryPageClient({
 
   const itemsWithAds = useMemo(() => {
     if (announcements.length === 0) {
-      return filteredClientProducts;
+      return displayedProducts;
     }
   
     const shuffledAds = [...announcements].sort(() => 0.5 - Math.random());
     const items: (Product | { isAd: true; adDetails: any })[] = [];
     let adIndex = 0;
     
-    for (let i = 0; i < filteredClientProducts.length; i++) {
-      items.push(filteredClientProducts[i]);
+    for (let i = 0; i < displayedProducts.length; i++) {
+      items.push(displayedProducts[i]);
       
       if ((i + 1) % 8 === 0 && adIndex < shuffledAds.length) {
         const ad = shuffledAds[adIndex];
@@ -288,7 +300,7 @@ export function CategoryPageClient({
     }
     
     return items;
-  }, [filteredClientProducts, announcements]);
+  }, [displayedProducts, announcements]);
 
 
   const handleQuickViewOpen = (product: ProductRow) => {
@@ -488,21 +500,37 @@ export function CategoryPageClient({
                     {Array.from({ length: 8 }).map((_, index) => <ProductCardSkeleton key={index} />)}
                 </div>
              ) : itemsWithAds.length > 0 ? (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
-                   {itemsWithAds.map((item, index) => 
-                       'isAd' in item && item.isAd ? (
-                        <AdCard key={`ad-${index}`} ad={item.adDetails} className="hidden lg:flex" />
-                       ) : 'slug' in item ? (
-                        <ProductCard 
-                          key={item.id} 
-                          product={item as any} 
-                          index={index}
-                          onQuickViewOpen={handleQuickViewOpen}
-                          variant="compact"
-                        />
-                       ) : null
+                <>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
+                    {itemsWithAds.map((item, index) => 
+                        'isAd' in item && item.isAd ? (
+                            <AdCard key={`ad-${index}`} ad={item.adDetails} className="hidden lg:flex" />
+                        ) : 'slug' in item ? (
+                            <ProductCard 
+                            key={item.id} 
+                            product={item as any} 
+                            index={index}
+                            onQuickViewOpen={handleQuickViewOpen}
+                            variant="compact"
+                            />
+                        ) : null
+                        )}
+                    </div>
+                    
+                    {hasMore && (
+                        <div className="mt-16 flex justify-center pb-12 animate-fade-in">
+                            <Button 
+                                onClick={handleLoadMore} 
+                                variant="outline" 
+                                size="lg" 
+                                className="rounded-full h-14 px-12 border-2 border-primary text-primary hover:bg-primary hover:text-white font-bold text-lg shadow-lg shadow-primary/10 transition-all active:scale-95 group"
+                            >
+                                Ver más arreglos
+                                <LayoutGrid className="ml-2 w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
+                            </Button>
+                        </div>
                     )}
-                </div>
+                </>
              ) : (
               <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in">
                 <div className="p-6 bg-muted rounded-full mb-6">
