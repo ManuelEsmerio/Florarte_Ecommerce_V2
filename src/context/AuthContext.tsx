@@ -43,6 +43,7 @@ interface AuthContextType {
   getOrders: () => Promise<Order[]>;
   getCoupons: () => Promise<Coupon[]>;
   toggleWishlist: (productId: number, product: Product) => Promise<ToggleWishlistResult>;
+  changePassword: (newPassword: string) => Promise<AuthResult>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -169,6 +170,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true, type: isCurrentlyInWishlist ? 'removed' : 'added' };
   }, [user, wishlist, toast]);
 
+  const changePassword = async (newPassword: string): Promise<AuthResult> => {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    return { success: true, message: 'Contraseña actualizada (simulado)' };
+  };
+
   const contextValue: AuthContextType = {
     user,
     loading,
@@ -179,10 +185,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     register,
-    updateUser: async () => ({ success: true, message: 'Actualizado (simulado)' }),
+    changePassword,
+    updateUser: async (data) => {
+        if (user) {
+            const updatedUser = { ...user, ...data };
+            setUser(updatedUser);
+            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
+            return { success: true, message: 'Perfil actualizado (simulado)' };
+        }
+        return { success: false, message: 'Usuario no autenticado' };
+    },
     deleteAccount: async () => { logout(); return { success: true, message: 'Eliminado (simulado)'}; },
     addAddress: async (address) => {
-        // Mock logic for adding address
         if (user) {
             const newAddress = { ...address, id: Date.now() };
             const updatedUser = { ...user, addresses: [...(user.addresses || []), newAddress] };
@@ -193,7 +207,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, message: 'Usuario no autenticado' };
     },
     updateAddress: async (address) => {
-        // Mock logic for updating address
         if (user && user.addresses) {
             const updatedAddresses = user.addresses.map(a => a.id === address.id ? address : a);
             const updatedUser = { ...user, addresses: updatedAddresses };
