@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -20,8 +20,7 @@ import {
   LineChart,
   Megaphone,
   RefreshCw,
-  X,
-  ChevronDown
+  X
 } from 'lucide-react';
 import Link from 'next/link';
 import { 
@@ -32,7 +31,6 @@ import {
   DialogTitle 
 } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import { cn } from '@/lib/utils';
