@@ -18,7 +18,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Flower2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DeliveryDateModal } from './DeliveryDateModal';
 
@@ -86,9 +86,14 @@ export function ShippingDateSelector() {
     
     return (
         <div className="container mx-auto px-4">
-            <div className="bg-card p-5 md:p-8 rounded-[2rem] shadow-2xl border border-border/50 relative z-20 transition-all duration-300">
-                <p className="font-headline text-lg md:text-xl font-bold mb-4 md:mb-6 text-foreground text-center md:text-left">¿A dónde quieres enviar?</p>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 items-end">
+            <div className="bg-card p-5 md:p-8 rounded-[2rem] shadow-2xl border border-border/50 relative z-20 transition-all duration-300 overflow-hidden">
+                {/* Decoración de Flor de fondo */}
+                <div className="absolute -bottom-6 -right-6 opacity-50 pointer-events-none -z-10">
+                    <Flower2 className="w-24 h-24 md:w-32 md:h-32 text-primary rotate-12" />
+                </div>
+
+                <p className="font-headline text-lg md:text-xl font-bold mb-4 md:mb-6 text-foreground text-center md:text-left relative z-10">¿A dónde quieres enviar?</p>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 items-end relative z-10">
                     <div className="space-y-1.5 md:col-span-1">
                         <Label className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Estado</Label>
                         <Input id="state" value="Jalisco" disabled className="h-11 md:h-12 rounded-xl bg-muted/30 border-none !transition-none !duration-0" />
