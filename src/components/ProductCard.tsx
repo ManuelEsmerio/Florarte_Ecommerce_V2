@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ProductRow } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
-import { Heart, Eye, ShoppingCart, Percent, Sparkles } from 'lucide-react';
+import { Heart, Eye, ShoppingCart, Percent, Sparkles, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
 import { ToastAction } from '@/components/ui/toast';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 interface ProductCardProps {
   product: ProductRow;
@@ -28,6 +28,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
   const { addToCart, deliveryDate } = useCart();
   const isProductInWishlist = wishlist.some(item => item.id === product.id);
   const pressTimer = useRef<NodeJS.Timeout>();
+  const [isAdding, setIsAdding] = useState(false);
 
   const isCompact = variant === 'compact';
 
@@ -81,11 +82,18 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
         return;
     }
 
-    await addToCart({
-        product: product as any,
-        quantity: 1,
-        deliveryDate: deliveryDate
-    });
+    setIsAdding(true);
+    try {
+        await addToCart({
+            product: product as any,
+            quantity: 1,
+            deliveryDate: deliveryDate
+        });
+    } catch (error) {
+        console.error("Error adding to cart:", error);
+    } finally {
+        setIsAdding(false);
+    }
   }
 
   const handlePressStart = (e: React.TouchEvent | React.MouseEvent) => {
@@ -211,10 +219,11 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             {/* Add to Cart Button - Bottom Right - Always Visible */}
             <button 
                 onClick={handleAddToCartClick}
-                className="absolute bottom-6 right-6 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all hover:scale-110 active:scale-95 hover:shadow-primary/50"
+                disabled={isAdding}
+                className="absolute bottom-6 right-6 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all hover:scale-110 active:scale-95 hover:shadow-primary/50 disabled:opacity-70 disabled:cursor-not-allowed"
                 aria-label="Agregar al carrito"
             >
-                <ShoppingCart className="h-5 w-5" />
+                {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShoppingCart className="h-5 w-5" />}
             </button>
         </CardContent>
     </Card>
