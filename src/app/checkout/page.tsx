@@ -120,33 +120,34 @@ const CheckoutPageContent = () => {
 
   const hasValidationIssues = useMemo(() => validationIssues.length > 0, [validationIssues]);
 
-  const isEntireFormValid = useMemo(() => {
-    if (isValidating || hasValidationIssues) return false;
-    const phoneValid = !!watchedValues.phone && watchedValues.phone.length >= 10;
-    const addressValid = !!watchedValues.addressId && watchedValues.addressId > 0;
-    const deliveryValid = !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
-    const shippingValid = (shippingCost !== null && !isNaN(Number(shippingCost))) || (ctxShippingCost !== null && !isNaN(Number(ctxShippingCost)));
-    return phoneValid && addressValid && deliveryValid && shippingValid;
-  }, [watchedValues, isValidating, hasValidationIssues, shippingCost, ctxShippingCost]);
-
+  // LÓGICA DE VALIDACIÓN ESTRICTA PARA EL BOTÓN MÓVIL
   const isCurrentStepValid = useMemo(() => {
-    if (isValidating || hasValidationIssues) return false;
+    if (isValidating || hasValidationIssues || isProcessing) return false;
     
+    const { phone, addressId, deliveryDate, deliveryTimeSlot } = watchedValues;
+
     switch (activeStep) {
       case 1:
-        return !!watchedValues.phone && watchedValues.phone.length >= 10;
+        return !!phone && phone.length >= 10;
       case 2:
-        return !!watchedValues.addressId && watchedValues.addressId > 0 && (shippingCost !== null || ctxShippingCost !== null);
+        // Dirección seleccionada + Costo de envío confirmado (cobertura)
+        return !!addressId && addressId > 0 && (shippingCost !== null || ctxShippingCost !== null);
       case 3:
-        return !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
+        // Fecha seleccionada + Horario seleccionado
+        return !!deliveryDate && !!deliveryTimeSlot;
       case 4:
-        return true; // Dedicatoria es opcional
+        // Dedicatoria es opcional, pero validamos que los pasos previos sigan siendo válidos
+        return !!phone && phone.length >= 10 && !!addressId && !!deliveryDate && !!deliveryTimeSlot;
       case 5:
-        return isEntireFormValid;
+        // Todo el formulario debe estar completo
+        return !!phone && phone.length >= 10 && 
+               !!addressId && addressId > 0 && 
+               !!deliveryDate && !!deliveryTimeSlot &&
+               (shippingCost !== null || ctxShippingCost !== null);
       default:
         return false;
     }
-  }, [activeStep, watchedValues, isValidating, hasValidationIssues, isEntireFormValid, shippingCost, ctxShippingCost]);
+  }, [activeStep, watchedValues, isValidating, hasValidationIssues, isProcessing, shippingCost, ctxShippingCost]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
     setIsValidating(true); 
@@ -161,14 +162,18 @@ const CheckoutPageContent = () => {
       return;
     }
     if (user) { 
-        form.setValue('phone', user.phone || '', { shouldValidate: true });
+        if (!getValues('phone')) {
+            form.setValue('phone', user.phone || '', { shouldValidate: true });
+        }
     }
-    form.setValue('deliveryDate', deliveryDate || '', { shouldValidate: true });
-  }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form, isSuccessModalOpen]);
+    if (!getValues('deliveryDate')) {
+        form.setValue('deliveryDate', deliveryDate || '', { shouldValidate: true });
+    }
+  }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form, isSuccessModalOpen, getValues]);
   
   const handleFinalizeOrder = async () => {
-    if (hasValidationIssues || !isEntireFormValid) {
-        toast({ title: 'Información incompleta', description: 'Por favor, completa todos los pasos antes de pagar.', variant: 'warning' });
+    if (hasValidationIssues || !isCurrentStepValid) {
+        toast({ title: 'Información incompleta', description: 'Por favor, completa todos los pasos obligatorios antes de pagar.', variant: 'warning' });
         return;
     }
     setIsProcessing(true);
@@ -304,7 +309,12 @@ const CheckoutPageContent = () => {
                               handleSubmit(handleFormSubmit)();
                           } else {
                               const stepBtn = document.querySelector('.next-step-btn') as HTMLButtonElement;
-                              stepBtn?.click();
+                              if (stepBtn) {
+                                  stepBtn.click();
+                              } else {
+                                  // Fallback manual de navegación si el botón del componente no se encuentra
+                                  setActiveStep(activeStep + 1);
+                              }
                           }
                       }}
                       disabled={isProcessing || !isCurrentStepValid}
