@@ -11,8 +11,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Loader2, PlusCircle, Eye, ShoppingBag, CircleMinus, X, ArrowRight } from 'lucide-react';
-import { Product, ProductVariant, ProductRow } from '@/lib/definitions';
+import { Search, Loader2, PlusCircle, Eye, ShoppingBag, CircleMinus, X, ArrowRight, Flower2, Leaf } from 'lucide-react';
+import { Product, ProductRow } from '@/lib/definitions';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from './ui/badge';
@@ -21,9 +21,9 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 import QuickView from './QuickView';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/hooks/use-toast';
-import { Tooltip, TooltipProvider, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { Skeleton } from './ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/lib/utils';
 
 type SearchResult = Product & {
   isVariant?: boolean;
@@ -32,18 +32,26 @@ type SearchResult = Product & {
 };
 
 const SearchResultItemSkeleton = () => (
-    <div className="flex items-center gap-4 p-3 border-b border-border/50 animate-pulse">
-      <Skeleton className="h-16 w-16 rounded-xl flex-shrink-0" />
+    <div className="flex items-center gap-4 p-4 border-b border-border/30 animate-pulse">
+      <Skeleton className="h-16 w-16 rounded-2xl flex-shrink-0" />
       <div className="flex-1 space-y-2">
         <Skeleton className="h-5 w-3/4 rounded-md" />
         <div className='flex gap-2'><Skeleton className="h-3 w-16 rounded-md" /><Skeleton className="h-3 w-12 rounded-md" /></div>
       </div>
-      <Skeleton className="h-8 w-8 rounded-full" />
+      <Skeleton className="h-10 w-10 rounded-full" />
     </div>
   );
 
+const popularSearches = [
+    "Rosas Rojas",
+    "Tulipanes",
+    "Orquídeas",
+    "Regalos de Aniversario",
+    "Cumpleaños"
+];
+
 export function SearchDialog() {
-  const { cart, addToCart, removeFromCartByProductId } = useCart();
+  const { cart } = useCart();
   const { toast } = useToast();
   const { apiFetch } = useAuth();
   
@@ -54,7 +62,6 @@ export function SearchDialog() {
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [processingProductId, setProcessingProductId] = useState<string | null>(null);
   
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
@@ -92,30 +99,6 @@ export function SearchDialog() {
     setIsQuickViewOpen(true);
   };
   
-  const handleCartAction = async (item: SearchResult) => {
-    const processingId = item.isVariant ? `${item.id}-${item.variantId}` : `${item.id}`;
-    setProcessingProductId(processingId);
-
-    const productInContext = allProducts.find(p => p.id === item.id);
-    if (!productInContext) return;
-
-    if (isProductInCart(item.id, item.variantId)) {
-        if (item.has_variants) {
-            handleQuickView(productInContext as any);
-        } else if (removeFromCartByProductId) {
-            await removeFromCartByProductId(item.id);
-            toast({ title: 'Producto eliminado' });
-        }
-    } else {
-        if (item.has_variants) {
-          handleQuickView(productInContext as any);
-        } else if (addToCart) {
-           await addToCart({ product: item, quantity: 1 });
-        }
-    }
-    setProcessingProductId(null);
-  };
-
   const isProductInCart = (productId: number, variantId?: number) => {
     return cart.some(item => 
         item.id === productId && 
@@ -185,16 +168,18 @@ export function SearchDialog() {
             <Search className="h-5 w-5 md:h-6 md:w-6" />
           </Button>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem]">
-          <DialogHeader className="p-6 pb-0">
+        <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-background dark:bg-[#0A0A0A] relative transition-all duration-300">
+          <DialogHeader className="p-8 pb-0 md:p-12 md:pb-0">
             <DialogTitle className="sr-only">Buscar Productos</DialogTitle>
-            <div className="relative group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            <div className="relative mt-4 group">
+                <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none">
+                    <Search className="h-6 w-6 text-primary group-focus-within:scale-110 transition-transform" />
+                </div>
                 <Input
                     placeholder="¿Qué flores estás buscando?"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-12 h-14 md:h-16 text-lg border-none bg-muted/50 rounded-2xl focus-visible:ring-primary/20 transition-all shadow-inner"
+                    className="w-full h-16 md:h-20 pl-14 pr-12 bg-stone-100 dark:bg-[#161616] border-none rounded-2xl text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 text-lg focus-visible:ring-1 focus-visible:ring-primary/30 transition-all outline-none shadow-inner"
                     autoFocus
                 />
                 {searchTerm && (
@@ -202,7 +187,7 @@ export function SearchDialog() {
                         variant="ghost" 
                         size="icon" 
                         onClick={() => setSearchTerm('')}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-background"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-white/10"
                     >
                         <X className="h-5 w-5" />
                     </Button>
@@ -210,43 +195,45 @@ export function SearchDialog() {
             </div>
           </DialogHeader>
 
-          <div className="px-2 py-4 max-h-[70vh] overflow-y-auto">
+          <div className="p-8 md:p-12 pt-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
             {isSearching || isLoadingProducts ? (
-                 <div className="space-y-1 px-4">
+                 <div className="space-y-1">
                     <SearchResultItemSkeleton />
                     <SearchResultItemSkeleton />
                     <SearchResultItemSkeleton />
                  </div>
             ) : results.length > 0 ? (
-              <div className="space-y-1">
-                {results.map((item) => {
-                  const inCart = isProductInCart(item.id, item.variantId);
-                  
-                  return (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-[10px] uppercase tracking-[0.2em] font-bold text-stone-400 dark:text-stone-500 font-sans">
+                        Resultados encontrados
+                    </h2>
+                </div>
+                {results.map((item) => (
                     <div
                       key={item.isVariant ? `${item.slug}-${item.variantId}` : item.slug}
-                      className="flex items-center gap-4 p-3 rounded-2xl hover:bg-primary/5 transition-all group"
+                      className="flex items-center gap-4 p-4 rounded-3xl hover:bg-primary/5 dark:hover:bg-primary/10 transition-all group"
                     >
                       <Link href={`/products/${item.slug}`} onClick={() => setIsOpen(false)} className="shrink-0">
-                        <div className="relative h-16 w-16 rounded-xl overflow-hidden shadow-sm">
+                        <div className="relative h-16 w-16 md:h-20 md:w-20 rounded-2xl overflow-hidden shadow-sm border border-border/50">
                             <Image
                                 src={item.image || '/placehold.webp'}
                                 alt={item.name}
                                 fill
-                                className="object-cover"
+                                className="object-cover transition-transform duration-500 group-hover:scale-110"
                             />
                         </div>
                       </Link>
                       <div className="flex-1 min-w-0">
                         <Link href={`/products/${item.slug}`} onClick={() => setIsOpen(false)}>
-                          <p className="font-bold text-sm md:text-base truncate group-hover:text-primary transition-colors">{item.name}</p>
-                          <div className='flex items-center gap-2 mt-0.5'>
-                            <p className="text-xs font-mono text-muted-foreground uppercase">{item.code}</p>
-                            <Badge variant="secondary" className="text-[9px] h-4 py-0 px-1 bg-muted uppercase tracking-tighter">{item.category.name}</Badge>
+                          <p className="font-bold text-base md:text-lg truncate group-hover:text-primary transition-colors leading-tight">{item.name}</p>
+                          <div className='flex items-center gap-2 mt-1'>
+                            <p className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest">{item.code}</p>
+                            <Badge variant="secondary" className="text-[9px] h-4 py-0 px-1.5 bg-muted/50 uppercase tracking-tighter rounded-md">{item.category.name}</Badge>
                           </div>
                         </Link>
-                        <div className="mt-1 flex items-baseline gap-2">
-                           <p className="font-bold text-primary">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.sale_price ?? item.price)}</p>
+                        <div className="mt-2 flex items-baseline gap-2">
+                           <p className="font-bold text-primary text-lg">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.sale_price ?? item.price)}</p>
                            {item.sale_price && item.sale_price < item.price && (
                                <p className="text-xs text-muted-foreground line-through opacity-60">{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)}</p>
                            )}
@@ -255,40 +242,73 @@ export function SearchDialog() {
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-10 w-10 rounded-full hover:bg-primary hover:text-white"
+                        className="h-12 w-12 rounded-full hover:bg-primary hover:text-white transition-all shadow-sm active:scale-90"
                         onClick={() => handleQuickView(item as any)}
                       >
-                        <ArrowRight className="h-5 w-5" />
+                        <ArrowRight className="h-6 w-6" />
                       </Button>
                     </div>
-                  )
-                })}
+                ))}
               </div>
             ) : (
               searchTerm.length >= 2 ? (
-                <div className="text-center py-16 animate-fade-in">
-                    <div className="inline-flex p-4 bg-muted rounded-full mb-4">
-                        <Search className="h-8 w-8 text-muted-foreground/30" />
+                <div className="text-center py-20 animate-fade-in flex flex-col items-center">
+                    <div className="p-8 bg-stone-100 dark:bg-[#161616] rounded-full mb-6">
+                        <Search className="h-12 w-12 text-muted-foreground/30" />
                     </div>
-                    <p className="font-bold text-lg">No encontramos nada para "{searchTerm}"</p>
-                    <p className="text-sm text-muted-foreground">Prueba con palabras más simples como "rosas" o "ramos".</p>
+                    <p className="font-bold text-xl mb-2 text-foreground">No encontramos nada para "{searchTerm}"</p>
+                    <p className="text-sm text-muted-foreground max-w-xs mx-auto">Prueba con palabras más simples como "rosas" o elige una categoría abajo.</p>
+                    <Button variant="link" className="mt-6 text-primary font-bold" onClick={() => setSearchTerm('')}>Limpiar búsqueda</Button>
                 </div>
               ) : (
-                <div className="p-6">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4">Explora por categorías</h4>
-                    <div className="grid grid-cols-2 gap-3">
-                        <Button variant="outline" className="h-auto py-4 rounded-2xl flex flex-col gap-2" asChild onClick={() => setIsOpen(false)}>
-                            <Link href="/categories/arreglos-florales">
-                                <span className="text-2xl">🎁</span>
-                                <span className="font-bold text-xs uppercase tracking-tighter">Arreglos</span>
+                <div className="space-y-12">
+                    {/* Categories Section */}
+                    <div>
+                        <div className="flex items-center justify-between mb-8">
+                            <h2 className="text-[10px] uppercase tracking-[0.2em] font-bold text-stone-400 dark:text-stone-500 font-sans">
+                                Explora por categorías
+                            </h2>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Link 
+                                href="/categories/arreglos-florales" 
+                                className="group flex flex-col items-center justify-center p-8 bg-stone-100 dark:bg-[#161616] border border-transparent dark:border-white/5 rounded-3xl transition-all duration-300 hover:border-primary/50 hover:-translate-y-1"
+                                onClick={() => setIsOpen(false)}
+                            >
+                                <div className="w-16 h-16 mb-4 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                    <Flower2 className="w-12 h-12" />
+                                </div>
+                                <span className="text-stone-800 dark:text-white font-bold tracking-[0.2em] text-sm font-sans uppercase">Arreglos</span>
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">Ver colección</span>
                             </Link>
-                        </Button>
-                        <Button variant="outline" className="h-auto py-4 rounded-2xl flex flex-col gap-2" asChild onClick={() => setIsOpen(false)}>
-                            <Link href="/categories/ramos-florales">
-                                <span className="text-2xl">💐</span>
-                                <span className="font-bold text-xs uppercase tracking-tighter">Ramos</span>
+                            <Link 
+                                href="/categories/ramos-florales" 
+                                className="group flex flex-col items-center justify-center p-8 bg-stone-100 dark:bg-[#161616] border border-transparent dark:border-white/5 rounded-3xl transition-all duration-300 hover:border-primary/50 hover:-translate-y-1"
+                                onClick={() => setIsOpen(false)}
+                            >
+                                <div className="w-16 h-16 mb-4 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                    <Leaf className="w-12 h-12" />
+                                </div>
+                                <span className="text-stone-800 dark:text-white font-bold tracking-[0.2em] text-sm font-sans uppercase">Ramos</span>
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">Explorar ramos</span>
                             </Link>
-                        </Button>
+                        </div>
+                    </div>
+
+                    {/* Popular Searches Section */}
+                    <div className="pt-8 border-t border-stone-100 dark:border-white/5">
+                        <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-stone-400 dark:text-stone-500 mb-6">Búsquedas populares</p>
+                        <div className="flex flex-wrap gap-2.5">
+                            {popularSearches.map(query => (
+                                <button 
+                                    key={query}
+                                    onClick={() => setSearchTerm(query)}
+                                    className="px-5 py-2.5 rounded-full text-xs font-bold bg-stone-100 dark:bg-[#161616] text-stone-600 dark:text-stone-300 hover:bg-primary hover:text-white transition-all active:scale-95 border border-transparent dark:border-white/5"
+                                >
+                                    {query}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </div>
               )
