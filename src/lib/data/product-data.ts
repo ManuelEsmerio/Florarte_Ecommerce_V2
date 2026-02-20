@@ -10,10 +10,8 @@ const findCat = (id: number): ProductCategory => productCategories.find(c => c.i
 const findOcc = (id: number): Occasion => allOccasions.find(o => o.id === id)!;
 const findTag = (id: number): Tag => allTags.find(t => t.id === id)!;
 
-const initialProducts: Product[] = [
-  // --- PRODUCTOS CON VARIANTES (5 Productos) ---
-  
-  // 1. Arreglo con Variantes de Tamaño
+export const initialProducts: Product[] = [
+  // --- 1. PRODUCTO CON VARIANTES: ARREGLO (ID 1) ---
   {
     id: 1,
     name: "Arreglo 'Jardín de Ensueño'",
@@ -35,52 +33,39 @@ const initialProducts: Product[] = [
     ],
     variants: [
       {
-        id: 101,
-        name: 'Chico (12 flores)',
-        price: 850,
-        stock: 5,
-        code: 'ARR-VAR-001-CH',
+        id: 101, name: 'Chico (12 flores)', price: 850, stock: 5, code: 'ARR-VAR-001-CH',
         images: [
-          { id: 1011, src: 'https://picsum.photos/seed/jardin-ch-1/600/600', alt: 'Tamaño Chico 1', is_primary: true },
-          { id: 1012, src: 'https://picsum.photos/seed/jardin-ch-2/600/600', alt: 'Tamaño Chico 2', is_primary: false },
-          { id: 1013, src: 'https://picsum.photos/seed/jardin-ch-3/600/600', alt: 'Tamaño Chico 3', is_primary: false },
+          { id: 1011, src: 'https://picsum.photos/seed/jardin-ch-1/600/600', alt: 'Chico 1', is_primary: true },
+          { id: 1012, src: 'https://picsum.photos/seed/jardin-ch-2/600/600', alt: 'Chico 2', is_primary: false },
+          { id: 1013, src: 'https://picsum.photos/seed/jardin-ch-3/600/600', alt: 'Chico 3', is_primary: false },
         ]
       },
       {
-        id: 102,
-        name: 'Mediano (24 flores)',
-        price: 1450,
-        stock: 8,
-        code: 'ARR-VAR-001-MD',
+        id: 102, name: 'Mediano (24 flores)', price: 1450, stock: 8, code: 'ARR-VAR-001-MD',
         images: [
-          { id: 1021, src: 'https://picsum.photos/seed/jardin-md-1/600/600', alt: 'Tamaño Mediano 1', is_primary: true },
-          { id: 1022, src: 'https://picsum.photos/seed/jardin-md-2/600/600', alt: 'Tamaño Mediano 2', is_primary: false },
-          { id: 1023, src: 'https://picsum.photos/seed/jardin-md-3/600/600', alt: 'Tamaño Mediano 3', is_primary: false },
+          { id: 1021, src: 'https://picsum.photos/seed/jardin-md-1/600/600', alt: 'Mediano 1', is_primary: true },
+          { id: 1022, src: 'https://picsum.photos/seed/jardin-md-2/600/600', alt: 'Mediano 2', is_primary: false },
+          { id: 1023, src: 'https://picsum.photos/seed/jardin-md-3/600/600', alt: 'Mediano 3', is_primary: false },
         ]
       },
       {
-        id: 103,
-        name: 'Grande (48 flores)',
-        price: 2600,
-        stock: 3,
-        code: 'ARR-VAR-001-GD',
+        id: 103, name: 'Grande (48 flores)', price: 2600, stock: 3, code: 'ARR-VAR-001-GD',
         images: [
-          { id: 1031, src: 'https://picsum.photos/seed/jardin-gd-1/600/600', alt: 'Tamaño Grande 1', is_primary: true },
-          { id: 1032, src: 'https://picsum.photos/seed/jardin-gd-2/600/600', alt: 'Tamaño Grande 2', is_primary: false },
-          { id: 1033, src: 'https://picsum.photos/seed/jardin-gd-3/600/600', alt: 'Tamaño Grande 3', is_primary: false },
+          { id: 1031, src: 'https://picsum.photos/seed/jardin-gd-1/600/600', alt: 'Grande 1', is_primary: true },
+          { id: 1032, src: 'https://picsum.photos/seed/jardin-gd-2/600/600', alt: 'Grande 2', is_primary: false },
+          { id: 1033, src: 'https://picsum.photos/seed/jardin-gd-3/600/600', alt: 'Grande 3', is_primary: false },
         ]
       }
     ],
     occasions: [findOcc(1), findOcc(2)],
-    allow_photo: true,
-    photo_price: 45
+    allow_photo: true, photo_price: 45
   },
 
-  // 2. Ramo de Rosas con Variantes de Cantidad
+  // --- 2. PRODUCTO CON VARIANTES: RAMO (ID 6) ---
   {
     id: 6,
     name: 'Ramo de Rosas "Pasión"',
-    slug: 'ramo-rosas-pasion-variantes',
+    slug: 'ramo-rosas-pasion',
     code: 'RAM-VAR-006',
     description: 'Nuestras mejores rosas seleccionadas a mano. Elige la cantidad de rosas que mejor exprese tus sentimientos.',
     short_description: 'Ramo de rosas premium con opciones de cantidad.',
@@ -98,39 +83,27 @@ const initialProducts: Product[] = [
     ],
     variants: [
       {
-        id: 601,
-        name: '12 Rosas',
-        price: 650,
-        stock: 15,
-        code: 'RAM-VAR-006-12',
+        id: 601, name: '12 Rosas', price: 650, stock: 15, code: 'RAM-VAR-006-12',
         images: [
-          { id: 6011, src: 'https://picsum.photos/seed/rosas-12-1/600/600', alt: '12 Rosas Vista 1', is_primary: true },
-          { id: 6012, src: 'https://picsum.photos/seed/rosas-12-2/600/600', alt: '12 Rosas Vista 2', is_primary: false },
-          { id: 6013, src: 'https://picsum.photos/seed/rosas-12-3/600/600', alt: '12 Rosas Vista 3', is_primary: false },
+          { id: 6011, src: 'https://picsum.photos/seed/rosas-12-1/600/600', alt: '12 Rosas 1', is_primary: true },
+          { id: 6012, src: 'https://picsum.photos/seed/rosas-12-2/600/600', alt: '12 Rosas 2', is_primary: false },
+          { id: 6013, src: 'https://picsum.photos/seed/rosas-12-3/600/600', alt: '12 Rosas 3', is_primary: false },
         ]
       },
       {
-        id: 602,
-        name: '24 Rosas',
-        price: 1150,
-        stock: 10,
-        code: 'RAM-VAR-006-24',
+        id: 602, name: '24 Rosas', price: 1150, stock: 10, code: 'RAM-VAR-006-24',
         images: [
-          { id: 6021, src: 'https://picsum.photos/seed/rosas-24-1/600/600', alt: '24 Rosas Vista 1', is_primary: true },
-          { id: 6022, src: 'https://picsum.photos/seed/rosas-24-2/600/600', alt: '24 Rosas Vista 2', is_primary: false },
-          { id: 6023, src: 'https://picsum.photos/seed/rosas-24-3/600/600', alt: '24 Rosas Vista 3', is_primary: false },
+          { id: 6021, src: 'https://picsum.photos/seed/rosas-24-1/600/600', alt: '24 Rosas 1', is_primary: true },
+          { id: 6022, src: 'https://picsum.photos/seed/rosas-24-2/600/600', alt: '24 Rosas 2', is_primary: false },
+          { id: 6023, src: 'https://picsum.photos/seed/rosas-24-3/600/600', alt: '24 Rosas 3', is_primary: false },
         ]
       },
       {
-        id: 603,
-        name: '50 Rosas',
-        price: 2100,
-        stock: 5,
-        code: 'RAM-VAR-006-50',
+        id: 603, name: '50 Rosas', price: 2100, stock: 5, code: 'RAM-VAR-006-50',
         images: [
-          { id: 6031, src: 'https://picsum.photos/seed/rosas-50-1/600/600', alt: '50 Rosas Vista 1', is_primary: true },
-          { id: 6032, src: 'https://picsum.photos/seed/rosas-50-2/600/600', alt: '50 Rosas Vista 2', is_primary: false },
-          { id: 6033, src: 'https://picsum.photos/seed/rosas-50-3/600/600', alt: '50 Rosas Vista 3', is_primary: false },
+          { id: 6031, src: 'https://picsum.photos/seed/rosas-50-1/600/600', alt: '50 Rosas 1', is_primary: true },
+          { id: 6032, src: 'https://picsum.photos/seed/rosas-50-2/600/600', alt: '50 Rosas 2', is_primary: false },
+          { id: 6033, src: 'https://picsum.photos/seed/rosas-50-3/600/600', alt: '50 Rosas 3', is_primary: false },
         ]
       }
     ],
@@ -138,14 +111,14 @@ const initialProducts: Product[] = [
     allow_photo: false
   },
 
-  // 3. Orquídea con Variantes de Varas
+  // --- 3. PRODUCTO CON VARIANTES: ORQUÍDEA (ID 11) ---
   {
     id: 11,
     name: 'Orquídea Real Phalaenopsis',
     slug: 'orquidea-real-varas',
     code: 'PLA-VAR-011',
-    description: 'La reina de las plantas de interior. Nuestra orquídea real se entrega en maceta de cerámica premium. Elige el número de varas florales.',
-    short_description: 'Orquídea premium con opciones de 1, 2 o 3 varas.',
+    description: 'La reina de las plantas de interior. Nuestra orquídea real se entrega en maceta de cerámica premium.',
+    short_description: 'Orquídea premium con opciones de varas.',
     price: 750,
     stock: 20,
     has_variants: true,
@@ -154,45 +127,25 @@ const initialProducts: Product[] = [
     tags: [findTag(4), findTag(7)],
     image: 'https://picsum.photos/seed/orq-real-main/600/600',
     images: [
-      { id: 11001, src: 'https://picsum.photos/seed/orq-real-1/600/600', alt: 'Orquídea Real 1', is_primary: true },
-      { id: 11002, src: 'https://picsum.photos/seed/orq-real-2/600/600', alt: 'Orquídea Real 2', is_primary: false },
-      { id: 11003, src: 'https://picsum.photos/seed/orq-real-3/600/600', alt: 'Orquídea Real 3', is_primary: false },
+      { id: 11001, src: 'https://picsum.photos/seed/orq-real-1/600/600', alt: 'Orquídea 1', is_primary: true },
+      { id: 11002, src: 'https://picsum.photos/seed/orq-real-2/600/600', alt: 'Orquídea 2', is_primary: false },
+      { id: 11003, src: 'https://picsum.photos/seed/orq-real-3/600/600', alt: 'Orquídea 3', is_primary: false },
     ],
     variants: [
       {
-        id: 1101,
-        name: '1 Vara Floral',
-        price: 750,
-        stock: 10,
-        code: 'PLA-VAR-011-1V',
+        id: 1101, name: '1 Vara Floral', price: 750, stock: 10, code: 'PLA-VAR-011-1V',
         images: [
-          { id: 11011, src: 'https://picsum.photos/seed/orq-1v-1/600/600', alt: 'Orquídea 1 vara vista 1', is_primary: true },
-          { id: 11012, src: 'https://picsum.photos/seed/orq-1v-2/600/600', alt: 'Orquídea 1 vara vista 2', is_primary: false },
-          { id: 11013, src: 'https://picsum.photos/seed/orq-1v-3/600/600', alt: 'Orquídea 1 vara vista 3', is_primary: false },
+          { id: 11011, src: 'https://picsum.photos/seed/orq-1v-1/600/600', alt: '1 vara 1', is_primary: true },
+          { id: 11012, src: 'https://picsum.photos/seed/orq-1v-2/600/600', alt: '1 vara 2', is_primary: false },
+          { id: 11013, src: 'https://picsum.photos/seed/orq-1v-3/600/600', alt: '1 vara 3', is_primary: false },
         ]
       },
       {
-        id: 1102,
-        name: '2 Varas Florales',
-        price: 1200,
-        stock: 7,
-        code: 'PLA-VAR-011-2V',
+        id: 1102, name: '2 Varas Florales', price: 1200, stock: 7, code: 'PLA-VAR-011-2V',
         images: [
-          { id: 11021, src: 'https://picsum.photos/seed/orq-2v-1/600/600', alt: 'Orquídea 2 varas vista 1', is_primary: true },
-          { id: 11022, src: 'https://picsum.photos/seed/orq-2v-2/600/600', alt: 'Orquídea 2 varas vista 2', is_primary: false },
-          { id: 11023, src: 'https://picsum.photos/seed/orq-2v-3/600/600', alt: 'Orquídea 2 varas vista 3', is_primary: false },
-        ]
-      },
-      {
-        id: 1103,
-        name: '3 Varas Florales',
-        price: 1750,
-        stock: 3,
-        code: 'PLA-VAR-011-3V',
-        images: [
-          { id: 11031, src: 'https://picsum.photos/seed/orq-3v-1/600/600', alt: 'Orquídea 3 varas vista 1', is_primary: true },
-          { id: 11032, src: 'https://picsum.photos/seed/orq-3v-2/600/600', alt: 'Orquídea 3 varas vista 2', is_primary: false },
-          { id: 11033, src: 'https://picsum.photos/seed/orq-3v-3/600/600', alt: 'Orquídea 3 varas vista 3', is_primary: false },
+          { id: 11021, src: 'https://picsum.photos/seed/orq-2v-1/600/600', alt: '2 varas 1', is_primary: true },
+          { id: 11022, src: 'https://picsum.photos/seed/orq-2v-2/600/600', alt: '2 varas 2', is_primary: false },
+          { id: 11023, src: 'https://picsum.photos/seed/orq-2v-3/600/600', alt: '2 varas 3', is_primary: false },
         ]
       }
     ],
@@ -200,14 +153,14 @@ const initialProducts: Product[] = [
     allow_photo: false
   },
 
-  // 4. Paquete con Variantes de Nivel
+  // --- 4. PRODUCTO CON VARIANTES: PAQUETE (ID 16) ---
   {
     id: 16,
     name: 'Paquete "Sorpresa Perfecta"',
     slug: 'paquete-sorpresa-perfecta',
     code: 'PAQ-VAR-016',
-    description: 'Haz que su día sea inolvidable. Elige el nivel de sorpresa que deseas enviar.',
-    short_description: 'Paquete de regalo escalable con flores y más.',
+    description: 'Haz que su día sea inolvidable. Elige el nivel de sorpresa.',
+    short_description: 'Paquete escalable con flores y más.',
     price: 950,
     stock: 12,
     has_variants: true,
@@ -216,45 +169,25 @@ const initialProducts: Product[] = [
     tags: [findTag(1), findTag(5)],
     image: 'https://picsum.photos/seed/paq-main/600/600',
     images: [
-      { id: 16001, src: 'https://picsum.photos/seed/paq-1/600/600', alt: 'Paquete Sorpresa 1', is_primary: true },
-      { id: 16002, src: 'https://picsum.photos/seed/paq-2/600/600', alt: 'Paquete Sorpresa 2', is_primary: false },
-      { id: 16003, src: 'https://picsum.photos/seed/paq-3/600/600', alt: 'Paquete Sorpresa 3', is_primary: false },
+      { id: 16001, src: 'https://picsum.photos/seed/paq-1/600/600', alt: 'Paquete 1', is_primary: true },
+      { id: 16002, src: 'https://picsum.photos/seed/paq-2/600/600', alt: 'Paquete 2', is_primary: false },
+      { id: 16003, src: 'https://picsum.photos/seed/paq-3/600/600', alt: 'Paquete 3', is_primary: false },
     ],
     variants: [
       {
-        id: 1601,
-        name: 'Básico (Flores + Globo)',
-        price: 950,
-        stock: 10,
-        code: 'PAQ-VAR-016-BA',
+        id: 1601, name: 'Básico (Flores + Globo)', price: 950, stock: 10, code: 'PAQ-VAR-016-BA',
         images: [
-          { id: 16011, src: 'https://picsum.photos/seed/paq-ba-1/600/600', alt: 'Nivel Básico 1', is_primary: true },
-          { id: 16012, src: 'https://picsum.photos/seed/paq-ba-2/600/600', alt: 'Nivel Básico 2', is_primary: false },
-          { id: 16013, src: 'https://picsum.photos/seed/paq-ba-3/600/600', alt: 'Nivel Básico 3', is_primary: false },
+          { id: 16011, src: 'https://picsum.photos/seed/paq-ba-1/600/600', alt: 'Básico 1', is_primary: true },
+          { id: 16012, src: 'https://picsum.photos/seed/paq-ba-2/600/600', alt: 'Básico 2', is_primary: false },
+          { id: 16013, src: 'https://picsum.photos/seed/paq-ba-3/600/600', alt: 'Básico 3', is_primary: false },
         ]
       },
       {
-        id: 1602,
-        name: 'Plus (Flores + Globo + Chocolates)',
-        price: 1350,
-        stock: 8,
-        code: 'PAQ-VAR-016-PL',
+        id: 1602, name: 'Plus (Flores + Globo + Choc)', price: 1350, stock: 8, code: 'PAQ-VAR-016-PL',
         images: [
-          { id: 16021, src: 'https://picsum.photos/seed/paq-pl-1/600/600', alt: 'Nivel Plus 1', is_primary: true },
-          { id: 16022, src: 'https://picsum.photos/seed/paq-pl-2/600/600', alt: 'Nivel Plus 2', is_primary: false },
-          { id: 16023, src: 'https://picsum.photos/seed/paq-pl-3/600/600', alt: 'Nivel Plus 3', is_primary: false },
-        ]
-      },
-      {
-        id: 1603,
-        name: 'Premium (Flores + Globo + Peluche)',
-        price: 1800,
-        stock: 5,
-        code: 'PAQ-VAR-016-PR',
-        images: [
-          { id: 16031, src: 'https://picsum.photos/seed/paq-pr-1/600/600', alt: 'Nivel Premium 1', is_primary: true },
-          { id: 16032, src: 'https://picsum.photos/seed/paq-pr-2/600/600', alt: 'Nivel Premium 2', is_primary: false },
-          { id: 16033, src: 'https://picsum.photos/seed/paq-pr-3/600/600', alt: 'Nivel Premium 3', is_primary: false },
+          { id: 16021, src: 'https://picsum.photos/seed/paq-pl-1/600/600', alt: 'Plus 1', is_primary: true },
+          { id: 16022, src: 'https://picsum.photos/seed/paq-pl-2/600/600', alt: 'Plus 2', is_primary: false },
+          { id: 16023, src: 'https://picsum.photos/seed/paq-pl-3/600/600', alt: 'Plus 3', is_primary: false },
         ]
       }
     ],
@@ -262,13 +195,13 @@ const initialProducts: Product[] = [
     allow_photo: false
   },
 
-  // 5. Peluche con Variantes de Tamaño
+  // --- 5. PRODUCTO CON VARIANTES: OSO (ID 21) ---
   {
     id: 21,
     name: 'Oso de Felpa Abrazable',
-    slug: 'oso-felpa-abrazable-variantes',
+    slug: 'oso-felpa-abrazable',
     code: 'COM-VAR-021',
-    description: 'El compañero perfecto para cualquier regalo. Disponible en tres tamaños para dar el abrazo más tierno.',
+    description: 'El compañero perfecto para cualquier regalo.',
     short_description: 'Peluche de oso suave en 3 tamaños.',
     price: 350,
     stock: 40,
@@ -278,943 +211,488 @@ const initialProducts: Product[] = [
     tags: [findTag(1)],
     image: 'https://picsum.photos/seed/bear-var-main/600/600',
     images: [
-      { id: 21001, src: 'https://picsum.photos/seed/bear-var-1/600/600', alt: 'Oso Peluche 1', is_primary: true },
-      { id: 21002, src: 'https://picsum.photos/seed/bear-var-2/600/600', alt: 'Oso Peluche 2', is_primary: false },
-      { id: 21003, src: 'https://picsum.photos/seed/bear-var-3/600/600', alt: 'Oso Peluche 3', is_primary: false },
+      { id: 21001, src: 'https://picsum.photos/seed/bear-var-1/600/600', alt: 'Oso 1', is_primary: true },
+      { id: 21002, src: 'https://picsum.photos/seed/bear-var-2/600/600', alt: 'Oso 2', is_primary: false },
+      { id: 21003, src: 'https://picsum.photos/seed/bear-var-3/600/600', alt: 'Oso 3', is_primary: false },
     ],
     variants: [
       {
-        id: 2101,
-        name: 'Pequeño (30cm)',
-        price: 350,
-        stock: 20,
-        code: 'COM-VAR-021-30',
+        id: 2101, name: 'Pequeño (30cm)', price: 350, stock: 20, code: 'COM-VAR-021-30',
         images: [
-          { id: 21011, src: 'https://picsum.photos/seed/bear-30-1/600/600', alt: 'Oso 30cm vista 1', is_primary: true },
-          { id: 21012, src: 'https://picsum.photos/seed/bear-30-2/600/600', alt: 'Oso 30cm vista 2', is_primary: false },
-          { id: 21013, src: 'https://picsum.photos/seed/bear-30-3/600/600', alt: 'Oso 30cm vista 3', is_primary: false },
+          { id: 21011, src: 'https://picsum.photos/seed/bear-30-1/600/600', alt: 'Pequeño 1', is_primary: true },
+          { id: 21012, src: 'https://picsum.photos/seed/bear-30-2/600/600', alt: 'Pequeño 2', is_primary: false },
+          { id: 21013, src: 'https://picsum.photos/seed/bear-30-3/600/600', alt: 'Pequeño 3', is_primary: false },
         ]
       },
       {
-        id: 2102,
-        name: 'Mediano (60cm)',
-        price: 750,
-        stock: 15,
-        code: 'COM-VAR-021-60',
+        id: 2102, name: 'Mediano (60cm)', price: 750, stock: 15, code: 'COM-VAR-021-60',
         images: [
-          { id: 21021, src: 'https://picsum.photos/seed/bear-60-1/600/600', alt: 'Oso 60cm vista 1', is_primary: true },
-          { id: 21022, src: 'https://picsum.photos/seed/bear-60-2/600/600', alt: 'Oso 60cm vista 2', is_primary: false },
-          { id: 21023, src: 'https://picsum.photos/seed/bear-60-3/600/600', alt: 'Oso 60cm vista 3', is_primary: false },
-        ]
-      },
-      {
-        id: 2103,
-        name: 'Gigante (100cm)',
-        price: 1400,
-        stock: 5,
-        code: 'COM-VAR-021-100',
-        images: [
-          { id: 21031, src: 'https://picsum.photos/seed/bear-100-1/600/600', alt: 'Oso 100cm vista 1', is_primary: true },
-          { id: 21032, src: 'https://picsum.photos/seed/bear-100-2/600/600', alt: 'Oso 100cm vista 2', is_primary: false },
-          { id: 21033, src: 'https://picsum.photos/seed/bear-100-3/600/600', alt: 'Oso 100cm vista 3', is_primary: false },
+          { id: 21021, src: 'https://picsum.photos/seed/bear-60-1/600/600', alt: 'Mediano 1', is_primary: true },
+          { id: 21022, src: 'https://picsum.photos/seed/bear-60-2/600/600', alt: 'Mediano 2', is_primary: false },
+          { id: 21023, src: 'https://picsum.photos/seed/bear-60-3/600/600', alt: 'Mediano 3', is_primary: false },
         ]
       }
     ],
-    occasions: [findOcc(1), findOcc(3), findOcc(5)],
+    occasions: [findOcc(1)],
     allow_photo: false
   },
 
-  // --- RESTO DEL CATÁLOGO (Sin variantes, 40 productos restantes) ---
-
-  // Arreglos Florales (4 adicionales para completar 5)
+  // --- ARREGLOS FLORALES (4 más) ---
   {
-    id: 2,
-    name: 'Caja Corazón de Girasoles',
-    slug: 'caja-corazon-girasoles',
-    code: 'ARR-GIR-002',
-    description: 'Un detalle lleno de luz. Caja en forma de corazón con girasoles frescos y follaje decorativo.',
-    short_description: 'Girasoles en caja de corazón.',
-    price: 850,
-    stock: 15,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(1),
-    tags: [findTag(2)],
+    id: 2, name: 'Caja Corazón de Girasoles', slug: 'caja-corazon-girasoles', code: 'ARR-GIR-002',
+    description: 'Caja en forma de corazón con girasoles frescos.', price: 850, stock: 15, has_variants: false, status: 'publicado', category: findCat(1), tags: [findTag(2)],
     image: 'https://picsum.photos/seed/gir1/600/600',
     images: [
       { id: 104, src: 'https://picsum.photos/seed/gir1/600/600', alt: 'Girasoles 1', is_primary: true },
       { id: 105, src: 'https://picsum.photos/seed/gir2/600/600', alt: 'Girasoles 2', is_primary: false },
       { id: 106, src: 'https://picsum.photos/seed/gir3/600/600', alt: 'Girasoles 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(1), findOcc(3)],
-    allow_photo: true,
-    photo_price: 50,
+    variants: [], occasions: [findOcc(1)], allow_photo: true, photo_price: 50
   },
   {
-    id: 3,
-    name: 'Arreglo Exótico Tropical',
-    slug: 'arreglo-exotico-tropical',
-    code: 'ARR-TRO-003',
-    description: 'Aves del paraíso y anturios combinados en un diseño arquitectónico único.',
-    short_description: 'Diseño tropical vanguardista.',
-    price: 1200,
-    stock: 8,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(1),
-    tags: [findTag(5)],
+    id: 3, name: 'Arreglo Exótico Tropical', slug: 'arreglo-exotico-tropical', code: 'ARR-TRO-003',
+    description: 'Aves del paraíso y anturios únicos.', price: 1200, stock: 8, has_variants: false, status: 'publicado', category: findCat(1), tags: [findTag(5)],
     image: 'https://picsum.photos/seed/tro1/600/600',
     images: [
       { id: 107, src: 'https://picsum.photos/seed/tro1/600/600', alt: 'Tropical 1', is_primary: true },
       { id: 108, src: 'https://picsum.photos/seed/tro2/600/600', alt: 'Tropical 2', is_primary: false },
       { id: 109, src: 'https://picsum.photos/seed/tro3/600/600', alt: 'Tropical 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(5), findOcc(6)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(5)], allow_photo: false
   },
   {
-    id: 4,
-    name: 'Canasta Silvestre de Campo',
-    slug: 'canasta-silvestre-campo',
-    code: 'ARR-CAM-004',
-    description: 'Flores mixtas de temporada con un toque rústico en canasta de mimbre hecha a mano.',
-    short_description: 'Estilo campestre y natural.',
-    price: 750,
-    stock: 20,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(1),
-    tags: [findTag(6)],
+    id: 4, name: 'Canasta Silvestre', slug: 'canasta-silvestre', code: 'ARR-CAM-004',
+    description: 'Flores mixtas de temporada rústicas.', price: 750, stock: 20, has_variants: false, status: 'publicado', category: findCat(1), tags: [findTag(6)],
     image: 'https://picsum.photos/seed/cam1/600/600',
     images: [
-      { id: 110, src: 'https://picsum.photos/seed/cam1/600/600', alt: 'Campo 1', is_primary: true },
-      { id: 111, src: 'https://picsum.photos/seed/cam2/600/600', alt: 'Campo 2', is_primary: false },
-      { id: 112, src: 'https://picsum.photos/seed/cam3/600/600', alt: 'Campo 3', is_primary: false },
+      { id: 110, src: 'https://picsum.photos/seed/cam1/600/600', alt: 'Silvestre 1', is_primary: true },
+      { id: 111, src: 'https://picsum.photos/seed/cam2/600/600', alt: 'Silvestre 2', is_primary: false },
+      { id: 112, src: 'https://picsum.photos/seed/cam3/600/600', alt: 'Silvestre 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(1)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(1)], allow_photo: false
   },
   {
-    id: 5,
-    name: 'Arreglo Zen de Lirios',
-    slug: 'arreglo-zen-lirios',
-    code: 'ARR-ZEN-005',
-    description: 'Minimalismo y paz. Lirios blancos sobre base de piedra y bambú.',
-    short_description: 'Arreglo minimalista de lirios.',
-    price: 950,
-    stock: 12,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(1),
-    tags: [findTag(4)],
+    id: 5, name: 'Arreglo Zen de Lirios', slug: 'arreglo-zen-lirios', code: 'ARR-ZEN-005',
+    description: 'Lirios blancos sobre base de piedra.', price: 950, stock: 12, has_variants: false, status: 'publicado', category: findCat(1), tags: [findTag(4)],
     image: 'https://picsum.photos/seed/zen1/600/600',
     images: [
       { id: 113, src: 'https://picsum.photos/seed/zen1/600/600', alt: 'Zen 1', is_primary: true },
       { id: 114, src: 'https://picsum.photos/seed/zen2/600/600', alt: 'Zen 2', is_primary: false },
       { id: 115, src: 'https://picsum.photos/seed/zen3/600/600', alt: 'Zen 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(6), findOcc(2)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(6)], allow_photo: false
   },
 
-  // Ramos Florales (4 adicionales)
+  // --- RAMOS (4 más) ---
   {
-    id: 7,
-    name: 'Ramo de Tulipanes Arcoíris',
-    slug: 'ramo-tulipanes-arcoiris',
-    code: 'RAM-TUL-002',
-    description: 'Mezcla de tulipanes de colores vibrantes para alegrar cualquier día.',
-    short_description: 'Tulipanes de colores mixtos.',
-    price: 980,
-    stock: 15,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(2),
-    tags: [findTag(2)],
+    id: 7, name: 'Ramo Tulipanes Arcoíris', slug: 'ramo-tulipanes-arcoiris', code: 'RAM-TUL-007',
+    description: 'Vibrantes tulipanes de colores.', price: 980, stock: 15, has_variants: false, status: 'publicado', category: findCat(2), tags: [findTag(2)],
     image: 'https://picsum.photos/seed/tulip1/600/600',
     images: [
       { id: 204, src: 'https://picsum.photos/seed/tulip1/600/600', alt: 'Tulipán 1', is_primary: true },
       { id: 205, src: 'https://picsum.photos/seed/tulip2/600/600', alt: 'Tulipán 2', is_primary: false },
       { id: 206, src: 'https://picsum.photos/seed/tulip3/600/600', alt: 'Tulipán 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(1), findOcc(3)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(3)], allow_photo: false
   },
   {
-    id: 8,
-    name: 'Bouquet de Peonías y Hortensias',
-    slug: 'bouquet-peonias-hortensias',
-    code: 'RAM-PEO-003',
-    description: 'Elegancia y suavidad en un bouquet romántico de tonos pastel.',
-    short_description: 'Bouquet romántico pastel.',
-    price: 1350,
-    stock: 5,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(2),
-    tags: [findTag(4)],
+    id: 8, name: 'Bouquet de Peonías', slug: 'bouquet-peonias', code: 'RAM-PEO-008',
+    description: 'Tonos pastel románticos.', price: 1350, stock: 5, has_variants: false, status: 'publicado', category: findCat(2), tags: [findTag(4)],
     image: 'https://picsum.photos/seed/peo1/600/600',
     images: [
       { id: 207, src: 'https://picsum.photos/seed/peo1/600/600', alt: 'Peonía 1', is_primary: true },
       { id: 208, src: 'https://picsum.photos/seed/peo2/600/600', alt: 'Peonía 2', is_primary: false },
       { id: 209, src: 'https://picsum.photos/seed/peo3/600/600', alt: 'Peonía 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(2), findOcc(5)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(2)], allow_photo: false
   },
   {
-    id: 9,
-    name: 'Atado de Girasoles y Margaritas',
-    slug: 'atado-girasoles-margaritas',
-    code: 'RAM-GIR-004',
-    description: 'Sencillo pero impactante. Un atado fresco envuelto en papel craft.',
-    short_description: 'Ramo alegre de girasoles.',
-    price: 650,
-    stock: 30,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(2),
-    tags: [findTag(6), findTag(7)],
+    id: 9, name: 'Girasoles y Margaritas', slug: 'girasoles-margaritas', code: 'RAM-GIR-009',
+    description: 'Atado fresco y alegre.', price: 650, stock: 30, has_variants: false, status: 'publicado', category: findCat(2), tags: [findTag(6)],
     image: 'https://picsum.photos/seed/girmar1/600/600',
     images: [
       { id: 210, src: 'https://picsum.photos/seed/girmar1/600/600', alt: 'Girasol 1', is_primary: true },
       { id: 211, src: 'https://picsum.photos/seed/girmar2/600/600', alt: 'Girasol 2', is_primary: false },
       { id: 212, src: 'https://picsum.photos/seed/girmar3/600/600', alt: 'Girasol 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(1), findOcc(4)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(1)], allow_photo: false
   },
   {
-    id: 10,
-    name: 'Ramo de Gerberas Brillantes',
-    slug: 'ramo-gerberas-brillantes',
-    code: 'RAM-GER-005',
-    description: 'Coloridas gerberas para desear un excelente día o pronta recuperación.',
-    short_description: 'Ramo de gerberas multicolor.',
-    price: 580,
-    stock: 20,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(2),
-    tags: [findTag(5)],
+    id: 10, name: 'Gerberas Multicolor', slug: 'gerberas-multicolor', code: 'RAM-GER-010',
+    description: 'Color para un día brillante.', price: 580, stock: 20, has_variants: false, status: 'publicado', category: findCat(2), tags: [findTag(5)],
     image: 'https://picsum.photos/seed/ger1/600/600',
     images: [
       { id: 213, src: 'https://picsum.photos/seed/ger1/600/600', alt: 'Gerbera 1', is_primary: true },
       { id: 214, src: 'https://picsum.photos/seed/ger2/600/600', alt: 'Gerbera 2', is_primary: false },
       { id: 215, src: 'https://picsum.photos/seed/ger3/600/600', alt: 'Gerbera 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(1), findOcc(6)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(1)], allow_photo: false
   },
 
-  // Plantas (4 adicionales)
+  // --- PLANTAS (4 más) ---
   {
-    id: 12,
-    name: 'Planta de Anturio Rojo',
-    slug: 'planta-anturio-rojo',
-    code: 'PLA-ANT-002',
-    description: 'Llamativas hojas rojas que duran meses. Maceta de autor incluida.',
-    short_description: 'Planta de flores rojas.',
-    price: 650,
-    stock: 15,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(3),
-    tags: [findTag(7)],
+    id: 12, name: 'Planta de Anturio', slug: 'planta-anturio', code: 'PLA-ANT-012',
+    description: 'Hojas rojas brillantes.', price: 650, stock: 15, has_variants: false, status: 'publicado', category: findCat(3), tags: [findTag(7)],
     image: 'https://picsum.photos/seed/ant1/600/600',
     images: [
       { id: 304, src: 'https://picsum.photos/seed/ant1/600/600', alt: 'Anturio 1', is_primary: true },
       { id: 305, src: 'https://picsum.photos/seed/ant2/600/600', alt: 'Anturio 2', is_primary: false },
       { id: 306, src: 'https://picsum.photos/seed/ant3/600/600', alt: 'Anturio 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(5), findOcc(1)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(5)], allow_photo: false
   },
   {
-    id: 13,
-    name: 'Jardín de Suculentas',
-    slug: 'jardin-suculentas-artesanal',
-    code: 'PLA-SUC-003',
-    description: 'Combinación de suculentas variadas en base de concreto artesanal.',
-    short_description: 'Mini jardín moderno.',
-    price: 480,
-    stock: 25,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(3),
-    tags: [findTag(5), findTag(6)],
+    id: 13, name: 'Jardín de Suculentas', slug: 'jardin-suculentas', code: 'PLA-SUC-013',
+    description: 'Mini jardín artesanal.', price: 480, stock: 25, has_variants: false, status: 'publicado', category: findCat(3), tags: [findTag(5)],
     image: 'https://picsum.photos/seed/suc1/600/600',
     images: [
       { id: 307, src: 'https://picsum.photos/seed/suc1/600/600', alt: 'Suculenta 1', is_primary: true },
       { id: 308, src: 'https://picsum.photos/seed/suc2/600/600', alt: 'Suculenta 2', is_primary: false },
       { id: 309, src: 'https://picsum.photos/seed/suc3/600/600', alt: 'Suculenta 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(1)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(1)], allow_photo: false
   },
   {
-    id: 14,
-    name: 'Palo de Brasil Decorativo',
-    slug: 'palo-brasil-interior',
-    code: 'PLA-BRA-004',
-    description: 'Planta de interior de fácil cuidado, ideal para dar vida a rincones.',
-    short_description: 'Planta de interior resistente.',
-    price: 720,
-    stock: 10,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(3),
-    tags: [findTag(5)],
+    id: 14, name: 'Palo de Brasil', slug: 'palo-brasil', code: 'PLA-BRA-014',
+    description: 'Planta de interior resistente.', price: 720, stock: 10, has_variants: false, status: 'publicado', category: findCat(3), tags: [findTag(5)],
     image: 'https://picsum.photos/seed/bra1/600/600',
     images: [
       { id: 310, src: 'https://picsum.photos/seed/bra1/600/600', alt: 'Brasil 1', is_primary: true },
       { id: 311, src: 'https://picsum.photos/seed/bra2/600/600', alt: 'Brasil 2', is_primary: false },
       { id: 312, src: 'https://picsum.photos/seed/bra3/600/600', alt: 'Brasil 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(4), findOcc(6)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(4)], allow_photo: false
   },
   {
-    id: 15,
-    name: 'Espatifilo (Cuna de Moisés)',
-    slug: 'espatifilo-cuna-moises',
-    code: 'PLA-ESP-005',
-    description: 'Planta purificadora de aire con elegantes espádices blancos.',
-    short_description: 'Planta purificadora elegante.',
-    price: 550,
-    stock: 18,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(3),
-    tags: [findTag(7)],
+    id: 15, name: 'Cuna de Moisés', slug: 'cuna-moises', code: 'PLA-ESP-015',
+    description: 'Planta purificadora elegante.', price: 550, stock: 18, has_variants: false, status: 'publicado', category: findCat(3), tags: [findTag(7)],
     image: 'https://picsum.photos/seed/esp1/600/600',
     images: [
       { id: 313, src: 'https://picsum.photos/seed/esp1/600/600', alt: 'Espatifilo 1', is_primary: true },
       { id: 314, src: 'https://picsum.photos/seed/esp2/600/600', alt: 'Espatifilo 2', is_primary: false },
       { id: 315, src: 'https://picsum.photos/seed/esp3/600/600', alt: 'Espatifilo 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(6), findOcc(5)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(6)], allow_photo: false
   },
 
-  // Paquetes (4 adicionales)
+  // --- PAQUETES (4 más) ---
   {
-    id: 17,
-    name: 'Paquete "Celebración Especial"',
-    slug: 'paquete-celebracion-especial',
-    code: 'PAQ-CEL-002',
-    description: 'Arreglo de girasoles con una caja de bombones belgas premium.',
-    short_description: 'Girasoles + Chocolates.',
-    price: 1100,
-    stock: 12,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(4),
-    tags: [findTag(7)],
+    id: 17, name: 'Girasoles y Bombones', slug: 'girasoles-bombones', code: 'PAQ-CEL-017',
+    description: 'Girasoles con chocolates belgas.', price: 1100, stock: 12, has_variants: false, status: 'publicado', category: findCat(4), tags: [findTag(7)],
     image: 'https://picsum.photos/seed/pcel1/600/600',
     images: [
-      { id: 404, src: 'https://picsum.photos/seed/pcel1/600/600', alt: 'Celebración 1', is_primary: true },
-      { id: 405, src: 'https://picsum.photos/seed/pcel2/600/600', alt: 'Celebración 2', is_primary: false },
-      { id: 406, src: 'https://picsum.photos/seed/pcel3/600/600', alt: 'Celebración 3', is_primary: false },
+      { id: 404, src: 'https://picsum.photos/seed/pcel1/600/600', alt: 'Girasol Choc 1', is_primary: true },
+      { id: 405, src: 'https://picsum.photos/seed/pcel2/600/600', alt: 'Girasol Choc 2', is_primary: false },
+      { id: 406, src: 'https://picsum.photos/seed/pcel3/600/600', alt: 'Girasol Choc 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(1)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(1)], allow_photo: false
   },
   {
-    id: 18,
-    name: 'Set "Brindis Inolvidable"',
-    slug: 'set-brindis-inolvidable',
-    code: 'PAQ-BRI-003',
-    description: 'Sofisticado ramo de tulipanes con una botella de vino tinto reserva.',
-    short_description: 'Tulipanes + Vino.',
-    price: 1680,
-    stock: 8,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(4),
-    tags: [findTag(4)],
+    id: 18, name: 'Tulipanes y Vino', slug: 'tulipanes-vino', code: 'PAQ-BRI-018',
+    description: 'Sofisticado set de regalo.', price: 1680, stock: 8, has_variants: false, status: 'publicado', category: findCat(4), tags: [findTag(4)],
     image: 'https://picsum.photos/seed/pbri1/600/600',
     images: [
-      { id: 407, src: 'https://picsum.photos/seed/pbri1/600/600', alt: 'Brindis 1', is_primary: true },
-      { id: 408, src: 'https://picsum.photos/seed/pbri2/600/600', alt: 'Brindis 2', is_primary: false },
-      { id: 409, src: 'https://picsum.photos/seed/pbri3/600/600', alt: 'Brindis 3', is_primary: false },
+      { id: 407, src: 'https://picsum.photos/seed/pbri1/600/600', alt: 'Vino 1', is_primary: true },
+      { id: 408, src: 'https://picsum.photos/seed/pbri2/600/600', alt: 'Vino 2', is_primary: false },
+      { id: 409, src: 'https://picsum.photos/seed/pbri3/600/600', alt: 'Vino 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(2)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(2)], allow_photo: false
   },
   {
-    id: 19,
-    name: 'Combo "Felicidad en Globo"',
-    slug: 'combo-felicidad-globo',
-    code: 'PAQ-GLO-004',
-    description: 'Arreglo mixto de temporada con un bouquet de 3 globos de helio.',
-    short_description: 'Arreglo + Globos.',
-    price: 950,
-    stock: 15,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(4),
-    tags: [findTag(5)],
+    id: 19, name: 'Arreglo y Globos', slug: 'arreglo-globos', code: 'PAQ-GLO-019',
+    description: 'Arreglo mixto con globos helio.', price: 950, stock: 15, has_variants: false, status: 'publicado', category: findCat(4), tags: [findTag(5)],
     image: 'https://picsum.photos/seed/pglo1/600/600',
     images: [
       { id: 410, src: 'https://picsum.photos/seed/pglo1/600/600', alt: 'Globo 1', is_primary: true },
       { id: 411, src: 'https://picsum.photos/seed/pglo2/600/600', alt: 'Globo 2', is_primary: false },
       { id: 412, src: 'https://picsum.photos/seed/pglo3/600/600', alt: 'Globo 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(1), findOcc(5)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(1)], allow_photo: false
   },
   {
-    id: 20,
-    name: 'Kit "Nacimiento Dulce"',
-    slug: 'kit-nacimiento-dulce',
-    code: 'PAQ-NAC-005',
-    description: 'Canasta con flores blancas, peluche pequeño y globos de bienvenida.',
-    short_description: 'Kit completo bebé.',
-    price: 1400,
-    stock: 6,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(4),
-    tags: [findTag(2), findTag(7)],
+    id: 20, name: 'Kit Bienvenida Bebé', slug: 'kit-bienvenida-bebe', code: 'PAQ-NAC-020',
+    description: 'Flores, peluche y globos.', price: 1400, stock: 6, has_variants: false, status: 'publicado', category: findCat(4), tags: [findTag(2)],
     image: 'https://picsum.photos/seed/pnac1/600/600',
     images: [
-      { id: 413, src: 'https://picsum.photos/seed/pnac1/600/600', alt: 'Nacimiento 1', is_primary: true },
-      { id: 414, src: 'https://picsum.photos/seed/pnac2/600/600', alt: 'Nacimiento 2', is_primary: false },
-      { id: 415, src: 'https://picsum.photos/seed/pnac3/600/600', alt: 'Nacimiento 3', is_primary: false },
+      { id: 413, src: 'https://picsum.photos/seed/pnac1/600/600', alt: 'Bebé 1', is_primary: true },
+      { id: 414, src: 'https://picsum.photos/seed/pnac2/600/600', alt: 'Bebé 2', is_primary: false },
+      { id: 415, src: 'https://picsum.photos/seed/pnac3/600/600', alt: 'Bebé 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(5)],
-    allow_photo: false,
+    variants: [], occasions: [findOcc(5)], allow_photo: false
   },
 
-  // Peluches (4 adicionales)
+  // --- PELUCHES (4 más) ---
   {
-    id: 22,
-    name: 'Panda Tierno con Corazón',
-    slug: 'panda-tierno-corazon',
-    code: 'COM-PEL-002',
-    description: 'Oso panda de peluche suave con un corazón rojo bordado.',
-    price: 450,
-    stock: 20,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(11),
+    id: 22, name: 'Panda con Corazón', slug: 'panda-corazon', code: 'COM-PEL-022',
+    description: 'Suave panda de peluche.', price: 450, stock: 20, has_variants: false, status: 'publicado', category: findCat(11), tags: [],
     image: 'https://picsum.photos/seed/panda1/600/600',
     images: [
       { id: 1104, src: 'https://picsum.photos/seed/panda1/600/600', alt: 'Panda 1', is_primary: true },
       { id: 1105, src: 'https://picsum.photos/seed/panda2/600/600', alt: 'Panda 2', is_primary: false },
       { id: 1106, src: 'https://picsum.photos/seed/panda3/600/600', alt: 'Panda 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 23,
-    name: 'Conejito de Felpa Blanco',
-    slug: 'conejito-felpa-blanco',
-    code: 'COM-PEL-003',
-    description: 'Suave conejo de peluche color blanco con orejas largas.',
-    price: 380,
-    stock: 15,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(11),
+    id: 23, name: 'Conejito Blanco', slug: 'conejito-blanco', code: 'COM-PEL-023',
+    description: 'Conejo de felpa extra suave.', price: 380, stock: 15, has_variants: false, status: 'publicado', category: findCat(11), tags: [],
     image: 'https://picsum.photos/seed/rabbit1/600/600',
     images: [
       { id: 1107, src: 'https://picsum.photos/seed/rabbit1/600/600', alt: 'Conejo 1', is_primary: true },
       { id: 1108, src: 'https://picsum.photos/seed/rabbit2/600/600', alt: 'Conejo 2', is_primary: false },
       { id: 1109, src: 'https://picsum.photos/seed/rabbit3/600/600', alt: 'Conejo 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 24,
-    name: 'Unicornio Mágico de Colores',
-    slug: 'unicornio-magico',
-    code: 'COM-PEL-004',
-    description: 'Unicornio de peluche con crin de colores y cuerno brillante.',
-    price: 550,
-    stock: 12,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(11),
+    id: 24, name: 'Unicornio Mágico', slug: 'unicornio-magico', code: 'COM-PEL-024',
+    description: 'Colores y brillo.', price: 550, stock: 12, has_variants: false, status: 'publicado', category: findCat(11), tags: [],
     image: 'https://picsum.photos/seed/uni1/600/600',
     images: [
       { id: 1110, src: 'https://picsum.photos/seed/uni1/600/600', alt: 'Uni 1', is_primary: true },
       { id: 1111, src: 'https://picsum.photos/seed/uni2/600/600', alt: 'Uni 2', is_primary: false },
       { id: 1112, src: 'https://picsum.photos/seed/uni3/600/600', alt: 'Uni 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 25,
-    name: 'León de Felpa Valiente',
-    slug: 'leon-felpa-valiente',
-    code: 'COM-PEL-005',
-    description: 'Tierno león de peluche con melena esponjosa.',
-    price: 420,
-    stock: 8,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(11),
+    id: 25, name: 'León Valiente', slug: 'leon-valiente', code: 'COM-PEL-025',
+    description: 'Melena esponjosa.', price: 420, stock: 8, has_variants: false, status: 'publicado', category: findCat(11), tags: [],
     image: 'https://picsum.photos/seed/lion1/600/600',
     images: [
       { id: 1113, src: 'https://picsum.photos/seed/lion1/600/600', alt: 'León 1', is_primary: true },
       { id: 1114, src: 'https://picsum.photos/seed/lion2/600/600', alt: 'León 2', is_primary: false },
       { id: 1115, src: 'https://picsum.photos/seed/lion3/600/600', alt: 'León 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
 
-  // Globos (5 adicionales)
+  // --- GLOBOS (5) ---
   {
-    id: 26,
-    name: 'Bouquet de Globos "Feliz Cumpleaños"',
-    slug: 'bouquet-globos-cumple',
-    code: 'COM-GLO-001',
-    description: 'Set de 5 globos con helio para celebrar un año más.',
-    price: 350,
-    stock: 50,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(12),
+    id: 26, name: 'Bouquet Cumpleaños', slug: 'bouquet-cumple', code: 'COM-GLO-026',
+    description: '5 globos helio.', price: 350, stock: 50, has_variants: false, status: 'publicado', category: findCat(12), tags: [],
     image: 'https://picsum.photos/seed/ball1/600/600',
     images: [
       { id: 1201, src: 'https://picsum.photos/seed/ball1/600/600', alt: 'Globo 1', is_primary: true },
       { id: 1202, src: 'https://picsum.photos/seed/ball2/600/600', alt: 'Globo 2', is_primary: false },
       { id: 1203, src: 'https://picsum.photos/seed/ball3/600/600', alt: 'Globo 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 27,
-    name: 'Globo Gigante de Número',
-    slug: 'globo-gigante-numero',
-    code: 'COM-GLO-002',
-    description: 'Globo metálico de 1 metro de altura. (Indica el número en las notas).',
-    price: 280,
-    stock: 100,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(12),
+    id: 27, name: 'Número Gigante', slug: 'numero-gigante', code: 'COM-GLO-027',
+    description: '1 metro de altura.', price: 280, stock: 100, has_variants: false, status: 'publicado', category: findCat(12), tags: [],
     image: 'https://picsum.photos/seed/num1/600/600',
     images: [
-      { id: 1204, src: 'https://picsum.photos/seed/num1/600/600', alt: 'Número 1', is_primary: true },
-      { id: 1205, src: 'https://picsum.photos/seed/num2/600/600', alt: 'Número 2', is_primary: false },
-      { id: 1206, src: 'https://picsum.photos/seed/num3/600/600', alt: 'Número 3', is_primary: false },
+      { id: 1204, src: 'https://picsum.photos/seed/num1/600/600', alt: 'Num 1', is_primary: true },
+      { id: 1205, src: 'https://picsum.photos/seed/num2/600/600', alt: 'Num 2', is_primary: false },
+      { id: 1206, src: 'https://picsum.photos/seed/num3/600/600', alt: 'Num 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 28,
-    name: 'Globo Metálico "I Love You"',
-    slug: 'globo-metálico-love',
-    code: 'COM-GLO-003',
-    description: 'Globo en forma de corazón con mensaje romántico.',
-    price: 150,
-    stock: 60,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(12),
+    id: 28, name: 'Globo I Love You', slug: 'globo-love', code: 'COM-GLO-028',
+    description: 'Corazón metálico.', price: 150, stock: 60, has_variants: false, status: 'publicado', category: findCat(12), tags: [],
     image: 'https://picsum.photos/seed/love1/600/600',
     images: [
       { id: 1207, src: 'https://picsum.photos/seed/love1/600/600', alt: 'Love 1', is_primary: true },
       { id: 1208, src: 'https://picsum.photos/seed/love2/600/600', alt: 'Love 2', is_primary: false },
       { id: 1209, src: 'https://picsum.photos/seed/love3/600/600', alt: 'Love 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 29,
-    name: 'Set de Globos de Estrellas',
-    slug: 'set-globos-estrellas',
-    code: 'COM-GLO-004',
-    description: '3 globos metálicos en forma de estrella (Dorado, Plata y Azul).',
-    price: 220,
-    stock: 45,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(12),
+    id: 29, name: 'Estrellas Doradas', slug: 'estrellas-doradas', code: 'COM-GLO-029',
+    description: 'Set de 3 estrellas.', price: 220, stock: 45, has_variants: false, status: 'publicado', category: findCat(12), tags: [],
     image: 'https://picsum.photos/seed/star1/600/600',
     images: [
-      { id: 1210, src: 'https://picsum.photos/seed/star1/600/600', alt: 'Estrella 1', is_primary: true },
-      { id: 1211, src: 'https://picsum.photos/seed/star2/600/600', alt: 'Estrella 2', is_primary: false },
-      { id: 1212, src: 'https://picsum.photos/seed/star3/600/600', alt: 'Estrella 3', is_primary: false },
+      { id: 1210, src: 'https://picsum.photos/seed/star1/600/600', alt: 'Star 1', is_primary: true },
+      { id: 1211, src: 'https://picsum.photos/seed/star2/600/600', alt: 'Star 2', is_primary: false },
+      { id: 1212, src: 'https://picsum.photos/seed/star3/600/600', alt: 'Star 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 30,
-    name: 'Globo de Personaje Animado',
-    slug: 'globo-personaje',
-    code: 'COM-GLO-005',
-    description: 'Globo metálico con personajes infantiles de moda.',
-    price: 180,
-    stock: 30,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(12),
+    id: 30, name: 'Globo Personaje', slug: 'globo-personaje-tv', code: 'COM-GLO-030',
+    description: 'Personaje animado.', price: 180, stock: 30, has_variants: false, status: 'publicado', category: findCat(12), tags: [],
     image: 'https://picsum.photos/seed/char1/600/600',
     images: [
       { id: 1213, src: 'https://picsum.photos/seed/char1/600/600', alt: 'Char 1', is_primary: true },
       { id: 1214, src: 'https://picsum.photos/seed/char2/600/600', alt: 'Char 2', is_primary: false },
       { id: 1215, src: 'https://picsum.photos/seed/char3/600/600', alt: 'Char 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
 
-  // Chocolates y Dulces (5 adicionales)
+  // --- CHOCOLATES (5) ---
   {
-    id: 31,
-    name: 'Caja de Trufas de Licor',
-    slug: 'trufas-licor-premium',
-    code: 'COM-CHOC-001',
-    description: 'Trufas artesanales rellenas de Tequila, Mezcal y Brandy.',
-    price: 580,
-    stock: 20,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(13),
+    id: 31, name: 'Trufas de Licor', slug: 'trufas-licor', code: 'COM-CHOC-031',
+    description: 'Artesanales.', price: 580, stock: 20, has_variants: false, status: 'publicado', category: findCat(13), tags: [],
     image: 'https://picsum.photos/seed/trufa1/600/600',
     images: [
       { id: 1301, src: 'https://picsum.photos/seed/trufa1/600/600', alt: 'Trufa 1', is_primary: true },
       { id: 1302, src: 'https://picsum.photos/seed/trufa2/600/600', alt: 'Trufa 2', is_primary: false },
       { id: 1303, src: 'https://picsum.photos/seed/trufa3/600/600', alt: 'Trufa 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 32,
-    name: 'Bombones Suizos de Avellana',
-    slug: 'bombones-suizos-avellana',
-    code: 'COM-CHOC-002',
-    description: 'Caja de 12 bombones de chocolate con leche y centro cremoso.',
-    price: 420,
-    stock: 35,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(13),
+    id: 32, name: 'Bombones Suizos', slug: 'bombones-suizos', code: 'COM-CHOC-032',
+    description: 'Chocolate con leche.', price: 420, stock: 35, has_variants: false, status: 'publicado', category: findCat(13), tags: [],
     image: 'https://picsum.photos/seed/choc1/600/600',
     images: [
       { id: 1304, src: 'https://picsum.photos/seed/choc1/600/600', alt: 'Choc 1', is_primary: true },
       { id: 1305, src: 'https://picsum.photos/seed/choc2/600/600', alt: 'Choc 2', is_primary: false },
       { id: 1306, src: 'https://picsum.photos/seed/choc3/600/600', alt: 'Choc 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 33,
-    name: 'Barra de Chocolate Artesanal',
-    slug: 'barra-choc-artesanal',
-    code: 'COM-CHOC-003',
-    description: 'Chocolate oscuro 70% cacao con escamas de sal marina.',
-    price: 180,
-    stock: 50,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(13),
+    id: 33, name: 'Barra Artesanal', slug: 'barra-artesanal', code: 'COM-CHOC-033',
+    description: '70% cacao.', price: 180, stock: 50, has_variants: false, status: 'publicado', category: findCat(13), tags: [],
     image: 'https://picsum.photos/seed/bar1/600/600',
     images: [
       { id: 1307, src: 'https://picsum.photos/seed/bar1/600/600', alt: 'Barra 1', is_primary: true },
       { id: 1308, src: 'https://picsum.photos/seed/bar2/600/600', alt: 'Barra 2', is_primary: false },
       { id: 1309, src: 'https://picsum.photos/seed/bar3/600/600', alt: 'Barra 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 34,
-    name: 'Macarrones Franceses (Set de 8)',
-    slug: 'macarrones-franceses-regalo',
-    code: 'COM-CHOC-004',
-    description: 'Surtido de 8 macarrones de sabores clásicos en caja decorativa.',
-    price: 390,
-    stock: 12,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(13),
+    id: 34, name: 'Macarrones Franceses', slug: 'macarrones-franceses', code: 'COM-CHOC-034',
+    description: 'Set de 8.', price: 390, stock: 12, has_variants: false, status: 'publicado', category: findCat(13), tags: [],
     image: 'https://picsum.photos/seed/mac1/600/600',
     images: [
       { id: 1310, src: 'https://picsum.photos/seed/mac1/600/600', alt: 'Mac 1', is_primary: true },
       { id: 1311, src: 'https://picsum.photos/seed/mac2/600/600', alt: 'Mac 2', is_primary: false },
       { id: 1312, src: 'https://picsum.photos/seed/mac3/600/600', alt: 'Mac 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 35,
-    name: 'Canasta de Dulces Mexicanos',
-    slug: 'canasta-dulces-mexicanos',
-    code: 'COM-CHOC-005',
-    description: 'Selección de dulces tradicionales: cajeta, obleas y cocadas.',
-    price: 480,
-    stock: 15,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(13),
+    id: 35, name: 'Dulces Mexicanos', slug: 'dulces-mexicanos', code: 'COM-CHOC-035',
+    description: 'Tradicionales.', price: 480, stock: 15, has_variants: false, status: 'publicado', category: findCat(13), tags: [],
     image: 'https://picsum.photos/seed/mex1/600/600',
     images: [
       { id: 1313, src: 'https://picsum.photos/seed/mex1/600/600', alt: 'Mex 1', is_primary: true },
       { id: 1314, src: 'https://picsum.photos/seed/mex2/600/600', alt: 'Mex 2', is_primary: false },
       { id: 1315, src: 'https://picsum.photos/seed/mex3/600/600', alt: 'Mex 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
 
-  // Vinos y Licores (5 adicionales)
+  // --- VINOS (5) ---
   {
-    id: 36,
-    name: 'Tequila Reposado Reserva',
-    slug: 'tequila-reposado-reserva',
-    code: 'COM-VIN-001',
-    description: 'Tequila artesanal 100% agave azul, reposado en barricas de roble.',
-    price: 1100,
-    stock: 10,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(14),
+    id: 36, name: 'Tequila Reposado', slug: 'tequila-reposado', code: 'COM-VIN-036',
+    description: 'Reserva especial.', price: 1100, stock: 10, has_variants: false, status: 'publicado', category: findCat(14), tags: [],
     image: 'https://picsum.photos/seed/teq1/600/600',
     images: [
       { id: 1401, src: 'https://picsum.photos/seed/teq1/600/600', alt: 'Teq 1', is_primary: true },
       { id: 1402, src: 'https://picsum.photos/seed/teq2/600/600', alt: 'Teq 2', is_primary: false },
       { id: 1403, src: 'https://picsum.photos/seed/teq3/600/600', alt: 'Teq 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 37,
-    name: 'Mezcal Artesanal de Oaxaca',
-    slug: 'mezcal-artesanal-oaxaca',
-    code: 'COM-VIN-002',
-    description: 'Mezcal joven con notas ahumadas, botella grabada a mano.',
-    price: 950,
-    stock: 8,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(14),
+    id: 37, name: 'Mezcal Joven', slug: 'mezcal-joven', code: 'COM-VIN-037',
+    description: 'Artesanal.', price: 950, stock: 8, has_variants: false, status: 'publicado', category: findCat(14), tags: [],
     image: 'https://picsum.photos/seed/mez1/600/600',
     images: [
       { id: 1404, src: 'https://picsum.photos/seed/mez1/600/600', alt: 'Mez 1', is_primary: true },
       { id: 1405, src: 'https://picsum.photos/seed/mez2/600/600', alt: 'Mez 2', is_primary: false },
       { id: 1406, src: 'https://picsum.photos/seed/mez3/600/600', alt: 'Mez 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 38,
-    name: 'Vino Rosado Espumoso',
-    slug: 'vino-rosado-espumoso',
-    code: 'COM-VIN-003',
-    description: 'Vino burbujeante ideal para acompañar arreglos de flores rosas.',
-    price: 680,
-    stock: 15,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(14),
+    id: 38, name: 'Vino Rosado', slug: 'vino-rosado', code: 'COM-VIN-038',
+    description: 'Espumoso.', price: 680, stock: 15, has_variants: false, status: 'publicado', category: findCat(14), tags: [],
     image: 'https://picsum.photos/seed/ros1/600/600',
     images: [
       { id: 1407, src: 'https://picsum.photos/seed/ros1/600/600', alt: 'Ros 1', is_primary: true },
       { id: 1408, src: 'https://picsum.photos/seed/ros2/600/600', alt: 'Ros 2', is_primary: false },
       { id: 1409, src: 'https://picsum.photos/seed/ros3/600/600', alt: 'Ros 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 39,
-    name: 'Botella de Champagne Brut',
-    slug: 'champagne-brut-premium',
-    code: 'COM-VIN-004',
-    description: 'Champagne francés clásico para celebraciones inolvidables.',
-    price: 1850,
-    stock: 5,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(14),
+    id: 39, name: 'Champagne Brut', slug: 'champagne-brut', code: 'COM-VIN-039',
+    description: 'Premium.', price: 1850, stock: 5, has_variants: false, status: 'publicado', category: findCat(14), tags: [],
     image: 'https://picsum.photos/seed/cha1/600/600',
     images: [
       { id: 1410, src: 'https://picsum.photos/seed/cha1/600/600', alt: 'Cha 1', is_primary: true },
       { id: 1411, src: 'https://picsum.photos/seed/cha2/600/600', alt: 'Cha 2', is_primary: false },
       { id: 1412, src: 'https://picsum.photos/seed/cha3/600/600', alt: 'Cha 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 40,
-    name: 'Vino Tinto Cabernet Sauvignon',
-    slug: 'vino-tinto-cabernet',
-    code: 'COM-VIN-005',
-    description: 'Vino tinto con cuerpo, perfecto para cenas románticas.',
-    price: 540,
-    stock: 25,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(14),
+    id: 40, name: 'Vino Tinto', slug: 'vino-tinto', code: 'COM-VIN-040',
+    description: 'Reserva.', price: 540, stock: 25, has_variants: false, status: 'publicado', category: findCat(14), tags: [],
     image: 'https://picsum.photos/seed/tin1/600/600',
     images: [
       { id: 1413, src: 'https://picsum.photos/seed/tin1/600/600', alt: 'Tin 1', is_primary: true },
       { id: 1414, src: 'https://picsum.photos/seed/tin2/600/600', alt: 'Tin 2', is_primary: false },
       { id: 1415, src: 'https://picsum.photos/seed/tin3/600/600', alt: 'Tin 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
 
-  // Cajas Decorativas (5 adicionales)
+  // --- CAJAS (5) ---
   {
-    id: 41,
-    name: 'Caja Circular de Terciopelo Rosa',
-    slug: 'caja-circular-terciopelo',
-    code: 'COM-CAJA-001',
-    description: 'Elegante caja redonda forrada en terciopelo rosa pastel.',
-    price: 450,
-    stock: 20,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(15),
+    id: 41, name: 'Caja Terciopelo', slug: 'caja-terciopelo', code: 'COM-CAJA-041',
+    description: 'Rosa pastel.', price: 450, stock: 20, has_variants: false, status: 'publicado', category: findCat(15), tags: [],
     image: 'https://picsum.photos/seed/crosa1/600/600',
     images: [
       { id: 1501, src: 'https://picsum.photos/seed/crosa1/600/600', alt: 'Caja 1', is_primary: true },
       { id: 1502, src: 'https://picsum.photos/seed/crosa2/600/600', alt: 'Caja 2', is_primary: false },
       { id: 1503, src: 'https://picsum.photos/seed/crosa3/600/600', alt: 'Caja 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 42,
-    name: 'Caja de Madera Rústica Grabada',
-    slug: 'caja-madera-grabada',
-    code: 'COM-CAJA-002',
-    description: 'Caja artesanal de madera de pino con el logotipo grabado.',
-    price: 320,
-    stock: 30,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(15),
+    id: 42, name: 'Caja Madera', slug: 'caja-madera', code: 'COM-CAJA-042',
+    description: 'Rústica.', price: 320, stock: 30, has_variants: false, status: 'publicado', category: findCat(15), tags: [],
     image: 'https://picsum.photos/seed/cmad1/600/600',
     images: [
       { id: 1504, src: 'https://picsum.photos/seed/cmad1/600/600', alt: 'Madera 1', is_primary: true },
       { id: 1505, src: 'https://picsum.photos/seed/cmad2/600/600', alt: 'Madera 2', is_primary: false },
       { id: 1506, src: 'https://picsum.photos/seed/cmad3/600/600', alt: 'Madera 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 43,
-    name: 'Caja de Lujo Dorada',
-    slug: 'caja-lujo-dorada',
-    code: 'COM-CAJA-003',
-    description: 'Presentación premium con acabado metálico dorado espejo.',
-    price: 550,
-    stock: 10,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(15),
+    id: 43, name: 'Caja Dorada', slug: 'caja-dorada', code: 'COM-CAJA-043',
+    description: 'Lujo espejo.', price: 550, stock: 10, has_variants: false, status: 'publicado', category: findCat(15), tags: [],
     image: 'https://picsum.photos/seed/cgold1/600/600',
     images: [
       { id: 1507, src: 'https://picsum.photos/seed/cgold1/600/600', alt: 'Gold 1', is_primary: true },
       { id: 1508, src: 'https://picsum.photos/seed/cgold2/600/600', alt: 'Gold 2', is_primary: false },
       { id: 1509, src: 'https://picsum.photos/seed/cgold3/600/600', alt: 'Gold 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 44,
-    name: 'Caja Hexagonal Negra Mate',
-    slug: 'caja-hexagonal-negra',
-    code: 'COM-CAJA-004',
-    description: 'Diseño moderno y minimalista en forma hexagonal, acabado mate.',
-    price: 380,
-    stock: 15,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(15),
+    id: 44, name: 'Caja Hexagonal', slug: 'caja-hexagonal', code: 'COM-CAJA-044',
+    description: 'Negro mate.', price: 380, stock: 15, has_variants: false, status: 'publicado', category: findCat(15), tags: [],
     image: 'https://picsum.photos/seed/chex1/600/600',
     images: [
       { id: 1510, src: 'https://picsum.photos/seed/chex1/600/600', alt: 'Hex 1', is_primary: true },
       { id: 1511, src: 'https://picsum.photos/seed/chex2/600/600', alt: 'Hex 2', is_primary: false },
       { id: 1512, src: 'https://picsum.photos/seed/chex3/600/600', alt: 'Hex 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   },
   {
-    id: 45,
-    name: 'Caja Vintage de Sombrerero',
-    slug: 'caja-sombrerero-vintage',
-    code: 'COM-CAJA-005',
-    description: 'Estilo clásico inspirado en las florerías europeas antiguas.',
-    price: 520,
-    stock: 12,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(15),
+    id: 45, name: 'Caja Vintage', slug: 'caja-vintage', code: 'COM-CAJA-045',
+    description: 'Estilo europeo.', price: 520, stock: 12, has_variants: false, status: 'publicado', category: findCat(15), tags: [],
     image: 'https://picsum.photos/seed/cvin1/600/600',
     images: [
       { id: 1513, src: 'https://picsum.photos/seed/cvin1/600/600', alt: 'Vin 1', is_primary: true },
       { id: 1514, src: 'https://picsum.photos/seed/cvin2/600/600', alt: 'Vin 2', is_primary: false },
       { id: 1515, src: 'https://picsum.photos/seed/cvin3/600/600', alt: 'Vin 3', is_primary: false },
     ],
-    variants: [],
-    tags: [],
-    occasions: []
+    variants: [], occasions: [], allow_photo: false
   }
 ].map(p => ({ 
     ...p, 
@@ -1224,7 +702,7 @@ const initialProducts: Product[] = [
 }));
 
 const globalForProducts = global as unknown as { allProducts: Product[] };
-export let allProducts = globalForProducts.allProducts || initialProducts;
+export const allProducts = globalForProducts.allProducts || initialProducts;
 
 if (process.env.NODE_ENV !== 'production') {
   globalForProducts.allProducts = allProducts;
