@@ -425,6 +425,7 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
             <DialogContent 
                 className="max-w-6xl w-[95vw] p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl"
                 onPointerDownOutside={(e) => e.preventDefault()}
+                hideCloseButton={true}
             >
                  <DialogHeader className="sr-only">
                     <DialogTitle>{detailedProduct?.name || 'Vista Rápida'}</DialogTitle>
@@ -548,6 +549,16 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                         </Button>
                     </div>
                 )}
+                
+                {/* Manual Close Button */}
+                <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={() => onOpenChange(false)}
+                    className="absolute right-6 top-6 rounded-full text-muted-foreground hover:text-primary hover:bg-muted transition-all h-10 w-10 z-50"
+                >
+                    <X className="h-6 w-6" />
+                </Button>
             </DialogContent>
 
             <DeliveryDateModal 

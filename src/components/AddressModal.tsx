@@ -106,7 +106,10 @@ export function AddressModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-background">
+            <DialogContent 
+                className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-background"
+                hideCloseButton={true}
+            >
                 <DialogHeader className="p-8 pb-4 text-center relative border-b border-border/50">
                     {view === 'form' && addresses.length > 0 && (
                         <Button 
