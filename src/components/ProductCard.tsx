@@ -160,28 +160,28 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
         onContextMenu={(e) => e.preventDefault()}
     >
         {/* Top Badges and Media */}
-        <div className="relative h-72 overflow-hidden">
+        <div className="relative h-64 md:h-72 overflow-hidden">
             {renderTag()}
 
             {/* Heart Button - Top Right - Always Visible */}
             <button 
                 onClick={handleWishlistToggle}
                 className={cn(
-                    "absolute top-4 right-4 z-20 w-10 h-10 bg-white dark:bg-zinc-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 group/heart",
+                    "absolute top-4 right-4 z-20 w-9 h-9 md:w-10 md:h-10 bg-white/90 dark:bg-zinc-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 group/heart",
                     isProductInWishlist ? "text-primary" : "text-slate-800 dark:text-slate-200"
                 )}
                 aria-label="Añadir a favoritos"
             >
-                <Heart className={cn("h-5 w-5 transition-colors", isProductInWishlist && "fill-current")} />
+                <Heart className={cn("h-4 w-4 md:h-5 md:w-5 transition-colors", isProductInWishlist && "fill-current")} />
             </button>
 
             {/* Quick View Button - Bottom Right of Image - Hover Only */}
             <button 
                 onClick={handleQuickViewClick}
-                className="absolute bottom-4 right-4 z-20 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 shadow-2xl hover:bg-[#e6296c]"
+                className="absolute bottom-4 right-4 z-20 w-10 h-10 md:w-12 md:h-12 bg-primary text-white rounded-full flex items-center justify-center opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 shadow-2xl hover:bg-[#e6296c]"
                 aria-label="Vista rápida"
             >
-                <Eye className="h-6 w-6" />
+                <Eye className="h-5 w-5 md:h-6 md:w-6" />
             </button>
 
             {/* Product Image */}
@@ -197,33 +197,35 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
         </div>
 
         {/* Info Content */}
-        <CardContent className="p-6 relative flex flex-col flex-grow">
-            <Link href={`/products/${product.slug}`} className="block mb-2 pr-10">
-                <h3 className="font-headline text-2xl font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors duration-200 leading-tight line-clamp-2">
+        <CardContent className="p-4 md:p-6 relative flex flex-col flex-grow">
+            <Link href={`/products/${product.slug}`} className="block mb-2 pr-8 md:pr-10">
+                <h3 className="font-headline text-lg md:text-2xl font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors duration-200 leading-tight line-clamp-2">
                     {product.name}
                 </h3>
             </Link>
 
-            <div className="mt-auto flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-primary tracking-tight font-sans">
-                    ${(salePriceAsNumber || priceAsNumber).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                </span>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-sans">MXN</span>
+            <div className="mt-auto">
                 {hasSale && (
-                    <span className="text-xs text-muted-foreground line-through opacity-50 ml-1">
+                    <div className="text-[10px] md:text-xs font-bold text-slate-400 dark:text-slate-500 line-through mb-0.5 ml-0.5">
                         ${priceAsNumber.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                    </span>
+                    </div>
                 )}
+                <div className="flex items-baseline gap-1.5">
+                    <span className="text-2xl md:text-3xl font-bold text-primary tracking-tight font-sans">
+                        ${(salePriceAsNumber || priceAsNumber).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </span>
+                    <span className="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest font-sans">MXN</span>
+                </div>
             </div>
 
             {/* Add to Cart Button - Bottom Right - Always Visible */}
             <button 
                 onClick={handleAddToCartClick}
                 disabled={isAdding}
-                className="absolute bottom-6 right-6 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-primary/50 disabled:opacity-70 disabled:cursor-not-allowed"
+                className="absolute bottom-4 right-4 md:bottom-6 md:right-6 w-10 h-10 md:w-12 md:h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all duration-300 hover:scale-110 active:scale-95 hover:shadow-primary/50 disabled:opacity-70 disabled:cursor-not-allowed z-20"
                 aria-label="Agregar al carrito"
             >
-                {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShoppingCart className="h-5 w-5" />}
+                {isAdding ? <Loader2 className="h-4 w-4 md:h-5 md:w-5 animate-spin" /> : <ShoppingCart className="h-4 w-4 md:h-5 md:w-5" />}
             </button>
         </CardContent>
     </Card>
