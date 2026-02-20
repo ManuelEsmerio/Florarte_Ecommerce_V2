@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -112,14 +113,14 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                     <CarouselContent className="-ml-4 py-4 px-2">
                         {isLoading ? (
                             Array.from({ length: 4 }).map((_, index) => (
-                               <CarouselItem key={index} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/3">
+                               <CarouselItem key={index} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/2">
                                     <ComplementCardSkeleton />
                                 </CarouselItem>
                             ))
                         ) : (
                             <>
                             {itemsToShow.map((complement) => (
-                               <CarouselItem key={complement.id} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/3">
+                               <CarouselItem key={complement.id} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/2">
                                     <ComplementCard
                                         complement={complement}
                                         onQuickView={() => handleQuickView(complement)}
@@ -128,7 +129,7 @@ export function ComplementSlider({ product, parentCartItemId }: ComplementSlider
                                 </CarouselItem>
                             ))}
                             {hasMoreItems && (
-                                <CarouselItem className="pl-4 basis-full sm:basis-1/2 lg:basis-1/3">
+                                <CarouselItem className="pl-4 basis-full sm:basis-1/2 lg:basis-1/2">
                                     <button 
                                         className="w-full h-full min-h-[350px] rounded-[2rem] border-2 border-dashed border-primary/30 flex flex-col items-center justify-center gap-6 group/more transition-all duration-500 hover:bg-primary/5 hover:border-primary/60 bg-primary/5"
                                         onClick={() => setIsCategoryModalOpen(true)}

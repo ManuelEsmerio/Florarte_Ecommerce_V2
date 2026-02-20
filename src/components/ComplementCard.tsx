@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ export function ComplementCard({ complement, parentCartItemId, onQuickView }: Co
                 ) : isSelected ? (
                     <Check className="h-5 w-5" />
                 ) : (
-                    <Plus className="h-5 w-5" />
+                    <Plus className="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" />
                 )}
             </Button>
         </div>
