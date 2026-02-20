@@ -1,3 +1,4 @@
+
 // src/components/ComplementCategoryModal.tsx
 'use client';
 
@@ -134,6 +135,7 @@ export function ComplementCategoryModal({
       <DialogContent 
         className="max-w-5xl p-0 overflow-hidden border-none shadow-2xl rounded-3xl bg-background dark:bg-[#121212] flex flex-col h-[90vh] md:h-[80vh]"
         onPointerDownOutside={(e) => e.preventDefault()}
+        hideCloseButton={true}
       >
         {/* Header */}
         <DialogHeader className="px-8 py-6 border-b border-gray-200 dark:border-white/5 flex flex-row items-center justify-center relative shrink-0">
@@ -216,7 +218,7 @@ export function ComplementCategoryModal({
                                 key={complement.id}
                                 className="bg-white dark:bg-white/5 rounded-2xl p-4 border border-gray-100 dark:border-white/10 hover:border-primary/50 transition-all flex flex-col group shadow-sm"
                             >
-                                <div className="aspect-square rounded-xl overflow-hidden mb-4 bg-gray-100 dark:bg-gray-800">
+                                <div className="relative aspect-square rounded-xl overflow-hidden mb-4 bg-gray-100 dark:bg-gray-800">
                                     <Image
                                         src={complement.image || '/placehold.webp'}
                                         alt={complement.name}
