@@ -8,7 +8,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Isotype } from './icons/Isotype';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
@@ -47,7 +46,6 @@ const PaymentIcons = () => (
 export function Footer() {
   const currentYear = new Date().getFullYear();
   const pathname = usePathname();
-  const isMobile = useIsMobile();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<NewsletterFormValues>({
@@ -65,10 +63,6 @@ export function Footer() {
     setIsSubmitting(false);
   };
 
-  if (isMobile && pathname !== '/') {
-    return null;
-  }
-
   const legalLinks = [
     { href: '/customer-service', label: 'Atención al Cliente' },
     { href: '/shipping-policy', label: 'Políticas de Envío' },
@@ -80,7 +74,10 @@ export function Footer() {
   ];
 
   return (
-    <footer className="bg-background dark:bg-zinc-950 text-slate-600 dark:text-slate-400 pt-16 pb-8 border-t border-slate-200 dark:border-white/5 font-sans transition-colors duration-300">
+    <footer className={cn(
+      "bg-background dark:bg-zinc-950 text-slate-600 dark:text-slate-400 pt-16 pb-8 border-t border-slate-200 dark:border-white/5 font-sans transition-colors duration-300",
+      pathname !== '/' && "max-md:hidden"
+    )}>
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-16">
           {/* Brand Info */}
