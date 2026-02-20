@@ -238,7 +238,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         </p>
                     </div>
 
-                    {product.specifications && product.specifications.length > 0 && (
+                    {(selectedVariant?.specifications || product.specifications) && (
                         <div className="space-y-3">
                             <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                                 <Palette className="w-4 h-4" /> Especificaciones
@@ -246,7 +246,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                             <div className="border rounded-2xl overflow-hidden">
                                 <Table>
                                     <TableBody>
-                                        {product.specifications.map((spec, i) => (
+                                        {(selectedVariant?.specifications || product.specifications)?.map((spec, i) => (
                                             <TableRow key={i} className="border-b last:border-0">
                                                 <TableCell className="font-bold text-xs bg-muted/30 w-1/3">{spec.key}</TableCell>
                                                 <TableCell className="text-xs">{spec.value}</TableCell>
@@ -282,12 +282,31 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     </TabsList>
                 </div>
                 <TabsContent value="details" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <div className="max-w-2xl">
-                        <h3 className="text-xl font-bold mb-4">Descripción</h3>
-                        <p className="text-sm md:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-                            {product.short_description || product.description?.substring(0, 150) + "..."}
-                        </p>
-                        <FullDetailsSidebar />
+                    <div className="grid md:grid-cols-2 gap-12">
+                        <div className="space-y-6">
+                            <h3 className="text-xl font-bold">Descripción</h3>
+                            <p className="text-sm md:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+                                {product.short_description || product.description?.substring(0, 150) + "..."}
+                            </p>
+                            <FullDetailsSidebar />
+                        </div>
+                        <div className="space-y-6">
+                            <h3 className="text-xl font-bold flex items-center gap-2">
+                                <Palette className="w-5 h-5 text-primary" /> Especificaciones
+                            </h3>
+                            <div className="border rounded-2xl overflow-hidden bg-background">
+                                <Table>
+                                    <TableBody>
+                                        {(selectedVariant?.specifications || product.specifications || []).map((spec, i) => (
+                                            <TableRow key={i} className="border-b last:border-0 hover:bg-transparent">
+                                                <TableCell className="font-bold text-xs bg-muted/20 w-1/3 py-3">{spec.key}</TableCell>
+                                                <TableCell className="text-xs py-3">{spec.value}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </div>
                     </div>
                 </TabsContent>
                 <TabsContent value="shipping" className="mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">

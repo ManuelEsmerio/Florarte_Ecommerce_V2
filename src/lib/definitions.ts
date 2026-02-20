@@ -178,6 +178,15 @@ export interface Product {
 }
 
 /**
+ * Representa una fila enriquecida para las tablas de administración.
+ */
+export type ProductRow = Product & {
+    isVariant: boolean;
+    variantName?: string;
+    variantId?: number;
+};
+
+/**
  * Representa la estructura de un producto tal como se almacena en la base de datos.
  */
 export type DbProduct = {
