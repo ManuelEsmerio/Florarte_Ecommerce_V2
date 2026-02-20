@@ -1,4 +1,3 @@
-
 // src/lib/data/product-data.ts
 import type { Product, ProductCategory, ProductVariant, Tag, Occasion } from "../definitions";
 import { productCategories } from './categories-data';
@@ -237,6 +236,38 @@ const initialProducts: Product[] = [
     tags: [],
     occasions: []
   },
+  {
+    id: 303,
+    name: 'Estuche de Trufas Gourmet Dark',
+    slug: 'trufas-gourmet-dark',
+    code: 'COM-CHO-003',
+    description: 'Selección de 9 trufas de chocolate oscuro 70% cacao con rellenos exóticos como cardamomo y sal de mar.',
+    price: 380,
+    stock: 20,
+    category: findCat(13),
+    image: 'https://picsum.photos/seed/darkchoc/600/600',
+    images: [{id: 3031, src: 'https://picsum.photos/seed/darkchoc/600/600', alt: 'Trufas Dark', is_primary: true}],
+    has_variants: false,
+    status: 'publicado',
+    tags: [],
+    occasions: []
+  },
+  {
+    id: 304,
+    name: 'Caja Corazón con Bombones Surtidos',
+    slug: 'corazon-bombones-surtidos',
+    code: 'COM-CHO-004',
+    description: 'Elegante estuche en forma de corazón con una mezcla de chocolates de leche, blancos y amargos.',
+    price: 290,
+    stock: 35,
+    category: findCat(13),
+    image: 'https://picsum.photos/seed/heartchoc/600/600',
+    images: [{id: 3041, src: 'https://picsum.photos/seed/heartchoc/600/600', alt: 'Corazón Choc', is_primary: true}],
+    has_variants: false,
+    status: 'publicado',
+    tags: [],
+    occasions: []
+  },
 
   // --- Complementos: Vinos y Licores (14) ---
   {
@@ -266,6 +297,72 @@ const initialProducts: Product[] = [
     category: findCat(14),
     image: 'https://picsum.photos/seed/wine2/600/600',
     images: [{id: 4021, src: 'https://picsum.photos/seed/wine2/600/600', alt: 'Champagne Moët', is_primary: true}],
+    has_variants: false,
+    status: 'publicado',
+    tags: [],
+    occasions: []
+  },
+
+  // --- Complementos: Cajas Decorativas (15) ---
+  {
+    id: 501,
+    name: 'Caja de Lujo Dorada',
+    slug: 'caja-lujo-dorada',
+    code: 'COM-CAJ-001',
+    description: 'Caja decorativa con acabado dorado metálico. Ideal para dar una presentación espectacular a tu arreglo.',
+    price: 450,
+    stock: 15,
+    category: findCat(15),
+    image: 'https://picsum.photos/seed/goldbox/600/600',
+    images: [{id: 5011, src: 'https://picsum.photos/seed/goldbox/600/600', alt: 'Caja Dorada', is_primary: true}],
+    has_variants: false,
+    status: 'publicado',
+    tags: [],
+    occasions: []
+  },
+  {
+    id: 502,
+    name: 'Caja Rústica de Madera',
+    slug: 'caja-rustica-madera',
+    code: 'COM-CAJ-002',
+    description: 'Caja artesanal de madera recuperada con acabado natural. Perfecta para un estilo campestre y elegante.',
+    price: 320,
+    stock: 20,
+    category: findCat(15),
+    image: 'https://picsum.photos/seed/woodbox/600/600',
+    images: [{id: 5021, src: 'https://picsum.photos/seed/woodbox/600/600', alt: 'Caja Madera', is_primary: true}],
+    has_variants: false,
+    status: 'publicado',
+    tags: [],
+    occasions: []
+  },
+  {
+    id: 503,
+    name: 'Caja Minimalista Blanca',
+    slug: 'caja-minimalista-blanca',
+    code: 'COM-CAJ-003',
+    description: 'Caja rígida blanca con acabado mate. Simplicidad y elegancia pura para cualquier tipo de flores.',
+    price: 280,
+    stock: 25,
+    category: findCat(15),
+    image: 'https://picsum.photos/seed/whitebox/600/600',
+    images: [{id: 5031, src: 'https://picsum.photos/seed/whitebox/600/600', alt: 'Caja Blanca', is_primary: true}],
+    has_variants: false,
+    status: 'publicado',
+    tags: [],
+    occasions: []
+  },
+  {
+    id: 504,
+    name: 'Caja Premium Terciopelo Negro',
+    slug: 'caja-terciopelo-negro',
+    code: 'COM-CAJ-004',
+    description: 'Exclusiva caja forrada en terciopelo negro con listón de seda. La máxima expresión de sofisticación.',
+    price: 650,
+    stock: 10,
+    category: findCat(15),
+    image: 'https://picsum.photos/seed/velvetbox/600/600',
+    images: [{id: 5041, src: 'https://picsum.photos/seed/velvetbox/600/600', alt: 'Caja Terciopelo', is_primary: true}],
     has_variants: false,
     status: 'publicado',
     tags: [],

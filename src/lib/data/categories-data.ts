@@ -24,6 +24,7 @@ export let productCategories: (ProductCategory & { is_deleted?: boolean, deleted
   // Complementos (Parent ID: 5)
   { id: 11, name: 'Peluches', slug: 'peluches', prefix: 'COM', description: 'Compañeros suaves y tiernos.', image_url: 'images/categories/11/placeholder.webp', parent_id: 5, show_on_home: false },
   { id: 12, name: 'Globos', slug: 'globos', prefix: 'COM', description: 'Un toque festivo para cualquier regalo.', image_url: 'images/categories/12/placeholder.webp', parent_id: 5, show_on_home: false },
-  { id: 13, name: 'Chocolates y Dulces', slug: 'chocolates-dulces', prefix: 'COM', description: 'Endulza su día.', image_url: 'images/categories/13/placeholder.webp', parent_id: 5, show_on_home: false },
-  { id: 14, name: 'Vinos y Licores', slug: 'vinos-licores', prefix: 'COM', description: 'Para un brindis especial.', image_url: 'images/categories/14/placeholder.webp', parent_id: 5, show_on_home: false },
+  { id: 13, name: 'Chocolates y Dulces', slug: 'chocolates-dulces', prefix: 'CHOC', description: 'Endulza su día con lo mejor.', image_url: 'images/categories/13/placeholder.webp', parent_id: 5, show_on_home: false },
+  { id: 14, name: 'Vinos y Licores', slug: 'vinos-licores', prefix: 'VINO', description: 'Para un brindis especial.', image_url: 'images/categories/14/placeholder.webp', parent_id: 5, show_on_home: false },
+  { id: 15, name: 'Cajas Decorativas', slug: 'cajas-decorativas', prefix: 'CAJA', description: 'Presentación de lujo para tu regalo.', image_url: 'images/categories/15/placeholder.webp', parent_id: 5, show_on_home: false },
 ];
