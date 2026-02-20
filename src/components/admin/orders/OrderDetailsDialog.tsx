@@ -1,4 +1,3 @@
-// src/components/admin/orders/OrderDetailsDialog.tsx
 'use client';
 
 import { useState } from 'react';
@@ -18,7 +17,7 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 import type { Order, OrderStatus } from '@/lib/definitions';
 import {
   Download,
-  DeliveryTruckIcon,
+  Truck,
   Calendar as CalendarIcon,
   MessageSquare,
   ImageIcon,
@@ -171,14 +170,6 @@ export const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trig
         try {
             const doc = new jsPDF();
             
-            // --- Preload all images ---
-            const allUrls = new Set<string>();
-            for (const it of order.items || []) {
-              if (it.image) allUrls.add(it.image);
-              if ((it as any).allow_photo && it.customPhotoUrl) allUrls.add(it.customPhotoUrl);
-            }
-            await Promise.all(Array.from(allUrls).map(u => loadDataURLForPDF(u)));
-
             // --- Title ---
             doc.setFontSize(22).setFont('helvetica','bold');
             doc.text('Detalle del Pedido', 105, 22, { align:'center' });
@@ -248,66 +239,16 @@ export const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trig
             // --- Tabla de artículos ---
             doc.autoTable({
               startY,
-              head: [['', '', 'Artículo', 'Cant.', 'Precio Unit.', 'Subtotal']],
+              head: [['Artículo', 'Cant.', 'Precio Unit.', 'Subtotal']],
               body: (order.items || []).map(it => [
-                '',
-                '',
-                `${it.product_name || 'Artículo'}\n${it.customPhotoUrl ? 'Foto personalizada: Sí' : ''}`,
+                `${it.product_name || 'Artículo'}`,
                 it.quantity,
                 formatCurrency(it.price),
                 formatCurrency(it.price * it.quantity),
               ]),
               theme:'grid',
               headStyles:{ fillColor:[241,245,249], textColor:20, fontStyle:'bold', halign:'center' },
-              styles:{ fontSize:10, cellPadding:3, minCellHeight: 20 },
-              columnStyles:{
-                0:{ cellWidth: 14, halign:'center' }, 1:{ cellWidth: 14, halign:'center' },
-                2:{ cellWidth: 78, halign:'left'  }, 3:{ cellWidth: 18, halign:'center'},
-                4:{ cellWidth: 30, halign:'right' }, 5:{ cellWidth: 32, halign:'right' },
-              },
-              didDrawCell: (data:any) => {
-                if (data.section !== 'body') return;
-
-                const item = (order.items || [])[data.row.index];
-                const drawThumb = (url: string | undefined, x: number, y: number, size = 12) => {
-                  const dataURL = url ? imgCache.get(url) : null;
-                  if (!dataURL) {
-                    doc.setFillColor(230, 232, 235);
-                    doc.rect(x, y, size, size, 'F');
-                    return;
-                  }
-                  try { doc.addImage(dataURL, 'PNG', x, y, size, size); } catch { doc.setFillColor(230, 232, 235); doc.rect(x, y, size, size, 'F'); }
-                };
-
-                const size = 12;
-                if (data.column.index === 0) {
-                  const x = data.cell.x + (data.cell.width - size) / 2;
-                  const y = data.cell.y + (data.cell.height - size) / 2;
-                  drawThumb(item.image, x, y, size);
-                }
-
-                if (data.column.index === 1) {
-                  const x = data.cell.x + (data.cell.width - size) / 2;
-                  const y = data.cell.y + (data.cell.height - size) / 2;
-                  if (item.customPhotoUrl) {
-                    drawThumb(item.customPhotoUrl, x, y, size);
-                    const bx = x + size - 8, by = y - 2, bw = 10, bh = 5, r = 2;
-                    doc.setFillColor(16, 185, 129);
-                    (doc as any).roundedRect(bx, by, bw, bh, r, r, 'F');
-                    doc.setTextColor(255,255,255);
-                    doc.setFontSize(7).setFont('helvetica','bold');
-                    doc.text('FOTO', bx + bw/2, by + bh - 1.2, { align:'center', baseline: 'bottom' });
-                    doc.setTextColor(0,0,0);
-                  } else {
-                    doc.setFillColor(245, 246, 248);
-                    doc.rect(x, y, size, size, 'F');
-                  }
-                }
-                
-                if (data.column.index === 2) {
-                  doc.setFontSize(9).setFont('helvetica','normal');
-                }
-              }
+              styles:{ fontSize:10, cellPadding:3, minCellHeight: 15 },
             });
 
             // --- Totales ---
@@ -457,7 +398,7 @@ export const OrderDetailsDialog = ({ orderId, trigger }: { orderId: number, trig
                              <div>
                                 <h4 className="font-semibold mb-2 text-primary">Información del Reparto</h4>
                                 <div className="text-sm text-muted-foreground space-y-2 bg-muted/50 p-3 rounded-md">
-                                    {order.deliveryDriverName && <p className="flex items-center gap-2"><DeliveryTruckIcon className="w-4 h-4" /><strong>Repartidor:</strong> {order.deliveryDriverName}</p>}
+                                    {order.deliveryDriverName && <p className="flex items-center gap-2"><Truck className="w-4 h-4" /><strong>Repartidor:</strong> {order.deliveryDriverName}</p>}
                                     {order.delivered_at && <p className="flex items-center gap-2"><CalendarIcon className="w-4 h-4" /><strong>Entregado:</strong> {format(new Date(order.delivered_at), 'Pp', { locale: es })}</p>}
                                     {order.delivery_notes && <p className="flex items-start gap-2"><MessageSquare className="w-4 h-4 mt-1 flex-shrink-0" /><span><strong>Notas:</strong> {order.delivery_notes}</span></p>}
                                 </div>

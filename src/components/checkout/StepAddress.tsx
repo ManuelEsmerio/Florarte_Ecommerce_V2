@@ -1,4 +1,3 @@
-// src/components/checkout/StepAddress.tsx
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -125,10 +124,10 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
         <div className="flex items-center gap-4">
           <div className={cn(
               "w-12 h-12 rounded-2xl flex items-center justify-center text-lg transition-all", 
-              isCompleted ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
-              isActive && !isCompleted && "bg-primary text-white"
+              isCompleted && !isActive ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
+              isActive && "bg-primary text-white"
           )}>
-            {isCompleted ? <CheckCircle className="w-6 h-6"/> : <MapPin className="w-5 h-5" />}
+            {isCompleted && !isActive ? <CheckCircle className="w-6 h-6"/> : <MapPin className="w-5 h-5" />}
           </div>
           <div>
             <h3 className="text-xl font-bold font-headline">Elige a quién enviarlo</h3>
@@ -152,7 +151,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
         )}
       </CardHeader>
       
-      {isActive && (
+      {isActive ? (
         <CardContent className="p-6 md:p-8 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-500">
           {authLoading ? (
             <Skeleton className="h-32 w-full rounded-3xl" />
@@ -222,7 +221,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
                 type="button" 
                 onClick={handleNext} 
                 disabled={!selectedAddress || shippingCostValue === null}
-                className="h-14 px-10 rounded-2xl font-bold next-step-btn shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
+                className="h-14 px-10 rounded-2xl font-bold shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
             >
                 Continuar
                 <ArrowRight className="w-5 h-5" />
