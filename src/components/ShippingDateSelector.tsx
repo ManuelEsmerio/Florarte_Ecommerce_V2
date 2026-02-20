@@ -115,10 +115,10 @@ export function ShippingDateSelector() {
                     <div className="space-y-1.5 md:col-span-1">
                         <Label className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Fecha de envío</Label>
                         <Button
-                            variant={'outline'}
+                            variant={'ghost'}
                             className={cn(
-                                'w-full h-11 md:h-12 justify-start text-left font-normal rounded-xl bg-muted/30 border-none !transition-none !duration-0 hover:bg-muted/50',
-                                (!deliveryDate || deliveryDate.includes('No especificada')) && 'text-muted-foreground'
+                                'w-full h-11 md:h-12 justify-start text-left font-normal rounded-xl bg-muted/30 border-none !transition-none !duration-0 hover:bg-muted/50 hover:text-foreground',
+                                (!deliveryDate || deliveryDate.includes('No especificada')) ? 'text-muted-foreground' : 'text-foreground font-medium'
                             )}
                             onClick={() => setIsCalendarModalOpen(true)}
                         >

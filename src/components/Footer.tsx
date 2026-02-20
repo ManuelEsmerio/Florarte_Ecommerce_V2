@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -13,7 +14,7 @@ import { Input } from './ui/input';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Flower2 } from 'lucide-react';
+import { Flower2, RefreshCw } from 'lucide-react';
 
 const newsletterSchema = z.object({
   email: z.string().email('Ingresa un correo electrónico válido.'),
@@ -79,14 +80,14 @@ export function Footer() {
   ];
 
   return (
-    <footer className="bg-background-light dark:bg-background-dark text-slate-600 dark:text-slate-400 pt-16 pb-8 border-t border-slate-200 dark:border-white/5 font-sans transition-colors duration-300">
+    <footer className="bg-background dark:bg-zinc-950 text-slate-600 dark:text-slate-400 pt-16 pb-8 border-t border-slate-200 dark:border-white/5 font-sans transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-16">
           {/* Brand Info */}
           <div className="lg:col-span-4 space-y-8">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/20">
-                <Isotype className="h-6 w-6 text-white" />
+                <Isotype className="h-6 w-6 brightness-0 invert dark:brightness-0" />
               </div>
               <span className="text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight">Florarte</span>
             </div>
