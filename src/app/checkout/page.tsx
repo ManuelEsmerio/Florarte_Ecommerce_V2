@@ -210,8 +210,8 @@ const CheckoutPageContent = () => {
     <div className="flex min-h-screen flex-col bg-background font-sans">
       <Header />
       <main className="flex-grow bg-secondary/30">
-          <div className="container mx-auto px-4 md:px-6 py-8 pb-32 max-w-7xl">
-              <Breadcrumb className="mb-8 hidden md:flex">
+          <div className="container mx-auto px-4 md:px-6 py-10 pb-32 max-w-7xl">
+              <Breadcrumb className="mb-10 hidden md:flex">
                   <BreadcrumbList className="text-[10px] uppercase tracking-[0.2em] font-bold">
                       <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>
                       <BreadcrumbSeparator />
@@ -221,23 +221,23 @@ const CheckoutPageContent = () => {
                   </BreadcrumbList>
               </Breadcrumb>
               
-              <h1 className="text-4xl md:text-6xl font-bold font-headline mb-10 text-slate-900 dark:text-white leading-tight">Proceso de compra</h1>
+              <h1 className="text-4xl md:text-6xl font-bold font-headline mb-12 text-slate-900 dark:text-white leading-tight">Proceso de compra</h1>
               
               <FormProvider {...form}>
                   <form id="checkout-form" onSubmit={handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-12 gap-8 items-start">
-                      <div className="lg:col-span-8 space-y-6">
+                      <div className="lg:col-span-8 space-y-8">
                           {isValidating && validationIssues.length === 0 ? (
-                              <Skeleton className="h-24 w-full rounded-[2rem]" />
+                              <Skeleton className="h-24 w-full rounded-[2.5rem]" />
                           ) : hasValidationIssues && (
-                              <Alert variant="destructive" className="rounded-[2rem] p-6 border-2 border-destructive/20 bg-destructive/5">
-                                  <AlertCircle className="h-5 w-5" />
-                                  <AlertTitle className="font-bold text-lg mb-2">Problemas con tu pedido</AlertTitle>
+                              <Alert variant="destructive" className="rounded-[2.5rem] p-8 border-2 border-destructive/20 bg-destructive/5">
+                                  <AlertCircle className="h-6 w-6" />
+                                  <AlertTitle className="font-bold text-xl mb-2">Problemas con tu pedido</AlertTitle>
                                   <AlertDescription className="space-y-4 mt-4">
                                       <p className="text-sm font-medium">Algunos productos en tu carrito no están disponibles. Por favor, elimínalos para continuar.</p>
-                                      <div className="space-y-2">
+                                      <div className="space-y-3">
                                           {validationIssues.map(issue => (
-                                              <div key={issue.cartItemId} className="flex items-center justify-between gap-4 p-4 bg-background dark:bg-zinc-900 rounded-2xl border border-destructive/10">
-                                                  <span className="text-xs font-bold leading-tight">{issue.name} - <span className="text-destructive uppercase tracking-tighter">{issue.message}</span></span>
+                                              <div key={issue.cartItemId} className="flex items-center justify-between gap-4 p-5 bg-background dark:bg-zinc-900 rounded-2xl border border-destructive/10">
+                                                  <span className="text-sm font-bold leading-tight">{issue.name} - <span className="text-destructive uppercase tracking-tighter">{issue.message}</span></span>
                                                   <Button
                                                       size="sm"
                                                       variant="ghost"
@@ -269,7 +269,7 @@ const CheckoutPageContent = () => {
           <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] rounded-t-[2.5rem]">
               <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total del pedido</span>
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
                       <span className="text-2xl font-bold text-foreground font-sans">
                           {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
                       </span>
@@ -290,7 +290,7 @@ const CheckoutPageContent = () => {
                       {activeStep < 5 ? (
                           <>Continuar <ArrowRight className="w-5 h-5" /></>
                       ) : (
-                          "Confirmar Pago"
+                          "Pagar Ahora"
                       )}
                   </Button>
               </div>

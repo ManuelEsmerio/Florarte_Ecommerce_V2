@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -18,8 +19,9 @@ const GoogleMapEmbed = ({ address }: { address: Address }) => {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   if (!apiKey) {
     return (
-      <div className="aspect-video w-full bg-muted/30 rounded-3xl flex items-center justify-center text-center text-xs font-bold uppercase tracking-widest text-muted-foreground/40 p-8 border border-dashed border-border/50">
-        Vista de mapa disponible en producción
+      <div className="aspect-video w-full bg-muted/30 rounded-[2rem] flex flex-col items-center justify-center text-center p-8 border border-dashed border-border/50">
+        <Map className="w-10 h-10 text-muted-foreground/30 mb-3" />
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/40">Vista de mapa disponible en producción</span>
       </div>
     );
   }
@@ -113,7 +115,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
 
   return (
     <Card className={cn(
-        "rounded-[2rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300", 
+        "rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300 bg-background dark:bg-zinc-900/50", 
         disabled && "opacity-50 pointer-events-none",
         isActive ? "ring-2 ring-primary/20 shadow-xl" : ""
     )}>
@@ -129,7 +131,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
           )}>
             {isCompleted && !isActive ? <CheckCircle className="w-6 h-6"/> : <MapPin className="w-5 h-5" />}
           </div>
-          <div>
+          <div className="flex-1">
             <h3 className="text-xl font-bold font-headline">Elige a quién enviarlo</h3>
             {!isActive && isCompleted && (
                 <p className="text-sm font-medium text-muted-foreground mt-0.5 tracking-tight truncate max-w-[200px] md:max-w-md">
@@ -139,15 +141,13 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
           </div>
         </div>
         {!isActive && isCompleted && (
-            <Button 
+            <button 
                 type="button" 
-                variant="ghost" 
-                size="sm" 
-                className="text-primary font-bold text-xs uppercase tracking-widest"
+                className="text-primary font-bold text-xs uppercase tracking-widest hover:underline px-2 py-1"
                 onClick={(e) => { e.stopPropagation(); setActiveStep(2); }}
             >
                 Cambiar
-            </Button>
+            </button>
         )}
       </CardHeader>
       
@@ -196,19 +196,19 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
               <Button 
                 type="button" 
                 variant="outline" 
-                className="w-full h-12 rounded-xl border-dashed border-2 border-primary/30 text-primary font-bold text-xs uppercase tracking-widest hover:bg-primary/5 hover:border-primary transition-all" 
+                className="w-full h-14 rounded-2xl border-dashed border-2 border-primary/20 text-primary font-bold text-xs uppercase tracking-widest hover:bg-primary/5 hover:border-primary transition-all" 
                 onClick={() => setIsModalOpen(true)}
               >
-                Usar otra dirección de mi lista
+                Usar otra dirección guardada
               </Button>
             </div>
           ) : (
-            <div className="text-center py-10 px-6 border-2 border-dashed border-border/50 rounded-[2rem] bg-muted/10">
-              <Map className="w-12 h-12 text-muted-foreground/20 mx-auto mb-4" />
-              <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-6">No has seleccionado una ubicación</p>
+            <div className="text-center py-12 px-6 border-2 border-dashed border-border/50 rounded-[2.5rem] bg-muted/10">
+              <Map className="w-14 h-14 text-muted-foreground/20 mx-auto mb-6" />
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-[0.2em] mb-8">No has seleccionado una ubicación</p>
               <Button 
                 type="button" 
-                className="rounded-2xl h-14 px-8 font-bold text-base shadow-lg shadow-primary/20 bg-primary hover:bg-[#E6286B]" 
+                className="rounded-2xl h-16 px-10 font-bold text-base shadow-lg shadow-primary/20 bg-primary hover:bg-[#E6286B] border-none" 
                 onClick={() => setIsModalOpen(true)}
               >
                 Seleccionar o Agregar Dirección
@@ -216,12 +216,12 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
             </div>
           )}
           
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-center md:justify-end pt-2">
             <Button 
                 type="button" 
                 onClick={handleNext} 
                 disabled={!selectedAddress || shippingCostValue === null}
-                className="h-14 px-10 rounded-2xl font-bold shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
+                className="w-full md:w-auto h-14 px-12 rounded-2xl font-bold shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
             >
                 Continuar
                 <ArrowRight className="w-5 h-5" />

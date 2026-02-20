@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
@@ -29,7 +30,7 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
 
   return (
     <Card className={cn(
-        "rounded-[2rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300", 
+        "rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300 bg-background dark:bg-zinc-900/50", 
         disabled && "opacity-50 pointer-events-none",
         isActive ? "ring-2 ring-primary/20 shadow-xl" : ""
     )}>
@@ -45,7 +46,7 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
           )}>
             {isCompleted && !isActive ? <CheckCircle className="w-6 h-6"/> : <Phone className="w-5 h-5" />}
           </div>
-          <div>
+          <div className="flex-1">
             <h3 className="text-xl font-bold font-headline">Confirma tu teléfono</h3>
             {!isActive && isCompleted && (
                 <p className="text-sm font-medium text-muted-foreground mt-0.5 tracking-tight">+52 {phone}</p>
@@ -53,15 +54,13 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
           </div>
         </div>
         {!isActive && isCompleted && (
-            <Button 
-                type="button" 
-                variant="ghost" 
-                size="sm" 
-                className="text-primary font-bold text-xs uppercase tracking-widest"
+            <button 
+                type="button"
+                className="text-primary font-bold text-xs uppercase tracking-widest hover:underline px-2 py-1"
                 onClick={(e) => { e.stopPropagation(); setActiveStep(1); }}
             >
                 Cambiar
-            </Button>
+            </button>
         )}
       </CardHeader>
       
