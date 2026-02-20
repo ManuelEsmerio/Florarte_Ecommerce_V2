@@ -69,13 +69,14 @@ const fontSans = Inter({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-sans',
+  weight: ['300', '400', '500', '600', '700'],
 });
 
 const fontHeadline = Playfair_Display({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-headline',
-  weight: ['400', '500', '600', '700', '800', '900']
+  weight: ['500', '600', '700']
 });
 
 
