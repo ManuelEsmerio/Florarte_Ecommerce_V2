@@ -88,9 +88,9 @@ export function StepPayment({
                             <span>Tu Tarjeta de Dedicatoria</span>
                         </div>
                         {(hasNoDedication || (hasNoSignature && !values.isAnonymous)) && (
-                            <Badge variant="warning" className="text-[8px] h-5 font-bold tracking-tight rounded-full px-2 gap-1 animate-pulse bg-amber-100 text-amber-700 border-amber-200">
-                                <AlertTriangle className="w-2.5 h-2.5" />
-                                Tarjeta Incompleta
+                            <Badge variant="warning" className="text-[8px] h-5 font-bold tracking-tight rounded-full px-2 gap-1.5 animate-pulse bg-amber-100 text-amber-700 border-amber-200 flex items-center justify-center">
+                                <AlertTriangle className="w-2.5 h-2.5" strokeWidth={3} />
+                                <span className="translate-y-[0.5px]">Tarjeta Incompleta</span>
                             </Badge>
                         )}
                     </div>
