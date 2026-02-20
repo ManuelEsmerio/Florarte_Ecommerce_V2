@@ -35,6 +35,7 @@ export type User = {
   uid: string;
   name: string;
   email: string;
+  password?: string; // Solo para propósitos de demo/mock
   phone?: string | null;
   role: 'customer' | 'admin' | 'delivery';
   profilePic?: string | null;
@@ -42,6 +43,7 @@ export type User = {
   addresses?: Address[];
   is_deleted?: boolean;
   created_at?: string;
+  dbId?: number;
 };
 
 export type CreateUserDTO = {

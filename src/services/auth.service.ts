@@ -1,3 +1,4 @@
+
 // src/services/auth.service.ts
 'use client';
 
@@ -9,16 +10,23 @@ const USER_STORAGE_KEY = 'florarte_user_session';
 
 /**
  * Simula el inicio de sesión de un usuario.
+ * Valida email y contraseña contra los datos en user-data.ts.
  */
 export const login = (credentials: LoginCredentials): User => {
-  const { email } = credentials;
-  const user = allUsers.find(u => u.email === email && !u.is_deleted);
+  const { email, password } = credentials;
+  
+  // Buscar usuario por email y contraseña coincidente
+  const user = allUsers.find(u => 
+    u.email.toLowerCase() === email.toLowerCase() && 
+    u.password === password && 
+    !u.is_deleted
+  );
 
   if (!user) {
-    throw new Error('Credenciales inválidas o usuario no encontrado.');
+    throw new Error('Credenciales inválidas. Por favor, verifica tu correo y contraseña.');
   }
 
-  // En una app real, aquí validarías la contraseña. Para la demo, el email es suficiente.
+  // Guardar sesión en localStorage para persistencia en el cliente
   if (typeof window !== 'undefined') {
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
   }
@@ -27,11 +35,12 @@ export const login = (credentials: LoginCredentials): User => {
 
 /**
  * Simula el registro de un nuevo usuario.
+ * Añade el usuario a la lista en memoria y lo guarda en localStorage.
  */
 export const register = (data: RegisterData): User => {
   const { email, name, password } = data;
   
-  const existingUser = allUsers.find(u => u.email === email);
+  const existingUser = allUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
   if (existingUser) {
     throw new Error('El correo electrónico ya está registrado.');
   }
@@ -41,13 +50,13 @@ export const register = (data: RegisterData): User => {
     uid: uuidv4(),
     name,
     email,
+    password, // Guardamos la contraseña en la demo
     role: 'customer',
     loyalty_points: 0,
     created_at: new Date().toISOString(),
   };
 
-  // En una demo real, esto no persistirá entre recargas del servidor.
-  // Para la demo, el usuario se guarda en localStorage después del registro.
+  // Añadir a la lista en memoria (se pierde al reiniciar el servidor en dev)
   allUsers.push(newUser);
   
   if (typeof window !== 'undefined') {

@@ -1,26 +1,39 @@
+
 // src/app/api/users/login/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorHandler } from '@/utils/api-utils';
 import { allUsers } from '@/lib/data/user-data';
 
+/**
+ * POST /api/users/login
+ * Endpoint de login simulado que valida contra user-data.ts.
+ */
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
-    if (!email || !password) return errorHandler(new Error('Email y contraseña son requeridos.'), 400);
+    
+    if (!email || !password) {
+      return errorHandler(new Error('Email y contraseña son requeridos.'), 400);
+    }
 
-    const user = allUsers.find(u => u.email === email);
+    // Buscar en la "base de datos" simulada
+    const user = allUsers.find(u => 
+      u.email.toLowerCase() === email.toLowerCase() && 
+      u.password === password && 
+      !u.is_deleted
+    );
     
     if (!user) {
         return errorHandler(new Error('Credenciales inválidas.'), 401);
     }
     
-    // En una app real, aquí se verificaría la contraseña hasheada.
-    // Para la demo, el inicio de sesión es exitoso si el usuario existe.
+    // Para propósitos de seguridad en la respuesta, removemos la contraseña
+    const { password: _, ...userSafe } = user;
     
-    // Devolvemos el objeto de usuario completo para que el frontend lo gestione.
-    return successResponse(user);
+    return successResponse(userSafe);
 
   } catch (error) {
-    return errorHandler(error, 401);
+    console.error('[API_LOGIN_ERROR]', error);
+    return errorHandler(error, 500);
   }
 }
