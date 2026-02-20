@@ -86,10 +86,10 @@ export function ShippingDateSelector() {
     
     return (
         <div className="container mx-auto px-4">
-            <div className="bg-card p-5 md:p-8 rounded-[2rem] shadow-2xl border border-border/50 relative z-20 transition-all duration-300 overflow-hidden">
-                {/* Decoración de Flor de fondo */}
-                <div className="absolute -bottom-6 -right-6 opacity-50 pointer-events-none -z-10">
-                    <Flower2 className="w-24 h-24 md:w-32 md:h-32 text-primary rotate-12" />
+            <div className="group bg-card p-5 md:p-8 rounded-[2rem] shadow-2xl border border-border/50 relative z-20 transition-all duration-300 overflow-hidden">
+                {/* Decoración de Flor en la parte superior con animación */}
+                <div className="absolute -top-6 -right-6 opacity-50 pointer-events-none -z-10 transition-transform duration-700 group-hover:rotate-12 group-hover:scale-110">
+                    <Flower2 className="w-16 h-16 md:w-20 md:h-20 text-primary" />
                 </div>
 
                 <p className="font-headline text-lg md:text-xl font-bold mb-4 md:mb-6 text-foreground text-center md:text-left relative z-10">¿A dónde quieres enviar?</p>
