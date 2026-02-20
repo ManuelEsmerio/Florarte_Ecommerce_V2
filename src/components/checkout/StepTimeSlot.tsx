@@ -1,11 +1,12 @@
+
 // src/components/checkout/StepTimeSlot.tsx
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useFormContext } from 'react-hook-form';
 import { CheckoutFormValues } from '@/app/checkout/page';
 import { cn, formatTimeSlotForUI } from '@/lib/utils';
-import { CalendarIcon, ClockIcon, CheckCircle } from 'lucide-react';
+import { CalendarIcon, ClockIcon, CheckCircle, ArrowRight } from 'lucide-react';
 import { DeliveryDateTimeModal } from './DeliveryDateTimeModal';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -18,7 +19,7 @@ interface StepTimeSlotProps {
 }
 
 export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: StepTimeSlotProps) {
-  const { control, trigger, watch, setValue, formState } = useFormContext<CheckoutFormValues>();
+  const { trigger, watch, setValue } = useFormContext<CheckoutFormValues>();
   const { setDeliveryDate: setGlobalDeliveryDate } = useCart();
   const [isModalOpen, setIsModalOpen] = useState(false);
   
@@ -54,64 +55,91 @@ export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: Step
   };
 
   return (
-    <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
-      <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && isCompleted && setActiveStep(3)}>
+    <Card className={cn(
+        "rounded-[2rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300", 
+        disabled && "opacity-50 pointer-events-none",
+        isActive ? "ring-2 ring-primary/20 shadow-xl" : ""
+    )}>
+      <CardHeader 
+        className={cn("flex-row justify-between items-center p-6 md:p-8", !isActive && "cursor-pointer")} 
+        onClick={() => !isActive && isCompleted && setActiveStep(3)}
+      >
         <div className="flex items-center gap-4">
-           <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>
-            {isCompleted ? <CheckCircle className="w-5 h-5"/> : 3}
+           <div className={cn(
+              "w-12 h-12 rounded-2xl flex items-center justify-center text-lg transition-all", 
+              isCompleted ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
+              isActive && !isCompleted && "bg-primary text-white"
+          )}>
+            {isCompleted ? <CheckCircle className="w-6 h-6"/> : <ClockIcon className="w-5 h-5" />}
           </div>
-          <h3 className="text-lg font-semibold">Escoge un horario</h3>
+          <div>
+            <h3 className="text-xl font-bold font-headline">Escoge un horario</h3>
+            {!isActive && isCompleted && (
+                <p className="text-sm font-medium text-muted-foreground mt-0.5 tracking-tight capitalize">
+                    {formatDate(deliveryDate)} – {formatTimeSlotForUI(deliveryTimeSlot)}
+                </p>
+            )}
+          </div>
         </div>
-        {!isActive && isCompleted && <Button type="button" variant="link" onClick={(e) => { e.stopPropagation(); setActiveStep(3); }}>Cambiar</Button>}
+        {!isActive && isCompleted && (
+            <Button 
+                type="button" 
+                variant="ghost" 
+                size="sm" 
+                className="text-primary font-bold text-xs uppercase tracking-widest"
+                onClick={(e) => { e.stopPropagation(); setActiveStep(3); }}
+            >
+                Cambiar
+            </Button>
+        )}
       </CardHeader>
       
-      {isActive ? (
-        <CardContent>
-          <div className="flex justify-between items-start p-4 border rounded-lg">
-              <div className="space-y-4">
-                 <div className="flex items-center gap-3">
-                     <CalendarIcon className="w-5 h-5 text-muted-foreground"/>
-                     <div>
-                         <p className="font-semibold">Fecha</p>
-                         <p className="text-muted-foreground">{deliveryDate ? formatDate(deliveryDate) : 'No seleccionada'}</p>
-                     </div>
+      {isActive && (
+        <CardContent className="p-6 md:p-8 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-500">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-6 bg-muted/30 rounded-[2rem] border border-border/50 flex flex-col items-center text-center space-y-3 group hover:bg-muted/40 transition-all cursor-pointer" onClick={() => setIsModalOpen(true)}>
+                 <div className="w-12 h-12 rounded-2xl bg-background flex items-center justify-center shadow-sm text-primary group-hover:scale-110 transition-transform">
+                     <CalendarIcon className="w-6 h-6"/>
                  </div>
-                 <div className="flex items-center gap-3">
-                     <ClockIcon className="w-5 h-5 text-muted-foreground"/>
-                     <div>
-                         <p className="font-semibold">Horario</p>
-                         <p className="text-muted-foreground">{deliveryTimeSlot ? formatTimeSlotForUI(deliveryTimeSlot) : 'No seleccionado'}</p>
-                     </div>
+                 <div>
+                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-1">Fecha de Entrega</p>
+                     <p className="font-bold text-foreground capitalize">{deliveryDate ? formatDate(deliveryDate) : 'No seleccionada'}</p>
                  </div>
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(true)}>
-                Cambiar
-              </Button>
-          </div>
-          <div className="flex justify-end mt-6">
-            <Button type="button" onClick={handleNext} disabled={!isCompleted}>Siguiente</Button>
-          </div>
-        </CardContent>
-      ) : isCompleted ? (
-         <CardContent>
-            <div className="space-y-4">
-                 <div className="flex items-center gap-3 text-sm">
-                     <CalendarIcon className="w-5 h-5 text-primary"/>
-                     <div>
-                         <p className="font-semibold">Fecha</p>
-                         <p className="text-muted-foreground">{formatDate(deliveryDate)}</p>
-                     </div>
+
+              <div className="p-6 bg-muted/30 rounded-[2rem] border border-border/50 flex flex-col items-center text-center space-y-3 group hover:bg-muted/40 transition-all cursor-pointer" onClick={() => setIsModalOpen(true)}>
+                 <div className="w-12 h-12 rounded-2xl bg-background flex items-center justify-center shadow-sm text-primary group-hover:scale-110 transition-transform">
+                     <ClockIcon className="w-6 h-6"/>
                  </div>
-                 <div className="flex items-center gap-3 text-sm">
-                     <ClockIcon className="w-5 h-5 text-primary"/>
-                     <div>
-                         <p className="font-semibold">Horario</p>
-                         <p className="text-muted-foreground">{formatTimeSlotForUI(deliveryTimeSlot)}</p>
-                     </div>
+                 <div>
+                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-1">Horario Seleccionado</p>
+                     <p className="font-bold text-foreground">{deliveryTimeSlot ? formatTimeSlotForUI(deliveryTimeSlot) : 'No seleccionado'}</p>
                  </div>
               </div>
+          </div>
+
+          <Button 
+            type="button" 
+            variant="outline" 
+            className="w-full h-14 rounded-2xl border-2 border-primary/20 text-primary font-bold text-base hover:bg-primary/5 hover:border-primary transition-all active:scale-[0.98]" 
+            onClick={() => setIsModalOpen(true)}
+          >
+            Modificar Fecha u Horario
+          </Button>
+
+          <div className="flex justify-end pt-2">
+            <Button 
+                type="button" 
+                onClick={handleNext} 
+                disabled={!isCompleted}
+                className="h-14 px-10 rounded-2xl font-bold next-step-btn shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
+            >
+                Continuar
+                <ArrowRight className="w-5 h-5" />
+            </Button>
+          </div>
         </CardContent>
-      ) : null}
+      )}
 
       <DeliveryDateTimeModal
         isOpen={isModalOpen}

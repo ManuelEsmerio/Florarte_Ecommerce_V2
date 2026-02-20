@@ -1,3 +1,4 @@
+
 // src/components/checkout/StepAddress.tsx
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
@@ -6,7 +7,7 @@ import { AddressModal } from '@/components/AddressModal';
 import { useFormContext } from 'react-hook-form';
 import { CheckoutFormValues } from '@/app/checkout/page';
 import { useAuth } from '@/context/AuthContext';
-import { MapPin, AlertCircle, CheckCircle, Home } from 'lucide-react';
+import { MapPin, AlertCircle, CheckCircle, Home, ArrowRight, Map } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
@@ -18,8 +19,8 @@ const GoogleMapEmbed = ({ address }: { address: Address }) => {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   if (!apiKey) {
     return (
-      <div className="aspect-video w-full bg-muted flex items-center justify-center text-center text-sm text-muted-foreground p-4">
-        La clave de API de Google Maps no está configurada.
+      <div className="aspect-video w-full bg-muted/30 rounded-3xl flex items-center justify-center text-center text-xs font-bold uppercase tracking-widest text-muted-foreground/40 p-8 border border-dashed border-border/50">
+        Vista de mapa disponible en producción
       </div>
     );
   }
@@ -27,15 +28,17 @@ const GoogleMapEmbed = ({ address }: { address: Address }) => {
   const embedUrl = `https://www.google.com/maps/embed/v1/place?key=${apiKey}&q=${encodeURIComponent(fullAddress)}`;
 
   return (
-    <iframe
-      width="100%"
-      height="250"
-      className="rounded-md border"
-      loading="lazy"
-      allowFullScreen
-      referrerPolicy="no-referrer-when-downgrade"
-      src={embedUrl}
-    ></iframe>
+    <div className="rounded-[2rem] overflow-hidden border border-border/50 shadow-inner">
+        <iframe
+            width="100%"
+            height="300"
+            className="w-full"
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
+            src={embedUrl}
+        ></iframe>
+    </div>
   );
 };
 
@@ -47,15 +50,17 @@ interface StepAddressProps {
 }
 
 export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled = false }: StepAddressProps) {
-  const { control, watch, setValue, trigger } = useFormContext<CheckoutFormValues>();
+  const { watch, setValue, trigger } = useFormContext<CheckoutFormValues>();
   const { user, shippingZones, addAddress, updateAddress, deleteAddress, loading: authLoading } = useAuth();
-  const { selectedCity } = useCart();
   const { toast } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  
   const addressId = watch('addressId');
   const selectedAddress = user?.addresses?.find(a => a.id === addressId);
-  const shippingCost = selectedAddress ? shippingZones.find(z => z.postalCode === selectedAddress.postalCode)?.shippingCost ?? null : null;
+  const currentZone = selectedAddress ? shippingZones.find(z => z.postalCode === selectedAddress.postalCode) : null;
+  const shippingCost = currentZone?.shippingCost ?? null;
+  
   const isCompleted = !!selectedAddress && shippingCost !== null;
 
   useEffect(() => {
@@ -78,21 +83,17 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
       setIsSaving(false);
       return false;
     }
-    setShippingCost(zone.shippingCost);
-    const action = address.id ? updateAddress : addAddress;
+    const action = address.id && address.id > 0 ? updateAddress : addAddress;
     if (action) {
       const result = await action(address);
       if (result.success && result.data?.addresses) {
-        toast({ title: address.id ? "Dirección actualizada" : "Dirección guardada" });
-        if (!address.id) {
+        if (!address.id || address.id === 0) {
           const newAddress = result.data.addresses.at(-1);
           if (newAddress) setValue('addressId', newAddress.id, { shouldValidate: true });
         }
         setIsModalOpen(false);
         setIsSaving(false);
         return true;
-      } else {
-        toast({ title: 'Error', description: result.message, variant: 'destructive' });
       }
     }
     setIsSaving(false);
@@ -108,78 +109,135 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
     const isValid = await trigger('addressId');
     if (isValid && selectedAddress) {
       setActiveStep(3);
-    } else {
-      toast({ title: 'Dirección Requerida', description: 'Por favor, selecciona o agrega una dirección de envío.', variant: 'destructive' });
     }
   };
 
   return (
-    <Card className={cn(disabled && "opacity-50 pointer-events-none")}>
-      <CardHeader className={cn("flex-row justify-between items-center", !isActive && "cursor-pointer")} onClick={() => !isActive && isCompleted && setActiveStep(2)}>
+    <Card className={cn(
+        "rounded-[2rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300", 
+        disabled && "opacity-50 pointer-events-none",
+        isActive ? "ring-2 ring-primary/20 shadow-xl" : ""
+    )}>
+      <CardHeader 
+        className={cn("flex-row justify-between items-center p-6 md:p-8", !isActive && "cursor-pointer")} 
+        onClick={() => !isActive && isCompleted && setActiveStep(2)}
+      >
         <div className="flex items-center gap-4">
-          <div className={cn("w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg transition-colors", isCompleted && "bg-green-600")}>
-            {isCompleted ? <CheckCircle className="w-5 h-5"/> : 2}
+          <div className={cn(
+              "w-12 h-12 rounded-2xl flex items-center justify-center text-lg transition-all", 
+              isCompleted ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
+              isActive && !isCompleted && "bg-primary text-white"
+          )}>
+            {isCompleted ? <CheckCircle className="w-6 h-6"/> : <MapPin className="w-5 h-5" />}
           </div>
-          <h3 className="text-lg font-semibold">Elige a quién enviarlo</h3>
+          <div>
+            <h3 className="text-xl font-bold font-headline">Elige a quién enviarlo</h3>
+            {!isActive && isCompleted && (
+                <p className="text-sm font-medium text-muted-foreground mt-0.5 tracking-tight truncate max-w-[200px] md:max-w-md">
+                    {selectedAddress?.alias}: {selectedAddress?.streetName} {selectedAddress?.streetNumber}
+                </p>
+            )}
+          </div>
         </div>
-        {!isActive && isCompleted && <Button type="button" variant="link" onClick={(e) => { e.stopPropagation(); setActiveStep(2); }}>Cambiar</Button>}
+        {!isActive && isCompleted && (
+            <Button 
+                type="button" 
+                variant="ghost" 
+                size="sm" 
+                className="text-primary font-bold text-xs uppercase tracking-widest"
+                onClick={(e) => { e.stopPropagation(); setActiveStep(2); }}
+            >
+                Cambiar
+            </Button>
+        )}
       </CardHeader>
       
-      {isActive ? (
-        <CardContent className="space-y-4">
+      {isActive && (
+        <CardContent className="p-6 md:p-8 pt-0 space-y-8 animate-in fade-in slide-in-from-top-2 duration-500">
           {authLoading ? (
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-32 w-full rounded-3xl" />
           ) : selectedAddress ? (
-            <>
-              <div className="flex items-start justify-between gap-4 p-4 border rounded-lg">
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-4 p-6 bg-muted/30 border border-border/50 rounded-[2rem] group transition-all hover:bg-muted/40">
                 <div className="flex items-start gap-4">
-                  <Home className="w-5 h-5 text-primary mt-1 flex-shrink-0" />
+                  <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center shadow-sm">
+                    <Home className="w-5 h-5 text-primary" />
+                  </div>
                   <div className="text-sm">
-                    <p className="font-bold">{selectedAddress.alias}</p>
-                    <div className="text-muted-foreground mt-1 space-y-0.5">
-                      <p>Destinatario: {selectedAddress.recipientName}</p>
-                      <p>{`${selectedAddress.streetName} ${selectedAddress.streetNumber}, ${selectedAddress.neighborhood}, ${selectedAddress.city}`}</p>
+                    <p className="font-bold text-lg">{selectedAddress.alias}</p>
+                    <div className="text-muted-foreground mt-2 space-y-1 font-medium leading-relaxed">
+                      <p className="text-foreground">Recibe: <span className="font-bold">{selectedAddress.recipientName}</span></p>
+                      <p>{`${selectedAddress.streetName} ${selectedAddress.streetNumber}, ${selectedAddress.neighborhood}`}</p>
+                      <p>{`${selectedAddress.city}, CP ${selectedAddress.postalCode}`}</p>
                       <p>Tel: {selectedAddress.phone}</p>
                     </div>
                   </div>
                 </div>
+                <Button 
+                    type="button" 
+                    variant="ghost" 
+                    size="icon" 
+                    className="rounded-full text-primary hover:bg-primary/10"
+                    onClick={() => setIsModalOpen(true)}
+                >
+                    <ArrowRight className="w-5 h-5" />
+                </Button>
               </div>
-              <Button type="button" variant="outline" className="w-full" onClick={() => setIsModalOpen(true)}>Seleccionar otra dirección</Button>
+
               {shippingCost === null ? (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Sin Cobertura</AlertTitle>
-                  <AlertDescription>No tenemos cobertura de envío para el código postal {selectedAddress.postalCode}.</AlertDescription>
+                <Alert variant="destructive" className="rounded-2xl border-2 border-destructive/20 bg-destructive/5">
+                  <AlertCircle className="h-5 w-5" />
+                  <AlertTitle className="font-bold">Sin Cobertura de Envío</AlertTitle>
+                  <AlertDescription className="text-xs font-medium mt-1">Lo sentimos, no tenemos servicio en el código postal {selectedAddress.postalCode}. Elige otra dirección.</AlertDescription>
                 </Alert>
               ) : (
                 <GoogleMapEmbed address={selectedAddress} />
               )}
-            </>
+
+              <Button 
+                type="button" 
+                variant="outline" 
+                className="w-full h-12 rounded-xl border-dashed border-2 border-primary/30 text-primary font-bold text-xs uppercase tracking-widest hover:bg-primary/5 hover:border-primary transition-all" 
+                onClick={() => setIsModalOpen(true)}
+              >
+                Usar otra dirección de mi lista
+              </Button>
+            </div>
           ) : (
-            <div className="text-center py-4">
-              <p className="text-muted-foreground mb-4">No has seleccionado una dirección.</p>
-              <Button type="button" variant="secondary" onClick={() => setIsModalOpen(true)}>Seleccionar o Agregar Dirección</Button>
+            <div className="text-center py-10 px-6 border-2 border-dashed border-border/50 rounded-[2rem] bg-muted/10">
+              <Map className="w-12 h-12 text-muted-foreground/20 mx-auto mb-4" />
+              <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-6">No has seleccionado una ubicación</p>
+              <Button 
+                type="button" 
+                className="rounded-2xl h-14 px-8 font-bold text-base shadow-lg shadow-primary/20 bg-primary hover:bg-[#E6286B]" 
+                onClick={() => setIsModalOpen(true)}
+              >
+                Seleccionar o Agregar Dirección
+              </Button>
             </div>
           )}
-          <div className="flex justify-end mt-6">
-            <Button type="button" onClick={handleNext} disabled={!selectedAddress || shippingCost === null}>Siguiente</Button>
+          
+          <div className="flex justify-end pt-2">
+            <Button 
+                type="button" 
+                onClick={handleNext} 
+                disabled={!selectedAddress || shippingCost === null}
+                className="h-14 px-10 rounded-2xl font-bold next-step-btn shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
+            >
+                Continuar
+                <ArrowRight className="w-5 h-5" />
+            </Button>
           </div>
         </CardContent>
       ) : isCompleted ? (
-        <CardContent>
-           <div className="flex items-start justify-between gap-4">
-             <div className="flex items-start gap-4">
-                <Home className="w-5 h-5 text-primary mt-1 flex-shrink-0" />
+        <CardContent className="p-6 md:p-8 pt-0">
+           <div className="flex items-start gap-4 p-5 bg-muted/20 rounded-2xl border border-border/50">
+                <Home className="w-5 h-5 text-primary mt-1 shrink-0" />
                 <div className="text-sm">
                   <p className="font-bold">{selectedAddress?.recipientName}</p>
-                  <div className="text-muted-foreground mt-1 space-y-0.5">
-                    <p>{`${selectedAddress?.streetName} ${selectedAddress?.streetNumber}, ${selectedAddress?.neighborhood}`}</p>
-                    <p>{`${selectedAddress?.city}, ${selectedAddress?.state}, ${selectedAddress?.postalCode}`}</p>
-                    <p>Tel: {selectedAddress?.phone}</p>
-                  </div>
+                  <p className="text-muted-foreground font-medium text-xs mt-1">{`${selectedAddress?.streetName} ${selectedAddress?.streetNumber}, ${selectedAddress?.neighborhood}, ${selectedAddress?.city}`}</p>
                 </div>
             </div>
-          </div>
         </CardContent>
       ) : null}
       
