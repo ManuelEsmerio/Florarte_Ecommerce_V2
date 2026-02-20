@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -32,7 +31,8 @@ import {
   Sparkles,
   ShoppingBag,
   Plus,
-  Minus
+  Minus,
+  Loader2
 } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -54,12 +54,12 @@ const formatCurrency = (amount: number) => {
 };
 
 const CartItemSkeleton = () => (
-    <div className="flex gap-4 p-4 border-b last:border-b-0 animate-pulse bg-background">
+    <div className="flex gap-4 p-6 border-b last:border-b-0 animate-pulse bg-background dark:bg-zinc-900">
         <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
         <div className="flex-grow flex flex-col justify-between py-1">
             <div className="flex justify-between items-start">
                 <div className="space-y-2 w-full">
-                    <Skeleton className="h-4 w-3/4 rounded-md" />
+                    <Skeleton className="h-5 w-3/4 rounded-md" />
                     <Skeleton className="h-3 w-1/4 rounded-md" />
                 </div>
                 <Skeleton className="h-8 w-8 rounded-full" />
@@ -75,7 +75,7 @@ const CartItemSkeleton = () => (
 const CartPageSkeleton = () => (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 space-y-6">
-            <div className="bg-background rounded-[2rem] shadow-sm border border-border/50 overflow-hidden">
+            <div className="bg-background dark:bg-zinc-900 rounded-[2rem] shadow-sm border border-border/50 overflow-hidden">
                 <CartItemSkeleton />
                 <CartItemSkeleton />
                 <CartItemSkeleton />
@@ -86,7 +86,7 @@ const CartPageSkeleton = () => (
             </div>
         </div>
         <div className="lg:col-span-5">
-            <div className="bg-background rounded-[2.5rem] shadow-sm border border-border/50 p-8 space-y-8">
+            <div className="bg-background dark:bg-zinc-900 rounded-[2.5rem] shadow-sm border border-border/50 p-8 space-y-8">
                 <div className="space-y-4">
                     <Skeleton className="h-4 w-1/3 rounded-md" />
                     <Skeleton className="h-14 w-full rounded-2xl" />
@@ -134,8 +134,8 @@ export default function CartPage() {
   }, [deliveryDate]);
 
   const canProceed = useMemo(() => {
-    return isShippingInfoComplete && selectedCity !== null;
-  }, [isShippingInfoComplete, selectedCity]);
+    return isShippingInfoComplete && selectedCity !== null && cart.length > 0;
+  }, [isShippingInfoComplete, selectedCity, cart]);
 
   const handleSaveShippingDate = (date: Date) => {
     if (setDeliveryDate) {
@@ -210,13 +210,13 @@ export default function CartPage() {
     const isUpdating = updatingItemId === item.cartItemId;
 
     return (
-        <div key={item.cartItemId} className="flex gap-4 p-4 border-b last:border-b-0 bg-background dark:bg-zinc-900 transition-colors font-sans">
+        <div key={item.cartItemId} className="flex gap-4 p-6 border-b last:border-b-0 bg-background dark:bg-zinc-900 transition-colors font-sans">
             <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm">
                 <Image src={item.image} alt={item.name} fill className="object-cover" />
             </div>
             <div className="flex-grow flex flex-col justify-between py-1">
                 <div className="flex justify-between items-start">
-                    <h3 className="font-semibold text-foreground text-sm leading-tight pr-2 line-clamp-2">{item.name}</h3>
+                    <h3 className="font-semibold text-foreground text-sm md:text-base leading-tight pr-2 line-clamp-2">{item.name}</h3>
                     <Button 
                         variant="ghost" 
                         size="icon" 
@@ -224,28 +224,28 @@ export default function CartPage() {
                         onClick={() => removeFromCart(item.cartItemId)} 
                         disabled={isUpdating}
                     >
-                        <X className="h-4 w-4" />
+                        {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                     </Button>
                 </div>
                 <div className="flex items-center justify-between mt-auto">
-                    <span className="text-primary font-bold text-base font-sans">
+                    <span className="text-primary font-bold text-base md:text-lg font-sans">
                         {formatCurrency(item.price)}
                     </span>
-                    <div className="flex items-center bg-muted/50 dark:bg-zinc-800 rounded-full border border-border/50">
+                    <div className="flex items-center bg-muted/50 dark:bg-zinc-800 rounded-full border border-border/50 p-1">
                         <button 
-                            className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
+                            className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
                             onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} 
                             disabled={isUpdating || item.quantity <= 1}
                         >
-                            <Minus className="h-4 w-4" />
+                            <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="w-6 text-center text-xs font-bold font-sans">{item.quantity}</span>
+                        <span className="w-8 text-center text-xs font-bold font-sans">{item.quantity}</span>
                         <button 
-                            className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
+                            className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
                             onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} 
                             disabled={isUpdating}
                         >
-                            <Plus className="h-4 w-4" />
+                            <Plus className="h-3.5 w-3.5" />
                         </button>
                     </div>
                 </div>

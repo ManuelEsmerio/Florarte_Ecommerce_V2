@@ -3,16 +3,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export const ProductCardSkeleton = () => {
   return (
-    <Card className="flex flex-col overflow-hidden rounded-lg animate-fade-in-up">
-      <Skeleton className="w-full aspect-square" />
-      <div className="p-4 flex-grow flex flex-col">
-        <Skeleton className="h-6 w-3/4 mb-4" />
+    <Card className="flex flex-col overflow-hidden rounded-[2rem] border-none shadow-sm animate-fade-in-up bg-white dark:bg-zinc-900/50">
+      <Skeleton className="w-full aspect-square rounded-[2rem]" />
+      <div className="p-6 flex-grow flex flex-col space-y-4">
+        <Skeleton className="h-7 w-3/4 rounded-lg" />
         <div className="flex justify-between items-center mt-auto">
           <div className="space-y-2">
-            <Skeleton className="h-7 w-20" />
-            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-8 w-24 rounded-lg" />
           </div>
-          <Skeleton className="h-10 w-1/4" />
+          <Skeleton className="h-12 w-12 rounded-full" />
         </div>
       </div>
     </Card>
