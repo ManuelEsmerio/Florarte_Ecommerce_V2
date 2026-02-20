@@ -32,6 +32,10 @@ import { OrderSuccessModal } from '@/components/checkout/OrderSuccessModal';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
+};
+
 const checkoutSchema = z.object({
   phone: z.string().min(10, 'El teléfono debe tener 10 dígitos.'),
   addressId: z.number().min(1, 'Debes seleccionar una dirección.'),
