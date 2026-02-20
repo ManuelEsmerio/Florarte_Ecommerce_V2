@@ -8,7 +8,7 @@ import {
   Loader2,
   Send,
   AlertTriangle,
-  DeliveryTruckIcon,
+  Truck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -141,7 +141,7 @@ export const OrderActionsCell = ({
       case 'en_reparto':
         return (
           <Alert>
-            <DeliveryTruckIcon className="h-4 w-4" />
+            <Truck className="h-4 w-4" />
             <AlertTitle>Notificación de Envío</AlertTitle>
             <AlertDescription>
               Se notificará al cliente que su pedido ha salido a ruta. Asigna un

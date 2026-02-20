@@ -1,5 +1,6 @@
-
 // src/components/checkout/StepAddress.tsx
+'use client';
+
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,6 @@ import { MapPin, AlertCircle, CheckCircle, Home, ArrowRight, Map } from 'lucide-
 import { useToast } from '@/hooks/use-toast';
 import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
-import { useCart } from '@/context/CartContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -59,9 +59,9 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
   const addressId = watch('addressId');
   const selectedAddress = user?.addresses?.find(a => a.id === addressId);
   const currentZone = selectedAddress ? shippingZones.find(z => z.postalCode === selectedAddress.postalCode) : null;
-  const shippingCost = currentZone?.shippingCost ?? null;
+  const shippingCostValue = currentZone?.shippingCost ?? null;
   
-  const isCompleted = !!selectedAddress && shippingCost !== null;
+  const isCompleted = !!selectedAddress && shippingCostValue !== null;
 
   useEffect(() => {
     if (selectedAddress) {
@@ -184,7 +184,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
                 </Button>
               </div>
 
-              {shippingCost === null ? (
+              {shippingCostValue === null ? (
                 <Alert variant="destructive" className="rounded-2xl border-2 border-destructive/20 bg-destructive/5">
                   <AlertCircle className="h-5 w-5" />
                   <AlertTitle className="font-bold">Sin Cobertura de Envío</AlertTitle>
@@ -221,7 +221,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
             <Button 
                 type="button" 
                 onClick={handleNext} 
-                disabled={!selectedAddress || shippingCost === null}
+                disabled={!selectedAddress || shippingCostValue === null}
                 className="h-14 px-10 rounded-2xl font-bold next-step-btn shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
             >
                 Continuar

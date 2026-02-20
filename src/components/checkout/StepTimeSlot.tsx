@@ -1,4 +1,3 @@
-
 // src/components/checkout/StepTimeSlot.tsx
 import { useState, useMemo } from 'react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
@@ -6,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useFormContext } from 'react-hook-form';
 import { CheckoutFormValues } from '@/app/checkout/page';
 import { cn, formatTimeSlotForUI } from '@/lib/utils';
-import { CalendarIcon, ClockIcon, CheckCircle, ArrowRight } from 'lucide-react';
+import { CalendarIcon, Clock as ClockIcon, CheckCircle, ArrowRight } from 'lucide-react';
 import { DeliveryDateTimeModal } from './DeliveryDateTimeModal';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -43,7 +42,7 @@ export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: Step
     setIsModalOpen(false);
   };
   
-  const formatDate = (dateString?: string): string => {
+  const formatDateLabel = (dateString?: string): string => {
     if (!dateString) return 'No especificada';
     try {
       const date = parseISO(dateString);
@@ -76,7 +75,7 @@ export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: Step
             <h3 className="text-xl font-bold font-headline">Escoge un horario</h3>
             {!isActive && isCompleted && (
                 <p className="text-sm font-medium text-muted-foreground mt-0.5 tracking-tight capitalize">
-                    {formatDate(deliveryDate)} – {formatTimeSlotForUI(deliveryTimeSlot)}
+                    {formatDateLabel(deliveryDate)} – {formatTimeSlotForUI(deliveryTimeSlot)}
                 </p>
             )}
           </div>
@@ -103,7 +102,7 @@ export function StepTimeSlot({ isActive, setActiveStep, disabled = false }: Step
                  </div>
                  <div>
                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-1">Fecha de Entrega</p>
-                     <p className="font-bold text-foreground capitalize">{deliveryDate ? formatDate(deliveryDate) : 'No seleccionada'}</p>
+                     <p className="font-bold text-foreground capitalize">{deliveryDate ? formatDateLabel(deliveryDate) : 'No seleccionada'}</p>
                  </div>
               </div>
 
