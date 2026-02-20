@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -39,10 +40,10 @@ function Calendar({
     return (
       <div className="flex justify-between items-center w-full px-1 mb-6">
         <div className="flex gap-1">
-          <Button onClick={handlePreviousYear} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors">
+          <Button type="button" onClick={handlePreviousYear} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors">
               <ChevronsLeft className="h-4 w-4" />
           </Button>
-           <Button onClick={handlePreviousMonth} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors">
+           <Button type="button" onClick={handlePreviousMonth} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors">
               <ChevronLeft className="h-4 w-4" />
           </Button>
         </div>
@@ -50,10 +51,10 @@ function Calendar({
           {format(displayMonth, 'MMMM yyyy', { locale: es })}
         </div>
         <div className="flex gap-1">
-           <Button onClick={handleNextMonth} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors">
+           <Button type="button" onClick={handleNextMonth} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors">
               <ChevronRight className="h-4 w-4" />
           </Button>
-           <Button onClick={handleNextYear} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors">
+           <Button type="button" onClick={handleNextYear} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors">
               <ChevronsRight className="h-4 w-4" />
           </Button>
         </div>
@@ -84,8 +85,8 @@ function Calendar({
         ),
         day_range_end: "day-range-end",
         day_selected:
-          "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground rounded-full font-bold shadow-lg shadow-primary/30",
-        day_today: "border-2 border-primary text-primary font-bold bg-transparent",
+          "!bg-primary !text-primary-foreground hover:!bg-primary hover:!text-primary-foreground focus:!bg-primary focus:!text-primary-foreground rounded-full font-bold shadow-lg shadow-primary/30",
+        day_today: "border-2 border-primary text-primary font-bold bg-transparent aria-selected:!bg-primary aria-selected:!text-primary-foreground",
         day_outside:
           "day-outside text-muted-foreground/30 opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
         day_disabled: "text-muted-foreground/20 opacity-30",
