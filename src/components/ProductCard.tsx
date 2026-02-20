@@ -204,7 +204,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             </button>
 
             <Link href={`/products/${product.slug}`} className="block mb-4">
-                <h3 className="font-headline text-lg md:text-2xl font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors duration-300 leading-tight line-clamp-2">
+                <h3 className="font-headline text-lg md:text-2xl font-bold text-slate-900 dark:text-white transition-colors duration-300 leading-tight line-clamp-2">
                     {product.name}
                 </h3>
             </Link>
