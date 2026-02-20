@@ -1,12 +1,11 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
 import { format, parseISO, isValid, addDays, startOfToday, getDay, isToday, getHours } from 'date-fns';
-import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -36,8 +35,6 @@ export function DeliveryDateTimeModal({
   currentTimeSlot,
   onSave,
 }: DeliveryDateTimeModalProps) {
-  const { toast } = useToast();
-  
   const form = useForm<ModalFormValues>({
     resolver: zodResolver(modalSchema),
     defaultValues: {
@@ -65,7 +62,6 @@ export function DeliveryDateTimeModal({
     }
   }, [isOpen, currentDate, currentTimeSlot, setValue]);
 
-  // Limpiar horario si deja de ser válido por cambio de fecha (ej. cambio a Domingo)
   useEffect(() => {
     if (watchedDate && watchedTimeSlot) {
       const isSunday = getDay(watchedDate) === 0;
@@ -94,20 +90,20 @@ export function DeliveryDateTimeModal({
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
-        <div className="px-6 pt-8 pb-4 text-center">
-          <DialogTitle className="font-headline text-3xl font-bold tracking-tight">Seleccionar Fecha de Entrega</DialogTitle>
-          <DialogDescription className="text-muted-foreground text-base mt-1">
+      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-3xl max-h-[95vh] flex flex-col">
+        <div className="px-6 pt-6 pb-2 text-center shrink-0">
+          <DialogTitle className="font-headline text-2xl md:text-3xl font-bold tracking-tight">Seleccionar Fecha de Entrega</DialogTitle>
+          <DialogDescription className="text-muted-foreground text-sm mt-1">
             ¿Cuándo quieres que lleguen tus flores?
           </DialogDescription>
         </div>
 
         <FormProvider {...form}>
           <Form {...form}>
-            <form onSubmit={handleSubmit(handleSave)}>
-              <div className="px-4 pb-8">
-                <div className="bg-muted/50 dark:bg-neutral-900/50 rounded-2xl p-6">
-                  <div className="flex flex-col md:flex-row gap-8">
+            <form onSubmit={handleSubmit(handleSave)} className="flex-1 flex flex-col min-h-0">
+              <div className="flex-1 overflow-y-auto px-4 pb-6 custom-scrollbar">
+                <div className="bg-muted/50 dark:bg-neutral-900/50 rounded-2xl p-4 md:p-6">
+                  <div className="flex flex-col md:flex-row gap-6 md:gap-8">
                     <div className="flex justify-center flex-1">
                         <Controller
                             control={control}
@@ -129,7 +125,7 @@ export function DeliveryDateTimeModal({
                         />
                     </div>
                     <div className="flex-1 space-y-4">
-                      <h3 className="font-semibold text-center text-sm uppercase tracking-wider text-muted-foreground">Horario de entrega</h3>
+                      <h3 className="font-bold text-center text-[10px] uppercase tracking-widest text-muted-foreground">Horario de entrega</h3>
                        <Controller
                           name="deliveryTimeSlot"
                           control={control}
@@ -145,35 +141,49 @@ export function DeliveryDateTimeModal({
                   </div>
                 </div>
 
-                <div className="mt-8 space-y-4 px-2">
+                <div className="mt-6 space-y-4 px-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Entrega seleccionada:</span>
-                    <span className="font-bold text-primary capitalize">{formattedSelectedDate}</span>
+                    <span className="text-muted-foreground font-medium text-xs uppercase tracking-widest">Entrega seleccionada:</span>
+                    <span className="font-bold text-primary capitalize text-right">{formattedSelectedDate}</span>
                   </div>
                   
-                  <Button 
-                    type="submit" 
-                    className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
-                    disabled={!watchedDate || !watchedTimeSlot}
-                  >
-                    Confirmar Fecha
-                    <CheckCircle className="h-5 w-5" />
-                  </Button>
-                  
-                  <Button 
-                    type="button" 
-                    variant="ghost" 
-                    className="w-full text-muted-foreground font-medium py-2 hover:bg-transparent hover:text-foreground"
-                    onClick={() => onOpenChange(false)}
-                  >
-                    Cancelar
-                  </Button>
+                  <div className="space-y-3">
+                    <Button 
+                      type="submit" 
+                      className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98] gap-2"
+                      disabled={!watchedDate || !watchedTimeSlot}
+                    >
+                      Confirmar Fecha
+                      <CheckCircle className="h-5 w-5" />
+                    </Button>
+                    
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      className="w-full text-muted-foreground font-bold py-2 hover:bg-transparent hover:text-foreground text-sm uppercase tracking-widest"
+                      onClick={() => onOpenChange(false)}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
                 </div>
               </div>
             </form>
           </Form>
         </FormProvider>
       </DialogContent>
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: hsl(var(--primary) / 0.2);
+          border-radius: 10px;
+        }
+      `}</style>
     </Dialog>
   );
 }

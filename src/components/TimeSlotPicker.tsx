@@ -1,4 +1,3 @@
-// src/components/TimeSlotPicker.tsx
 'use client';
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -83,7 +82,7 @@ function TimeSlotPicker({ control, name, deliveryDate }: TimeSlotPickerProps) {
                   key={slot.value}
                   htmlFor={`slot-${slot.value}`}
                   className={cn(
-                    "flex items-center justify-center rounded-full border-2 p-3 text-sm font-medium transition-all cursor-pointer",
+                    "flex items-center justify-center rounded-full border-2 h-12 px-4 text-sm font-bold transition-all cursor-pointer",
                     field.value === slot.value 
                       ? "border-primary bg-primary/10 text-primary shadow-sm" 
                       : "border-border text-muted-foreground hover:border-primary/50"

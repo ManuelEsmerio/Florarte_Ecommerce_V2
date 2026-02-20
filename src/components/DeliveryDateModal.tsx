@@ -61,8 +61,8 @@ export function DeliveryDateModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl rounded-3xl sm:rounded-3xl">
-        <div className="px-8 pt-10 pb-6 text-center">
+      <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl rounded-3xl max-h-[90vh] flex flex-col">
+        <div className="px-8 pt-8 pb-4 text-center shrink-0">
           <DialogTitle className="font-headline text-3xl font-bold tracking-tight text-foreground mb-2">
             Seleccionar Fecha de Entrega
           </DialogTitle>
@@ -71,7 +71,7 @@ export function DeliveryDateModal({
           </DialogDescription>
         </div>
         
-        <div className="px-6 pb-10">
+        <div className="flex-1 overflow-y-auto px-6 pb-10 custom-scrollbar">
           <div className="bg-muted/40 dark:bg-neutral-900/50 rounded-2xl p-6 flex justify-center border border-border/50">
             <Calendar
               mode="single"
@@ -89,8 +89,8 @@ export function DeliveryDateModal({
           
           <div className="mt-8 space-y-6 px-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground font-medium">Entrega seleccionada:</span>
-              <span className={cn("font-bold capitalize", date ? "text-primary" : "text-muted-foreground")}>
+              <span className="text-muted-foreground font-medium text-xs uppercase tracking-widest">Entrega seleccionada:</span>
+              <span className={cn("font-bold capitalize text-right", date ? "text-primary" : "text-muted-foreground")}>
                 {formattedSelectedDate}
               </span>
             </div>
@@ -107,7 +107,7 @@ export function DeliveryDateModal({
               
               <Button 
                 variant="ghost" 
-                className="w-full text-muted-foreground font-medium py-2 hover:bg-transparent hover:text-foreground transition-colors"
+                className="w-full text-muted-foreground font-bold py-2 hover:bg-transparent hover:text-foreground text-sm uppercase tracking-widest"
                 onClick={() => onOpenChange(false)}
               >
                 Cancelar
@@ -124,14 +124,22 @@ export function DeliveryDateModal({
                 <span className="w-2 h-2 rounded-full bg-primary"></span>
                 <span>Seleccionado</span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-primary/20"></span>
-                <span>Interacción</span>
-              </div>
             </div>
           </div>
         </div>
       </DialogContent>
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: hsl(var(--primary) / 0.2);
+          border-radius: 10px;
+        }
+      `}</style>
     </Dialog>
   );
 }
