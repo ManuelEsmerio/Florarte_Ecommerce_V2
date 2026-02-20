@@ -175,6 +175,7 @@ export interface Product {
   allow_photo?: boolean;
   photo_price?: number;
   photo_image?: string | null;
+  tag_visible?: string | null;
 }
 
 /**

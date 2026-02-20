@@ -1,4 +1,3 @@
-
 // src/components/ProductCard.tsx
 'use client';
 
@@ -7,18 +6,13 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Product, ProductRow } from '@/lib/definitions';
+import { ProductRow } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import { Heart, Eye, ShoppingCart, Percent, Sparkles } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/context/CartContext';
 import { ToastAction } from '@/components/ui/toast';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-} from '@/components/ui/carousel';
 import { useRef } from 'react';
 
 interface ProductCardProps {
@@ -39,13 +33,11 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
 
   let displayPrice: number;
   let displaySalePrice: number | null = null;
-  let pricePrefix = '';
 
   if (product.has_variants && product.variants && product.variants.length > 0) {
     const firstVariant = product.variants[0];
     displayPrice = firstVariant.price;
     displaySalePrice = firstVariant.sale_price ?? null;
-    pricePrefix = 'Desde ';
   } else {
     displayPrice = product.price;
     displaySalePrice = product.sale_price ?? null;
@@ -58,7 +50,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
   const handleWishlistToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const result = await toggleWishlist(product.id, product);
+    const result = await toggleWishlist(product.id, product as any);
     
     if (result.success) {
       toast({
@@ -79,19 +71,16 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
     e.preventDefault();
     e.stopPropagation();
     
-    // Si no hay fecha de entrega seleccionada, abrimos la vista rápida para que la elijan
     if (!deliveryDate || deliveryDate.includes('No especificada')) {
         onQuickViewOpen?.(product);
         return;
     }
 
-    // Si tiene variantes, abrimos vista rápida para que elijan una
     if (product.has_variants) {
         onQuickViewOpen?.(product);
         return;
     }
 
-    // Si todo está listo, agregamos directamente
     await addToCart({
         product: product as any,
         quantity: 1,
@@ -110,12 +99,47 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
   const handlePressEnd = () => {
     clearTimeout(pressTimer.current);
   };
-  
-  const productImages = product.images && product.images.length > 0 
-    ? product.images 
-    : [{ src: product.image, alt: product.name, is_primary: true }];
 
-  const tagToDisplay = hasSale ? 'OFERTA' : (product.tags?.[0]?.name.toUpperCase() || null);
+  // Renderizar la etiqueta según tag_visible
+  const renderTag = () => {
+    const tag = product.tag_visible;
+    if (!tag) return null;
+
+    if (tag === 'OFERTA') {
+        return (
+            <div className="absolute top-4 left-4 z-20">
+                <span className="bg-white/95 dark:bg-white text-slate-900 text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-xl border border-primary/20">
+                    <Percent className="w-3 h-3 text-primary" />
+                    OFERTA
+                </span>
+            </div>
+        );
+    }
+
+    if (tag === 'NUEVO') {
+        return (
+            <div className="absolute top-4 left-4 z-20">
+                <span className="bg-primary text-white text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-xl">
+                    <Sparkles className="w-3 h-3" />
+                    NUEVO
+                </span>
+            </div>
+        );
+    }
+
+    if (tag === 'MÁS VENDIDO') {
+        return (
+            <div className="absolute top-4 left-4 z-20">
+                <span className="bg-[#FACC15] text-black text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-xl">
+                    <Sparkles className="w-3 h-3" />
+                    MÁS VENDIDO
+                </span>
+            </div>
+        );
+    }
+
+    return null;
+  };
 
   return (
     <Card 
@@ -129,62 +153,39 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
     >
         {/* Top Badges and Media */}
         <div className="relative h-72 overflow-hidden">
-            {/* Tag - Top Left */}
-            {tagToDisplay && (
-                <div className="absolute top-4 left-4 z-20">
-                    <span className={cn(
-                        "text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-xl border",
-                        hasSale 
-                            ? "bg-white/95 dark:bg-white text-slate-900 border-primary/20" 
-                            : "bg-primary text-white border-transparent"
-                    )}>
-                        {hasSale ? <Percent className="w-3 h-3 text-primary" /> : <Sparkles className="w-3 h-3" />}
-                        {tagToDisplay}
-                    </span>
-                </div>
-            )}
+            {renderTag()}
 
             {/* Heart Button - Top Right - Always Visible */}
             <button 
                 onClick={handleWishlistToggle}
                 className={cn(
-                    "absolute top-4 right-4 z-20 w-10 h-10 backdrop-blur-md rounded-full flex items-center justify-center transition-all hover:scale-110 active:scale-95 group/heart shadow-lg",
-                    isProductInWishlist 
-                        ? "bg-primary text-white" 
-                        : "bg-white/20 dark:bg-black/20 text-white hover:bg-white/40"
+                    "absolute top-4 right-4 z-20 w-10 h-10 bg-white shadow-lg rounded-full flex items-center justify-center transition-all hover:scale-110 active:scale-95 group/heart",
+                    isProductInWishlist ? "text-primary" : "text-slate-800"
                 )}
                 aria-label="Añadir a favoritos"
             >
                 <Heart className={cn("h-5 w-5 transition-colors", isProductInWishlist && "fill-current")} />
             </button>
 
-            {/* Quick View Button - Center/Bottom - Hover Only */}
+            {/* Quick View Button - Bottom Right of Image - Hover Only */}
             <button 
                 onClick={handleQuickViewClick}
-                className="absolute inset-0 m-auto z-10 w-12 h-12 bg-white/90 dark:bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center text-slate-900 dark:text-white opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 shadow-2xl hover:bg-primary hover:text-white"
+                className="absolute bottom-4 right-4 z-20 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 shadow-2xl hover:bg-[#e6296c]"
                 aria-label="Vista rápida"
             >
                 <Eye className="h-6 w-6" />
             </button>
 
-            {/* Image Carousel */}
-            <Carousel className="w-full h-full" opts={{ loop: productImages.length > 1 }}>
-                <CarouselContent className="h-full ml-0">
-                {productImages.map((image, idx) => (
-                    <CarouselItem key={image?.id || idx} className="pl-0 h-full">
-                         <Link href={`/products/${product.slug}`} className="block h-full relative group/img">
-                            <Image
-                                src={image.src || '/placehold.webp'}
-                                alt={image.alt || product.name}
-                                fill
-                                className="object-cover transition-transform duration-700 group-hover:scale-110"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60"></div>
-                        </Link>
-                    </CarouselItem>
-                ))}
-                </CarouselContent>
-            </Carousel>
+            {/* Product Image */}
+            <Link href={`/products/${product.slug}`} className="block h-full relative">
+                <Image
+                    src={product.image || '/placehold.webp'}
+                    alt={product.name}
+                    fill
+                    className="object-cover transition-transform duration-700 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60"></div>
+            </Link>
         </div>
 
         {/* Info Content */}
@@ -210,7 +211,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             {/* Add to Cart Button - Bottom Right - Always Visible */}
             <button 
                 onClick={handleAddToCartClick}
-                className="absolute bottom-6 right-6 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all hover:scale-110 active:scale-95 hover:shadow-primary/50 group/add"
+                className="absolute bottom-6 right-6 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all hover:scale-110 active:scale-95 hover:shadow-primary/50"
                 aria-label="Agregar al carrito"
             >
                 <ShoppingCart className="h-5 w-5" />
