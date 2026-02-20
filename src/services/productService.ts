@@ -1,18 +1,17 @@
+
 // src/services/productService.ts
 import { productRepository } from '../repositories/productRepository';
 import { categoryRepository } from '../repositories/categoryRepository';
 import { occasionRepository } from '../repositories/occasionRepository';
 import { tagRepository } from '../repositories/tagRepository';
-import type { Product, DbProduct, ProductCategory, Occasion, ProductStatus, ProductVariant, Tag } from '@/lib/definitions';
+import type { Product, ProductCategory, Occasion, ProductStatus, Tag } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
-import { mapDbProductToProduct, mapDbComplementToProduct } from '../mappers/productMapper';
 
 // Mock de dbWithAudit, ya que no hay transacciones reales
 const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
 
 // Helper para enriquecer productos con sus relaciones
 async function enrichProducts(dbProducts: Product[]): Promise<Product[]> {
-    // En el modo MOCK, los datos del producto ya vienen enriquecidos desde product-data.ts
     return dbProducts.map(p => ({
         ...p,
         image: getPublicUrlForPath(p.image),
@@ -56,20 +55,18 @@ export const productService = {
             }))
         }))
     }
-    const result = await dbWithAudit(creatorId, async () => {
+    return dbWithAudit(creatorId, async () => {
       return productRepository.saveFull(enrichedData);
     });
-    return result;
   },
 
   async updateProduct(slug: string, productData: any, imageFiles: { main: File[], variants: { index: number, files: File[] }[] }, editorId: number): Promise<any> {
     const originalProduct = await this.getCompleteProductDetailsBySlug(slug);
     if (!originalProduct) throw new Error('Producto original no encontrado');
 
-    const result = await dbWithAudit(editorId, async () => {
+    return dbWithAudit(editorId, async () => {
         return productRepository.saveFull({ ...productData, id: originalProduct.id });
     });
-    return result;
   },
   
   async getRecommendedProducts(limit: number = 8, excludeSlug?: string): Promise<Product[]> {
@@ -83,23 +80,19 @@ export const productService = {
   },
 
   async findComplementProducts(mainProduct: Product): Promise<Product[]> {
-    // Obtenemos 1 producto al azar de cada subcategoría de Complementos (Hijas de ID 5)
     const allCategories = await categoryRepository.findAll();
     const complementSubs = allCategories.filter(c => c.parent_id === 5);
     
-    const allProducts = await productRepository.findAllForAdmin();
     const diverseComplements: Product[] = [];
 
     for (const sub of complementSubs) {
-        const subProducts = allProducts.filter(p => p.category.id === sub.id && p.status === 'publicado' && !p.is_deleted);
+        const subProducts = await productRepository.findByCategoryId(sub.id);
         if (subProducts.length > 0) {
-            // Seleccionamos uno al azar de esta subcategoría
             const randomProduct = subProducts[Math.floor(Math.random() * subProducts.length)];
             diverseComplements.push(randomProduct);
         }
     }
 
-    // Si por alguna razón no hay diversos, devolvemos los genéricos
     if (diverseComplements.length === 0) {
         const genericComplements = await productRepository.findComplements();
         return enrichProducts(genericComplements.slice(0, 10));
@@ -130,60 +123,30 @@ export const productService = {
   
   async getCompleteProductDetailsBySlug(slug: string): Promise<Product | null> {
     const dbProduct = await productRepository.findBySlug(slug);
-    if (!dbProduct) {
-      return null;
-    }
+    if (!dbProduct) return null;
     const [enrichedProduct] = await enrichProducts([dbProduct]);
     return enrichedProduct;
   },
   
   async getCompleteProductDetailsById(id: number): Promise<Product | null> {
     const dbProduct = await productRepository.findById(id);
-    if (!dbProduct) {
-      return null;
-    }
+    if (!dbProduct) return null;
     const [enrichedProduct] = await enrichProducts([dbProduct]);
     return enrichedProduct;
   },
 
   async getComplementProducts(): Promise<Product[]> {
     const dbRows = await productRepository.findComplements();
-    return dbRows.map(mapDbComplementToProduct);
+    return enrichProducts(dbRows);
   },
 
   async updateProductStatus(slug: string, status: ProductStatus, editorId: number): Promise<boolean> {
-    const product = await productRepository.findBySlug(slug);
-    if (!product) {
-      throw new Error('Producto no encontrado.');
-    }
     return dbWithAudit(editorId, () => productRepository.updateStatus(slug, status));
   },
 
   async softDeleteProduct(slug: string, deleterId: number): Promise<boolean> {
     const product = await productRepository.findBySlug(slug);
-    if (!product) {
-        throw new Error('Producto no encontrado para eliminar.');
-    }
-    return dbWithAudit(deleterId, () => 
-      productRepository.softDelete(product.id)
-    );
-  },
-  
-  async bulkSoftDelete(slugs: string[], deleterId: number): Promise<number> {
-    let deletedCount = 0;
-    for (const slug of slugs) {
-        const success = await this.softDeleteProduct(slug, deleterId);
-        if (success) deletedCount++;
-    }
-    return deletedCount;
-  },
-
-   async bulkUpdateStatus(slugs: string[], status: ProductStatus, editorId: number): Promise<number> {
-    let updatedCount = 0;
-    for (const slug of slugs) {
-        const success = await this.updateProductStatus(slug, status, editorId);
-        if (success) updatedCount++;
-    }
-    return updatedCount;
+    if (!product) throw new Error('Producto no encontrado.');
+    return dbWithAudit(deleterId, () => productRepository.softDelete(product.id));
   },
 };
