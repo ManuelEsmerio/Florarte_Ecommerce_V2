@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
@@ -19,7 +20,6 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
   const { control, trigger, watch } = useFormContext<CheckoutFormValues>();
   const phone = watch('phone');
   
-  // Validación estricta: solo números y longitud exacta de 10
   const isCompleted = !!phone && /^\d{10}$/.test(phone);
 
   const handleNext = async () => {
@@ -31,32 +31,34 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
 
   return (
     <Card className={cn(
-        "rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300 bg-background dark:bg-zinc-900/50", 
+        "w-full rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300 bg-background dark:bg-zinc-900/50", 
         disabled && "opacity-50 pointer-events-none",
         isActive ? "ring-2 ring-primary/20 shadow-xl" : ""
     )}>
       <CardHeader 
-        className={cn("flex flex-col sm:flex-row justify-between items-start sm:items-center p-6 md:p-8 gap-4", !isActive && "cursor-pointer")} 
+        className={cn("p-6 md:p-8 !pb-4", !isActive && "cursor-pointer")} 
         onClick={() => !isActive && setActiveStep(1)}
       >
-        <div className="flex items-center gap-4 w-full">
-          <div className={cn(
-              "w-12 h-12 rounded-2xl flex items-center justify-center text-lg transition-all shrink-0", 
-              isCompleted && !isActive ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
-              isActive && "bg-primary text-white"
-          )}>
-            {isCompleted && !isActive ? <CheckCircle className="w-6 h-6"/> : <Phone className="w-5 h-5" />}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-xl font-bold font-headline truncate">Confirma tu teléfono</h3>
-            {!isActive && isCompleted && (
-                <p className="text-sm font-medium text-muted-foreground mt-0.5 tracking-tight">+52 {phone}</p>
-            )}
+        <div className="flex flex-row justify-between items-center w-full gap-4">
+          <div className="flex items-center gap-3 md:gap-4 min-w-0">
+            <div className={cn(
+                "w-10 h-10 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-lg transition-all shrink-0", 
+                isCompleted && !isActive ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
+                isActive && "bg-primary text-white"
+            )}>
+              {isCompleted && !isActive ? <CheckCircle className="w-5 h-5 md:w-6 md:h-6"/> : <Phone className="w-5 h-5" />}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base md:text-xl font-bold font-headline truncate">Confirma tu teléfono</h3>
+              {!isActive && isCompleted && (
+                  <p className="text-xs md:text-sm font-medium text-muted-foreground mt-0.5 tracking-tight truncate">+52 {phone}</p>
+              )}
+            </div>
           </div>
           {!isActive && isCompleted && (
             <button 
                 type="button"
-                className="text-primary font-bold text-xs uppercase tracking-widest hover:underline px-2 py-1 shrink-0"
+                className="text-primary font-bold text-[10px] md:text-xs uppercase tracking-widest hover:underline px-2 py-1 shrink-0 ml-auto"
                 onClick={(e) => { e.stopPropagation(); setActiveStep(1); }}
             >
                 Cambiar
@@ -84,7 +86,6 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
                         type="tel"
                         inputMode="numeric"
                         onChange={(e) => {
-                            // Limpieza estricta: solo permite dígitos
                             const val = e.target.value.replace(/\D/g, '').slice(0, 10);
                             field.onChange(val);
                         }}
@@ -96,7 +97,7 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
               )}
             />
           </div>
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-center sm:justify-end pt-2">
             <Button 
                 type="button" 
                 onClick={handleNext} 

@@ -115,51 +115,53 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
 
   return (
     <Card className={cn(
-        "rounded-[2rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300 bg-background dark:bg-zinc-900/50 max-w-full", 
+        "w-full rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300 bg-background dark:bg-zinc-900/50", 
         disabled && "opacity-50 pointer-events-none",
         isActive ? "ring-2 ring-primary/20 shadow-xl" : ""
     )}>
       <CardHeader 
-        className={cn("flex-row justify-between items-center p-4 sm:p-6 md:p-8", !isActive && "cursor-pointer")} 
+        className={cn("p-6 md:p-8 !pb-4", !isActive && "cursor-pointer")} 
         onClick={() => !isActive && isCompleted && setActiveStep(2)}
       >
-        <div className="flex items-center gap-3 md:gap-4 min-w-0">
-          <div className={cn(
-              "w-10 h-10 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-lg transition-all shrink-0", 
-              isCompleted && !isActive ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
-              isActive && "bg-primary text-white"
-          )}>
-            {isCompleted && !isActive ? <CheckCircle className="w-5 h-5 md:w-6 md:h-6"/> : <MapPin className="w-5 h-5" />}
+        <div className="flex flex-row justify-between items-center w-full gap-4">
+          <div className="flex items-center gap-3 md:gap-4 min-w-0">
+            <div className={cn(
+                "w-10 h-10 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-lg transition-all shrink-0", 
+                isCompleted && !isActive ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
+                isActive && "bg-primary text-white"
+            )}>
+              {isCompleted && !isActive ? <CheckCircle className="w-5 h-5 md:w-6 md:h-6"/> : <MapPin className="w-5 h-5" />}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base md:text-xl font-bold font-headline truncate">Elige a quién enviarlo</h3>
+              {!isActive && isCompleted && (
+                  <p className="text-xs md:text-sm font-medium text-muted-foreground mt-0.5 tracking-tight truncate max-w-[200px] sm:max-w-full">
+                      {selectedAddress?.alias}: {selectedAddress?.streetName}
+                  </p>
+              )}
+            </div>
           </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-base sm:text-lg md:text-xl font-bold font-headline truncate">Elige a quién enviarlo</h3>
-            {!isActive && isCompleted && (
-                <p className="text-[10px] sm:text-xs md:text-sm font-medium text-muted-foreground mt-0.5 tracking-tight truncate max-w-full">
-                    {selectedAddress?.alias}: {selectedAddress?.streetName} {selectedAddress?.streetNumber}
-                </p>
-            )}
-          </div>
-        </div>
-        {!isActive && isCompleted && (
+          {!isActive && isCompleted && (
             <button 
                 type="button" 
-                className="text-primary font-bold text-[10px] md:text-xs uppercase tracking-widest hover:underline px-2 py-1 shrink-0 ml-2"
+                className="text-primary font-bold text-[10px] md:text-xs uppercase tracking-widest hover:underline px-2 py-1 shrink-0 ml-auto"
                 onClick={(e) => { e.stopPropagation(); setActiveStep(2); }}
             >
                 Cambiar
             </button>
-        )}
+          )}
+        </div>
       </CardHeader>
       
-      {isActive ? (
-        <CardContent className="p-4 sm:p-6 md:p-8 pt-0 space-y-6 animate-in fade-in slide-in-from-top-2 duration-500">
+      {isActive && (
+        <CardContent className="p-6 md:p-8 pt-0 space-y-6 animate-in fade-in slide-in-from-top-2 duration-500">
           {authLoading ? (
             <Skeleton className="h-32 w-full rounded-2xl" />
           ) : selectedAddress ? (
-            <div className="space-y-6 max-w-full overflow-hidden">
+            <div className="space-y-6 w-full">
               <button 
                 type="button"
-                className="w-full flex items-start justify-between gap-3 p-4 sm:p-5 bg-muted/30 border border-border/50 rounded-2xl group transition-all hover:bg-muted/40 text-left min-w-0"
+                className="w-full flex items-center justify-between gap-3 p-4 sm:p-5 bg-muted/30 border border-border/50 rounded-2xl group transition-all hover:bg-muted/40 text-left min-w-0"
                 onClick={() => setIsModalOpen(true)}
               >
                 <div className="flex items-start gap-3 md:gap-4 min-w-0 flex-1">
@@ -167,15 +169,15 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
                     <Home className="w-4 h-4 md:w-5 md:h-5 text-primary" />
                   </div>
                   <div className="text-sm min-w-0 flex-1">
-                    <p className="font-bold text-base truncate">{selectedAddress.alias}</p>
+                    <p className="font-bold text-base truncate">{addressToEdit?.alias || selectedAddress.alias}</p>
                     <div className="text-muted-foreground mt-1 space-y-0.5 font-medium leading-relaxed">
-                      <p className="text-foreground truncate">Recibe: <span className="font-bold">{selectedAddress.recipientName}</span></p>
-                      <p className="truncate text-xs">{`${selectedAddress.streetName} ${selectedAddress.streetNumber}`}</p>
-                      <p className="truncate text-xs">{`${selectedAddress.neighborhood}, CP ${selectedAddress.postalCode}`}</p>
+                      <p className="text-foreground truncate text-xs">Recibe: <span className="font-bold">{selectedAddress.recipientName}</span></p>
+                      <p className="truncate text-[10px] sm:text-xs">{`${selectedAddress.streetName} ${selectedAddress.streetNumber}`}</p>
+                      <p className="truncate text-[10px] sm:text-xs">{`${selectedAddress.neighborhood}, CP ${selectedAddress.postalCode}`}</p>
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0 self-center" />
+                <ChevronRight className="w-5 h-5 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
               </button>
 
               {shippingCostValue === null ? (
@@ -198,7 +200,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
               </Button>
             </div>
           ) : (
-            <div className="text-center py-8 px-4 border-2 border-dashed border-border/50 rounded-2xl bg-muted/10 max-w-full">
+            <div className="text-center py-8 px-4 border-2 border-dashed border-border/50 rounded-2xl bg-muted/10 w-full">
               <Map className="w-10 h-10 text-muted-foreground/20 mx-auto mb-4" />
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-6">No has seleccionado una ubicación</p>
               <Button 
@@ -223,17 +225,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
             </Button>
           </div>
         </CardContent>
-      ) : isCompleted ? (
-        <CardContent className="p-4 sm:p-6 md:p-8 pt-0">
-           <div className="flex items-center gap-3 p-4 bg-muted/20 rounded-2xl border border-border/50 min-w-0 overflow-hidden">
-                <Home className="w-4 h-4 text-primary shrink-0" />
-                <div className="text-[10px] sm:text-xs min-w-0 flex-1">
-                  <p className="font-bold truncate">{selectedAddress?.recipientName}</p>
-                  <p className="text-muted-foreground font-medium mt-0.5 truncate">{`${selectedAddress?.streetName} ${selectedAddress?.streetNumber}, CP ${selectedAddress?.postalCode}`}</p>
-                </div>
-            </div>
-        </CardContent>
-      ) : null}
+      )}
       
       <AddressModal
         isOpen={isModalOpen}

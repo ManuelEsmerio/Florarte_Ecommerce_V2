@@ -268,7 +268,7 @@ const CheckoutPageContent = () => {
     <div className="flex min-h-screen flex-col bg-background font-sans overflow-x-hidden">
       <Header />
       <main className="flex-grow bg-secondary/30">
-          <div className="container mx-auto px-4 md:px-6 py-10 pb-32 max-w-7xl">
+          <div className="w-full max-w-[1440px] mx-auto px-4 md:px-6 py-10 pb-32">
               <Breadcrumb className="mb-10 hidden md:flex">
                   <BreadcrumbList className="text-[10px] uppercase tracking-[0.2em] font-bold">
                       <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>
@@ -282,8 +282,8 @@ const CheckoutPageContent = () => {
               <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold font-headline mb-12 text-slate-900 dark:text-white leading-tight">Proceso de compra</h1>
               
               <FormProvider {...form}>
-                  <form id="checkout-form" onSubmit={handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-12 gap-8 items-start">
-                      <div className="lg:col-span-8 space-y-6 sm:space-y-8">
+                  <form id="checkout-form" onSubmit={handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-12 gap-8 items-start w-full">
+                      <div className="lg:col-span-8 space-y-6 sm:space-y-8 w-full">
                           {isValidatingCart && validationIssues.length === 0 ? (
                               <Skeleton className="h-24 w-full rounded-[2.5rem]" />
                           ) : hasValidationIssues && (
@@ -314,7 +314,7 @@ const CheckoutPageContent = () => {
                               <Component key={id} isActive={activeStep === id} {...props} />
                           ))}
                       </div>
-                      <div className="lg:col-span-4 lg:sticky lg:top-24">
+                      <div className="lg:col-span-4 lg:sticky lg:top-24 w-full">
                           <OrderSummary shippingCost={shippingCost ?? ctxShippingCost} validationIssues={validationIssues} isValidating={isValidatingCart} />
                       </div>
                   </form>
@@ -323,7 +323,7 @@ const CheckoutPageContent = () => {
       </main>
 
       <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-          <div className="max-w-full sm:max-w-[480px] mx-auto p-4 sm:p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] rounded-t-[2rem]">
+          <div className="max-w-[480px] mx-auto p-4 sm:p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] rounded-t-[2rem]">
               <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col shrink-0">
                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
