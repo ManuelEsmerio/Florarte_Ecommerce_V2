@@ -90,7 +90,6 @@ const CheckoutPageContent = () => {
 
   const { watch, handleSubmit, trigger, getValues, setValue } = form;
   
-  // Observamos campos específicos para evitar re-renders innecesarios y asegurar reactividad
   const watchedPhone = watch('phone');
   const watchedAddressId = watch('addressId');
   const watchedDate = watch('deliveryDate');
@@ -120,7 +119,6 @@ const CheckoutPageContent = () => {
     }
   }, [apiFetch, isCartLoading]);
 
-  // Efecto para sincronizar datos iniciales una sola vez cuando el usuario/carrito están listos
   useEffect(() => {
     if (!authLoading && !isCartLoading && !isDataSettled) {
         if (user) {
@@ -144,17 +142,14 @@ const CheckoutPageContent = () => {
 
   const hasValidationIssues = useMemo(() => validationIssues.length > 0, [validationIssues]);
 
-  // LÓGICA DE VALIDACIÓN MEJORADA (ACUMULATIVA Y ESTRICTA)
   const isCurrentStepValid = useMemo(() => {
-    // Bloqueo total si estamos validando, procesando o hay errores de stock
     if (!isDataSettled || isValidatingCart || hasValidationIssues || isProcessing) return false;
     
-    // Validación de Pasos Individuales
     const isStep1Valid = !!watchedPhone && watchedPhone.trim().length >= 10;
     const isStep2Valid = isStep1Valid && !!watchedAddressId && watchedAddressId > 0 && (shippingCost !== null || ctxShippingCost !== null);
     const isStep3Valid = isStep2Valid && !!watchedDate && watchedDate.trim() !== '' && !!watchedSlot && watchedSlot.trim() !== '';
-    const isStep4Valid = isStep3Valid; // Dedicatoria es opcional, depende de los anteriores
-    const isStep5Valid = isStep4Valid; // Revisión final
+    const isStep4Valid = isStep3Valid; 
+    const isStep5Valid = isStep4Valid; 
 
     switch (activeStep) {
       case 1: return isStep1Valid;
@@ -234,7 +229,6 @@ const CheckoutPageContent = () => {
       if (activeStep === 5) {
           handleSubmit(handleFormSubmit)();
       } else {
-          // Intentar disparar la validación visual del paso actual
           const fieldsToValidate: any = {
               1: ['phone'],
               2: ['addressId'],
@@ -271,7 +265,7 @@ const CheckoutPageContent = () => {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-background font-sans">
+    <div className="flex min-h-screen flex-col bg-background font-sans overflow-x-hidden">
       <Header />
       <main className="flex-grow bg-secondary/30">
           <div className="container mx-auto px-4 md:px-6 py-10 pb-32 max-w-7xl">
@@ -285,27 +279,27 @@ const CheckoutPageContent = () => {
                   </BreadcrumbList>
               </Breadcrumb>
               
-              <h1 className="text-4xl md:text-6xl font-bold font-headline mb-12 text-slate-900 dark:text-white leading-tight">Proceso de compra</h1>
+              <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold font-headline mb-12 text-slate-900 dark:text-white leading-tight">Proceso de compra</h1>
               
               <FormProvider {...form}>
                   <form id="checkout-form" onSubmit={handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-12 gap-8 items-start">
-                      <div className="lg:col-span-8 space-y-8">
+                      <div className="lg:col-span-8 space-y-6 sm:space-y-8">
                           {isValidatingCart && validationIssues.length === 0 ? (
                               <Skeleton className="h-24 w-full rounded-[2.5rem]" />
                           ) : hasValidationIssues && (
-                              <Alert variant="destructive" className="rounded-[2.5rem] p-8 border-2 border-destructive/20 bg-destructive/5">
+                              <Alert variant="destructive" className="rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 border-2 border-destructive/20 bg-destructive/5">
                                   <AlertCircle className="h-6 w-6" />
                                   <AlertTitle className="font-bold text-xl mb-2">Problemas con tu pedido</AlertTitle>
                                   <AlertDescription className="space-y-4 mt-4">
                                       <p className="text-sm font-medium">Algunos productos en tu carrito no están disponibles. Por favor, elimínalos para continuar.</p>
                                       <div className="space-y-3">
                                           {validationIssues.map(issue => (
-                                              <div key={issue.cartItemId} className="flex items-center justify-between gap-4 p-5 bg-background dark:bg-zinc-900 rounded-2xl border border-destructive/10">
-                                                  <span className="text-sm font-bold leading-tight">{issue.name} - <span className="text-destructive uppercase tracking-tighter">{issue.message}</span></span>
+                                              <div key={issue.cartItemId} className="flex items-center justify-between gap-4 p-4 sm:p-5 bg-background dark:bg-zinc-900 rounded-2xl border border-destructive/10">
+                                                  <span className="text-sm font-bold leading-tight flex-1 min-w-0 truncate">{issue.name} - <span className="text-destructive uppercase tracking-tighter">{issue.message}</span></span>
                                                   <Button
                                                       size="sm"
                                                       variant="ghost"
-                                                      className="text-destructive hover:bg-destructive/10 h-10 px-4 rounded-xl font-bold text-xs uppercase tracking-widest"
+                                                      className="text-destructive hover:bg-destructive/10 h-10 px-4 rounded-xl font-bold text-xs uppercase tracking-widest shrink-0"
                                                       onClick={() => handleRemoveAndRevalidate(issue.cartItemId)}
                                                   >
                                                      <Trash2 className="w-4 h-4 mr-2"/> Eliminar
@@ -328,18 +322,17 @@ const CheckoutPageContent = () => {
         </div>
       </main>
 
-      {/* FIXED MOBILE FOOTER */}
       <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-          <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] rounded-t-[2.5rem]">
+          <div className="max-w-full sm:max-w-[480px] mx-auto p-4 sm:p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] rounded-t-[2rem]">
               <div className="flex items-center justify-between gap-4">
-                  <div className="flex flex-col">
+                  <div className="flex flex-col shrink-0">
                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
-                      <span className="text-2xl font-bold text-foreground font-sans">
+                      <span className="text-xl sm:text-2xl font-bold text-foreground font-sans">
                           {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
                       </span>
                   </div>
                   <Button 
-                      className="flex-1 h-16 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-none bg-primary hover:bg-[#E6286B] disabled:opacity-50 disabled:grayscale"
+                      className="flex-1 h-14 sm:h-16 text-base sm:text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-none bg-primary hover:bg-[#E6286B] disabled:opacity-50 disabled:grayscale"
                       onClick={handleNextStepMobile}
                       disabled={isProcessing || !isCurrentStepValid}
                       loading={isProcessing}
@@ -351,7 +344,7 @@ const CheckoutPageContent = () => {
                       )}
                   </Button>
               </div>
-              <div className="mt-3 flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-[0.2em] text-muted-foreground/40 uppercase">
+              <div className="mt-2 sm:mt-3 flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-[0.2em] text-muted-foreground/40 uppercase">
                   <Lock className="w-3 h-3" />
                   Pago Seguro con Stripe
               </div>

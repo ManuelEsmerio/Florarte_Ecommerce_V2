@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -7,7 +8,7 @@ import { AddressModal } from '@/components/AddressModal';
 import { useFormContext } from 'react-hook-form';
 import { CheckoutFormValues } from '@/app/checkout/page';
 import { useAuth } from '@/context/AuthContext';
-import { MapPin, AlertCircle, CheckCircle, Home, ArrowRight, Map } from 'lucide-react';
+import { MapPin, AlertCircle, CheckCircle, Home, ArrowRight, Map, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Address } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,7 @@ const GoogleMapEmbed = ({ address }: { address: Address }) => {
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   if (!apiKey) {
     return (
-      <div className="aspect-video w-full bg-muted/30 rounded-[1.5rem] md:rounded-[2rem] flex flex-col items-center justify-center text-center p-6 border border-dashed border-border/50">
+      <div className="aspect-video w-full bg-muted/30 rounded-2xl flex flex-col items-center justify-center text-center p-6 border border-dashed border-border/50 max-w-full">
         <Map className="w-8 h-8 text-muted-foreground/30 mb-2" />
         <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/40">Mapa disponible en producción</span>
       </div>
@@ -28,11 +29,11 @@ const GoogleMapEmbed = ({ address }: { address: Address }) => {
   const embedUrl = `https://www.google.com/maps/embed/v1/place?key=${apiKey}&q=${encodeURIComponent(fullAddress)}`;
 
   return (
-    <div className="rounded-[1.5rem] md:rounded-[2rem] overflow-hidden border border-border/50 shadow-inner">
+    <div className="rounded-2xl overflow-hidden border border-border/50 shadow-inner w-full aspect-video">
         <iframe
             width="100%"
-            height="250"
-            className="w-full"
+            height="100%"
+            className="w-full h-full border-0"
             loading="lazy"
             allowFullScreen
             referrerPolicy="no-referrer-when-downgrade"
@@ -114,26 +115,26 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
 
   return (
     <Card className={cn(
-        "rounded-[2rem] md:rounded-[2.5rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300 bg-background dark:bg-zinc-900/50", 
+        "rounded-[2rem] border-border/50 shadow-sm overflow-hidden transition-all duration-300 bg-background dark:bg-zinc-900/50 max-w-full", 
         disabled && "opacity-50 pointer-events-none",
         isActive ? "ring-2 ring-primary/20 shadow-xl" : ""
     )}>
       <CardHeader 
-        className={cn("flex-row justify-between items-center p-5 md:p-8", !isActive && "cursor-pointer")} 
+        className={cn("flex-row justify-between items-center p-4 sm:p-6 md:p-8", !isActive && "cursor-pointer")} 
         onClick={() => !isActive && isCompleted && setActiveStep(2)}
       >
-        <div className="flex items-center gap-3 md:gap-4">
+        <div className="flex items-center gap-3 md:gap-4 min-w-0">
           <div className={cn(
-              "w-10 h-10 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-lg transition-all", 
+              "w-10 h-10 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-lg transition-all shrink-0", 
               isCompleted && !isActive ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary",
               isActive && "bg-primary text-white"
           )}>
             {isCompleted && !isActive ? <CheckCircle className="w-5 h-5 md:w-6 md:h-6"/> : <MapPin className="w-5 h-5" />}
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg md:text-xl font-bold font-headline truncate">Elige a quién enviarlo</h3>
+            <h3 className="text-base sm:text-lg md:text-xl font-bold font-headline truncate">Elige a quién enviarlo</h3>
             {!isActive && isCompleted && (
-                <p className="text-xs md:text-sm font-medium text-muted-foreground mt-0.5 tracking-tight truncate max-w-full">
+                <p className="text-[10px] sm:text-xs md:text-sm font-medium text-muted-foreground mt-0.5 tracking-tight truncate max-w-full">
                     {selectedAddress?.alias}: {selectedAddress?.streetName} {selectedAddress?.streetNumber}
                 </p>
             )}
@@ -142,7 +143,7 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
         {!isActive && isCompleted && (
             <button 
                 type="button" 
-                className="text-primary font-bold text-[10px] md:text-xs uppercase tracking-widest hover:underline px-2 py-1 shrink-0"
+                className="text-primary font-bold text-[10px] md:text-xs uppercase tracking-widest hover:underline px-2 py-1 shrink-0 ml-2"
                 onClick={(e) => { e.stopPropagation(); setActiveStep(2); }}
             >
                 Cambiar
@@ -151,35 +152,31 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
       </CardHeader>
       
       {isActive ? (
-        <CardContent className="p-5 md:p-8 pt-0 space-y-6 md:space-y-8 animate-in fade-in slide-in-from-top-2 duration-500">
+        <CardContent className="p-4 sm:p-6 md:p-8 pt-0 space-y-6 animate-in fade-in slide-in-from-top-2 duration-500">
           {authLoading ? (
-            <Skeleton className="h-32 w-full rounded-3xl" />
+            <Skeleton className="h-32 w-full rounded-2xl" />
           ) : selectedAddress ? (
-            <div className="space-y-6">
-              <div className="flex items-start justify-between gap-3 p-5 bg-muted/30 border border-border/50 rounded-[1.5rem] md:rounded-[2rem] group transition-all hover:bg-muted/40">
-                <div className="flex items-start gap-3 md:gap-4 min-w-0">
+            <div className="space-y-6 max-w-full overflow-hidden">
+              <button 
+                type="button"
+                className="w-full flex items-start justify-between gap-3 p-4 sm:p-5 bg-muted/30 border border-border/50 rounded-2xl group transition-all hover:bg-muted/40 text-left min-w-0"
+                onClick={() => setIsModalOpen(true)}
+              >
+                <div className="flex items-start gap-3 md:gap-4 min-w-0 flex-1">
                   <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center shadow-sm shrink-0">
                     <Home className="w-4 h-4 md:w-5 md:h-5 text-primary" />
                   </div>
-                  <div className="text-sm min-w-0">
-                    <p className="font-bold text-base md:text-lg truncate">{selectedAddress.alias}</p>
+                  <div className="text-sm min-w-0 flex-1">
+                    <p className="font-bold text-base truncate">{selectedAddress.alias}</p>
                     <div className="text-muted-foreground mt-1 space-y-0.5 font-medium leading-relaxed">
                       <p className="text-foreground truncate">Recibe: <span className="font-bold">{selectedAddress.recipientName}</span></p>
-                      <p className="truncate">{`${selectedAddress.streetName} ${selectedAddress.streetNumber}`}</p>
-                      <p className="truncate">{`${selectedAddress.neighborhood}, CP ${selectedAddress.postalCode}`}</p>
+                      <p className="truncate text-xs">{`${selectedAddress.streetName} ${selectedAddress.streetNumber}`}</p>
+                      <p className="truncate text-xs">{`${selectedAddress.neighborhood}, CP ${selectedAddress.postalCode}`}</p>
                     </div>
                   </div>
                 </div>
-                <Button 
-                    type="button" 
-                    variant="ghost" 
-                    size="icon" 
-                    className="rounded-full text-primary hover:bg-primary/10 shrink-0"
-                    onClick={() => setIsModalOpen(true)}
-                >
-                    <ArrowRight className="w-5 h-5" />
-                </Button>
-              </div>
+                <ChevronRight className="w-5 h-5 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0 self-center" />
+              </button>
 
               {shippingCostValue === null ? (
                 <Alert variant="destructive" className="rounded-2xl border-2 border-destructive/20 bg-destructive/5">
@@ -194,19 +191,19 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
               <Button 
                 type="button" 
                 variant="outline" 
-                className="w-full h-12 md:h-14 rounded-2xl border-dashed border-2 border-primary/20 text-primary font-bold text-[10px] md:text-xs uppercase tracking-widest hover:bg-primary/5 hover:border-primary transition-all" 
+                className="w-full h-12 rounded-xl border-dashed border-2 border-primary/20 text-primary font-bold text-[10px] md:text-xs uppercase tracking-widest hover:bg-primary/5 hover:border-primary transition-all" 
                 onClick={() => setIsModalOpen(true)}
               >
                 Usar otra dirección guardada
               </Button>
             </div>
           ) : (
-            <div className="text-center py-8 md:py-12 px-4 md:px-6 border-2 border-dashed border-border/50 rounded-[2rem] md:rounded-[2.5rem] bg-muted/10">
-              <Map className="w-10 h-10 md:w-14 md:h-14 text-muted-foreground/20 mx-auto mb-4 md:mb-6" />
-              <p className="text-[10px] md:text-xs font-bold text-muted-foreground uppercase tracking-[0.2em] mb-6 md:mb-8 px-2">No has seleccionado una ubicación</p>
+            <div className="text-center py-8 px-4 border-2 border-dashed border-border/50 rounded-2xl bg-muted/10 max-w-full">
+              <Map className="w-10 h-10 text-muted-foreground/20 mx-auto mb-4" />
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-6">No has seleccionado una ubicación</p>
               <Button 
                 type="button" 
-                className="w-full sm:w-auto rounded-2xl h-14 md:h-16 px-8 md:px-10 font-bold text-sm md:text-base shadow-lg shadow-primary/20 bg-primary hover:bg-[#E6286B] border-none" 
+                className="w-full sm:w-auto rounded-xl h-14 px-8 font-bold text-sm shadow-lg shadow-primary/20 bg-primary hover:bg-[#E6286B] border-none" 
                 onClick={() => setIsModalOpen(true)}
               >
                 Seleccionar Dirección
@@ -214,12 +211,12 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
             </div>
           )}
           
-          <div className="flex justify-center md:justify-end">
+          <div className="flex justify-center sm:justify-end pt-2">
             <Button 
                 type="button" 
                 onClick={handleNext} 
                 disabled={!selectedAddress || shippingCostValue === null}
-                className="w-full md:w-auto h-14 px-12 rounded-2xl font-bold shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
+                className="w-full sm:w-auto h-14 px-12 rounded-2xl font-bold shadow-lg shadow-primary/20 gap-2 transition-all active:scale-95 bg-primary hover:bg-[#E6286B]"
             >
                 Continuar
                 <ArrowRight className="w-5 h-5" />
@@ -227,12 +224,12 @@ export function StepAddress({ isActive, setActiveStep, setShippingCost, disabled
           </div>
         </CardContent>
       ) : isCompleted ? (
-        <CardContent className="p-5 md:p-8 pt-0">
-           <div className="flex items-start gap-3 md:gap-4 p-4 md:p-5 bg-muted/20 rounded-2xl border border-border/50">
-                <Home className="w-4 h-4 md:w-5 md:h-5 text-primary mt-1 shrink-0" />
-                <div className="text-xs md:text-sm min-w-0">
+        <CardContent className="p-4 sm:p-6 md:p-8 pt-0">
+           <div className="flex items-center gap-3 p-4 bg-muted/20 rounded-2xl border border-border/50 min-w-0 overflow-hidden">
+                <Home className="w-4 h-4 text-primary shrink-0" />
+                <div className="text-[10px] sm:text-xs min-w-0 flex-1">
                   <p className="font-bold truncate">{selectedAddress?.recipientName}</p>
-                  <p className="text-muted-foreground font-medium text-[10px] md:text-xs mt-0.5 truncate">{`${selectedAddress?.streetName} ${selectedAddress?.streetNumber}, CP ${selectedAddress?.postalCode}`}</p>
+                  <p className="text-muted-foreground font-medium mt-0.5 truncate">{`${selectedAddress?.streetName} ${selectedAddress?.streetNumber}, CP ${selectedAddress?.postalCode}`}</p>
                 </div>
             </div>
         </CardContent>
