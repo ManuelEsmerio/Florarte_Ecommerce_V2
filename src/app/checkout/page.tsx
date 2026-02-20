@@ -69,26 +69,32 @@ const CheckoutPageContent = () => {
   const [lastOrderId, setLastOrderId] = useState<number | null>(null);
   
   const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
-  const [isValidating, setIsValidating] = useState(true);
+  const [isValidatingCart, setIsValidatingCart] = useState(true);
+  const [isDataSettled, setIsDataSettled] = useState(false);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      phone: user?.phone || '',
-      addressId: user?.addresses?.find(a => a.isDefault)?.id || user?.addresses?.[0]?.id || 0,
-      deliveryDate: deliveryDate || '',
+      phone: '',
+      addressId: 0,
+      deliveryDate: '',
       deliveryTimeSlot: '',
       dedication: '',
       isAnonymous: false,
       signature: '',
-      couponCode: appliedCoupon?.code || '',
+      couponCode: '',
       gateway: 'mock',
     },
     mode: 'onChange'
   });
 
-  const { watch, handleSubmit, trigger, getValues } = form;
-  const watchedValues = watch(); 
+  const { watch, handleSubmit, trigger, getValues, setValue } = form;
+  
+  // Observamos campos específicos para evitar re-renders innecesarios y asegurar reactividad
+  const watchedPhone = watch('phone');
+  const watchedAddressId = watch('addressId');
+  const watchedDate = watch('deliveryDate');
+  const watchedSlot = watch('deliveryTimeSlot');
 
   const totalDiscount = useMemo(() => getDiscountAmount(subtotal), [getDiscountAmount, subtotal]);
   
@@ -102,7 +108,7 @@ const CheckoutPageContent = () => {
 
   const validateCart = useCallback(async () => {
     if (isCartLoading) return;
-    setIsValidating(true);
+    setIsValidatingCart(true);
     try {
         const response = await apiFetch('/api/cart/validate', { method: 'POST' });
         const issues = await handleApiResponse(response, []);
@@ -110,9 +116,27 @@ const CheckoutPageContent = () => {
     } catch (error: any) {
         console.error("Cart validation failed");
     } finally {
-        setIsValidating(false);
+        setIsValidatingCart(false);
     }
   }, [apiFetch, isCartLoading]);
+
+  // Efecto para sincronizar datos iniciales una sola vez cuando el usuario/carrito están listos
+  useEffect(() => {
+    if (!authLoading && !isCartLoading && !isDataSettled) {
+        if (user) {
+            if (user.phone) setValue('phone', user.phone, { shouldValidate: true });
+            const defaultAddr = user.addresses?.find(a => a.isDefault)?.id || user.addresses?.[0]?.id || 0;
+            if (defaultAddr > 0) setValue('addressId', defaultAddr, { shouldValidate: true });
+        }
+        if (deliveryDate) {
+            setValue('deliveryDate', deliveryDate, { shouldValidate: true });
+        }
+        if (appliedCoupon) {
+            setValue('couponCode', appliedCoupon.code, { shouldValidate: true });
+        }
+        setIsDataSettled(true);
+    }
+  }, [authLoading, isCartLoading, user, deliveryDate, appliedCoupon, setValue, isDataSettled]);
 
   useEffect(() => {
     validateCart();
@@ -120,56 +144,42 @@ const CheckoutPageContent = () => {
 
   const hasValidationIssues = useMemo(() => validationIssues.length > 0, [validationIssues]);
 
-  // LÓGICA DE VALIDACIÓN ESTRICTA PARA EL BOTÓN MÓVIL
+  // LÓGICA DE VALIDACIÓN MEJORADA (ACUMULATIVA Y ESTRICTA)
   const isCurrentStepValid = useMemo(() => {
-    if (isValidating || hasValidationIssues || isProcessing) return false;
+    // Bloqueo total si estamos validando, procesando o hay errores de stock
+    if (!isDataSettled || isValidatingCart || hasValidationIssues || isProcessing) return false;
     
-    const { phone, addressId, deliveryDate, deliveryTimeSlot } = watchedValues;
+    // Validación de Pasos Individuales
+    const isStep1Valid = !!watchedPhone && watchedPhone.trim().length >= 10;
+    const isStep2Valid = isStep1Valid && !!watchedAddressId && watchedAddressId > 0 && (shippingCost !== null || ctxShippingCost !== null);
+    const isStep3Valid = isStep2Valid && !!watchedDate && watchedDate.trim() !== '' && !!watchedSlot && watchedSlot.trim() !== '';
+    const isStep4Valid = isStep3Valid; // Dedicatoria es opcional, depende de los anteriores
+    const isStep5Valid = isStep4Valid; // Revisión final
 
     switch (activeStep) {
-      case 1:
-        return !!phone && phone.length >= 10;
-      case 2:
-        // Dirección seleccionada + Costo de envío confirmado (cobertura)
-        return !!addressId && addressId > 0 && (shippingCost !== null || ctxShippingCost !== null);
-      case 3:
-        // Fecha seleccionada + Horario seleccionado
-        return !!deliveryDate && !!deliveryTimeSlot;
-      case 4:
-        // Dedicatoria es opcional, pero validamos que los pasos previos sigan siendo válidos
-        return !!phone && phone.length >= 10 && !!addressId && !!deliveryDate && !!deliveryTimeSlot;
-      case 5:
-        // Todo el formulario debe estar completo
-        return !!phone && phone.length >= 10 && 
-               !!addressId && addressId > 0 && 
-               !!deliveryDate && !!deliveryTimeSlot &&
-               (shippingCost !== null || ctxShippingCost !== null);
-      default:
-        return false;
+      case 1: return isStep1Valid;
+      case 2: return isStep2Valid;
+      case 3: return isStep3Valid;
+      case 4: return isStep4Valid;
+      case 5: return isStep5Valid;
+      default: return false;
     }
-  }, [activeStep, watchedValues, isValidating, hasValidationIssues, isProcessing, shippingCost, ctxShippingCost]);
+  }, [activeStep, watchedPhone, watchedAddressId, watchedDate, watchedSlot, isValidatingCart, hasValidationIssues, isProcessing, shippingCost, ctxShippingCost, isDataSettled]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
-    setIsValidating(true); 
+    setIsValidatingCart(true); 
     await removeFromCart(cartItemId);
     await validateCart();
   };
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || !isDataSettled) return;
+    
     if (!isCartLoading && cartItemCount === 0 && !isProcessing && !isSuccessModalOpen) {
       router.push('/');
       return;
     }
-    if (user) { 
-        if (!getValues('phone')) {
-            form.setValue('phone', user.phone || '', { shouldValidate: true });
-        }
-    }
-    if (!getValues('deliveryDate')) {
-        form.setValue('deliveryDate', deliveryDate || '', { shouldValidate: true });
-    }
-  }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form, isSuccessModalOpen, getValues]);
+  }, [authLoading, isCartLoading, cartItemCount, router, isProcessing, isSuccessModalOpen, isDataSettled]);
   
   const handleFinalizeOrder = async () => {
     if (hasValidationIssues || !isCurrentStepValid) {
@@ -218,7 +228,33 @@ const CheckoutPageContent = () => {
       }
   };
 
-  if (authLoading) {
+  const handleNextStepMobile = async () => {
+      if (!isCurrentStepValid) return;
+
+      if (activeStep === 5) {
+          handleSubmit(handleFormSubmit)();
+      } else {
+          // Intentar disparar la validación visual del paso actual
+          const fieldsToValidate: any = {
+              1: ['phone'],
+              2: ['addressId'],
+              3: ['deliveryDate', 'deliveryTimeSlot'],
+              4: ['dedication']
+          };
+          
+          const isValid = await trigger(fieldsToValidate[activeStep]);
+          if (isValid) {
+              const stepBtn = document.querySelector('.next-step-btn') as HTMLButtonElement;
+              if (stepBtn) {
+                  stepBtn.click();
+              } else {
+                  setActiveStep(prev => prev + 1);
+              }
+          }
+      }
+  };
+
+  if (authLoading || !isDataSettled) {
     return (
         <div className="flex-grow flex items-center justify-center min-h-screen bg-background">
              <LoadingSpinner />
@@ -254,7 +290,7 @@ const CheckoutPageContent = () => {
               <FormProvider {...form}>
                   <form id="checkout-form" onSubmit={handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-12 gap-8 items-start">
                       <div className="lg:col-span-8 space-y-8">
-                          {isValidating && validationIssues.length === 0 ? (
+                          {isValidatingCart && validationIssues.length === 0 ? (
                               <Skeleton className="h-24 w-full rounded-[2.5rem]" />
                           ) : hasValidationIssues && (
                               <Alert variant="destructive" className="rounded-[2.5rem] p-8 border-2 border-destructive/20 bg-destructive/5">
@@ -285,7 +321,7 @@ const CheckoutPageContent = () => {
                           ))}
                       </div>
                       <div className="lg:col-span-4 lg:sticky lg:top-24">
-                          <OrderSummary shippingCost={shippingCost ?? ctxShippingCost} validationIssues={validationIssues} isValidating={isValidating} />
+                          <OrderSummary shippingCost={shippingCost ?? ctxShippingCost} validationIssues={validationIssues} isValidating={isValidatingCart} />
                       </div>
                   </form>
               </FormProvider>
@@ -303,20 +339,8 @@ const CheckoutPageContent = () => {
                       </span>
                   </div>
                   <Button 
-                      className="flex-1 h-16 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-none bg-primary hover:bg-[#E6286B]"
-                      onClick={() => {
-                          if (activeStep === 5) {
-                              handleSubmit(handleFormSubmit)();
-                          } else {
-                              const stepBtn = document.querySelector('.next-step-btn') as HTMLButtonElement;
-                              if (stepBtn) {
-                                  stepBtn.click();
-                              } else {
-                                  // Fallback manual de navegación si el botón del componente no se encuentra
-                                  setActiveStep(activeStep + 1);
-                              }
-                          }
-                      }}
+                      className="flex-1 h-16 text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-none bg-primary hover:bg-[#E6286B] disabled:opacity-50 disabled:grayscale"
+                      onClick={handleNextStepMobile}
                       disabled={isProcessing || !isCurrentStepValid}
                       loading={isProcessing}
                   >
