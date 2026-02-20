@@ -9,16 +9,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Product, ProductRow } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
-import { Heart, Eye, Zap } from 'lucide-react';
+import { Heart, Eye, ShoppingCart, Percent, Sparkles } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { useCart } from '@/context/CartContext';
 import { ToastAction } from '@/components/ui/toast';
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
 } from '@/components/ui/carousel';
 import { useRef } from 'react';
 
@@ -32,6 +31,7 @@ interface ProductCardProps {
 export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'default' }: ProductCardProps) {
   const { toast } = useToast();
   const { toggleWishlist, wishlist } = useAuth();
+  const { addToCart, deliveryDate } = useCart();
   const isProductInWishlist = wishlist.some(item => item.id === product.id);
   const pressTimer = useRef<NodeJS.Timeout>();
 
@@ -75,6 +75,30 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
     onQuickViewOpen?.(product);
   }
 
+  const handleAddToCartClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // Si no hay fecha de entrega seleccionada, abrimos la vista rápida para que la elijan
+    if (!deliveryDate || deliveryDate.includes('No especificada')) {
+        onQuickViewOpen?.(product);
+        return;
+    }
+
+    // Si tiene variantes, abrimos vista rápida para que elijan una
+    if (product.has_variants) {
+        onQuickViewOpen?.(product);
+        return;
+    }
+
+    // Si todo está listo, agregamos directamente
+    await addToCart({
+        product: product as any,
+        quantity: 1,
+        deliveryDate: deliveryDate
+    });
+  }
+
   const handlePressStart = (e: React.TouchEvent | React.MouseEvent) => {
     if ('touches' in e) { 
         pressTimer.current = setTimeout(() => {
@@ -91,124 +115,107 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
     ? product.images 
     : [{ src: product.image, alt: product.name, is_primary: true }];
 
-  const tagToDisplay = hasSale ? 'Oferta' : (product.tags?.[0]?.name || null);
-  
-  const getTagColorClass = (tag: string | null): string => {
-    if (!tag) return 'bg-secondary text-secondary-foreground';
-    switch (tag.toLowerCase()) {
-      case 'oferta':
-        return 'bg-destructive text-destructive-foreground';
-      case 'nuevo':
-        return 'bg-blue-500 text-white';
-      case 'más vendido':
-        return 'bg-yellow-400 text-black';
-      default:
-        return 'bg-secondary text-secondary-foreground';
-    }
-  };
+  const tagToDisplay = hasSale ? 'OFERTA' : (product.tags?.[0]?.name.toUpperCase() || null);
 
   return (
     <Card 
         className={cn(
-            "overflow-hidden rounded-lg shadow-sm transition-all duration-300 group flex flex-col h-full animate-fade-in-up"
+            "group relative overflow-hidden rounded-[2rem] bg-white dark:bg-zinc-900/50 transition-all duration-500 hover:translate-y-[-4px] border border-transparent dark:border-white/5 shadow-xl flex flex-col h-full animate-fade-in-up"
         )}
         style={{ animationDelay: `${index * 100}ms` }}
         onTouchStart={handlePressStart}
         onTouchEnd={handlePressEnd}
         onContextMenu={(e) => e.preventDefault()}
     >
-        <div className="overflow-hidden relative">
-            <Carousel className="w-full" opts={{ loop: productImages.length > 1 }}>
-                <CarouselContent>
+        {/* Top Badges and Media */}
+        <div className="relative h-72 overflow-hidden">
+            {/* Tag - Top Left */}
+            {tagToDisplay && (
+                <div className="absolute top-4 left-4 z-20">
+                    <span className={cn(
+                        "text-[10px] font-bold tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-xl border",
+                        hasSale 
+                            ? "bg-white/95 dark:bg-white text-slate-900 border-primary/20" 
+                            : "bg-primary text-white border-transparent"
+                    )}>
+                        {hasSale ? <Percent className="w-3 h-3 text-primary" /> : <Sparkles className="w-3 h-3" />}
+                        {tagToDisplay}
+                    </span>
+                </div>
+            )}
+
+            {/* Heart Button - Top Right - Always Visible */}
+            <button 
+                onClick={handleWishlistToggle}
+                className={cn(
+                    "absolute top-4 right-4 z-20 w-10 h-10 backdrop-blur-md rounded-full flex items-center justify-center transition-all hover:scale-110 active:scale-95 group/heart shadow-lg",
+                    isProductInWishlist 
+                        ? "bg-primary text-white" 
+                        : "bg-white/20 dark:bg-black/20 text-white hover:bg-white/40"
+                )}
+                aria-label="Añadir a favoritos"
+            >
+                <Heart className={cn("h-5 w-5 transition-colors", isProductInWishlist && "fill-current")} />
+            </button>
+
+            {/* Quick View Button - Center/Bottom - Hover Only */}
+            <button 
+                onClick={handleQuickViewClick}
+                className="absolute inset-0 m-auto z-10 w-12 h-12 bg-white/90 dark:bg-black/60 backdrop-blur-md rounded-full flex items-center justify-center text-slate-900 dark:text-white opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 shadow-2xl hover:bg-primary hover:text-white"
+                aria-label="Vista rápida"
+            >
+                <Eye className="h-6 w-6" />
+            </button>
+
+            {/* Image Carousel */}
+            <Carousel className="w-full h-full" opts={{ loop: productImages.length > 1 }}>
+                <CarouselContent className="h-full ml-0">
                 {productImages.map((image, idx) => (
-                    <CarouselItem key={image?.id || idx}>
-                         <Link href={`/products/${product.slug}`} passHref>
-                            <div className="aspect-square w-full h-full relative">
-                                <Image
-                                    src={image.src || 'https://placehold.co/400x400.png'}
-                                    alt={image.alt}
-                                    fill
-                                    className="object-cover transition-transform duration-500 group-hover:scale-110"
-                                />
-                            </div>
+                    <CarouselItem key={image?.id || idx} className="pl-0 h-full">
+                         <Link href={`/products/${product.slug}`} className="block h-full relative group/img">
+                            <Image
+                                src={image.src || '/placehold.webp'}
+                                alt={image.alt || product.name}
+                                fill
+                                className="object-cover transition-transform duration-700 group-hover:scale-110"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60"></div>
                         </Link>
                     </CarouselItem>
                 ))}
                 </CarouselContent>
-                {productImages.length > 1 && !isCompact && (
-                    <>
-                        <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </>
-                )}
             </Carousel>
-
-            {tagToDisplay && !isCompact && (
-                <div
-                  className={cn(
-                    "absolute top-3 left-3 z-10 flex h-auto min-h-[3rem] w-auto min-w-[3rem] flex-col items-center justify-center rounded-full px-2 py-1 text-center text-xs font-bold leading-tight shadow-md",
-                    getTagColorClass(tagToDisplay)
-                  )}
-                >
-                  {tagToDisplay.includes(' ') ? (
-                    <>
-                      <span>{tagToDisplay.split(' ')[0]}</span>
-                      <span>{tagToDisplay.split(' ')[1]}</span>
-                    </>
-                  ) : (
-                    <span>{tagToDisplay}</span>
-                  )}
-                </div>
-            )}
-
-            <Button 
-                variant="ghost" 
-                size="icon"
-                onClick={handleWishlistToggle}
-                aria-label="Añadir a la lista de deseos"
-                className="absolute top-3 right-3 z-10 h-9 w-9 rounded-full bg-white/90 text-slate-600 shadow-sm opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-white hover:text-primary"
-            >
-                <Heart className={cn("h-5 w-5 transition-colors", isProductInWishlist && "fill-primary text-primary")} />
-            </Button>
-             <Button 
-                variant="secondary" 
-                size="icon"
-                className="absolute bottom-3 right-3 z-10 h-9 w-9 rounded-full bg-primary text-white shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-primary hover:scale-110 active:scale-95"
-                onClick={handleQuickViewClick}
-                aria-label="Vista Rápida"
-            >
-                <Eye className="h-5 w-5" />
-            </Button>
         </div>
-      <CardContent className={cn("flex-grow flex flex-col", isCompact ? 'p-3' : 'p-4')}>
-        <h3 className={cn("font-bold truncate flex-grow", isCompact ? 'text-base' : 'text-lg')}>
-          <Link href={`/products/${product.slug}`}>{product.name}</Link>
-        </h3>
-        <div className="flex flex-col justify-end mt-2 min-h-[3rem]">
-            {hasSale && salePriceAsNumber ? (
-                <>
-                <p className={cn("font-bold text-primary", isCompact ? 'text-lg' : 'text-xl')}>
-                    {pricePrefix}${salePriceAsNumber.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">MXN</span>
-                </p>
-                <p className="text-sm line-through text-muted-foreground">
-                    ${priceAsNumber.toFixed(2)}
-                </p>
-                </>
-            ) : (
-                <p className={cn("font-bold text-primary", isCompact ? 'text-lg' : 'text-xl')}>
-                    {pricePrefix}${priceAsNumber.toFixed(2)} <span className="text-sm font-normal text-muted-foreground">MXN</span>
-                </p>
-            )}
-        </div>
-        {!isCompact && (
-            <div className="mt-2 h-6 flex items-center">
-                <Badge variant="outline" className="font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-green-600 border-green-500/50">
-                    <Zap className="h-3 w-3 mr-1.5" />
-                    Entrega todos los días
-                </Badge>
+
+        {/* Info Content */}
+        <CardContent className="p-6 relative flex flex-col flex-grow">
+            <Link href={`/products/${product.slug}`} className="block mb-2 pr-10">
+                <h3 className="font-headline text-2xl font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight line-clamp-2">
+                    {product.name}
+                </h3>
+            </Link>
+
+            <div className="mt-auto flex items-baseline gap-2">
+                <span className="text-3xl font-bold text-primary tracking-tight font-sans">
+                    ${(salePriceAsNumber || priceAsNumber).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                </span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-sans">MXN</span>
+                {hasSale && (
+                    <span className="text-xs text-muted-foreground line-through opacity-50 ml-1">
+                        ${priceAsNumber.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </span>
+                )}
             </div>
-        )}
-      </CardContent>
+
+            {/* Add to Cart Button - Bottom Right - Always Visible */}
+            <button 
+                onClick={handleAddToCartClick}
+                className="absolute bottom-6 right-6 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all hover:scale-110 active:scale-95 hover:shadow-primary/50 group/add"
+                aria-label="Agregar al carrito"
+            >
+                <ShoppingCart className="h-5 w-5" />
+            </button>
+        </CardContent>
     </Card>
   );
 }
