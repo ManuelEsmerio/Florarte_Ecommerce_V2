@@ -108,7 +108,6 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
     clearTimeout(pressTimer.current);
   };
 
-  // Renderizar la etiqueta según tag_visible
   const renderTag = () => {
     const tag = product.tag_visible;
     if (!tag) return null;
@@ -159,15 +158,13 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
         onTouchEnd={handlePressEnd}
         onContextMenu={(e) => e.preventDefault()}
     >
-        {/* Top Badges and Media */}
         <div className="relative h-64 md:h-72 overflow-hidden">
             {renderTag()}
 
-            {/* Heart Button - Top Right - Always Visible */}
             <button 
                 onClick={handleWishlistToggle}
                 className={cn(
-                    "absolute top-4 right-4 z-20 w-9 h-9 md:w-10 md:h-10 bg-white/90 dark:bg-zinc-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 group/heart",
+                    "absolute top-4 right-4 z-20 w-9 h-9 md:w-10 md:h-10 bg-white/90 dark:bg-zinc-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 group/heart",
                     isProductInWishlist ? "text-primary" : "text-slate-800 dark:text-slate-200"
                 )}
                 aria-label="Añadir a favoritos"
@@ -175,16 +172,15 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
                 <Heart className={cn("h-4 w-4 md:h-5 md:w-5 transition-colors", isProductInWishlist && "fill-current")} />
             </button>
 
-            {/* Quick View Button - Bottom Right of Image - Hover Only */}
+            {/* Botón Ojo - Ahora al centro para no estorbar al botón de carrito que está abajo */}
             <button 
                 onClick={handleQuickViewClick}
-                className="absolute bottom-4 right-4 z-20 w-10 h-10 md:w-12 md:h-12 bg-primary text-white rounded-full flex items-center justify-center opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 shadow-2xl hover:bg-[#e6296c]"
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-12 h-12 md:w-14 md:h-14 bg-white/20 backdrop-blur-md text-white rounded-full flex items-center justify-center opacity-0 scale-50 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 shadow-2xl hover:bg-primary/80"
                 aria-label="Vista rápida"
             >
-                <Eye className="h-5 w-5 md:h-6 md:w-6" />
+                <Eye className="h-6 w-6 md:h-7 md:h-7" />
             </button>
 
-            {/* Product Image */}
             <Link href={`/products/${product.slug}`} className="block h-full relative">
                 <Image
                     src={product.image || '/placehold.webp'}
@@ -196,10 +192,19 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             </Link>
         </div>
 
-        {/* Info Content */}
-        <CardContent className="p-4 md:p-6 relative flex flex-col flex-grow">
-            <Link href={`/products/${product.slug}`} className="block mb-2 pr-8 md:pr-10">
-                <h3 className="font-headline text-lg md:text-2xl font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors duration-200 leading-tight line-clamp-2">
+        <CardContent className="p-4 md:p-6 pt-8 md:pt-10 relative flex flex-col flex-grow">
+            {/* Botón Carrito - Ahora flotando en el borde inferior de la imagen */}
+            <button 
+                onClick={handleAddToCartClick}
+                disabled={isAdding}
+                className="absolute -top-5 right-4 md:right-6 md:-top-6 w-10 h-10 md:w-12 md:h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all duration-300 hover:scale-110 active:scale-95 hover:shadow-primary/50 disabled:opacity-70 disabled:cursor-not-allowed z-30"
+                aria-label="Agregar al carrito"
+            >
+                {isAdding ? <Loader2 className="h-4 w-4 md:h-5 md:w-5 animate-spin" /> : <ShoppingCart className="h-4 w-4 md:h-5 md:w-5" />}
+            </button>
+
+            <Link href={`/products/${product.slug}`} className="block mb-4">
+                <h3 className="font-headline text-lg md:text-2xl font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors duration-300 leading-tight line-clamp-2">
                     {product.name}
                 </h3>
             </Link>
@@ -217,16 +222,6 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
                     <span className="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest font-sans">MXN</span>
                 </div>
             </div>
-
-            {/* Add to Cart Button - Bottom Right - Always Visible */}
-            <button 
-                onClick={handleAddToCartClick}
-                disabled={isAdding}
-                className="absolute bottom-4 right-4 md:bottom-6 md:right-6 w-10 h-10 md:w-12 md:h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all duration-300 hover:scale-110 active:scale-95 hover:shadow-primary/50 disabled:opacity-70 disabled:cursor-not-allowed z-20"
-                aria-label="Agregar al carrito"
-            >
-                {isAdding ? <Loader2 className="h-4 w-4 md:h-5 md:w-5 animate-spin" /> : <ShoppingCart className="h-4 w-4 md:h-5 md:w-5" />}
-            </button>
         </CardContent>
     </Card>
   );
