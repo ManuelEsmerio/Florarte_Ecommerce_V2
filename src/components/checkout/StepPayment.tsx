@@ -88,7 +88,7 @@ export function StepPayment({
                             <span>Tu Tarjeta de Dedicatoria</span>
                         </div>
                         {(hasNoDedication || (hasNoSignature && !values.isAnonymous)) && (
-                            <Badge variant="warning" className="text-[8px] h-5 font-bold tracking-tight rounded-full px-2 gap-1 animate-pulse">
+                            <Badge variant="warning" className="text-[8px] h-5 font-bold tracking-tight rounded-full px-2 gap-1 animate-pulse bg-amber-100 text-amber-700 border-amber-200">
                                 <AlertTriangle className="w-2.5 h-2.5" />
                                 Tarjeta Incompleta
                             </Badge>
@@ -98,11 +98,13 @@ export function StepPayment({
                         <p className={cn("text-sm italic leading-relaxed", hasNoDedication ? "text-muted-foreground/50" : "text-foreground font-medium")}>
                             {hasNoDedication ? 'Sin mensaje personalizado seleccionado.' : `"${values.dedication}"`}
                         </p>
-                        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/20">
-                            <User className="w-3 h-3 text-muted-foreground" />
-                            <p className="text-xs font-bold text-muted-foreground uppercase tracking-tighter">
-                                Firma: {values.isAnonymous ? 'Envío Anónimo' : (hasNoSignature ? 'NO ESPECIFICADA' : values.signature)}
-                            </p>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-3 pt-3 border-t border-border/20">
+                            <div className="flex items-center gap-2">
+                                <User className="w-3 h-3 text-muted-foreground" />
+                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
+                                    Firma: {values.isAnonymous ? 'Envío Anónimo' : (hasNoSignature ? 'NO ESPECIFICADA' : values.signature)}
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>

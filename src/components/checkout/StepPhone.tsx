@@ -76,7 +76,7 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
               control={control}
               name="phone"
               render={({ field }) => (
-                <FormItem className="flex-1 space-y-0">
+                <FormItem className="flex-1">
                   <FormControl>
                     <Input 
                         placeholder="33 1234 5678" 
@@ -84,6 +84,7 @@ export function StepPhone({ isActive, setActiveStep, disabled = false }: StepPho
                         type="tel"
                         inputMode="numeric"
                         onChange={(e) => {
+                            // Limpieza estricta: solo permite dígitos
                             const val = e.target.value.replace(/\D/g, '').slice(0, 10);
                             field.onChange(val);
                         }}
