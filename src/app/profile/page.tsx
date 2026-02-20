@@ -1,5 +1,3 @@
-
-// src/app/profile/page.tsx
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -75,14 +73,56 @@ const passwordSchema = z.object({
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 const ProfileSkeleton = () => (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-            <Skeleton className="h-[400px] w-full rounded-[2rem]" />
-            <Skeleton className="h-[300px] w-full rounded-[2rem]" />
+    <div className="animate-fade-in">
+        <div className="mb-12">
+            <Skeleton className="h-10 w-48 mb-3" />
+            <Skeleton className="h-4 w-96" />
         </div>
-        <div className="space-y-8">
-            <Skeleton className="h-[250px] w-full rounded-[2rem]" />
-            <Skeleton className="h-[200px] w-full rounded-[2rem]" />
+        
+        <div className="flex gap-8 border-b border-border/50 mb-10 pb-4">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-6 w-32" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            <div className="lg:col-span-2 space-y-8">
+                <section className="bg-card p-6 md:p-8 rounded-[2rem] border border-border/50 space-y-10">
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-6 w-6 rounded-full" />
+                        <Skeleton className="h-6 w-48" />
+                    </div>
+                    <div className="flex flex-col items-center gap-4">
+                        <Skeleton className="h-32 w-32 rounded-full" />
+                        <Skeleton className="h-3 w-24" />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-14 w-full rounded-xl" /></div>
+                        <div className="space-y-2"><Skeleton className="h-3 w-20" /><Skeleton className="h-14 w-full rounded-xl" /></div>
+                    </div>
+                    <Skeleton className="h-14 w-full rounded-2xl" />
+                </section>
+            </div>
+            
+            <div className="space-y-6">
+                <section className="bg-card p-8 rounded-[2rem] border border-border/50 flex flex-col items-center">
+                    <Skeleton className="h-4 w-32 mb-8" />
+                    <div className="w-full bg-muted/30 p-8 rounded-2xl border border-border/50 mb-6 flex flex-col items-center gap-2">
+                        <Skeleton className="h-3 w-16" />
+                        <Skeleton className="h-12 w-20" />
+                        <Skeleton className="h-4 w-12" />
+                    </div>
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-3/4 mt-1" />
+                </section>
+
+                <Skeleton className="h-20 w-full rounded-[1.5rem]" />
+
+                <section className="bg-destructive/5 p-8 rounded-[2rem] border border-destructive/20 space-y-4">
+                    <div className="flex items-center gap-2"><Skeleton className="h-4 w-4 rounded-full" /><Skeleton className="h-4 w-24" /></div>
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-14 w-full rounded-xl" />
+                </section>
+            </div>
         </div>
     </div>
 );
@@ -231,7 +271,7 @@ function ProfilePageContent() {
 
   if (authLoading || !user) {
     return (
-        <div className="container mx-auto px-4 md:px-6 py-12 max-w-4xl">
+        <div className="container mx-auto px-4 md:px-6 py-12 max-w-6xl">
             <ProfileSkeleton />
         </div>
     );
