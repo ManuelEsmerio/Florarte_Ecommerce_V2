@@ -8,7 +8,7 @@ import ProductImageCarousel from './ProductImageCarousel';
 import { Skeleton } from './ui/skeleton';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useCart } from '@/context/CartContext';
-import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, X, RefreshCw, Palette, Info } from 'lucide-react';
+import { Flower2, CalendarIcon, Gift, Loader2, Heart, ShieldCheck, Truck, Clock, FileText, Share2, Star, X, RefreshCw, Palette, Info, MapPin, Zap, Phone, Mail, AlertTriangle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from './ui/button';
 import { format } from 'date-fns';
@@ -166,6 +166,110 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
         }
     }, [globalDateString]);
 
+    const ShippingPolicyContent = () => (
+        <div className="space-y-8 py-4">
+            <div className="space-y-4">
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <MapPin className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">1. Cobertura de Entrega</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Servicio en Tequila, Jalisco y municipios de la Región Valles. Para envíos externos, consultar disponibilidad y costos adicionales.</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <Clock className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">2. Horarios de Entrega</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Realizados en bloques seleccionables. Sujetos a tráfico y demanda. Se consideran estimados, no garantizados.</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <Zap className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">3. Entregas el Mismo Día</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Pedidos antes de las 2:30 PM (L-S) califican para entrega el mismo día.</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <Phone className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">4. Proceso de Entrega</h4>
+                        <p className="text-xs text-muted-foreground mt-1">En ausencia del destinatario, se intentará contactar o el pedido retornará para reprogramación con costo extra.</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <Mail className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">5. Soporte y Seguimiento</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Contacto directo: soporte@floreriaflorarte.com para cualquier duda sobre tu ruta.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
+    const SubstitutionPolicyContent = () => (
+        <div className="space-y-8 py-4">
+            <div className="space-y-4">
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <RefreshCw className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">1. Naturaleza del Producto</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Debido a la estacionalidad, la disponibilidad de flores específicas puede variar sin previo aviso.</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <CheckCircle className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">2. Valor Equivalente</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Sustituiremos flores por otras de igual o mayor valor, manteniendo siempre la integridad del arreglo.</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <Palette className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">3. Respeto al Diseño</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Procuramos siempre conservar el estilo, color y forma original del diseño seleccionado.</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <Flower2 className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">4. Flores Principales</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Las flores protagonistas (ej. Orquídeas) no serán sustituidas por especies distintas sin tu autorización.</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <AlertTriangle className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                        <h4 className="font-bold text-sm">5. Temporadas Altas</h4>
+                        <p className="text-xs text-muted-foreground mt-1">En fechas como San Valentín, la necesidad de sustituciones puede ser mayor debido a la alta demanda.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
     const FullDetailsSidebar = () => (
         <Sheet>
             <SheetTrigger asChild>
@@ -225,9 +329,9 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
             <Tabs defaultValue="details" className="w-full">
                 <div className="bg-slate-100 dark:bg-neutral-900/50 p-1.5 rounded-2xl flex w-full mb-8">
                     <TabsList className="bg-transparent h-auto p-0 gap-1.5 w-full grid grid-cols-3">
-                        <TabsTrigger value="details" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Detalles</TabsTrigger>
-                        <TabsTrigger value="shipping" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Envíos</TabsTrigger>
-                        <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300">Sustitución</TabsTrigger>
+                        <TabsTrigger value="details" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm duration-300">Detalles</TabsTrigger>
+                        <TabsTrigger value="shipping" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm duration-300">Envíos</TabsTrigger>
+                        <TabsTrigger value="substitution" className="px-6 py-2.5 rounded-xl text-xs font-bold data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-sm duration-300">Sustitución</TabsTrigger>
                     </TabsList>
                 </div>
                 <TabsContent value="details" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -249,12 +353,20 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                             <Clock className="w-4 h-4 text-primary" /> 
                             <span>Horarios estimados según disponibilidad y temporada.</span>
                         </p>
-                        <p className="text-xs font-semibold flex items-center gap-3 text-foreground/80">
-                            <FileText className="w-4 h-4 text-primary" /> 
-                            <Link href="/shipping-policy" className="hover:text-primary transition-colors underline decoration-primary/30">
-                                Consulta nuestras Políticas de Envío.
-                            </Link>
-                        </p>
+                        <Sheet>
+                            <SheetTrigger asChild>
+                                <button className="flex items-center gap-3 text-xs font-semibold text-foreground/80 group hover:text-primary transition-colors text-left">
+                                    <FileText className="w-4 h-4 text-primary" /> 
+                                    <span className="underline decoration-primary/30">Consulta nuestras Políticas de Envío.</span>
+                                </button>
+                            </SheetTrigger>
+                            <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+                                <SheetHeader className="pb-6">
+                                    <SheetTitle className="font-headline text-2xl">Políticas de Envío</SheetTitle>
+                                </SheetHeader>
+                                <ShippingPolicyContent />
+                            </SheetContent>
+                        </Sheet>
                     </div>
                 </TabsContent>
                 <TabsContent value="substitution" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -267,12 +379,20 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
                             <Palette className="w-4 h-4 text-primary" /> 
                             <span>Respetamos siempre el estilo y diseño original.</span>
                         </p>
-                        <p className="text-xs font-semibold flex items-center gap-3 text-foreground/80">
-                            <FileText className="w-4 h-4 text-primary" /> 
-                            <Link href="/substitution-policy" className="hover:text-primary transition-colors underline decoration-primary/30">
-                                Consulta nuestra Política de Sustitución.
-                            </Link>
-                        </p>
+                        <Sheet>
+                            <SheetTrigger asChild>
+                                <button className="flex items-center gap-3 text-xs font-semibold text-foreground/80 group hover:text-primary transition-colors text-left">
+                                    <FileText className="w-4 h-4 text-primary" /> 
+                                    <span className="underline decoration-primary/30">Consulta nuestra Política de Sustitución.</span>
+                                </button>
+                            </SheetTrigger>
+                            <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+                                <SheetHeader className="pb-6">
+                                    <SheetTitle className="font-headline text-2xl">Política de Sustitución</SheetTitle>
+                                </SheetHeader>
+                                <SubstitutionPolicyContent />
+                            </SheetContent>
+                        </Sheet>
                     </div>
                 </TabsContent>
             </Tabs>
