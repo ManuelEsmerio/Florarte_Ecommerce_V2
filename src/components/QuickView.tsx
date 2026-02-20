@@ -401,7 +401,10 @@ export default function QuickView({ isOpen, onOpenChange, product: initialProduc
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-6xl w-[95vw] p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl">
+            <DialogContent 
+                className="max-w-6xl w-[95vw] p-0 flex flex-col max-h-[90vh] rounded-[2.5rem] overflow-hidden border-none shadow-2xl"
+                onPointerDownOutside={(e) => e.preventDefault()}
+            >
                  <DialogHeader className="sr-only">
                     <DialogTitle>{detailedProduct?.name || 'Vista Rápida'}</DialogTitle>
                 </DialogHeader>

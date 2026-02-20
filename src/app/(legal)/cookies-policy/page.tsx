@@ -96,11 +96,14 @@ export default function CookiesPolicyPage() {
 
     const sections = [
       { title: '1. ¿Qué son las Cookies?', content: 'Las cookies son pequeños archivos de texto que se almacenan en su dispositivo al visitar un sitio web. Estas permiten reconocer su navegador, recordar información y mejorar su experiencia de navegación.' },
-      { title: '2. Tipos de Cookies que Utilizamos', content: 'a) Necesarias: Funcionamiento básico (login, carrito). b) Preferencias: Idioma y ubicación. c) Analíticas: Tráfico y comportamiento. d) Marketing: Anuncios relevantes.' },
+      { title: '2. Tipos de Cookies que Utilizamos', content: 'a) Necesarias: Funcionamiento básico (login, carrito, seguridad). b) Preferencias: Idioma, ubicación y configuraciones. c) Analíticas: Tráfico y comportamiento para mejora. d) Marketing: Anuncios relevantes y remarketing.' },
       { title: '3. Finalidad del Uso de Cookies', content: 'Optimizar navegación, facilitar procesos de compra, garantizar seguridad, analizar desempeño, mejorar contenidos y ofrecer promociones.' },
-      { title: '4. Cookies de Terceros', content: 'Podemos utilizar cookies de plataformas de pago y herramientas analíticas que se rigen por sus propias políticas.' },
-      { title: '5. Consentimiento del Usuario', content: 'Al acceder a nuestro sitio, se mostrará un aviso solicitando su consentimiento. El usuario podrá aceptar todas, rechazar no esenciales o configurar preferencias.' },
-      { title: '6. Gestión y Desactivación', content: 'El usuario puede configurar su navegador para bloquear o eliminar cookies. Consulte la documentación oficial de su navegador.' }
+      { title: '4. Cookies de Terceros', content: 'Podemos utilizar cookies de plataformas de pago, herramientas analíticas y redes sociales que se rigen por sus propias políticas.' },
+      { title: '5. Consentimiento del Usuario', content: 'El usuario puede aceptar todas, rechazar no esenciales o configurar preferencias. El uso continuo implica aceptación.' },
+      { title: '6. Gestión y Desactivación', content: 'El usuario puede configurar su navegador para bloquear o eliminar cookies. Consulte la documentación oficial de su navegador.' },
+      { title: '7. Relación con el Aviso de Privacidad', content: 'El tratamiento de datos personales obtenidos mediante cookies se realiza conforme a nuestro Aviso de Privacidad, disponible en el sitio web.' },
+      { title: '8. Cambios al Aviso', content: 'Florería Florarte se reserva el derecho de modificar el presente aviso en cualquier momento.' },
+      { title: '9. Contacto', content: '📧 soporte@floreriaflorarte.com | 📞 +52 33 1109 1333' }
     ];
 
     sections.forEach(s => {
@@ -266,17 +269,21 @@ export default function CookiesPolicyPage() {
 
       <Footer />
 
-      {/* Nuevo Rediseño de la Modal de Cookies */}
+      {/* Nuevo Rediseño de la Modal de Cookies - Ahora respeta el tema y evita cierre al hacer click fuera */}
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden bg-[#1a1a1a] border border-white/10 shadow-2xl rounded-2xl sm:rounded-2xl">
+        <DialogContent 
+          className="max-w-2xl p-0 overflow-hidden bg-background border shadow-2xl rounded-2xl sm:rounded-2xl"
+          hideCloseButton={true}
+          onPointerDownOutside={(e) => e.preventDefault()}
+        >
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-white/5 bg-black/20">
-            <DialogTitle className="text-2xl md:text-3xl font-headline text-white tracking-tight">Preferencias de Privacidad</DialogTitle>
+          <div className="flex items-center justify-between p-6 border-b bg-muted/20">
+            <DialogTitle className="text-2xl md:text-3xl font-headline text-foreground tracking-tight">Preferencias de Privacidad</DialogTitle>
             <Button 
               variant="ghost" 
               size="icon" 
               onClick={() => setIsSettingsOpen(false)}
-              className="p-2 hover:bg-white/10 rounded-full transition-colors text-slate-400 hover:text-white h-10 w-10"
+              className="p-2 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground h-10 w-10"
             >
               <X className="h-6 w-6" />
             </Button>
@@ -286,7 +293,7 @@ export default function CookiesPolicyPage() {
           <div className="flex-1 overflow-y-auto p-6 max-h-[65vh] space-y-6 custom-scrollbar">
             {/* Intro Text */}
             <div className="space-y-2">
-              <p className="text-slate-300 text-sm md:text-base leading-relaxed">
+              <p className="text-muted-foreground text-sm md:text-base leading-relaxed">
                 En <span className="text-primary font-semibold">Florarte</span>, utilizamos cookies para mejorar tu experiencia al elegir las flores perfectas. Gestiona tus preferencias de privacidad a continuación para personalizar cómo interactuamos contigo.
               </p>
             </div>
@@ -294,19 +301,19 @@ export default function CookiesPolicyPage() {
             {/* Cookie Categories Accordion */}
             <Accordion type="single" collapsible defaultValue="necessary" className="space-y-4">
               {/* Necesarias */}
-              <AccordionItem value="necessary" className="bg-white/5 border border-white/5 rounded-xl overflow-hidden px-4">
+              <AccordionItem value="necessary" className="bg-muted/30 border rounded-xl overflow-hidden px-4">
                 <div className="flex items-center justify-between py-4">
                   <div className="flex items-center gap-3">
                     <ShieldCheck className="h-5 w-5 text-primary/60" />
-                    <span className="font-semibold text-white">Necesarias</span>
-                    <span className="text-[10px] uppercase tracking-wider bg-white/10 px-2 py-0.5 rounded-full text-slate-400">Siempre Activas</span>
+                    <span className="font-semibold text-foreground">Necesarias</span>
+                    <span className="text-[10px] uppercase tracking-wider bg-muted px-2 py-0.5 rounded-full text-muted-foreground">Siempre Activas</span>
                   </div>
                   <div className="flex items-center gap-4">
                     <Switch checked={true} disabled className="opacity-50 cursor-not-allowed data-[state=checked]:bg-primary" />
-                    <AccordionTrigger className="p-0 hover:no-underline text-slate-400" />
+                    <AccordionTrigger className="p-0 hover:no-underline text-muted-foreground" />
                   </div>
                 </div>
-                <AccordionContent className="pb-4 pt-0 text-slate-400 text-sm leading-relaxed border-t border-white/5 mt-0">
+                <AccordionContent className="pb-4 pt-0 text-muted-foreground text-sm leading-relaxed border-t mt-0">
                   <p className="pt-3">
                     Estas cookies son fundamentales para que el sitio web funcione correctamente, permitiendo funciones básicas como la navegación de páginas, la seguridad del carrito de compra y el acceso a áreas protegidas. Sin ellas, el sitio no puede funcionar.
                   </p>
@@ -314,11 +321,11 @@ export default function CookiesPolicyPage() {
               </AccordionItem>
 
               {/* Preferencias */}
-              <AccordionItem value="preferences" className="bg-white/5 border border-white/5 rounded-xl overflow-hidden px-4">
+              <AccordionItem value="preferences" className="bg-muted/30 border rounded-xl overflow-hidden px-4">
                 <div className="flex items-center justify-between py-4">
                   <div className="flex items-center gap-3">
                     <Settings className="h-5 w-5 text-primary/60" />
-                    <span className="font-semibold text-white">Preferencias</span>
+                    <span className="font-semibold text-foreground">Preferencias</span>
                   </div>
                   <div className="flex items-center gap-4">
                     <Switch 
@@ -326,10 +333,10 @@ export default function CookiesPolicyPage() {
                       onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, functional: val})} 
                       className="data-[state=checked]:bg-primary"
                     />
-                    <AccordionTrigger className="p-0 hover:no-underline text-slate-400" />
+                    <AccordionTrigger className="p-0 hover:no-underline text-muted-foreground" />
                   </div>
                 </div>
-                <AccordionContent className="pb-4 pt-0 text-slate-400 text-sm leading-relaxed border-t border-white/5 mt-0">
+                <AccordionContent className="pb-4 pt-0 text-muted-foreground text-sm leading-relaxed border-t mt-0">
                   <p className="pt-3">
                     Permiten que el sitio web recuerde información que cambia la forma en que el sitio se comporta o se ve, como tu idioma preferido o la región en la que te encuentras.
                   </p>
@@ -337,11 +344,11 @@ export default function CookiesPolicyPage() {
               </AccordionItem>
 
               {/* Estadísticas */}
-              <AccordionItem value="analytics" className="bg-white/5 border border-white/5 rounded-xl overflow-hidden px-4">
+              <AccordionItem value="analytics" className="bg-muted/20 border rounded-xl overflow-hidden px-4">
                 <div className="flex items-center justify-between py-4">
                   <div className="flex items-center gap-3">
                     <LineChart className="h-5 w-5 text-primary/60" />
-                    <span className="font-semibold text-white">Estadísticas</span>
+                    <span className="font-semibold text-foreground">Estadísticas</span>
                   </div>
                   <div className="flex items-center gap-4">
                     <Switch 
@@ -349,10 +356,10 @@ export default function CookiesPolicyPage() {
                       onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, analytics: val})} 
                       className="data-[state=checked]:bg-primary"
                     />
-                    <AccordionTrigger className="p-0 hover:no-underline text-slate-400" />
+                    <AccordionTrigger className="p-0 hover:no-underline text-muted-foreground" />
                   </div>
                 </div>
-                <AccordionContent className="pb-4 pt-0 text-slate-400 text-sm leading-relaxed border-t border-white/5 mt-0">
+                <AccordionContent className="pb-4 pt-0 text-muted-foreground text-sm leading-relaxed border-t mt-0">
                   <p className="pt-3">
                     Nos ayudan a comprender cómo los visitantes interactúan con nuestra web reuniendo y proporcionando información de forma anónima, permitiéndonos optimizar la navegación de nuestra boutique online.
                   </p>
@@ -360,11 +367,11 @@ export default function CookiesPolicyPage() {
               </AccordionItem>
 
               {/* Marketing */}
-              <AccordionItem value="marketing" className="bg-white/5 border border-white/5 rounded-xl overflow-hidden px-4">
+              <AccordionItem value="marketing" className="bg-muted/20 border rounded-xl overflow-hidden px-4">
                 <div className="flex items-center justify-between py-4">
                   <div className="flex items-center gap-3">
                     <Megaphone className="h-5 w-5 text-primary/60" />
-                    <span className="font-semibold text-white">Marketing</span>
+                    <span className="font-semibold text-foreground">Marketing</span>
                   </div>
                   <div className="flex items-center gap-4">
                     <Switch 
@@ -372,10 +379,10 @@ export default function CookiesPolicyPage() {
                       onCheckedChange={(val) => setCookiePrefs({...cookiePrefs, advertising: val})} 
                       className="data-[state=checked]:bg-primary"
                     />
-                    <AccordionTrigger className="p-0 hover:no-underline text-slate-400" />
+                    <AccordionTrigger className="p-0 hover:no-underline text-muted-foreground" />
                   </div>
                 </div>
-                <AccordionContent className="pb-4 pt-0 text-slate-400 text-sm leading-relaxed border-t border-white/5 mt-0">
+                <AccordionContent className="pb-4 pt-0 text-muted-foreground text-sm leading-relaxed border-t mt-0">
                   <p className="pt-3">
                     Se utilizan para rastrear a los visitantes a través de las webs. La intención es mostrar anuncios que sean relevantes y atractivos para el usuario individual, y por lo tanto, más valiosos para los editores y terceros anunciantes.
                   </p>
@@ -385,14 +392,14 @@ export default function CookiesPolicyPage() {
 
             {/* Footer Link */}
             <div className="pt-2 text-center">
-              <Link href="/privacy-policy" className="text-xs text-slate-500 hover:text-primary transition-colors underline underline-offset-4">
+              <Link href="/privacy-policy" className="text-xs text-muted-foreground hover:text-primary transition-colors underline underline-offset-4">
                 Leer nuestra Política de Privacidad completa
               </Link>
             </div>
           </div>
 
           {/* Footer Actions */}
-          <div className="p-6 border-t border-white/5 bg-black/20 flex flex-col sm:flex-row gap-3">
+          <div className="p-6 border-t bg-muted/20 flex flex-col sm:flex-row gap-3">
             <Button 
               variant="outline" 
               onClick={handleSaveSettings}
