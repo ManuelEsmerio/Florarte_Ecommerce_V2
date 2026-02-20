@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
-import { format, parseISO, isValid, addDays, startOfToday } from 'date-fns';
+import { format, parseISO, isValid, addDays, startOfToday, getDay, isToday, getHours } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -64,6 +64,24 @@ export function DeliveryDateTimeModal({
         setValue('deliveryTimeSlot', currentTimeSlot || '');
     }
   }, [isOpen, currentDate, currentTimeSlot, setValue]);
+
+  // Limpiar horario si deja de ser válido por cambio de fecha (ej. cambio a Domingo)
+  useEffect(() => {
+    if (watchedDate && watchedTimeSlot) {
+      const isSunday = getDay(watchedDate) === 0;
+      if (isSunday && watchedTimeSlot !== "9-13") {
+        setValue('deliveryTimeSlot', '');
+      }
+      
+      if (isToday(watchedDate)) {
+        const currentHour = getHours(new Date());
+        const startHour = parseInt(watchedTimeSlot.split('-')[0], 10);
+        if (currentHour >= startHour) {
+          setValue('deliveryTimeSlot', '');
+        }
+      }
+    }
+  }, [watchedDate, watchedTimeSlot, setValue]);
 
   const handleSave = (data: ModalFormValues) => {
     onSave(data.deliveryDate, data.deliveryTimeSlot);
