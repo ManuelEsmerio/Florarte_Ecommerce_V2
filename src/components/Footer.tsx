@@ -13,6 +13,7 @@ import { Input } from './ui/input';
 import { Form, FormControl, FormField, FormItem, FormMessage } from './ui/form';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { RefreshCw } from 'lucide-react';
 
 const newsletterSchema = z.object({
   email: z.string().email('Ingresa un correo electrónico válido.'),
@@ -33,12 +34,27 @@ const TwitterIcon = () => (
 );
 
 const PaymentIcons = () => (
-  <div className="flex flex-wrap justify-center items-center gap-8 mb-8">
-    <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.87 16.513l2.257-5.75h1.22l-2.257 5.75h-1.22zm4.312-5.75h1.166c.21 0 .376.1.488.318l2.094 5.432h-1.272l-.254-.716h-2.348l-.22 0.716h-1.24l1.586-5.75zm1.513 1.156l-.805 2.536h1.61l-.805-2.536zm-8.243-1.156h-1.118l.848 3.525-1.025-3.525h-1.19L6.5 16.513h1.22l1.378-5.75h1.246l-0.89 5.75h1.22l1.09-5.75zm-6.023 0h1.118l-1.09 5.75h-1.118l1.09-5.75z"></path></svg>
-    <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15.111 15.633a3.611 3.611 0 1 0 0-7.222 3.611 3.611 0 0 0 0 7.222zm-6.222 0a3.611 3.611 0 1 0 0-7.222 3.611 3.611 0 0 0 0 7.222zm3.111-5.61a3.593 3.593 0 0 1 1.556 2.001 3.593 3.593 0 0 1-1.556 2a3.593 3.593 0 0 1-1.555-2c0-.773.245-1.487.666-2.068.256-.056.518-.088.789-.088l.1-.001z"></path></svg>
-    <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M1 4h22v16H1V4zm2.1v11.8h17.8V6.1H3.1zM5 14h2.5l.4-1.2h1.6l.4 1.2H12l-1.8-5.3H9.2L7.4 14H5zm4.2-2.3l-.6-1.8-.6 1.8h1.2zM13 8.7v5.3h1.2V9.8l1.5 2.5 1.5-2.5v4.2h1.2V8.7h-1.4L15.7 11l-1.3-2.3H13z"></path></svg>
-    <svg className="h-5 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-70 hover:opacity-100 transition-opacity" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18.17 7.02c-.34 2.85-2.25 4.35-4.8 4.35H11.5c-.35 0-.6.25-.65.6l-.75 4.8c-.05.3.15.55.45.55h2.15c.35 0 .6-.25.65-.6l.05-.25.5-3.1.05-.3c.05-.3.3-.55.6-.55h.45c2.45 0 4.35-1 4.9-3.85.25-1.25.1-2.2-.6-2.9-.35-.35-.8-.55-1.35-.7zM15.4 3c-.55 0-1.05.15-1.45.45-.65.45-1.05 1.2-1.2 2.15l-.8 5c-.05.3.15.55.45.55h1.9c2.45 0 4.35-1 4.9-3.85.25-1.25.1-2.2-.6-2.9C18.05 3.55 16.9 3 15.4 3z"></path></svg>
-    <div className="flex items-center text-[10px] font-bold tracking-tighter text-slate-400 dark:text-slate-500 border border-current px-2 py-0.5 rounded opacity-70 hover:opacity-100 transition-opacity">OXXO PAY</div>
+  <div className="flex flex-wrap justify-center items-center gap-6 md:gap-10 mb-10">
+    {/* VISA */}
+    <svg className="h-4 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-50 hover:opacity-100 transition-opacity duration-300" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <path d="M31.8 14.4h-4.2c-.9 0-1.6.5-1.9 1.3l-7.4 17.9h4.6l.9-2.5h5.6l.5 2.5h4.1l-2.2-19.2zm-5.8 13.1l2.3-6.4 1.3 6.4h-3.6zM11.1 14.4l-4.2 13.8-.4-2.1c-.7-2.4-2.9-5-5.4-6.6l3.5 12.8h4.8l7.1-17.9H11.1zm35.8 0h-3.7c-1.1 0-2 .7-2.3 1.7l-3.3 16.2h4.6l.9-4.5h5.6l.5 4.5h4.1l-2.4-17.9z"/>
+    </svg>
+    {/* Mastercard */}
+    <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-50 hover:opacity-100 transition-opacity duration-300" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <path d="M15.5 14c-5.5 0-10 4.5-10 10s4.5 10 10 10 10-4.5 10-10-4.5-10-10-10zm17 0c-5.5 0-10 4.5-10 10s4.5 10 10 10 10-4.5 10-10-4.5-10-10-10zm-8.5 3.3c1.8 1.8 2.8 4.2 2.8 6.7s-1 4.9-2.8 6.7c-1.8-1.8-2.8-4.2-2.8-6.7s1-4.9 2.8-6.7z"/>
+    </svg>
+    {/* AMEX */}
+    <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-50 hover:opacity-100 transition-opacity duration-300" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <path d="M4 10v28h40V10H4zm10.5 19.5h-2.2l-.4-1.2h-3.3l-.4 1.2H6l3.1-8.6h2.3l3.1 8.6zm10.2 0h-2.1V25l-1.8 4.5h-1.4l-1.8-4.5v4.5H15.5V20.9h2.5l2.1 5.3 2.1-5.3h2.5v8.6zm10.3 0h-6.5V20.9h6.5v1.8h-4.4v1.6h4.1v1.8h-4.1v1.6h4.4v1.8zm7 0h-2.3l-1.6-2.5-1.6 2.5h-2.3l2.7-4.3-2.7-4.3h2.3l1.6 2.5 1.6-2.5h2.3l-2.7 4.3 2.7 4.3zM10.8 26.5l-1.3-3.6-1.3 3.6h2.6z"/>
+    </svg>
+    {/* PayPal */}
+    <svg className="h-6 w-auto text-slate-400 dark:text-slate-500 fill-current opacity-50 hover:opacity-100 transition-opacity duration-300" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M20.067 8.178c-.552 4.153-3.26 6.339-7.374 6.339h-1.693c-.469 0-.806.353-.933.839l-1.121 4.232c-.061.225-.242.412-.467.412h-3.41c-.367 0-.533-.33-.407-.67l2.226-8.41c.127-.48.519-.831.988-.831h1.121c3.738 0 5.952-1.885 6.411-5.355.218-1.656-.12-3.049-1.214-4.062-.305-.282-.015-.67.367-.67h.11c3.275 0 5.513 1.843 5.399 8.158zm-8.235-3.328h-1.121c-.469 0-.861.351-.988.831l-2.226 8.41c-.126.34.04.67.407.67h3.41c.225 0 .406-.187.467-.412l1.121-4.232c.127-.486.464-.839.933-.839h1.693c4.114 0 6.822-2.186 7.374-6.339.114-6.315-2.124-8.158-5.399-8.158h-.11c-.382 0-.672.388-.367.67 1.094 1.013 1.432 2.406 1.214 4.062-.459 3.47-2.673 5.355-6.411 5.355z"/>
+    </svg>
+    {/* OXXO PAY */}
+    <div className="flex items-center text-[10px] font-bold tracking-[0.1em] text-slate-400 dark:text-slate-500 border border-slate-300 dark:border-slate-700 px-3 py-1.5 rounded-lg opacity-50 hover:opacity-100 transition-all duration-300 cursor-default">
+      OXXO PAY
+    </div>
   </div>
 );
 
