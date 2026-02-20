@@ -4,12 +4,19 @@ import type { Product, ProductStatus } from '@/lib/definitions';
 import { allProducts } from '@/lib/data/product-data';
 import { productCategories } from '@/lib/data/categories-data';
 
+/**
+ * Repositorio de Productos (Modo Mock)
+ * Gestiona el acceso a los datos de prueba definidos en src/lib/data/product-data.ts.
+ * Asegura que todas las consultas se realicen contra la lista completa de productos.
+ */
 export const productRepository = {
   async findAllForAdmin(): Promise<Product[]> {
+    // Devuelve todos los productos, incluyendo eliminados lógicamente para el panel
     return Promise.resolve([...allProducts]);
   },
 
   async findAllPublished(limit?: number, offset?: number): Promise<Product[]> {
+    // Filtra solo los productos publicados y no eliminados
     const published = allProducts.filter(p => p.status === 'publicado' && !p.is_deleted);
     if (limit !== undefined && offset !== undefined) {
       return Promise.resolve(published.slice(offset, offset + limit));
@@ -22,7 +29,7 @@ export const productRepository = {
   },
   
   async findRecommended(limit: number = 8, excludeSlug?: string): Promise<Product[]> {
-    // Primero los que tengan el tag 'Más Vendido'
+    // Busca productos destacados basados en el tag 'Más Vendido'
     const recommended = allProducts
       .filter(p => p.status === 'publicado' && !p.is_deleted && p.slug !== excludeSlug)
       .sort((a, b) => {
@@ -35,7 +42,7 @@ export const productRepository = {
 
   async findRelated(categoryId: number, excludeProductId: number, limit: number = 6): Promise<Product[]> {
     return Promise.resolve(allProducts
-      .filter(p => p.category.id === categoryId && p.id !== excludeProductId && p.status === 'publicado')
+      .filter(p => p.category.id === categoryId && p.id !== excludeProductId && p.status === 'publicado' && !p.is_deleted)
       .slice(0, limit));
   },
 
@@ -53,7 +60,7 @@ export const productRepository = {
     const category = productCategories.find(c => c.slug === categorySlug);
     if (!category) return Promise.resolve([]);
 
-    // Herencia: Obtenemos todos los IDs de subcategorías si es una categoría padre
+    // Soporte para herencia: Obtenemos todos los IDs de subcategorías si es una categoría padre
     const subcategoryIds = productCategories
         .filter(c => c.parent_id === category.id)
         .map(c => c.id);
@@ -78,8 +85,9 @@ export const productRepository = {
   },
   
   async findComplements(): Promise<Product[]> {
+    // Identifica complementos por ID de categoría padre 5 o IDs de subcategorías 11-15
     return Promise.resolve(allProducts.filter(p => 
-        (p.category.id === 5 || p.category.parent_id === 5) &&
+        (p.category.id === 5 || p.category.parent_id === 5 || (p.category.id >= 11 && p.category.id <= 15)) &&
         p.status === 'publicado' &&
         !p.is_deleted
     ));
