@@ -11,7 +11,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./ui/skeleton";
-import { WhatsAppIcon } from "./icons/whatsapp-icon";
 
 const CartItemSkeleton = () => (
     <div className="flex gap-4 py-4 animate-pulse">
@@ -189,15 +188,6 @@ const ShoppingCartButton = () => {
                         </Button>
                     </div>
                 </div>
-
-                {/* WhatsApp Help Button inside Drawer */}
-                <button 
-                    className="absolute bottom-32 right-6 w-12 h-12 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 transition-transform active:scale-95 z-20"
-                    title="¿Necesitas ayuda?"
-                    onClick={() => window.open('https://wa.me/523741109133', '_blank')}
-                >
-                    <WhatsAppIcon className="h-7 w-7 fill-white" />
-                </button>
             </SheetContent>
 
             <style jsx global>{`
