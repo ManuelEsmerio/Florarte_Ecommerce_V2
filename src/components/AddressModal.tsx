@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -55,7 +54,7 @@ export function AddressModal({
     const handleDuplicateAndEdit = (address: Address) => {
         setAddressToEdit({
             ...address,
-            id: 0, // Indica que es una nueva dirección basada en esta
+            id: 0, 
             recipientName: '',
             alias: `${address.alias} (Copia)`
         });
@@ -107,25 +106,25 @@ export function AddressModal({
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent 
-                className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-background"
+                className="w-[95vw] sm:w-full sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-background"
                 hideCloseButton={true}
             >
-                <DialogHeader className="p-8 pb-4 text-center relative border-b border-border/50">
+                <DialogHeader className="p-6 md:p-8 pb-4 text-center relative border-b border-border/50">
                     {view === 'form' && addresses.length > 0 && (
                         <Button 
                             variant="ghost" 
                             size="icon" 
                             onClick={handleBackToList} 
-                            className="absolute left-6 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-muted"
+                            className="absolute left-4 md:left-6 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-muted"
                         >
                             <ArrowLeft className="h-5 w-5" />
                         </Button>
                     )}
                     <div className="space-y-1">
-                        <DialogTitle className="font-headline text-3xl font-bold">
+                        <DialogTitle className="font-headline text-2xl md:text-3xl font-bold">
                             {view === 'form' ? (addressToEdit ? 'Editar Dirección' : 'Nueva Dirección') : 'Seleccionar Dirección'}
                         </DialogTitle>
-                        <DialogDescription className="text-muted-foreground font-medium">
+                        <DialogDescription className="text-muted-foreground text-xs md:text-sm font-medium">
                             {view === 'form' ? 'Completa la información para guardar.' : 'Elige dónde entregaremos tus flores.'}
                         </DialogDescription>
                     </div>
@@ -133,13 +132,13 @@ export function AddressModal({
                         variant="ghost" 
                         size="icon" 
                         onClick={() => onOpenChange(false)}
-                        className="absolute right-6 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-muted"
+                        className="absolute right-4 md:right-6 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full hover:bg-muted"
                     >
                         <X className="h-5 w-5" />
                     </Button>
                 </DialogHeader>
 
-                <div className="p-6 md:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar">
+                <div className="p-4 md:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar">
                     {view === 'form' ? (
                         <AddressForm 
                             addressToEdit={addressToEdit}
@@ -150,12 +149,12 @@ export function AddressModal({
                     ) : (
                         <div className="space-y-6">
                             <div className="relative group">
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                                 <Input 
-                                    placeholder="Buscar por alias, destinatario, calle..."
+                                    placeholder="Buscar por alias, destinatario..."
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="h-14 pl-12 pr-4 bg-muted/30 border-none rounded-2xl focus:ring-2 focus:ring-primary/20 font-medium"
+                                    className="h-12 pl-11 pr-4 bg-muted/30 border-none rounded-2xl focus:ring-2 focus:ring-primary/20 font-medium text-sm"
                                 />
                             </div>
 
@@ -172,73 +171,57 @@ export function AddressModal({
                                         <Label 
                                             htmlFor={`modal-addr-${address.id}`} 
                                             className={cn(
-                                                "block p-6 rounded-[2rem] border-2 transition-all cursor-pointer group",
+                                                "block p-4 md:p-6 rounded-[2rem] border-2 transition-all cursor-pointer group",
                                                 selectedAddressId === address.id 
                                                     ? "border-primary bg-primary/5 ring-4 ring-primary/5" 
                                                     : "border-border/50 bg-card hover:border-primary/30"
                                             )}
                                         >
-                                            <div className="flex items-start gap-4">
+                                            <div className="flex items-start gap-3 md:gap-4">
                                                 <RadioGroupItem value={String(address.id)} id={`modal-addr-${address.id}`} className="mt-1" />
-                                                <div className="flex-1 min-w-0 pr-12">
-                                                    <div className="flex items-center gap-2 mb-1">
-                                                        <span className="font-bold text-lg">{address.alias}</span>
-                                                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-md">
+                                                <div className="flex-1 min-w-0 pr-14">
+                                                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                                        <span className="font-bold text-base md:text-lg">{address.alias}</span>
+                                                        <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-md">
                                                             {address.addressType}
                                                         </span>
                                                     </div>
-                                                    <div className="text-sm text-muted-foreground space-y-0.5 font-medium leading-relaxed">
-                                                        <p>Destinatario: <span className="text-foreground">{address.recipientName}</span></p>
+                                                    <div className="text-xs md:text-sm text-muted-foreground space-y-0.5 font-medium leading-relaxed">
+                                                        <p className="truncate">Para: <span className="text-foreground">{address.recipientName}</span></p>
                                                         <p className="truncate">{address.streetName} {address.streetNumber}{address.interiorNumber ? `, Int ${address.interiorNumber}` : ''}</p>
-                                                        <p>{address.neighborhood}, CP {address.postalCode}</p>
-                                                        <p>{address.city}, {address.state}</p>
-                                                        <p>Tel: {address.phone}</p>
+                                                        <p className="truncate">{address.neighborhood}, CP {address.postalCode}</p>
+                                                        <p className="truncate">{address.city}, {address.state}</p>
                                                     </div>
                                                 </div>
                                             </div>
                                         </Label>
                                         
-                                        {/* Acciones Flotantes a la derecha (estilo referencia) */}
-                                        <div className="absolute right-6 top-1/2 -translate-y-1/2 flex flex-col gap-2">
-                                            <TooltipProvider>
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl bg-background shadow-sm border border-border/50 text-muted-foreground hover:text-primary transition-all" onClick={(e) => { e.preventDefault(); handleEdit(address); }}>
-                                                            <Edit className="h-4 w-4" />
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent><p>Editar dirección</p></TooltipContent>
-                                                </Tooltip>
-                                            </TooltipProvider>
+                                        <div className="absolute right-4 md:right-6 top-1/2 -translate-y-1/2 flex flex-col gap-2">
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-background shadow-sm border border-border/50 text-muted-foreground hover:text-primary transition-all" onClick={(e) => { e.preventDefault(); handleEdit(address); }}>
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
 
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl bg-background shadow-sm border border-border/50 text-muted-foreground hover:text-destructive transition-all">
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-background shadow-sm border border-border/50 text-muted-foreground hover:text-destructive transition-all">
                                                         <Trash2 className="h-4 w-4" />
                                                     </Button>
                                                 </AlertDialogTrigger>
-                                                <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl">
+                                                <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl w-[90vw] max-w-sm">
                                                     <AlertDialogHeader>
-                                                        <AlertDialogTitle className="font-headline text-2xl">¿Eliminar dirección?</AlertDialogTitle>
-                                                        <AlertDialogDescription>Esta acción es permanente. Se eliminará "{address.alias}" de tu perfil.</AlertDialogDescription>
+                                                        <AlertDialogTitle className="font-headline text-2xl">¿Eliminar?</AlertDialogTitle>
+                                                        <AlertDialogDescription>Se eliminará "{address.alias}" de tu perfil.</AlertDialogDescription>
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter className="gap-2">
                                                         <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted/50 font-bold">Cancelar</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => onDeleteAddress(address.id)} className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20">Sí, eliminar</AlertDialogAction>
+                                                        <AlertDialogAction onClick={() => onDeleteAddress(address.id)} className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20">Eliminar</AlertDialogAction>
                                                     </AlertDialogFooter>
                                                 </AlertDialogContent>
                                             </AlertDialog>
 
-                                            <TooltipProvider>
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl bg-background shadow-sm border border-border/50 text-muted-foreground hover:text-primary transition-all" onClick={(e) => { e.preventDefault(); handleDuplicateAndEdit(address); }}>
-                                                            <Copy className="h-4 w-4" />
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent><p>Duplicar dirección</p></TooltipContent>
-                                                </Tooltip>
-                                            </TooltipProvider>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-background shadow-sm border border-border/50 text-muted-foreground hover:text-primary transition-all hidden md:flex" onClick={(e) => { e.preventDefault(); handleDuplicateAndEdit(address); }}>
+                                                <Copy className="h-4 w-4" />
+                                            </Button>
                                         </div>
                                      </div>
                                 ))}
@@ -246,10 +229,10 @@ export function AddressModal({
 
                              <Button 
                                 variant="outline" 
-                                className="w-full h-16 rounded-2xl border-2 border-dashed border-primary/30 text-primary hover:bg-primary/5 hover:border-primary font-bold text-lg gap-3 transition-all" 
+                                className="w-full h-14 md:h-16 rounded-2xl border-2 border-dashed border-primary/30 text-primary hover:bg-primary/5 hover:border-primary font-bold text-base md:text-lg gap-3 transition-all" 
                                 onClick={handleAddNew}
                              >
-                                <PlusCircle className="h-6 w-6" />
+                                <PlusCircle className="h-5 w-5 md:h-6 md:w-6" />
                                 Agregar Nueva Dirección
                             </Button>
                         </div>
