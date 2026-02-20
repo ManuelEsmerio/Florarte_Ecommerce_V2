@@ -23,6 +23,7 @@ import { SearchDialog } from './SearchDialog';
 import { ThemeToggle } from './ThemeToggle';
 import { LoadingSpinner } from './LoadingSpinner';
 import dynamic from 'next/dynamic';
+import { WhatsAppIcon } from './icons/whatsapp-icon';
 
 const ShoppingCartButton = dynamic(() => import('./ShoppingCartButton'), {
   ssr: false,
@@ -323,6 +324,19 @@ const Header = () => {
                       )}
                     </Link>
                   </Button>
+                  
+                  {/* WhatsApp Button only in sidebar mobile */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    asChild
+                    className="h-11 w-11 rounded-xl"
+                  >
+                    <Link href="https://wa.me/523741109133" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
+                      <WhatsAppIcon className="h-6 w-6" />
+                    </Link>
+                  </Button>
+
                   <ShoppingCartButton />
                 </div>
               </div>
