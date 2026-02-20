@@ -38,10 +38,9 @@ import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Image from 'next/image';
-import { Separator } from '@/components/ui/separator';
 import { ShippingCityModal, type SelectedCity } from '@/components/ShippingCityModal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DeliveryDateModal } from '@/components/DeliveryDateModal';
@@ -75,7 +74,7 @@ const CartItemSkeleton = () => (
 const CartPageSkeleton = () => (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 space-y-6">
-            <div className="bg-background dark:bg-zinc-900 rounded-[2rem] shadow-sm border border-border/50 overflow-hidden">
+            <div className="bg-background dark:bg-zinc-900 rounded-[2.5rem] shadow-sm border border-border/50 overflow-hidden">
                 <CartItemSkeleton />
                 <CartItemSkeleton />
                 <CartItemSkeleton />
@@ -113,7 +112,25 @@ const CartPageSkeleton = () => (
 );
 
 export default function CartPage() {
-  const { cart, updateQuantity, removeFromCart, deliveryDate, setDeliveryDate, appliedCoupon, applyCoupon, removeCoupon, getDiscountAmount, selectedCity, setSelectedCity, shippingCost, setShippingCost, updatingItemId, isLoading, subtotal } = useCart();
+  const { 
+    cart, 
+    updateQuantity, 
+    removeFromCart, 
+    deliveryDate, 
+    setDeliveryDate, 
+    appliedCoupon, 
+    applyCoupon, 
+    removeCoupon, 
+    getDiscountAmount, 
+    selectedCity, 
+    setSelectedCity, 
+    shippingCost, 
+    setShippingCost, 
+    updatingItemId, 
+    isLoading, 
+    subtotal 
+  } = useCart();
+  
   const { shippingZones } = useAuth();
   const [isClient, setIsClient] = useState(false);
   const [isShippingDateModalOpen, setIsShippingDateModalOpen] = useState(false);
@@ -154,7 +171,7 @@ export default function CartPage() {
     try {
       const safeDate = new Date(dateString.replace(/-/g, '/'));
       if (isNaN(safeDate.getTime())) return dateString;
-      return format(safeDate, "d 'de' MMMM", { locale: es });
+      return format(safeDate, "EEEE, d 'de' MMMM", { locale: es });
     } catch (error) {
       return dateString;
     }
@@ -173,15 +190,13 @@ export default function CartPage() {
       toast({ title: 'Ingresa un código de cupón.', variant: 'info' });
       return;
     }
-    if (applyCoupon) {
-      setIsApplyingCoupon(true);
-      const success = await applyCoupon(couponCode);
-      if (success) {
-        setIsCouponModalOpen(false);
-        setCouponCode('');
-      }
-      setIsApplyingCoupon(false);
+    setIsApplyingCoupon(true);
+    const success = await applyCoupon(couponCode);
+    if (success) {
+      setIsCouponModalOpen(false);
+      setCouponCode('');
     }
+    setIsApplyingCoupon(false);
   };
 
   const handleRemoveCoupon = () => {
@@ -206,53 +221,7 @@ export default function CartPage() {
     return finalTotal < 0 ? 0 : finalTotal;
   }, [subtotal, shippingCost, discountAmount]);
 
-  const renderCartItem = (item: any) => {
-    const isUpdating = updatingItemId === item.cartItemId;
-
-    return (
-        <div key={item.cartItemId} className="flex gap-4 p-6 border-b last:border-b-0 bg-background dark:bg-zinc-900 transition-colors font-sans">
-            <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm">
-                <Image src={item.image} alt={item.name} fill className="object-cover" />
-            </div>
-            <div className="flex-grow flex flex-col justify-between py-1">
-                <div className="flex justify-between items-start">
-                    <h3 className="font-semibold text-foreground text-sm md:text-base leading-tight pr-2 line-clamp-2">{item.name}</h3>
-                    <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 text-muted-foreground/40 hover:text-destructive transition-colors -mt-1 -mr-1" 
-                        onClick={() => removeFromCart(item.cartItemId)} 
-                        disabled={isUpdating}
-                    >
-                        {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
-                    </Button>
-                </div>
-                <div className="flex items-center justify-between mt-auto">
-                    <span className="text-primary font-bold text-base md:text-lg font-sans">
-                        {formatCurrency(item.price)}
-                    </span>
-                    <div className="flex items-center bg-muted/50 dark:bg-zinc-800 rounded-full border border-border/50 p-1">
-                        <button 
-                            className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
-                            onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} 
-                            disabled={isUpdating || item.quantity <= 1}
-                        >
-                            <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="w-8 text-center text-xs font-bold font-sans">{item.quantity}</span>
-                        <button 
-                            className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
-                            onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} 
-                            disabled={isUpdating}
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-  }
+  if (!isClient) return null;
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans">
@@ -266,37 +235,82 @@ export default function CartPage() {
                 <h1 className="text-2xl md:text-4xl font-bold font-headline">Tu Carrito</h1>
             </div>
 
-            {!isClient || (isLoading && !cart?.length) ? (
+            {(isLoading && !cart?.length) ? (
                 <CartPageSkeleton />
             ) : cart?.length > 0 ? (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                     <div className="lg:col-span-7 space-y-6">
-                        <div className="bg-background dark:bg-zinc-900 rounded-[2rem] shadow-sm border border-border/50 overflow-hidden">
-                            {cart.map(item => renderCartItem(item))}
+                        <div className="bg-background dark:bg-zinc-900 rounded-[2.5rem] shadow-sm border border-border/50 overflow-hidden">
+                            {cart.map((item) => {
+                                const isUpdating = updatingItemId === item.cartItemId;
+                                return (
+                                    <div key={item.cartItemId} className="flex gap-4 p-6 border-b last:border-b-0 bg-background dark:bg-zinc-900 transition-colors font-sans">
+                                        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-border/50 shadow-sm">
+                                            <Image src={item.image} alt={item.name} fill className="object-cover" />
+                                        </div>
+                                        <div className="flex-grow flex flex-col justify-between py-1">
+                                            <div className="flex justify-between items-start">
+                                                <h3 className="font-semibold text-foreground text-sm md:text-base leading-tight pr-2 line-clamp-2">{item.name}</h3>
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="icon" 
+                                                    className="h-8 w-8 text-muted-foreground/40 hover:text-destructive transition-colors -mt-1 -mr-1" 
+                                                    onClick={() => removeFromCart(item.cartItemId)} 
+                                                    disabled={isUpdating}
+                                                >
+                                                    {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+                                                </Button>
+                                            </div>
+                                            <div className="flex items-center justify-between mt-auto">
+                                                <span className="text-primary font-bold text-base md:text-lg font-sans">
+                                                    {formatCurrency(item.price)}
+                                                </span>
+                                                <div className="flex items-center bg-muted/50 dark:bg-zinc-800 rounded-full border border-border/50 p-1">
+                                                    <button 
+                                                        className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
+                                                        onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} 
+                                                        disabled={isUpdating || item.quantity <= 1}
+                                                    >
+                                                        <Minus className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <span className="w-8 text-center text-xs font-bold font-sans">{item.quantity}</span>
+                                                    <button 
+                                                        className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-primary active:scale-90 transition-all disabled:opacity-30" 
+                                                        onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} 
+                                                        disabled={isUpdating}
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                         
                         <div className="space-y-3">
                             <Accordion type="single" collapsible className="w-full space-y-3">
-                                <AccordionItem value="item-1" className="border rounded-2xl bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
+                                <AccordionItem value="item-1" className="border rounded-[2rem] bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
                                     <AccordionTrigger className="text-sm font-bold hover:no-underline">
                                         <div className='flex items-center gap-4'>
                                             <ShieldCheck className="w-5 h-5 text-primary" />
                                             <span>Garantía Florarte</span>
                                         </div>
                                     </AccordionTrigger>
-                                    <AccordionContent className="text-muted-foreground text-xs leading-relaxed">
-                                        Nos comprometemos a que tu regalo llegue fresco y a tiempo. Si no estás 100% satisfecho, contacta a nuestro equipo de felicidad.
+                                    <AccordionContent className="text-muted-foreground text-xs leading-relaxed pb-6">
+                                        Nos comprometemos a que tu regalo llegue fresco y a tiempo. Si no estás 100% satisfecho, contacta a nuestro equipo de felicidad en las primeras 24 horas.
                                     </AccordionContent>
                                 </AccordionItem>
-                                <AccordionItem value="item-2" className="border rounded-2xl bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
+                                <AccordionItem value="item-2" className="border rounded-[2rem] bg-background dark:bg-zinc-900 px-6 border-border/50 shadow-sm">
                                     <AccordionTrigger className="text-sm font-bold hover:no-underline">
                                         <div className='flex items-center gap-4'>
                                             <Gem className="w-5 h-5 text-blue-400" />
                                             <span>Puntos de Lealtad</span>
                                         </div>
                                     </AccordionTrigger>
-                                    <AccordionContent className="text-muted-foreground text-xs leading-relaxed">
-                                        Gana puntos con cada compra y canjéalos por cupones de descuento. ¡Tu lealtad florece con nosotros!
+                                    <AccordionContent className="text-muted-foreground text-xs leading-relaxed pb-6">
+                                        Gana 1 punto por cada $1 de compra. Al acumular 3,000 puntos, podrás canjearlos por un cupón de $200 MXN para tu próxima sorpresa.
                                     </AccordionContent>
                                 </AccordionItem>
                             </Accordion>
@@ -329,7 +343,7 @@ export default function CartPage() {
                                             <CalendarIcon className="w-5 h-5" />
                                         </div>
                                         <div className="w-full pl-12 pr-4 py-4 bg-muted/30 dark:bg-zinc-800 rounded-2xl text-sm font-medium text-left transition-all border border-transparent group-hover:border-primary/20">
-                                            <span className={cn(deliveryDate ? "text-foreground" : "text-muted-foreground")}>
+                                            <span className={cn(deliveryDate ? "text-foreground font-bold capitalize" : "text-muted-foreground")}>
                                                 {formatDateLabel(deliveryDate)}
                                             </span>
                                         </div>
@@ -337,7 +351,7 @@ export default function CartPage() {
                                     <div className="p-4 bg-primary/5 rounded-2xl flex gap-3 border border-primary/10">
                                         <ClockIcon className="w-5 h-5 text-primary shrink-0" />
                                         <p className="text-[11px] leading-relaxed text-muted-foreground font-medium">
-                                            Podrás elegir el <span className="font-bold text-primary">horario de entrega</span> exacto en el siguiente paso.
+                                            Podrás elegir el <span className="font-bold text-primary">horario de entrega</span> exacto al finalizar tu compra.
                                         </p>
                                     </div>
                                 </div>
@@ -362,7 +376,7 @@ export default function CartPage() {
                                     >
                                         <div className="flex items-center gap-3">
                                             <TicketIcon className="w-5 h-5 text-primary/60 group-hover:text-primary transition-colors" />
-                                            <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground">Tengo un cupón</span>
+                                            <span className={cn("text-sm font-medium transition-colors", !isShippingInfoComplete ? "text-muted-foreground/40" : "text-muted-foreground group-hover:text-foreground")}>Tengo un cupón</span>
                                         </div>
                                         <ChevronRightIcon className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary" />
                                     </button>
@@ -370,7 +384,7 @@ export default function CartPage() {
                             </div>
 
                             <div className="pt-6 space-y-4">
-                                <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Resumen</h2>
+                                <h2 className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">Resumen de Compra</h2>
                                 <div className="space-y-3">
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground font-medium">Subtotal</span>
@@ -405,12 +419,12 @@ export default function CartPage() {
                                     onClick={handleCheckoutClick}
                                     loading={isNavigating}
                                 >
-                                    <span>Finalizar Compra</span>
+                                    <span>Pagar de forma segura</span>
                                     <ChevronRightIcon className="w-5 h-5" />
                                 </Button>
                                 {!canProceed && (
                                     <p className="text-[10px] text-center text-muted-foreground mt-3 font-bold uppercase tracking-[0.15em]">
-                                        Configura el envío para continuar
+                                        Elige ciudad y fecha para continuar
                                     </p>
                                 )}
                             </div>
@@ -419,22 +433,22 @@ export default function CartPage() {
                 </div>
             ) : (
                 <div className="text-center py-24 bg-background dark:bg-zinc-900 rounded-[3rem] shadow-xl border border-border/50 max-w-2xl mx-auto animate-fade-in-up">
-                <div className="inline-flex p-6 bg-secondary/50 rounded-full mb-6">
-                    <ShoppingBag className="h-12 w-12 text-muted-foreground/20" />
-                </div>
-                <h2 className="text-3xl font-bold font-headline mb-3">Tu carrito está esperando</h2>
-                <p className="text-muted-foreground max-w-sm mx-auto mb-10 leading-relaxed font-medium">
-                    Parece que aún no has elegido flores para hoy. Explora nuestra colección y encuentra el detalle perfecto.
-                </p>
-                <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20">
-                    <Link href="/products/all">Ver productos</Link>
-                </Button>
+                    <div className="inline-flex p-6 bg-secondary/50 rounded-full mb-6">
+                        <ShoppingBag className="h-12 w-12 text-muted-foreground/20" />
+                    </div>
+                    <h2 className="text-3xl font-bold font-headline mb-3">Tu carrito está esperando</h2>
+                    <p className="text-muted-foreground max-w-sm mx-auto mb-10 leading-relaxed font-medium">
+                        Parece que aún no has elegido flores para hoy. Explora nuestra colección y encuentra el detalle perfecto.
+                    </p>
+                    <Button asChild size="lg" className="h-14 px-10 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20">
+                        <Link href="/products/all">Ver arreglos florales</Link>
+                    </Button>
                 </div>
             )}
         </div>
       </main>
 
-      {isClient && cart?.length > 0 && (
+      {cart?.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
             <div className="max-w-[480px] mx-auto p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
                 <div className="flex flex-col gap-3">
@@ -445,7 +459,7 @@ export default function CartPage() {
                         onClick={handleCheckoutClick}
                         loading={isNavigating}
                     >
-                        <span>Ir a Pagar</span>
+                        <span>Finalizar mi compra</span>
                         <ArrowLeft className="w-5 h-5 rotate-180" />
                     </Button>
                     <div className="flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-widest text-muted-foreground/60 uppercase">

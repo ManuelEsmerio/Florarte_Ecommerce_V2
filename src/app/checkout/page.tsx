@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
@@ -15,8 +15,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { Lock, AlertCircle, Trash2, ArrowRight } from 'lucide-react';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { Lock, AlertCircle, Trash2, ArrowRight, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -54,6 +53,23 @@ interface ValidationIssue {
     reason: 'out_of_stock' | 'not_published' | 'not_found';
     message: string;
 }
+
+const CheckoutSkeleton = () => (
+    <div className="w-full max-w-[1440px] mx-auto px-4 md:px-6 py-10 animate-pulse">
+        <Skeleton className="h-6 w-48 mb-10 rounded-md" />
+        <Skeleton className="h-12 w-2/3 mb-12 rounded-lg" />
+        <div className="grid lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-8 space-y-6">
+                {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className="h-24 w-full rounded-[2.5rem]" />
+                ))}
+            </div>
+            <div className="lg:col-span-4">
+                <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+            </div>
+        </div>
+    </div>
+);
 
 const CheckoutPageContent = () => {
   const { cart, subtotal, isLoading: isCartLoading, cartItemCount, clearCart, appliedCoupon, deliveryDate, removeFromCart, getDiscountAmount, shippingCost: ctxShippingCost } = useCart();
@@ -112,7 +128,7 @@ const CheckoutPageContent = () => {
         const issues = await handleApiResponse(response, []);
         setValidationIssues(issues);
     } catch (error: any) {
-        console.error("Cart validation failed");
+        console.error("[Checkout] Cart validation failed");
     } finally {
         setIsValidatingCart(false);
     }
@@ -125,12 +141,8 @@ const CheckoutPageContent = () => {
             const defaultAddr = user.addresses?.find(a => a.isDefault)?.id || user.addresses?.[0]?.id || 0;
             if (defaultAddr > 0) setValue('addressId', defaultAddr, { shouldValidate: true });
         }
-        if (deliveryDate) {
-            setValue('deliveryDate', deliveryDate, { shouldValidate: true });
-        }
-        if (appliedCoupon) {
-            setValue('couponCode', appliedCoupon.code, { shouldValidate: true });
-        }
+        if (deliveryDate) setValue('deliveryDate', deliveryDate, { shouldValidate: true });
+        if (appliedCoupon) setValue('couponCode', appliedCoupon.code, { shouldValidate: true });
         setIsDataSettled(true);
     }
   }, [authLoading, isCartLoading, user, deliveryDate, appliedCoupon, setValue, isDataSettled]);
@@ -144,18 +156,16 @@ const CheckoutPageContent = () => {
   const isCurrentStepValid = useMemo(() => {
     if (!isDataSettled || isValidatingCart || hasValidationIssues || isProcessing) return false;
     
-    const isStep1Valid = !!watchedPhone && watchedPhone.trim().length >= 10;
+    const isStep1Valid = !!watchedPhone && watchedPhone.trim().length === 10;
     const isStep2Valid = isStep1Valid && !!watchedAddressId && watchedAddressId > 0 && (shippingCost !== null || ctxShippingCost !== null);
-    const isStep3Valid = isStep2Valid && !!watchedDate && watchedDate.trim() !== '' && !!watchedSlot && watchedSlot.trim() !== '';
-    const isStep4Valid = isStep3Valid; 
-    const isStep5Valid = isStep4Valid; 
+    const isStep3Valid = isStep2Valid && !!watchedDate && !!watchedSlot;
 
     switch (activeStep) {
       case 1: return isStep1Valid;
       case 2: return isStep2Valid;
       case 3: return isStep3Valid;
-      case 4: return isStep4Valid;
-      case 5: return isStep5Valid;
+      case 4: return isStep3Valid; 
+      case 5: return isStep3Valid;
       default: return false;
     }
   }, [activeStep, watchedPhone, watchedAddressId, watchedDate, watchedSlot, isValidatingCart, hasValidationIssues, isProcessing, shippingCost, ctxShippingCost, isDataSettled]);
@@ -168,16 +178,14 @@ const CheckoutPageContent = () => {
 
   useEffect(() => {
     if (authLoading || !isDataSettled) return;
-    
     if (!isCartLoading && cartItemCount === 0 && !isProcessing && !isSuccessModalOpen) {
       router.push('/');
-      return;
     }
   }, [authLoading, isCartLoading, cartItemCount, router, isProcessing, isSuccessModalOpen, isDataSettled]);
   
   const handleFinalizeOrder = async () => {
     if (hasValidationIssues || !isCurrentStepValid) {
-        toast({ title: 'Información incompleta', description: 'Por favor, completa todos los pasos obligatorios antes de pagar.', variant: 'warning' });
+        toast({ title: 'Información incompleta', description: 'Por favor, completa todos los pasos obligatorios.', variant: 'warning' });
         return;
     }
     setIsProcessing(true);
@@ -199,60 +207,17 @@ const CheckoutPageContent = () => {
       const result = await handleApiResponse(response);
       setLastOrderId(result.orderId);
       setIsSuccessModalOpen(true);
-      if(clearCart) clearCart();
-      toast({
-        title: '¡Pedido Confirmado!',
-        description: `Tu pedido ORD${String(result.orderId).padStart(4, '0')} ha sido recibido.`,
-        variant: 'success'
-      });
+      await clearCart();
+      toast({ title: '¡Felicidades!', description: `Pedido ORD${String(result.orderId).padStart(4, '0')} recibido.`, variant: 'success' });
     } catch (error: any) {
-      toast({
-        title: 'Error al procesar pedido',
-        description: error.message,
-        variant: 'destructive',
-      });
+      toast({ title: 'Error al procesar', description: error.message, variant: 'destructive' });
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const handleFormSubmit = async () => {
-      if (activeStep === 5) {
-          await handleFinalizeOrder();
-      }
-  };
-
-  const handleNextStepMobile = async () => {
-      if (!isCurrentStepValid) return;
-
-      if (activeStep === 5) {
-          handleSubmit(handleFormSubmit)();
-      } else {
-          const fieldsToValidate: any = {
-              1: ['phone'],
-              2: ['addressId'],
-              3: ['deliveryDate', 'deliveryTimeSlot'],
-              4: ['dedication']
-          };
-          
-          const isValid = await trigger(fieldsToValidate[activeStep]);
-          if (isValid) {
-              const stepBtn = document.querySelector('.next-step-btn') as HTMLButtonElement;
-              if (stepBtn) {
-                  stepBtn.click();
-              } else {
-                  setActiveStep(prev => prev + 1);
-              }
-          }
-      }
-  };
-
   if (authLoading || !isDataSettled) {
-    return (
-        <div className="flex-grow flex items-center justify-center min-h-screen bg-background">
-             <LoadingSpinner />
-        </div>
-    );
+    return <CheckoutSkeleton />;
   }
 
   const steps = [
@@ -281,27 +246,27 @@ const CheckoutPageContent = () => {
               <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold font-headline mb-12 text-slate-900 dark:text-white leading-tight">Proceso de compra</h1>
               
               <FormProvider {...form}>
-                  <form id="checkout-form" onSubmit={handleSubmit(handleFormSubmit)} className="grid lg:grid-cols-12 gap-8 items-start w-full">
+                  <form id="checkout-form" onSubmit={handleSubmit(handleFinalizeOrder)} className="grid lg:grid-cols-12 gap-8 items-start w-full">
                       <div className="lg:col-span-8 space-y-6 sm:space-y-8 w-full">
                           {isValidatingCart && validationIssues.length === 0 ? (
                               <Skeleton className="h-24 w-full rounded-[2.5rem]" />
                           ) : hasValidationIssues && (
-                              <Alert variant="destructive" className="rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 border-2 border-destructive/20 bg-destructive/5">
+                              <Alert variant="destructive" className="rounded-[2.5rem] p-6 sm:p-8 border-2 border-destructive/20 bg-destructive/5">
                                   <AlertCircle className="h-6 w-6" />
                                   <AlertTitle className="font-bold text-xl mb-2">Problemas con tu pedido</AlertTitle>
                                   <AlertDescription className="space-y-4 mt-4">
-                                      <p className="text-sm font-medium">Algunos productos en tu carrito no están disponibles. Por favor, elimínalos para continuar.</p>
+                                      <p className="text-sm font-medium">Algunos productos ya no están disponibles. Elimínalos para continuar.</p>
                                       <div className="space-y-3">
                                           {validationIssues.map(issue => (
-                                              <div key={issue.cartItemId} className="flex items-center justify-between gap-4 p-4 sm:p-5 bg-background dark:bg-zinc-900 rounded-2xl border border-destructive/10">
-                                                  <span className="text-sm font-bold leading-tight flex-1 min-w-0 truncate">{issue.name} - <span className="text-destructive uppercase tracking-tighter">{issue.message}</span></span>
+                                              <div key={issue.cartItemId} className="flex items-center justify-between gap-4 p-4 bg-background dark:bg-zinc-900 rounded-2xl border border-destructive/10">
+                                                  <span className="text-sm font-bold truncate">{issue.name} - <span className="text-destructive">{issue.message}</span></span>
                                                   <Button
                                                       size="sm"
                                                       variant="ghost"
-                                                      className="text-destructive hover:bg-destructive/10 h-10 px-4 rounded-xl font-bold text-xs uppercase tracking-widest shrink-0"
+                                                      className="text-destructive font-bold text-xs uppercase"
                                                       onClick={() => handleRemoveAndRevalidate(issue.cartItemId)}
                                                   >
-                                                     <Trash2 className="w-4 h-4 mr-2"/> Eliminar
+                                                     <Trash2 className="w-4 h-4 mr-2"/> Quitar
                                                   </Button>
                                               </div>
                                           ))}
@@ -322,30 +287,34 @@ const CheckoutPageContent = () => {
       </main>
 
       <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-          <div className="max-w-[480px] mx-auto p-4 sm:p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] rounded-t-[2rem]">
+          <div className="max-w-[480px] mx-auto p-4 sm:p-5 bg-background/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-border/50 shadow-2xl rounded-t-[2rem]">
               <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col shrink-0">
                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total</span>
                       <span className="text-xl sm:text-2xl font-bold text-foreground font-sans">
-                          {new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(total)}
+                          {formatCurrency(total)}
                       </span>
                   </div>
                   <Button 
-                      className="flex-1 h-14 sm:h-16 text-base sm:text-lg font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-none bg-primary hover:bg-[#E6286B] disabled:opacity-50 disabled:grayscale"
-                      onClick={handleNextStepMobile}
+                      className="flex-1 h-14 sm:h-16 text-base sm:text-lg font-bold rounded-2xl shadow-xl transition-all active:scale-[0.98] bg-primary hover:bg-[#E6286B]"
+                      onClick={async () => {
+                          if (!isCurrentStepValid) return;
+                          if (activeStep === 5) handleFinalizeOrder();
+                          else {
+                              const stepFields: any = { 1: ['phone'], 2: ['addressId'], 3: ['deliveryDate', 'deliveryTimeSlot'] };
+                              const valid = await trigger(stepFields[activeStep]);
+                              if (valid) setActiveStep(prev => prev + 1);
+                          }
+                      }}
                       disabled={isProcessing || !isCurrentStepValid}
                       loading={isProcessing}
                   >
-                      {activeStep < 5 ? (
-                          <>Continuar <ArrowRight className="w-5 h-5" /></>
-                      ) : (
-                          "Pagar Ahora"
-                      )}
+                      {activeStep < 5 ? "Continuar" : "Pagar Ahora"}
+                      {activeStep < 5 && <ArrowRight className="w-5 h-5 ml-2" />}
                   </Button>
               </div>
-              <div className="mt-2 sm:mt-3 flex items-center justify-center gap-1.5 text-[9px] font-bold tracking-[0.2em] text-muted-foreground/40 uppercase">
-                  <Lock className="w-3 h-3" />
-                  Pago Seguro con Stripe
+              <div className="mt-2 text-center text-[9px] font-bold text-muted-foreground/40 uppercase tracking-[0.2em]">
+                  <Lock className="w-3 h-3 inline mr-1" /> Pago Seguro SSL
               </div>
           </div>
       </div>
@@ -353,17 +322,12 @@ const CheckoutPageContent = () => {
       <Footer />
 
       {lastOrderId && (
-          <OrderSuccessModal 
-              isOpen={isSuccessModalOpen}
-              orderId={lastOrderId}
-          />
+          <OrderSuccessModal isOpen={isSuccessModalOpen} orderId={lastOrderId} />
       )}
     </div>
   );
 };
 
 export default function CheckoutPage() {
-  return (
-    <CheckoutPageContent />
-  );
+  return <CheckoutPageContent />;
 }

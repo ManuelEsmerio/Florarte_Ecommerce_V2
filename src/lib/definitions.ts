@@ -1,6 +1,16 @@
 // src/lib/definitions.ts
 
 /**
+ * Estructura de respuesta estándar del API para mantener consistencia.
+ */
+export interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message: string | null;
+  errorCode: string | null;
+}
+
+/**
  * Representa la estructura de un usuario tal como se almacena en la base de datos.
  */
 export type DbUser = {
@@ -18,12 +28,11 @@ export type DbUser = {
 };
 
 /**
- * Representa la estructura de un usuario para ser utilizada en el frontend de la aplicación.
- * Incluye datos enriquecidos como las direcciones.
+ * Representa la estructura de un usuario para el frontend.
  */
 export type User = {
   id: number;
-  uid: string; // Corresponde a firebase_uid
+  uid: string;
   name: string;
   email: string;
   phone?: string | null;
@@ -35,9 +44,6 @@ export type User = {
   created_at?: string;
 };
 
-/**
- * Data Transfer Object (DTO) para la creación de un nuevo usuario.
- */
 export type CreateUserDTO = {
   firebase_uid: string;
   name: string;
@@ -46,9 +52,6 @@ export type CreateUserDTO = {
   profile_pic_url?: string | null;
 };
 
-/**
- * Data Transfer Object (DTO) para la actualización de un usuario existente.
- */
 export type UpdateUserDTO = {
   name?: string;
   email?: string;
@@ -56,16 +59,10 @@ export type UpdateUserDTO = {
   profilePic?: string;
 };
 
-/**
- * Define los tipos de domicilio válidos en el sistema.
- */
 export type AddressType = 
   | 'casa' | 'hotel' | 'restaurante' | 'oficina' | 'hospital' 
   | 'capilla-funeral' | 'escuela-universidad' | 'banco' | 'departamento' | 'otro';
 
-/**
- * Representa una dirección de envío o facturación.
- */
 export interface Address {
   id: number;
   user_id?: number;
@@ -84,12 +81,9 @@ export interface Address {
   isDefault?: boolean;
 }
 
-// --- Tipos de Producto, Categoría, Ocasión y Etiqueta ---
+// --- Tipos de Producto ---
 export type ProductStatus = 'publicado' | 'oculto' | 'borrador';
 
-/**
- * Representa una variante de un producto (ej. tamaño, color).
- */
 export interface ProductVariant {
   id: number;
   product_id?: number;
@@ -104,9 +98,6 @@ export interface ProductVariant {
   images?: { id?: number, src: string; alt: string, is_primary: boolean }[];
 }
 
-/**
- * Representa una ocasión especial (ej. Cumpleaños, Aniversario).
- */
 export interface Occasion {
   id: number;
   name: string;
@@ -116,27 +107,11 @@ export interface Occasion {
   show_on_home: boolean;
 }
 
-/**
- * Representa una etiqueta para clasificar productos (ej. "Más Vendido").
- */
 export interface Tag {
   id: number;
   name: string;
 }
 
-/**
- * Representa una fecha de alta demanda en la base de datos.
- */
-export type DbPeakDate = {
-  id: number;
-  name: string;
-  peak_date: string; // YYYY-MM-DD
-  is_coupon_restricted: boolean;
-}
-
-/**
- * Representa una fecha de alta demanda para uso en la aplicación.
- */
 export interface PeakDate {
     id: number;
     name: string;
@@ -144,9 +119,6 @@ export interface PeakDate {
     is_coupon_restricted: boolean;
 }
 
-/**
- * Representa la estructura de un producto.
- */
 export interface Product {
   id: number;
   name: string;
@@ -179,44 +151,12 @@ export interface Product {
   tag_visible?: string | null;
 }
 
-/**
- * Representa una fila enriquecida para las tablas de administración.
- */
 export type ProductRow = Product & {
     isVariant: boolean;
     variantName?: string;
     variantId?: number;
 };
 
-/**
- * Representa la estructura de un producto tal como se almacena en la base de datos.
- */
-export type DbProduct = {
-  id: number;
-  name: string;
-  slug: string;
-  sku_short: string;
-  sku_long: string;
-  description: string | null;
-  short_description?: string | null;
-  specifications?: string | null;
-  price: number | null;
-  sale_price: number | null;
-  stock: number | null;
-  has_variants: boolean;
-  status: ProductStatus;
-  is_deleted: boolean;
-  category_id: number;
-  care_instructions: string | null;
-  allow_photo: boolean;
-  photo_price: number | null;
-  created_at: Date;
-  updated_at: Date;
-}
-
-/**
- * Representa una categoría de producto.
- */
 export interface ProductCategory {
   id: number;
   name: string;
@@ -229,10 +169,6 @@ export interface ProductCategory {
 }
 
 // --- Tipos de Carrito ---
-/**
- * Representa un artículo dentro del carrito de compras.
- * Extiende la interfaz de Producto con datos específicos del carrito.
- */
 export interface CartItem extends Product {
   cartItemId: string; 
   quantity: number;
@@ -259,35 +195,14 @@ export enum CouponScope {
 
 export type CouponStatus = 'vigente' | 'vencido' | 'utilizado';
 
-/**
- * Representa la estructura de un cupón en la base de datos.
- */
-export type DbCoupon = {
-    id: number;
-    code: string;
-    description: string;
-    discount_type: DiscountType;
-    discount_value: number;
-    valid_from: Date;
-    valid_until: Date | null;
-    scope: CouponScope;
-    max_uses: number | null;
-    uses_count: number;
-    created_at: Date;
-    updated_at: Date;
-}
-
-/**
- * Representa un cupón de descuento para uso en la aplicación.
- */
 export interface Coupon {
   id: number;
   code: string;
   description: string;
   discount_type: DiscountType;
   discount_value: number;
-  valid_from: string; // ISO String
-  valid_until: string | null; // ISO String
+  valid_from: string;
+  valid_until: string | null;
   status: CouponStatus;
   scope: CouponScope;
   max_uses: number | null;
@@ -300,42 +215,16 @@ export interface Coupon {
   }
 };
 
-
-// --- Tipos de Lista de Deseos ---
-export type DbWishlistItem = {
-  user_id: number;
-  product_id: number;
-  created_at: Date;
-};
-
 // --- Tipos de Zona de Envío ---
-export type DbShippingZone = {
-  id: number;
-  postal_code: string;
-  locality: string;
-  shipping_cost: number;
-};
-
-export type ShippingZone = {
+export interface ShippingZone {
   id: number;
   postalCode: string;
   locality: string;
   shippingCost: number;
-};
-
-// --- Tipos de Lealtad ---
-export type LoyaltyTransactionType = 'ganado' | 'redimido';
-export type DbLoyaltyHistory = {
-  id: number;
-  user_id: number;
-  order_id?: number;
-  points: number;
-  transaction_type: LoyaltyTransactionType;
-  notes?: string;
-  created_at: Date;
 }
 
-export type LoyaltyHistory = {
+// --- Tipos de Lealtad ---
+export interface LoyaltyHistory {
     id: number;
     userName: string;
     userEmail: string;
@@ -372,24 +261,17 @@ export interface RecentOrder {
   status: OrderStatus;
 }
 
-export type CategoryProductCount = {
-    name: string;
-    productCount: number;
-    isSubcategory: boolean;
-};
-
 export interface DashboardStats {
   totalSales: { current: number; change: number };
   newCustomers: { current: number; change: number };
   orders: { current: number; change: number };
   usedCoupons: { current: number; change: number };
   salesData: { name: string; total: number }[];
-  categoryProductCounts: CategoryProductCount[];
+  categoryProductCounts: { name: string; productCount: number, isSubcategory: boolean }[];
   recentOrders: RecentOrder[];
   recentActivity: Activity[];
 }
 
-// --- Tipos de Pedido ---
 export type OrderStatus = 'pendiente' | 'procesando' | 'en_reparto' | 'completado' | 'cancelado';
 
 export type OrderItem = {
@@ -428,7 +310,7 @@ export type Order = {
     created_at: string;
     updated_at: string;
     items?: OrderItem[];
-    shippingAddress?: string; // Constructed from addresses table
+    shippingAddress?: string;
     couponCode?: string;
     delivery_driver_id?: number;
     deliveryDriverName?: string;
@@ -438,9 +320,6 @@ export type Order = {
     testimonial?: Pick<Testimonial, 'id' | 'rating' | 'comment' | 'status'> | null;
 };
 
-/**
- * Representa la estructura de un anuncio/banner en la base de datos y en la aplicación.
- */
 export interface Announcement {
   id: number;
   title: string;
@@ -450,9 +329,20 @@ export interface Announcement {
   image_url: string;
   image_mobile_url?: string | null;
   is_active: boolean;
-  start_at?: string | null; // ISO String
-  end_at?: string | null; // ISO String
+  start_at?: string | null;
+  end_at?: string | null;
   sort_order: number;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface LoginCredentials {
+  email: string;
+  password?: string;
+}
+
+export interface RegisterData {
+  name: string;
+  email: string;
+  password?: string;
 }
