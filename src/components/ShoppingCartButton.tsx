@@ -176,9 +176,14 @@ const ShoppingCartButton = () => {
                     <div className="space-y-3">
                         <Button 
                             className="w-full h-14 bg-primary hover:bg-[#E6286B] text-white rounded-full font-bold text-lg shadow-xl shadow-primary/20 hover:shadow-primary/40 active:scale-[0.98] transition-all border-none"
-                            asChild
+                            asChild={cartItemCount > 0}
+                            disabled={cartItemCount === 0}
                         >
-                            <Link href="/checkout" onClick={() => setCartOpen(false)}>Finalizar Compra</Link>
+                            {cartItemCount > 0 ? (
+                                <Link href="/checkout" onClick={() => setCartOpen(false)}>Finalizar Compra</Link>
+                            ) : (
+                                <span>Finalizar Compra</span>
+                            )}
                         </Button>
                         <Button 
                             variant="outline" 
