@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -124,8 +125,28 @@ const CheckoutPageContent = () => {
     const phoneValid = !!watchedValues.phone && watchedValues.phone.length >= 10;
     const addressValid = !!watchedValues.addressId && watchedValues.addressId > 0;
     const deliveryValid = !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
-    return phoneValid && addressValid && deliveryValid;
-  }, [watchedValues, isValidating, hasValidationIssues]);
+    const shippingValid = (shippingCost !== null && !isNaN(Number(shippingCost))) || (ctxShippingCost !== null && !isNaN(Number(ctxShippingCost)));
+    return phoneValid && addressValid && deliveryValid && shippingValid;
+  }, [watchedValues, isValidating, hasValidationIssues, shippingCost, ctxShippingCost]);
+
+  const isCurrentStepValid = useMemo(() => {
+    if (isValidating || hasValidationIssues) return false;
+    
+    switch (activeStep) {
+      case 1:
+        return !!watchedValues.phone && watchedValues.phone.length >= 10;
+      case 2:
+        return !!watchedValues.addressId && watchedValues.addressId > 0 && (shippingCost !== null || ctxShippingCost !== null);
+      case 3:
+        return !!watchedValues.deliveryDate && !!watchedValues.deliveryTimeSlot;
+      case 4:
+        return true; // Dedicatoria es opcional
+      case 5:
+        return isEntireFormValid;
+      default:
+        return false;
+    }
+  }, [activeStep, watchedValues, isValidating, hasValidationIssues, isEntireFormValid, shippingCost, ctxShippingCost]);
 
   const handleRemoveAndRevalidate = async (cartItemId: string) => {
     setIsValidating(true); 
@@ -146,7 +167,10 @@ const CheckoutPageContent = () => {
   }, [user, authLoading, isCartLoading, cartItemCount, router, isProcessing, deliveryDate, form, isSuccessModalOpen]);
   
   const handleFinalizeOrder = async () => {
-    if (hasValidationIssues) return;
+    if (hasValidationIssues || !isEntireFormValid) {
+        toast({ title: 'Información incompleta', description: 'Por favor, completa todos los pasos antes de pagar.', variant: 'warning' });
+        return;
+    }
     setIsProcessing(true);
     try {
       const data = getValues();
@@ -283,7 +307,7 @@ const CheckoutPageContent = () => {
                               stepBtn?.click();
                           }
                       }}
-                      disabled={hasValidationIssues || isProcessing}
+                      disabled={isProcessing || !isCurrentStepValid}
                       loading={isProcessing}
                   >
                       {activeStep < 5 ? (
