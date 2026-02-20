@@ -152,7 +152,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
   return (
     <Card 
         className={cn(
-            "group relative overflow-hidden rounded-[2rem] bg-white dark:bg-zinc-900/50 transition-all duration-500 hover:translate-y-[-4px] border border-transparent dark:border-white/5 shadow-xl flex flex-col h-full animate-fade-in-up"
+            "group relative overflow-hidden rounded-[2rem] bg-white dark:bg-zinc-900/50 transition-all duration-300 hover:translate-y-[-4px] border border-transparent dark:border-white/5 shadow-xl flex flex-col h-full animate-fade-in-up"
         )}
         style={{ animationDelay: `${index * 100}ms` }}
         onTouchStart={handlePressStart}
@@ -167,8 +167,8 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             <button 
                 onClick={handleWishlistToggle}
                 className={cn(
-                    "absolute top-4 right-4 z-20 w-10 h-10 bg-white shadow-lg rounded-full flex items-center justify-center transition-all hover:scale-110 active:scale-95 group/heart",
-                    isProductInWishlist ? "text-primary" : "text-slate-800"
+                    "absolute top-4 right-4 z-20 w-10 h-10 bg-white dark:bg-zinc-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 group/heart",
+                    isProductInWishlist ? "text-primary" : "text-slate-800 dark:text-slate-200"
                 )}
                 aria-label="Añadir a favoritos"
             >
@@ -199,7 +199,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
         {/* Info Content */}
         <CardContent className="p-6 relative flex flex-col flex-grow">
             <Link href={`/products/${product.slug}`} className="block mb-2 pr-10">
-                <h3 className="font-headline text-2xl font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight line-clamp-2">
+                <h3 className="font-headline text-2xl font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors duration-200 leading-tight line-clamp-2">
                     {product.name}
                 </h3>
             </Link>
@@ -220,7 +220,7 @@ export function ProductCard({ product, index = 0, onQuickViewOpen, variant = 'de
             <button 
                 onClick={handleAddToCartClick}
                 disabled={isAdding}
-                className="absolute bottom-6 right-6 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all hover:scale-110 active:scale-95 hover:shadow-primary/50 disabled:opacity-70 disabled:cursor-not-allowed"
+                className="absolute bottom-6 right-6 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-primary/50 disabled:opacity-70 disabled:cursor-not-allowed"
                 aria-label="Agregar al carrito"
             >
                 {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShoppingCart className="h-5 w-5" />}
