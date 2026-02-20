@@ -13,8 +13,6 @@ const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> 
 // Helper para enriquecer productos con sus relaciones
 async function enrichProducts(dbProducts: Product[]): Promise<Product[]> {
     // En el modo MOCK, los datos del producto ya vienen enriquecidos desde product-data.ts
-    // Esta función podría usarse para hacer joins simulados si los datos estuvieran separados.
-    // Por ahora, simplemente devuelve los productos tal cual.
     return dbProducts.map(p => ({
         ...p,
         image: getPublicUrlForPath(p.image),
@@ -85,8 +83,29 @@ export const productService = {
   },
 
   async findComplementProducts(mainProduct: Product): Promise<Product[]> {
-    const dbComplements = await productRepository.findComplements(mainProduct);
-    return dbComplements.map(mapDbComplementToProduct);
+    // Obtenemos 1 producto al azar de cada subcategoría de Complementos (Hijas de ID 5)
+    const allCategories = await categoryRepository.findAll();
+    const complementSubs = allCategories.filter(c => c.parent_id === 5);
+    
+    const allProducts = await productRepository.findAllForAdmin();
+    const diverseComplements: Product[] = [];
+
+    for (const sub of complementSubs) {
+        const subProducts = allProducts.filter(p => p.category.id === sub.id && p.status === 'publicado' && !p.is_deleted);
+        if (subProducts.length > 0) {
+            // Seleccionamos uno al azar de esta subcategoría
+            const randomProduct = subProducts[Math.floor(Math.random() * subProducts.length)];
+            diverseComplements.push(randomProduct);
+        }
+    }
+
+    // Si por alguna razón no hay diversos, devolvemos los genéricos
+    if (diverseComplements.length === 0) {
+        const genericComplements = await productRepository.findComplements();
+        return enrichProducts(genericComplements.slice(0, 10));
+    }
+
+    return enrichProducts(diverseComplements);
   },
 
   async getPublishedProducts(page: number = 1, limit: number = 25): Promise<{ products: Product[], total: number }> {
