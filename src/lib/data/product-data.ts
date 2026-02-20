@@ -11,30 +11,322 @@ const findOcc = (id: number): Occasion => allOccasions.find(o => o.id === id)!;
 const findTag = (id: number): Tag => allTags.find(t => t.id === id)!;
 
 const initialProducts: Product[] = [
-  // --- CATEGORÍA 1: ARREGLOS FLORALES (5 productos) ---
+  // --- PRODUCTOS CON VARIANTES (5 Productos) ---
+  
+  // 1. Arreglo con Variantes de Tamaño
   {
     id: 1,
-    name: 'Arreglo Elegante de Orquídeas',
-    slug: 'arreglo-elegante-orquideas',
-    code: 'ARR-ORQ-001',
-    description: 'Espectacular arreglo de orquídeas blancas en base de cristal premium. Ideal para oficinas o regalos de lujo.',
-    short_description: 'Orquídeas blancas de lujo para decoración.',
-    price: 1450,
-    stock: 10,
-    has_variants: false,
+    name: "Arreglo 'Jardín de Ensueño'",
+    slug: 'arreglo-jardin-ensueno',
+    code: 'ARR-VAR-001',
+    description: 'Un espectacular diseño floral que crece contigo. Disponible en tres tamaños para adaptarse perfectamente a tu espacio y presupuesto.',
+    short_description: 'Arreglo floral mixto disponible en varios tamaños.',
+    price: 850,
+    stock: 15,
+    has_variants: true,
     status: 'publicado',
     category: findCat(1),
-    tags: [findTag(4), findTag(7)],
-    image: 'https://picsum.photos/seed/orq1/600/600',
+    tags: [findTag(2), findTag(4)],
+    image: 'https://picsum.photos/seed/jardin-main/600/600',
     images: [
-      { id: 101, src: 'https://picsum.photos/seed/orq1/600/600', alt: 'Orquídeas 1', is_primary: true },
-      { id: 102, src: 'https://picsum.photos/seed/orq2/600/600', alt: 'Orquídeas 2', is_primary: false },
-      { id: 103, src: 'https://picsum.photos/seed/orq3/600/600', alt: 'Orquídeas 3', is_primary: false },
+      { id: 1001, src: 'https://picsum.photos/seed/jardin-1/600/600', alt: 'Arreglo Jardín Vista 1', is_primary: true },
+      { id: 1002, src: 'https://picsum.photos/seed/jardin-2/600/600', alt: 'Arreglo Jardín Vista 2', is_primary: false },
+      { id: 1003, src: 'https://picsum.photos/seed/jardin-3/600/600', alt: 'Arreglo Jardín Vista 3', is_primary: false },
     ],
-    variants: [],
-    occasions: [findOcc(2), findOcc(4)],
-    allow_photo: false,
+    variants: [
+      {
+        id: 101,
+        name: 'Chico (12 flores)',
+        price: 850,
+        stock: 5,
+        code: 'ARR-VAR-001-CH',
+        images: [
+          { id: 1011, src: 'https://picsum.photos/seed/jardin-ch-1/600/600', alt: 'Tamaño Chico 1', is_primary: true },
+          { id: 1012, src: 'https://picsum.photos/seed/jardin-ch-2/600/600', alt: 'Tamaño Chico 2', is_primary: false },
+          { id: 1013, src: 'https://picsum.photos/seed/jardin-ch-3/600/600', alt: 'Tamaño Chico 3', is_primary: false },
+        ]
+      },
+      {
+        id: 102,
+        name: 'Mediano (24 flores)',
+        price: 1450,
+        stock: 8,
+        code: 'ARR-VAR-001-MD',
+        images: [
+          { id: 1021, src: 'https://picsum.photos/seed/jardin-md-1/600/600', alt: 'Tamaño Mediano 1', is_primary: true },
+          { id: 1022, src: 'https://picsum.photos/seed/jardin-md-2/600/600', alt: 'Tamaño Mediano 2', is_primary: false },
+          { id: 1023, src: 'https://picsum.photos/seed/jardin-md-3/600/600', alt: 'Tamaño Mediano 3', is_primary: false },
+        ]
+      },
+      {
+        id: 103,
+        name: 'Grande (48 flores)',
+        price: 2600,
+        stock: 3,
+        code: 'ARR-VAR-001-GD',
+        images: [
+          { id: 1031, src: 'https://picsum.photos/seed/jardin-gd-1/600/600', alt: 'Tamaño Grande 1', is_primary: true },
+          { id: 1032, src: 'https://picsum.photos/seed/jardin-gd-2/600/600', alt: 'Tamaño Grande 2', is_primary: false },
+          { id: 1033, src: 'https://picsum.photos/seed/jardin-gd-3/600/600', alt: 'Tamaño Grande 3', is_primary: false },
+        ]
+      }
+    ],
+    occasions: [findOcc(1), findOcc(2)],
+    allow_photo: true,
+    photo_price: 45
   },
+
+  // 2. Ramo de Rosas con Variantes de Cantidad
+  {
+    id: 6,
+    name: 'Ramo de Rosas "Pasión"',
+    slug: 'ramo-rosas-pasion-variantes',
+    code: 'RAM-VAR-006',
+    description: 'Nuestras mejores rosas seleccionadas a mano. Elige la cantidad de rosas que mejor exprese tus sentimientos.',
+    short_description: 'Ramo de rosas premium con opciones de cantidad.',
+    price: 650,
+    stock: 30,
+    has_variants: true,
+    status: 'publicado',
+    category: findCat(2),
+    tags: [findTag(1), findTag(3)],
+    image: 'https://picsum.photos/seed/pasion-main/600/600',
+    images: [
+      { id: 6001, src: 'https://picsum.photos/seed/pasion-1/600/600', alt: 'Ramo Pasión 1', is_primary: true },
+      { id: 6002, src: 'https://picsum.photos/seed/pasion-2/600/600', alt: 'Ramo Pasión 2', is_primary: false },
+      { id: 6003, src: 'https://picsum.photos/seed/pasion-3/600/600', alt: 'Ramo Pasión 3', is_primary: false },
+    ],
+    variants: [
+      {
+        id: 601,
+        name: '12 Rosas',
+        price: 650,
+        stock: 15,
+        code: 'RAM-VAR-006-12',
+        images: [
+          { id: 6011, src: 'https://picsum.photos/seed/rosas-12-1/600/600', alt: '12 Rosas Vista 1', is_primary: true },
+          { id: 6012, src: 'https://picsum.photos/seed/rosas-12-2/600/600', alt: '12 Rosas Vista 2', is_primary: false },
+          { id: 6013, src: 'https://picsum.photos/seed/rosas-12-3/600/600', alt: '12 Rosas Vista 3', is_primary: false },
+        ]
+      },
+      {
+        id: 602,
+        name: '24 Rosas',
+        price: 1150,
+        stock: 10,
+        code: 'RAM-VAR-006-24',
+        images: [
+          { id: 6021, src: 'https://picsum.photos/seed/rosas-24-1/600/600', alt: '24 Rosas Vista 1', is_primary: true },
+          { id: 6022, src: 'https://picsum.photos/seed/rosas-24-2/600/600', alt: '24 Rosas Vista 2', is_primary: false },
+          { id: 6023, src: 'https://picsum.photos/seed/rosas-24-3/600/600', alt: '24 Rosas Vista 3', is_primary: false },
+        ]
+      },
+      {
+        id: 603,
+        name: '50 Rosas',
+        price: 2100,
+        stock: 5,
+        code: 'RAM-VAR-006-50',
+        images: [
+          { id: 6031, src: 'https://picsum.photos/seed/rosas-50-1/600/600', alt: '50 Rosas Vista 1', is_primary: true },
+          { id: 6032, src: 'https://picsum.photos/seed/rosas-50-2/600/600', alt: '50 Rosas Vista 2', is_primary: false },
+          { id: 6033, src: 'https://picsum.photos/seed/rosas-50-3/600/600', alt: '50 Rosas Vista 3', is_primary: false },
+        ]
+      }
+    ],
+    occasions: [findOcc(3), findOcc(7)],
+    allow_photo: false
+  },
+
+  // 3. Orquídea con Variantes de Varas
+  {
+    id: 11,
+    name: 'Orquídea Real Phalaenopsis',
+    slug: 'orquidea-real-varas',
+    code: 'PLA-VAR-011',
+    description: 'La reina de las plantas de interior. Nuestra orquídea real se entrega en maceta de cerámica premium. Elige el número de varas florales.',
+    short_description: 'Orquídea premium con opciones de 1, 2 o 3 varas.',
+    price: 750,
+    stock: 20,
+    has_variants: true,
+    status: 'publicado',
+    category: findCat(3),
+    tags: [findTag(4), findTag(7)],
+    image: 'https://picsum.photos/seed/orq-real-main/600/600',
+    images: [
+      { id: 11001, src: 'https://picsum.photos/seed/orq-real-1/600/600', alt: 'Orquídea Real 1', is_primary: true },
+      { id: 11002, src: 'https://picsum.photos/seed/orq-real-2/600/600', alt: 'Orquídea Real 2', is_primary: false },
+      { id: 11003, src: 'https://picsum.photos/seed/orq-real-3/600/600', alt: 'Orquídea Real 3', is_primary: false },
+    ],
+    variants: [
+      {
+        id: 1101,
+        name: '1 Vara Floral',
+        price: 750,
+        stock: 10,
+        code: 'PLA-VAR-011-1V',
+        images: [
+          { id: 11011, src: 'https://picsum.photos/seed/orq-1v-1/600/600', alt: 'Orquídea 1 vara vista 1', is_primary: true },
+          { id: 11012, src: 'https://picsum.photos/seed/orq-1v-2/600/600', alt: 'Orquídea 1 vara vista 2', is_primary: false },
+          { id: 11013, src: 'https://picsum.photos/seed/orq-1v-3/600/600', alt: 'Orquídea 1 vara vista 3', is_primary: false },
+        ]
+      },
+      {
+        id: 1102,
+        name: '2 Varas Florales',
+        price: 1200,
+        stock: 7,
+        code: 'PLA-VAR-011-2V',
+        images: [
+          { id: 11021, src: 'https://picsum.photos/seed/orq-2v-1/600/600', alt: 'Orquídea 2 varas vista 1', is_primary: true },
+          { id: 11022, src: 'https://picsum.photos/seed/orq-2v-2/600/600', alt: 'Orquídea 2 varas vista 2', is_primary: false },
+          { id: 11023, src: 'https://picsum.photos/seed/orq-2v-3/600/600', alt: 'Orquídea 2 varas vista 3', is_primary: false },
+        ]
+      },
+      {
+        id: 1103,
+        name: '3 Varas Florales',
+        price: 1750,
+        stock: 3,
+        code: 'PLA-VAR-011-3V',
+        images: [
+          { id: 11031, src: 'https://picsum.photos/seed/orq-3v-1/600/600', alt: 'Orquídea 3 varas vista 1', is_primary: true },
+          { id: 11032, src: 'https://picsum.photos/seed/orq-3v-2/600/600', alt: 'Orquídea 3 varas vista 2', is_primary: false },
+          { id: 11033, src: 'https://picsum.photos/seed/orq-3v-3/600/600', alt: 'Orquídea 3 varas vista 3', is_primary: false },
+        ]
+      }
+    ],
+    occasions: [findOcc(2), findOcc(5)],
+    allow_photo: false
+  },
+
+  // 4. Paquete con Variantes de Nivel
+  {
+    id: 16,
+    name: 'Paquete "Sorpresa Perfecta"',
+    slug: 'paquete-sorpresa-perfecta',
+    code: 'PAQ-VAR-016',
+    description: 'Haz que su día sea inolvidable. Elige el nivel de sorpresa que deseas enviar.',
+    short_description: 'Paquete de regalo escalable con flores y más.',
+    price: 950,
+    stock: 12,
+    has_variants: true,
+    status: 'publicado',
+    category: findCat(4),
+    tags: [findTag(1), findTag(5)],
+    image: 'https://picsum.photos/seed/paq-main/600/600',
+    images: [
+      { id: 16001, src: 'https://picsum.photos/seed/paq-1/600/600', alt: 'Paquete Sorpresa 1', is_primary: true },
+      { id: 16002, src: 'https://picsum.photos/seed/paq-2/600/600', alt: 'Paquete Sorpresa 2', is_primary: false },
+      { id: 16003, src: 'https://picsum.photos/seed/paq-3/600/600', alt: 'Paquete Sorpresa 3', is_primary: false },
+    ],
+    variants: [
+      {
+        id: 1601,
+        name: 'Básico (Flores + Globo)',
+        price: 950,
+        stock: 10,
+        code: 'PAQ-VAR-016-BA',
+        images: [
+          { id: 16011, src: 'https://picsum.photos/seed/paq-ba-1/600/600', alt: 'Nivel Básico 1', is_primary: true },
+          { id: 16012, src: 'https://picsum.photos/seed/paq-ba-2/600/600', alt: 'Nivel Básico 2', is_primary: false },
+          { id: 16013, src: 'https://picsum.photos/seed/paq-ba-3/600/600', alt: 'Nivel Básico 3', is_primary: false },
+        ]
+      },
+      {
+        id: 1602,
+        name: 'Plus (Flores + Globo + Chocolates)',
+        price: 1350,
+        stock: 8,
+        code: 'PAQ-VAR-016-PL',
+        images: [
+          { id: 16021, src: 'https://picsum.photos/seed/paq-pl-1/600/600', alt: 'Nivel Plus 1', is_primary: true },
+          { id: 16022, src: 'https://picsum.photos/seed/paq-pl-2/600/600', alt: 'Nivel Plus 2', is_primary: false },
+          { id: 16023, src: 'https://picsum.photos/seed/paq-pl-3/600/600', alt: 'Nivel Plus 3', is_primary: false },
+        ]
+      },
+      {
+        id: 1603,
+        name: 'Premium (Flores + Globo + Peluche)',
+        price: 1800,
+        stock: 5,
+        code: 'PAQ-VAR-016-PR',
+        images: [
+          { id: 16031, src: 'https://picsum.photos/seed/paq-pr-1/600/600', alt: 'Nivel Premium 1', is_primary: true },
+          { id: 16032, src: 'https://picsum.photos/seed/paq-pr-2/600/600', alt: 'Nivel Premium 2', is_primary: false },
+          { id: 16033, src: 'https://picsum.photos/seed/paq-pr-3/600/600', alt: 'Nivel Premium 3', is_primary: false },
+        ]
+      }
+    ],
+    occasions: [findOcc(1)],
+    allow_photo: false
+  },
+
+  // 5. Peluche con Variantes de Tamaño
+  {
+    id: 21,
+    name: 'Oso de Felpa Abrazable',
+    slug: 'oso-felpa-abrazable-variantes',
+    code: 'COM-VAR-021',
+    description: 'El compañero perfecto para cualquier regalo. Disponible en tres tamaños para dar el abrazo más tierno.',
+    short_description: 'Peluche de oso suave en 3 tamaños.',
+    price: 350,
+    stock: 40,
+    has_variants: true,
+    status: 'publicado',
+    category: findCat(11),
+    tags: [findTag(1)],
+    image: 'https://picsum.photos/seed/bear-var-main/600/600',
+    images: [
+      { id: 21001, src: 'https://picsum.photos/seed/bear-var-1/600/600', alt: 'Oso Peluche 1', is_primary: true },
+      { id: 21002, src: 'https://picsum.photos/seed/bear-var-2/600/600', alt: 'Oso Peluche 2', is_primary: false },
+      { id: 21003, src: 'https://picsum.photos/seed/bear-var-3/600/600', alt: 'Oso Peluche 3', is_primary: false },
+    ],
+    variants: [
+      {
+        id: 2101,
+        name: 'Pequeño (30cm)',
+        price: 350,
+        stock: 20,
+        code: 'COM-VAR-021-30',
+        images: [
+          { id: 21011, src: 'https://picsum.photos/seed/bear-30-1/600/600', alt: 'Oso 30cm vista 1', is_primary: true },
+          { id: 21012, src: 'https://picsum.photos/seed/bear-30-2/600/600', alt: 'Oso 30cm vista 2', is_primary: false },
+          { id: 21013, src: 'https://picsum.photos/seed/bear-30-3/600/600', alt: 'Oso 30cm vista 3', is_primary: false },
+        ]
+      },
+      {
+        id: 2102,
+        name: 'Mediano (60cm)',
+        price: 750,
+        stock: 15,
+        code: 'COM-VAR-021-60',
+        images: [
+          { id: 21021, src: 'https://picsum.photos/seed/bear-60-1/600/600', alt: 'Oso 60cm vista 1', is_primary: true },
+          { id: 21022, src: 'https://picsum.photos/seed/bear-60-2/600/600', alt: 'Oso 60cm vista 2', is_primary: false },
+          { id: 21023, src: 'https://picsum.photos/seed/bear-60-3/600/600', alt: 'Oso 60cm vista 3', is_primary: false },
+        ]
+      },
+      {
+        id: 2103,
+        name: 'Gigante (100cm)',
+        price: 1400,
+        stock: 5,
+        code: 'COM-VAR-021-100',
+        images: [
+          { id: 21031, src: 'https://picsum.photos/seed/bear-100-1/600/600', alt: 'Oso 100cm vista 1', is_primary: true },
+          { id: 21032, src: 'https://picsum.photos/seed/bear-100-2/600/600', alt: 'Oso 100cm vista 2', is_primary: false },
+          { id: 21033, src: 'https://picsum.photos/seed/bear-100-3/600/600', alt: 'Oso 100cm vista 3', is_primary: false },
+        ]
+      }
+    ],
+    occasions: [findOcc(1), findOcc(3), findOcc(5)],
+    allow_photo: false
+  },
+
+  // --- RESTO DEL CATÁLOGO (Sin variantes, 40 productos restantes) ---
+
+  // Arreglos Florales (4 adicionales para completar 5)
   {
     id: 2,
     name: 'Caja Corazón de Girasoles',
@@ -129,30 +421,7 @@ const initialProducts: Product[] = [
     allow_photo: false,
   },
 
-  // --- CATEGORÍA 2: RAMOS FLORALES (5 productos) ---
-  {
-    id: 6,
-    name: 'Ramo de 24 Rosas Rojas',
-    slug: 'ramo-24-rosas-rojas',
-    code: 'RAM-ROS-001',
-    description: 'El clásico infalible. 24 rosas rojas de tallo largo con follaje premium.',
-    short_description: 'Ramo de rosas rojas pasión.',
-    price: 1100,
-    stock: 25,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(2),
-    tags: [findTag(1), findTag(3)],
-    image: 'https://picsum.photos/seed/rosas24/600/600',
-    images: [
-      { id: 201, src: 'https://picsum.photos/seed/rosas24/600/600', alt: 'Rosas 1', is_primary: true },
-      { id: 202, src: 'https://picsum.photos/seed/rosas24-2/600/600', alt: 'Rosas 2', is_primary: false },
-      { id: 203, src: 'https://picsum.photos/seed/rosas24-3/600/600', alt: 'Rosas 3', is_primary: false },
-    ],
-    variants: [],
-    occasions: [findOcc(3), findOcc(7)],
-    allow_photo: false,
-  },
+  // Ramos Florales (4 adicionales)
   {
     id: 7,
     name: 'Ramo de Tulipanes Arcoíris',
@@ -246,30 +515,7 @@ const initialProducts: Product[] = [
     allow_photo: false,
   },
 
-  // --- CATEGORÍA 3: PLANTAS (5 productos) ---
-  {
-    id: 11,
-    name: 'Orquídea Blanca en Cerámica',
-    slug: 'orquidea-blanca-ceramica',
-    code: 'PLA-ORQ-001',
-    description: 'Planta viva de orquídea de dos varas en maceta minimalista.',
-    short_description: 'Elegancia viva y duradera.',
-    price: 890,
-    stock: 12,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(3),
-    tags: [findTag(4), findTag(7)],
-    image: 'https://picsum.photos/seed/porq1/600/600',
-    images: [
-      { id: 301, src: 'https://picsum.photos/seed/porq1/600/600', alt: 'Orquídea 1', is_primary: true },
-      { id: 302, src: 'https://picsum.photos/seed/porq2/600/600', alt: 'Orquídea 2', is_primary: false },
-      { id: 303, src: 'https://picsum.photos/seed/porq3/600/600', alt: 'Orquídea 3', is_primary: false },
-    ],
-    variants: [],
-    occasions: [findOcc(2), findOcc(4), findOcc(5)],
-    allow_photo: false,
-  },
+  // Plantas (4 adicionales)
   {
     id: 12,
     name: 'Planta de Anturio Rojo',
@@ -363,30 +609,7 @@ const initialProducts: Product[] = [
     allow_photo: false,
   },
 
-  // --- CATEGORÍA 4: PAQUETES (5 productos) ---
-  {
-    id: 16,
-    name: 'Combo "Amor y Ternura"',
-    slug: 'combo-amor-ternura',
-    code: 'PAQ-AMO-001',
-    description: 'Ramo de 12 rosas rojas acompañado de un tierno oso de peluche.',
-    short_description: 'Rosas + Oso de peluche.',
-    price: 1250,
-    stock: 10,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(4),
-    tags: [findTag(1)],
-    image: 'https://picsum.photos/seed/pamo1/600/600',
-    images: [
-      { id: 401, src: 'https://picsum.photos/seed/pamo1/600/600', alt: 'Amor 1', is_primary: true },
-      { id: 402, src: 'https://picsum.photos/seed/pamo2/600/600', alt: 'Amor 2', is_primary: false },
-      { id: 403, src: 'https://picsum.photos/seed/pamo3/600/600', alt: 'Amor 3', is_primary: false },
-    ],
-    variants: [],
-    occasions: [findOcc(3), findOcc(7)],
-    allow_photo: false,
-  },
+  // Paquetes (4 adicionales)
   {
     id: 17,
     name: 'Paquete "Celebración Especial"',
@@ -480,28 +703,7 @@ const initialProducts: Product[] = [
     allow_photo: false,
   },
 
-  // --- SUB-CATEGORÍA 11: PELUCHES (5 productos) ---
-  {
-    id: 21,
-    name: 'Oso de Felpa Gigante (1 metro)',
-    slug: 'oso-felpa-gigante',
-    code: 'COM-PEL-001',
-    description: 'Impresionante oso de peluche extra grande, muy suave al tacto.',
-    price: 1200,
-    stock: 10,
-    has_variants: false,
-    status: 'publicado',
-    category: findCat(11),
-    image: 'https://picsum.photos/seed/bear1/600/600',
-    images: [
-      { id: 1101, src: 'https://picsum.photos/seed/bear1/600/600', alt: 'Oso 1', is_primary: true },
-      { id: 1102, src: 'https://picsum.photos/seed/bear2/600/600', alt: 'Oso 2', is_primary: false },
-      { id: 1103, src: 'https://picsum.photos/seed/bear3/600/600', alt: 'Oso 3', is_primary: false },
-    ],
-    variants: [],
-    tags: [],
-    occasions: []
-  },
+  // Peluches (4 adicionales)
   {
     id: 22,
     name: 'Panda Tierno con Corazón',
@@ -587,7 +789,7 @@ const initialProducts: Product[] = [
     occasions: []
   },
 
-  // --- SUB-CATEGORÍA 12: GLOBOS (5 productos) ---
+  // Globos (5 adicionales)
   {
     id: 26,
     name: 'Bouquet de Globos "Feliz Cumpleaños"',
@@ -694,7 +896,7 @@ const initialProducts: Product[] = [
     occasions: []
   },
 
-  // --- SUB-CATEGORÍA 13: CHOCOLATES Y DULCES (5 productos) ---
+  // Chocolates y Dulces (5 adicionales)
   {
     id: 31,
     name: 'Caja de Trufas de Licor',
@@ -801,7 +1003,7 @@ const initialProducts: Product[] = [
     occasions: []
   },
 
-  // --- SUB-CATEGORÍA 14: VINOS Y LICORES (5 productos) ---
+  // Vinos y Licores (5 adicionales)
   {
     id: 36,
     name: 'Tequila Reposado Reserva',
@@ -908,7 +1110,7 @@ const initialProducts: Product[] = [
     occasions: []
   },
 
-  // --- SUB-CATEGORÍA 15: CAJAS DECORATIVAS (5 productos) ---
+  // Cajas Decorativas (5 adicionales)
   {
     id: 41,
     name: 'Caja Circular de Terciopelo Rosa',
