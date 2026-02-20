@@ -38,7 +38,7 @@ interface ComplementCategoryModalProps {
 // Estructura fija de las subcategorías de complementos
 const COMPLEMENT_CATEGORIES = [
     { id: 15, name: 'Cajas Decorativas', slug: 'cajas-decorativas', icon: Package },
-    { id: 13, name: 'Chocolates y Trufas', slug: 'chocolates-dulces', icon: Gift },
+    { id: 13, name: 'Chocolates y Dulces', slug: 'chocolates-dulces', icon: Gift },
     { id: 12, name: 'Globos', slug: 'globos', icon: Wind },
     { id: 11, name: 'Peluches', slug: 'peluches', icon: Heart },
     { id: 14, name: 'Vinos y Licores', slug: 'vinos-licores', icon: Wine },

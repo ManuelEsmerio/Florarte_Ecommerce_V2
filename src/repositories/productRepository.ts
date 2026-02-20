@@ -2,6 +2,7 @@
 // src/repositories/productRepository.ts
 import type { Product, ProductStatus } from '@/lib/definitions';
 import { allProducts } from '@/lib/data/product-data';
+import { productCategories } from '@/lib/data/categories-data';
 
 export const productRepository = {
   async findAllForAdmin(): Promise<Product[]> {
@@ -41,11 +42,29 @@ export const productRepository = {
   },
   
   async findByCategorySlug(categorySlug: string): Promise<Product[]> {
-    return allProducts.filter(p => p.category.slug === categorySlug && p.status === 'publicado');
+    const category = productCategories.find(c => c.slug === categorySlug);
+    if (!category) return [];
+
+    // Obtenemos todos los IDs de subcategorías si es una categoría padre
+    const subcategoryIds = productCategories
+        .filter(c => c.parent_id === category.id)
+        .map(c => c.id);
+    
+    const targetCategoryIds = [category.id, ...subcategoryIds];
+
+    return allProducts.filter(p => 
+        targetCategoryIds.includes(p.category.id) && 
+        p.status === 'publicado' &&
+        !p.is_deleted
+    );
   },
   
   async findComplements(): Promise<Product[]> {
-    return allProducts.filter(p => p.category.slug === 'complementos' || p.category.parent_id === 5);
+    return allProducts.filter(p => 
+        (p.category.slug === 'complementos' || p.category.parent_id === 5) &&
+        p.status === 'publicado' &&
+        !p.is_deleted
+    );
   },
   
   async findProductsByIds(productIds: number[]): Promise<Product[]> {
