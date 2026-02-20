@@ -4,12 +4,10 @@
 import { useCart } from "@/context/CartContext";
 import { Button } from "./ui/button";
 import { ShoppingBag, X, Minus, Plus, Trash2 } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from "./ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
 import Image from 'next/image';
-import { Separator } from "./ui/separator";
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
 import { Skeleton } from "./ui/skeleton";
 
 const CartItemSkeleton = () => (
@@ -29,7 +27,7 @@ const CartItemSkeleton = () => (
 );
 
 const ShoppingCartButton = () => {
-    const { cart, cartItemCount, updateQuantity, removeFromCart, getCartTotal, isCartOpen, setCartOpen, updatingItemId, isLoading, subtotal, clearCart } = useCart();
+    const { cart, cartItemCount, updateQuantity, removeFromCart, isCartOpen, setCartOpen, updatingItemId, isLoading, subtotal, clearCart } = useCart();
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -57,7 +55,10 @@ const ShoppingCartButton = () => {
                     )}
                 </Button>
             </SheetTrigger>
-            <SheetContent className="w-full sm:max-w-md p-0 overflow-hidden border-none shadow-2xl bg-background dark:bg-[#0F0F0F] flex flex-col h-screen">
+            <SheetContent 
+                hideCloseButton={true}
+                className="w-full sm:max-w-md p-0 overflow-hidden border-none shadow-2xl bg-background dark:bg-[#0F0F0F] flex flex-col h-screen"
+            >
                 {/* Header */}
                 <div className="px-8 pt-10 pb-6 flex items-center justify-between shrink-0">
                     <SheetTitle className="font-headline text-3xl font-medium tracking-tight">Carrito de Compras</SheetTitle>
