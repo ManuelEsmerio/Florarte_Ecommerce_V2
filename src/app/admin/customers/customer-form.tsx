@@ -32,16 +32,10 @@ import {
 import { 
   Eye, 
   EyeOff, 
-  UserCircle, 
-  KeyRound, 
   Dices, 
   ArrowRight, 
-  X, 
-  ChevronDown, 
-  CheckCircle, 
-  User, 
+  PlusCircle, 
   Mail, 
-  ShieldCheck, 
   ClipboardCheck,
   Lock
 } from 'lucide-react';
@@ -60,7 +54,7 @@ const generatePassword = (length = 12) => {
 
 const customerSchema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
-  email: z.string().email('Debe ser un correo electrónico válido.'),
+  email: z.string().email('Por favor, ingresa un correo electrónico válido.'),
   phone: z.string()
     .optional()
     .or(z.literal(''))
@@ -350,6 +344,11 @@ export function CustomerForm({
         className="w-[95vw] sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-xl bg-background dark:bg-[#1a1a1a] flex flex-col max-h-[95vh] font-sans"
         hideCloseButton={true}
       >
+        <DialogHeader className="sr-only">
+            <DialogTitle>{isEditing ? 'Editar Usuario' : 'Crear Usuario'}</DialogTitle>
+            <DialogDescription>Formulario para la gestión de usuarios administrativos.</DialogDescription>
+        </DialogHeader>
+        
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden relative z-10">
                 <Stepper initialStep={0} steps={steps}>
