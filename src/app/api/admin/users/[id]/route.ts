@@ -4,7 +4,6 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { ZodError } from 'zod';
-import { getAuth } from 'firebase-admin/auth';
 import { userRepository } from '@/repositories/userRepository';
 
 interface RouteParams {
@@ -33,11 +32,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         if (existing && existing.id !== userIdToUpdate) {
             return errorHandler(new Error("El correo electrónico ya está en uso por otra cuenta."), 409);
         }
-        await getAuth().updateUser(userToUpdate.firebase_uid, { email: body.email });
-    }
-
-    if (body.password) {
-        await getAuth().updateUser(userToUpdate.firebase_uid, { password: body.password });
+        // En modo demo no hay actualización real en Firebase Auth
     }
 
     const updatedUser = await userService.updateUserByAdmin(userIdToUpdate, body, session.dbId);
@@ -75,7 +70,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     const userToDelete = await userRepository.findById(userIdToDelete);
     if (!userToDelete) return errorHandler(new Error("Usuario no encontrado."), 404);
 
-    await getAuth().updateUser(userToDelete.firebase_uid, { disabled: true });
+    // En modo demo el borrado es solo lógico en nuestro array local
     await userService.deleteUser(userIdToDelete, session.dbId);
 
     return successResponse({ message: 'Usuario eliminado correctamente (borrado lógico).' });

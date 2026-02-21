@@ -5,7 +5,7 @@ import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { userRepository } from '@/repositories/userRepository';
 import { ZodError } from 'zod';
-import { auth as firebaseAdminAuth } from '@/lib/firebase-admin';
+import { v4 as uuidv4 } from 'uuid';
 
 /**
  * GET /api/admin/users
@@ -59,14 +59,10 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     
-    // Create user in Firebase Auth
-    const firebaseUser = await firebaseAdminAuth.createUser({
-        email: body.email,
-        password: body.password,
-        displayName: body.name,
-    });
+    // En modo demo, simplemente generamos un UID falso
+    const fakeFirebaseUid = `demo_uid_${uuidv4()}`;
 
-    const newUser = await userService.createUserByAdmin({ ...body, firebase_uid: firebaseUser.uid }, session.dbId);
+    const newUser = await userService.createUserByAdmin({ ...body, firebase_uid: fakeFirebaseUid }, session.dbId);
     
     return successResponse(newUser, 201);
 
