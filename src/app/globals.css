@@ -43,6 +43,21 @@
     --sidebar-ring: 339 100% 59%;
   }
 
+  .theme-lavender {
+    --primary: 262 83% 58%;
+    --ring: 262 83% 58%;
+  }
+
+  .theme-mint {
+    --primary: 158 64% 52%;
+    --ring: 158 64% 52%;
+  }
+
+  .theme-peach {
+    --primary: 24 100% 67%;
+    --ring: 24 100% 67%;
+  }
+
   .dark:root, .dark .theme-default {
     --background: 240 5% 4%; /* #0A0A0B */
     --foreground: 0 0% 98%;
@@ -74,6 +89,21 @@
     --sidebar-accent-foreground: hsl(var(--primary));
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 339 100% 59%;
+  }
+
+  .dark .theme-lavender {
+    --primary: 262 83% 65%;
+    --ring: 262 83% 65%;
+  }
+
+  .dark .theme-mint {
+    --primary: 158 64% 60%;
+    --ring: 158 64% 60%;
+  }
+
+  .dark .theme-peach {
+    --primary: 24 100% 72%;
+    --ring: 24 100% 72%;
   }
 }
 
