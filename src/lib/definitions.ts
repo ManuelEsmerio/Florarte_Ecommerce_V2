@@ -221,10 +221,17 @@ export interface Coupon {
 // --- Tipos de Zona de Envío ---
 export interface ShippingZone {
   id: number;
+  postalCode: string;
+  locality: string;
+  shippingCost: number;
+}
+
+export type DbShippingZone = {
+  id: number;
   postal_code: string;
   locality: string;
   shipping_cost: number;
-}
+};
 
 // --- Tipos de Lealtad ---
 export interface LoyaltyHistory {

@@ -1,3 +1,4 @@
+
 // src/context/AuthContext.tsx
 'use client';
 
@@ -11,6 +12,7 @@ import { handleApiResponse } from '@/utils/handleApiResponse';
 import * as authService from '@/services/auth.service';
 import type { LoginCredentials, RegisterData } from '@/lib/definitions';
 import { apiFetch as baseApiFetch } from '@/lib/apiFetch';
+import { mapDbShippingZoneToShippingZone } from '@/mappers/shippingZoneMapper';
 
 // Importación de datos mock
 import { allShippingZones } from '@/lib/data/shipping-zones';
@@ -72,16 +74,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchUserData = useCallback(async (): Promise<void> => {
     const loggedInUser = authService.getCurrentUser();
-    setUser(loggedInUser);
     
-    // En modo prototipo, cargamos directamente desde lib/data
-    setShippingZones([...allShippingZones] as any);
+    // Sincronizar con allUsers para tener los datos más recientes si hay cambios en memoria
+    const freshUser = loggedInUser ? allUsers.find(u => u.id === loggedInUser.id) || loggedInUser : null;
+    setUser(freshUser as any);
+    
+    // Mapear shipping zones para asegurar camelCase
+    setShippingZones(allShippingZones.map(mapDbShippingZoneToShippingZone));
 
-    if (loggedInUser) {
-        // Wishlist simulada (podrías guardarla en localStorage)
-        setWishlist([]);
-    } else {
-        setWishlist([]);
+    if (freshUser) {
+        // En una app real, aquí cargaríamos la wishlist del usuario
+        // Por ahora, simulamos una vacía o la mantenemos en el estado
     }
   }, []);
 
@@ -127,12 +130,120 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/login');
     toast({ title: 'Has cerrado sesión' });
   };
+
+  const updateUser = async (data: Partial<User>): Promise<AuthResult> => {
+    if (!user) return { success: false, message: 'No hay sesión' };
+    const index = allUsers.findIndex(u => u.id === user.id);
+    if (index > -1) {
+        allUsers[index] = { ...allUsers[index], ...data as any, updated_at: new Date().toISOString() };
+        localStorage.setItem('florarte_user_session', JSON.stringify(allUsers[index]));
+        await fetchUserData();
+        return { success: true, message: 'Perfil actualizado' };
+    }
+    return { success: false, message: 'Usuario no encontrado' };
+  };
+
+  const addAddress = async (address: Omit<Address, 'id'>): Promise<AuthResult> => {
+    if (!user) return { success: false, message: 'No hay sesión' };
+    const index = allUsers.findIndex(u => u.id === user.id);
+    if (index > -1) {
+        const currentUser = allUsers[index];
+        const newAddress = { 
+            ...address, 
+            id: Date.now(), 
+            user_id: user.id,
+            isDefault: (currentUser.addresses?.length || 0) === 0 
+        } as Address;
+        
+        if (!currentUser.addresses) currentUser.addresses = [];
+        currentUser.addresses.push(newAddress);
+        
+        localStorage.setItem('florarte_user_session', JSON.stringify(currentUser));
+        await fetchUserData();
+        return { success: true, message: 'Dirección agregada', data: currentUser };
+    }
+    return { success: false, message: 'Error al agregar dirección' };
+  };
+
+  const updateAddress = async (address: Address): Promise<AuthResult> => {
+    if (!user) return { success: false, message: 'No hay sesión' };
+    const index = allUsers.findIndex(u => u.id === user.id);
+    if (index > -1) {
+        const currentUser = allUsers[index];
+        if (currentUser.addresses) {
+            currentUser.addresses = currentUser.addresses.map(a => a.id === address.id ? { ...a, ...address } : a);
+            localStorage.setItem('florarte_user_session', JSON.stringify(currentUser));
+            await fetchUserData();
+            return { success: true, message: 'Dirección actualizada', data: currentUser };
+        }
+    }
+    return { success: false, message: 'Error al actualizar dirección' };
+  };
+
+  const deleteAddress = async (addressId: number): Promise<AuthResult> => {
+    if (!user) return { success: false, message: 'No hay sesión' };
+    const index = allUsers.findIndex(u => u.id === user.id);
+    if (index > -1) {
+        const currentUser = allUsers[index];
+        if (currentUser.addresses) {
+            currentUser.addresses = currentUser.addresses.filter(a => a.id !== addressId);
+            localStorage.setItem('florarte_user_session', JSON.stringify(currentUser));
+            await fetchUserData();
+            return { success: true, message: 'Dirección eliminada' };
+        }
+    }
+    return { success: false, message: 'Error al eliminar dirección' };
+  };
+
+  const setDefaultAddress = async (addressId: number): Promise<AuthResult> => {
+    if (!user) return { success: false, message: 'No hay sesión' };
+    const index = allUsers.findIndex(u => u.id === user.id);
+    if (index > -1) {
+        const currentUser = allUsers[index];
+        if (currentUser.addresses) {
+            currentUser.addresses = currentUser.addresses.map(a => ({
+                ...a,
+                isDefault: a.id === addressId
+            }));
+            localStorage.setItem('florarte_user_session', JSON.stringify(currentUser));
+            await fetchUserData();
+            return { success: true, message: 'Dirección principal actualizada' };
+        }
+    }
+    return { success: false, message: 'Error' };
+  };
   
-  // Stubs para el resto de funciones en modo prototipo
-  const getOrders = async () => [];
-  const getCoupons = async () => [];
-  const toggleWishlist = async () => ({ success: true });
-  const changePassword = async () => ({ success: true, message: 'Actualizado' });
+  const getOrders = async () => {
+      // Retornamos pedidos reales para el usuario logueado en modo mock
+      const { allOrders } = await import('@/lib/data/order-data');
+      return allOrders.filter(o => o.user_id === user?.id);
+  };
+
+  const getCoupons = async () => {
+      const { userCoupons } = await import('@/lib/data/user-coupon-data');
+      return userCoupons.filter(c => c.scope === 'global' || c.user_id === user?.id);
+  };
+
+  const toggleWishlist = async (productId: number, product: Product) => {
+      const exists = wishlist.some(p => p.id === productId);
+      if (exists) {
+          setWishlist(prev => prev.filter(p => p.id !== productId));
+          return { success: true, type: 'removed' as const };
+      } else {
+          setWishlist(prev => [...prev, product]);
+          return { success: true, type: 'added' as const };
+      }
+  };
+
+  const changePassword = async (newPassword: string) => {
+      if (!user) return { success: false, message: 'No hay sesión' };
+      const index = allUsers.findIndex(u => u.id === user.id);
+      if (index > -1) {
+          (allUsers[index] as any).password = newPassword;
+          return { success: true, message: 'Contraseña actualizada' };
+      }
+      return { success: false, message: 'Error' };
+  };
 
   const contextValue: AuthContextType = {
     user,
@@ -146,12 +257,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     register,
     changePassword,
-    updateUser: async (data) => ({ success: true, message: '' }),
-    deleteAccount: async () => ({ success: true, message: '' }),
-    addAddress: async (addr) => ({ success: true, message: '' }),
-    updateAddress: async (addr) => ({ success: true, message: '' }),
-    deleteAddress: async (id) => ({ success: true, message: '' }),
-    setDefaultAddress: async (id) => ({ success: true, message: '' }),
+    updateUser,
+    deleteAccount: async () => {
+        if (!user) return { success: false, message: 'No hay sesión' };
+        const index = allUsers.findIndex(u => u.id === user.id);
+        if (index > -1) {
+            (allUsers[index] as any).is_deleted = true;
+            return { success: true, message: 'Cuenta eliminada' };
+        }
+        return { success: false, message: 'Error' };
+    },
+    addAddress,
+    updateAddress,
+    deleteAddress,
+    setDefaultAddress,
     getOrders,
     getCoupons,
     toggleWishlist,
