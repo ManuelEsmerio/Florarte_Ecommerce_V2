@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Eye, EyeOff, UserCircle, KeyRound, Dices, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, UserCircle, KeyRound, Dices, ArrowRight, X } from 'lucide-react';
 import type { User } from '@/lib/definitions';
 import { Stepper } from '@/components/ui/stepper';
 import { cn } from '@/lib/utils';
@@ -231,38 +231,46 @@ export function CustomerForm({
         if (!open && isSaving) return;
         onOpenChange(open);
     }}>
-      <DialogContent className="w-[95vw] sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] md:rounded-[2.5rem] bg-background">
-        <DialogHeader className="p-6 md:p-10 pb-0">
+      <DialogContent className="w-[95vw] sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] md:rounded-[2.5rem] bg-background flex flex-col max-h-[90vh]">
+        <DialogHeader className="p-6 md:p-8 shrink-0 relative border-b border-border/50">
           <DialogTitle className="font-headline text-2xl md:text-4xl font-bold">
             {isEditing ? 'Editar Perfil' : 'Nuevo Usuario'}
           </DialogTitle>
           <DialogDescription className="text-muted-foreground font-medium text-xs md:text-sm">
             {isEditing ? `Modifica los datos de ${user?.name}` : 'Completa los pasos para integrar un nuevo miembro.'}
           </DialogDescription>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => onOpenChange(false)}
+            className="absolute right-4 top-4 rounded-full h-10 w-10 text-muted-foreground hover:text-primary transition-all"
+          >
+            <X className="h-5 w-5" />
+          </Button>
         </DialogHeader>
 
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full">
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
                 <Stepper initialStep={0} steps={steps}>
                 {(stepperProps) => (
-                    <div className="flex flex-col">
-                        <div className="px-4 md:px-10 pt-6 pb-4 border-b border-border/50">
+                    <div className="flex flex-col h-full overflow-hidden">
+                        <div className="px-4 md:px-10 pt-6 pb-4 border-b border-border/50 shrink-0">
                             <Stepper.Navigation />
                         </div>
-                        <div className="flex-grow overflow-y-auto px-6 md:px-10 py-6 md:py-8 min-h-[300px] max-h-[60vh]">
+                        <div className="flex-1 overflow-y-auto px-6 md:px-10 py-6 md:py-8 min-h-0 custom-scrollbar">
                             <StepperForm isEditing={isEditing} />
                         </div>
-                        <DialogFooter className="px-6 md:px-10 py-6 md:py-8 bg-muted/20 border-t border-border/50 flex flex-col-reverse sm:flex-row sm:justify-between items-center gap-3">
+                        <DialogFooter className="px-6 md:px-10 py-6 md:py-8 bg-muted/20 border-t border-border/50 shrink-0 flex flex-col gap-3 sm:flex-row sm:justify-between items-center">
                             <Button 
                                 type="button" 
                                 variant="ghost" 
                                 onClick={() => onOpenChange(false)} 
                                 disabled={isSaving} 
-                                className="w-full sm:w-auto rounded-xl font-bold text-muted-foreground h-12"
+                                className="w-full sm:w-auto rounded-xl font-bold text-muted-foreground h-12 order-2 sm:order-1"
                             >
                                 Cancelar
                             </Button>
-                            <div className='flex flex-col-reverse sm:flex-row gap-3 w-full sm:w-auto'>
+                            <div className='flex flex-col sm:flex-row gap-3 w-full sm:w-auto order-1 sm:order-2'>
                                 {!stepperProps.isFirstStep && (
                                     <Button 
                                         type="button" 
@@ -306,6 +314,11 @@ export function CustomerForm({
             </form>
         </FormProvider>
       </DialogContent>
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: hsl(var(--primary) / 0.2); border-radius: 10px; }
+      `}</style>
     </Dialog>
   );
 }
