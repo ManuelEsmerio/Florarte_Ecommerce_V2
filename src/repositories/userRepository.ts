@@ -46,24 +46,40 @@ export const userRepository = {
 
   async create(data: any) {
     const newId = Math.max(...allUsers.map(u => u.id), 0) + 1;
-    const newUser = { ...data, id: newId, created_at: new Date().toISOString() };
+    const newUser = { 
+        ...data, 
+        id: newId, 
+        dbId: newId,
+        is_deleted: false,
+        loyalty_points: data.loyalty_points || 0,
+        addresses: data.addresses || [],
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+    };
     allUsers.push(newUser);
     return newId;
   },
 
   async update(id: number, data: any) {
-    const user = allUsers.find(u => u.id === id);
-    if (user) {
-        Object.assign(user, data);
-        user.updated_at = new Date().toISOString();
+    const index = allUsers.findIndex(u => u.id === id);
+    if (index > -1) {
+        allUsers[index] = { 
+            ...allUsers[index], 
+            ...data, 
+            updated_at: new Date().toISOString() 
+        };
+        return true;
     }
+    return false;
   },
   
   async softDelete(id: number) {
-    const user = allUsers.find(u => u.id === id);
-    if (user) {
-        user.is_deleted = true;
-        user.updated_at = new Date().toISOString();
+    const index = allUsers.findIndex(u => u.id === id);
+    if (index > -1) {
+        allUsers[index].is_deleted = true;
+        allUsers[index].updated_at = new Date().toISOString();
+        return true;
     }
+    return false;
   },
 };

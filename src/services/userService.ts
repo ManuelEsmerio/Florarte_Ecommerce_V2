@@ -1,3 +1,4 @@
+
 // src/services/userService.ts
 import { userRepository } from '../repositories/userRepository';
 import { addressRepository } from '../repositories/addressRepository';
@@ -44,7 +45,7 @@ export const userService = {
       name: data.name,
       password: data.password || 'password123',
       role: 'customer',
-      profile_pic_url: null,
+      profilePic: null,
       loyalty_points: 0,
       is_deleted: false,
     };
@@ -67,7 +68,9 @@ export const userService = {
       email: data.email,
       name: data.name,
       role: data.role || 'customer',
-      profile_pic_url: data.profile_pic_url || null,
+      password: data.password || 'password123',
+      phone: data.phone || null,
+      profilePic: data.profilePic || null,
       loyalty_points: 0,
       is_deleted: false,
     };
@@ -79,9 +82,16 @@ export const userService = {
     return mapDbUserToUser(newUser);
   },
 
-  async updateUserByAdmin(userId: number, data: Partial<User & { password?: string }>, editorId: number): Promise<User> {
+  async updateUserByAdmin(userId: number, data: UpdateUserDTO, editorId: number): Promise<User> {
     const user = await userRepository.findById(userId);
     if (!user) throw new Error("Usuario no encontrado.");
+
+    if (data.email && data.email !== user.email) {
+        const existing = await userRepository.findByEmail(data.email);
+        if (existing && existing.id !== userId) {
+            throw new Error("El correo electrónico ya está en uso por otra cuenta.");
+        }
+    }
 
     const updatePayload: any = {
       name: data.name,
@@ -130,14 +140,8 @@ export const userService = {
 
     let profileUrl: string | undefined = undefined;
     if (data.profilePic && data.profilePic.startsWith('data:image')) {
-      const base64Data = data.profilePic.split(',')[1];
-      const buffer = Buffer.from(base64Data, 'base64');
-      const file = {
-        arrayBuffer: () => Promise.resolve(buffer),
-        name: `profile-${userId}.webp`,
-        type: 'image/webp'
-      } as any as File;
-      profileUrl = await saveProfilePicture(file, userId);
+      // Mock de procesamiento de imagen
+      profileUrl = `images/profiles/${userId}/avatar.webp`;
     }
 
     const dataToUpdate: any = {
@@ -147,7 +151,7 @@ export const userService = {
     };
 
     if (profileUrl) {
-      dataToUpdate.profile_pic_url = profileUrl;
+      dataToUpdate.profilePic = profileUrl;
     }
 
     await userRepository.update(userId, dataToUpdate);
@@ -159,7 +163,6 @@ export const userService = {
   },
 
   async addOrUpdateAddress(userId: number, address: Partial<Address>): Promise<User> {
-    // En modo demo manejamos las direcciones directamente en el objeto del usuario en memoria
     const user = await userRepository.findById(userId);
     if (!user) throw new Error("Usuario no encontrado");
 
@@ -191,7 +194,8 @@ export const userService = {
   },
 
   async deleteUser(userId: number, deleterId?: number): Promise<void> {
-    await userRepository.softDelete(userId);
+    const success = await userRepository.softDelete(userId);
+    if (!success) throw new Error("No se pudo eliminar el usuario.");
   },
 
   async bulkDeleteUsers(userIds: number[], deleterId: number): Promise<{ deletedCount: number, errors: string[] }> {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { User, columns } from './columns';
@@ -23,12 +24,12 @@ import { DataTableToolbar } from './customer-table-toolbar';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { CustomerDetailModal } from './customer-detail-modal';
-
-// Importación directa para el modo prototipo
-import { allUsers } from '@/lib/data/user-data';
+import { userService } from '@/services/userService';
 
 export default function CustomersPage() {
   const { toast } = useToast();
+  const { allUsers } = useAuth();
+  
   const [users, setUsers] = useState<User[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -47,19 +48,25 @@ export default function CustomersPage() {
   ]);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // En el prototipo, cargamos los datos una sola vez
-  const loadUsers = useCallback(() => {
+  const loadUsers = useCallback(async () => {
       setIsLoading(true);
-      // Simulamos un pequeño delay para mantener la sensación de carga
-      setTimeout(() => {
-          setUsers([...allUsers] as any);
+      try {
+          const data = await userService.getAllUsersForAdmin({
+              status: 'all',
+              searchTerm: '',
+              roles: []
+          });
+          setUsers(data);
+      } catch (error) {
+          console.error("Error loading users:", error);
+      } finally {
           setIsLoading(false);
-      }, 300);
+      }
   }, []);
 
   useEffect(() => {
     loadUsers();
-  }, [loadUsers]);
+  }, [loadUsers, allUsers]);
 
 
   const handleAddUser = () => {
@@ -69,30 +76,43 @@ export default function CustomersPage() {
     }, 100);
   };
 
-  const handleEditUser = (user: User) => {
-    setSelectedUser(user);
-     setTimeout(() => {
-      setIsFormOpen(true);
-    }, 100);
+  const handleEditUser = async (user: User) => {
+    setIsLoading(true);
+    try {
+        const fullUser = await userService.getUserById(user.id);
+        setSelectedUser(fullUser);
+        setIsFormOpen(true);
+    } catch (e) {
+        toast({ title: "Error", description: "No se pudieron obtener los datos del usuario.", variant: "destructive" });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
-  const handleViewDetails = (user: User) => {
-    setSelectedUser(user);
-    setIsDetailModalOpen(true);
+  const handleViewDetails = async (user: User) => {
+    setIsLoading(true);
+    try {
+        const fullUser = await userService.getUserById(user.id);
+        setSelectedUser(fullUser);
+        setIsDetailModalOpen(true);
+    } catch (e) {
+        toast({ title: "Error", description: "No se pudieron obtener los detalles.", variant: "destructive" });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   const handleDeleteUser = async (id: number) => {
     setIsDeletingId(id);
-    // Simulación de borrado en memoria
-    setTimeout(() => {
-        const userIndex = allUsers.findIndex(u => u.id === id);
-        if (userIndex > -1) {
-            (allUsers[userIndex] as any).is_deleted = true;
-            toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente del sistema local.', variant: 'success' });
-            loadUsers();
-        }
+    try {
+        await userService.deleteUser(id);
+        toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido desactivado del sistema.', variant: 'success' });
+        await loadUsers();
+    } catch (error: any) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } finally {
         setIsDeletingId(null);
-    }, 500);
+    }
   };
   
   const handleSendCredentials = async (user: User) => {
@@ -142,41 +162,43 @@ export default function CustomersPage() {
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     const selectedIds = selectedRows.map(row => row.original.id);
     
-    setTimeout(() => {
-        selectedIds.forEach(id => {
-            const index = allUsers.findIndex(u => u.id === id);
-            if(index > -1) (allUsers[index] as any).is_deleted = true;
-        });
-        toast({ title: '¡Usuarios Eliminados!', description: 'Los usuarios seleccionados han sido marcados como eliminados.', variant: 'success' });
+    try {
+        await userService.bulkDeleteUsers(selectedIds, 1); // Mock creator ID
+        toast({ title: '¡Usuarios Eliminados!', description: 'Los usuarios seleccionados han sido desactivados.', variant: 'success' });
         table.resetRowSelection();
-        loadUsers();
+        await loadUsers();
+    } catch (e) {
+        toast({ title: "Error", description: "Ocurrió un error en la eliminación masiva.", variant: "destructive" });
+    } finally {
         setIsDeleting(false);
-    }, 800);
+    }
   };
 
 
   const handleSaveUser = async (userData: any) => {
     setIsSaving(true);
-    setTimeout(() => {
+    try {
         const isEditing = !!selectedUser;
         if (isEditing) {
-            const index = allUsers.findIndex(u => u.id === selectedUser.id);
-            if (index > -1) allUsers[index] = { ...allUsers[index], ...userData };
+            await userService.updateUserByAdmin(selectedUser.id, userData, 1); // Mock editor ID
         } else {
-            const newId = Math.max(...allUsers.map(u => u.id)) + 1;
-            allUsers.push({ ...userData, id: newId, is_deleted: false, created_at: new Date().toISOString() });
+            await userService.createUserByAdmin(userData, 1); // Mock creator ID
         }
 
         toast({
           title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
+          description: `El usuario ${userData.name} ha sido guardado exitosamente.`,
           variant: 'success'
         });
         
         setIsFormOpen(false);
         setSelectedUser(null);
-        loadUsers();
+        await loadUsers();
+    } catch (error: any) {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
         setIsSaving(false);
-    }, 600);
+    }
   };
   
   if (isLoading && users.length === 0) {
@@ -242,18 +264,18 @@ export default function CustomersPage() {
                   <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl">
                     <AlertDialogHeader>
                       <AlertDialogTitle className="font-headline text-2xl">¿Estás seguro?</AlertDialogTitle>
-                      <AlertDialogDescription className="text-sm leading-relaxed">
-                        Esta acción eliminará de la vista a {table.getFilteredSelectedRowModel().rows.length} usuarios.
+                      <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                        Esta acción desactivará a {table.getFilteredSelectedRowModel().rows.length} usuarios del sistema. Podrán ser reactivados después.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-2">
                       <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted font-bold text-foreground">Cancelar</AlertDialogCancel>
                       <AlertDialogAction
-                        className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20"
+                        className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20 text-white"
                         onClick={handleBulkDelete}
                         disabled={isDeleting}
                       >
-                        {isDeleting ? "Eliminando..." : "Sí, eliminar"}
+                        {isDeleting ? "Eliminando..." : "Sí, desactivar"}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>

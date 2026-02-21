@@ -52,7 +52,9 @@ export type CreateUserDTO = {
   name: string;
   email: string;
   role: 'customer' | 'admin' | 'delivery';
-  profile_pic_url?: string | null;
+  password?: string;
+  phone?: string;
+  profilePic?: string | null;
 };
 
 export type UpdateUserDTO = {
@@ -60,6 +62,8 @@ export type UpdateUserDTO = {
   email?: string;
   phone?: string | null;
   profilePic?: string;
+  role?: 'customer' | 'admin' | 'delivery';
+  password?: string;
 };
 
 export type AddressType = 

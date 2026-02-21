@@ -31,12 +31,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff, UserCircle, KeyRound } from 'lucide-react';
+import { Eye, EyeOff, UserCircle, KeyRound, Dices } from 'lucide-react';
 import type { User } from '@/lib/definitions';
 import { Stepper } from '@/components/ui/stepper';
 
 const generatePassword = (length = 12) => {
-    const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+~`|}{[]:;?><,./-=";
+    const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
     let password = "";
     for (let i = 0, n = charset.length; i < length; ++i) {
         password += charset.charAt(Math.floor(Math.random() * n));
@@ -63,7 +63,7 @@ const customerSchema = z.object({
 interface CustomerFormProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (data: any, originalEmail?: string) => void;
+  onSave: (data: any) => void;
   user: User | null;
   isSaving: boolean;
 }
@@ -73,53 +73,96 @@ const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
     const generatePasswordFlag = watch('generatePassword');
     const [showPassword, setShowPassword] = useState(false);
 
-    useEffect(() => {
-        if (!isEditing) {
-            if (generatePasswordFlag) {
-                const newPassword = generatePassword();
-                setValue('password', newPassword, { shouldValidate: true });
-            } else {
-                setValue('password', '', { shouldValidate: true });
-            }
-        }
-    }, [generatePasswordFlag, setValue, isEditing]);
+    const handleGenerate = () => {
+        const newPassword = generatePassword();
+        setValue('password', newPassword, { shouldValidate: true });
+    };
 
     return (
         <>
             <Stepper.Step index={0}>
-                 <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto overflow-x-hidden px-2">
-                    <FormField control={control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input placeholder="Juan Pérez" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <FormField control={control} name="email" render={({ field }) => (<FormItem><FormLabel>Correo Electrónico</FormLabel><FormControl><Input type="email" placeholder="cliente@ejemplo.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField control={control} name="phone" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input type="tel" placeholder="3312345678" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                 <div className="space-y-6 py-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                    <FormField control={control} name="name" render={({ field }) => (
+                        <FormItem className="space-y-2">
+                            <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Nombre Completo</FormLabel>
+                            <FormControl><Input placeholder="Juan Pérez" {...field} className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <FormField control={control} name="email" render={({ field }) => (
+                            <FormItem className="space-y-2">
+                                <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Correo Electrónico</FormLabel>
+                                <FormControl><Input type="email" placeholder="cliente@ejemplo.com" {...field} className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={control} name="phone" render={({ field }) => (
+                            <FormItem className="space-y-2">
+                                <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Teléfono (Opcional)</FormLabel>
+                                <FormControl><Input type="tel" placeholder="3312345678" {...field} className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
                     </div>
                 </div>
             </Stepper.Step>
             <Stepper.Step index={1}>
-                <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto overflow-x-hidden px-2">
+                <div className="space-y-6 py-4 animate-in fade-in slide-in-from-right-4 duration-300">
                     <FormField control={control} name="password" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Contraseña</FormLabel>
-                            <div className="relative">
-                            <FormControl>
-                                <Input type={showPassword || (generatePasswordFlag && !isEditing) ? 'text' : 'password'} {...field} readOnly={generatePasswordFlag && !isEditing} />
-                            </FormControl>
-                            <Button type="button" variant="ghost" size="icon" className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-primary" onClick={() => setShowPassword(!showPassword)}><span className="sr-only">Toggle password visibility</span>{showPassword || (generatePasswordFlag && !isEditing) ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                        <FormItem className="space-y-2">
+                            <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Contraseña</FormLabel>
+                            <div className="relative group">
+                                <FormControl>
+                                    <Input 
+                                        type={showPassword ? 'text' : 'password'} 
+                                        {...field} 
+                                        className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium pr-24" 
+                                    />
+                                </FormControl>
+                                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                                    <Button 
+                                        type="button" 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-10 w-10 text-muted-foreground hover:text-primary rounded-lg"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                    >
+                                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                    </Button>
+                                    <Button 
+                                        type="button" 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-10 w-10 text-muted-foreground hover:text-primary rounded-lg"
+                                        onClick={handleGenerate}
+                                        title="Generar contraseña"
+                                    >
+                                        <Dices className="h-4 w-4" />
+                                    </Button>
+                                </div>
                             </div>
                             <FormMessage />
-                             <p className="text-sm text-muted-foreground">{isEditing ? 'Déjalo en blanco si no quieres cambiarla.' : ''}</p>
+                            {isEditing && <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2 ml-1">Déjalo en blanco para mantener la actual</p>}
                         </FormItem>
                     )} />
-                    {!isEditing && (
-                        <FormField control={control} name="generatePassword" render={({ field }) => (<FormItem className="flex items-center space-x-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl><FormLabel className="font-normal !mt-0">Generar contraseña segura</FormLabel></FormItem>)} />
-                    )}
+                    
                     <FormField control={control} name="role" render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Rol</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecciona un rol" /></SelectTrigger></FormControl>
-                            <SelectContent><SelectItem value="customer">Cliente</SelectItem><SelectItem value="admin">Administrador</SelectItem><SelectItem value="delivery">Repartidor</SelectItem></SelectContent>
-                        </Select>
-                        <FormMessage />
+                        <FormItem className="space-y-2">
+                            <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Rol de Usuario</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                    <SelectTrigger className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium">
+                                        <SelectValue placeholder="Selecciona un rol" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent className="rounded-2xl border-none shadow-2xl">
+                                    <SelectItem value="customer" className="rounded-xl my-1 font-medium">Cliente</SelectItem>
+                                    <SelectItem value="admin" className="rounded-xl my-1 font-medium">Administrador</SelectItem>
+                                    <SelectItem value="delivery" className="rounded-xl my-1 font-medium">Repartidor</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
                         </FormItem>
                     )} />
                 </div>
@@ -145,7 +188,7 @@ export function CustomerForm({
         phone: '',
         role: 'customer',
         password: '',
-        generatePassword: false,
+        generatePassword: true,
     }
   });
 
@@ -163,28 +206,25 @@ export function CustomerForm({
               generatePassword: false,
             });
         } else {
-            const newPassword = generatePassword();
-            reset({ name: '', email: '', phone: '', role: 'customer', password: newPassword, generatePassword: true });
+            reset({ 
+                name: '', 
+                email: '', 
+                phone: '', 
+                role: 'customer', 
+                password: generatePassword(), 
+                generatePassword: true 
+            });
         }
     }
   }, [user, isOpen, reset]);
 
   const onSubmit = (data: z.infer<typeof customerSchema>) => {
-    const finalData = { ...data };
-    if (!isEditing && !data.password && !data.generatePassword) {
-        form.setError('password', { type: 'custom', message: 'La contraseña es requerida o debe generarse una.' });
-        return;
-    }
-    if (data.password && data.password.length > 0 && data.password.length < 6) {
-        form.setError('password', { type: 'custom', message: 'La contraseña debe tener al menos 6 caracteres.' });
-        return;
-    }
-    onSave(finalData, user?.email);
+    onSave(data);
   };
   
   const steps = [
-    { label: "Información", icon: <UserCircle /> },
-    { label: "Acceso y Roles", icon: <KeyRound /> }
+    { label: "Información", icon: <UserCircle className="w-5 h-5"/> },
+    { label: "Acceso y Roles", icon: <KeyRound className="w-5 h-5"/> }
   ];
 
   return (
@@ -192,41 +232,60 @@ export function CustomerForm({
         if (!open && isSaving) return;
         onOpenChange(open);
     }}>
-      <DialogContent className="sm:max-w-xl flex flex-col min-h-0 p-0" onInteractOutside={(e) => {
-        if (isSaving) e.preventDefault();
-      }}>
-        <DialogHeader className="p-6 pb-0">
-          <DialogTitle className="font-headline text-2xl">{isEditing ? 'Editar Usuario' : 'Crear Usuario'}</DialogTitle>
-          <DialogDescription>{isEditing ? 'Modifica los detalles del usuario.' : 'Completa el formulario para crear un nuevo usuario.'}</DialogDescription>
+      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-background">
+        <DialogHeader className="p-8 md:p-10 pb-0">
+          <DialogTitle className="font-headline text-3xl md:text-4xl font-bold">
+            {isEditing ? 'Editar Perfil' : 'Nuevo Usuario'}
+          </DialogTitle>
+          <DialogDescription className="text-muted-foreground font-medium">
+            {isEditing ? `Modifica los datos de ${user?.name}` : 'Completa los pasos para integrar un nuevo miembro.'}
+          </DialogDescription>
         </DialogHeader>
+
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)}>
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full">
                 <Stepper initialStep={0} steps={steps}>
                 {(stepperProps) => (
-                    <div className="flex flex-col h-full">
-                        <div className="p-6 pt-4 border-b flex-shrink-0">
+                    <div className="flex flex-col">
+                        <div className="px-8 md:px-10 pt-6 pb-4 border-b border-border/50">
                             <Stepper.Navigation />
                         </div>
-                        <div className="flex-grow overflow-y-auto p-6 min-h-[300px]">
+                        <div className="flex-grow overflow-y-auto px-8 md:px-10 py-8 min-h-[350px]">
                             <StepperForm isEditing={isEditing} />
                         </div>
-                        <DialogFooter className="p-6 border-t flex-shrink-0 flex-col-reverse sm:flex-row sm:justify-between w-full gap-2">
-                            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSaving} className="w-full sm:w-auto">Cancelar</Button>
-                            <div className='flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto'>
-                                {!stepperProps.isFirstStep && <Button type="button" variant="outline" onClick={stepperProps.prevStep} disabled={isSaving} className="w-full sm:w-auto">Atrás</Button>}
+                        <DialogFooter className="px-8 md:px-10 py-8 bg-muted/20 border-t border-border/50 flex flex-col sm:flex-row sm:justify-between items-center gap-4">
+                            <Button 
+                                type="button" 
+                                variant="ghost" 
+                                onClick={() => onOpenChange(false)} 
+                                disabled={isSaving} 
+                                className="w-full sm:w-auto rounded-xl font-bold text-muted-foreground h-12"
+                            >
+                                Cancelar
+                            </Button>
+                            <div className='flex flex-col sm:flex-row gap-3 w-full sm:w-auto'>
+                                {!stepperProps.isFirstStep && (
+                                    <Button 
+                                        type="button" 
+                                        variant="outline" 
+                                        onClick={stepperProps.prevStep} 
+                                        disabled={isSaving} 
+                                        className="w-full sm:w-auto rounded-xl h-12 border-primary/20 text-primary font-bold"
+                                    >
+                                        Atrás
+                                    </Button>
+                                )}
                                 
                                 <Button
                                     type="button"
                                     loading={isSaving && stepperProps.isLastStep}
                                     disabled={isSaving}
                                     onClick={async () => {
-                                        let fieldsToValidate: (keyof z.infer<typeof customerSchema>)[];
-                                        if (stepperProps.activeStep === 0) {
-                                            fieldsToValidate = ["name", "email", "phone"];
-                                        } else {
-                                            fieldsToValidate = ["role", "password"];
-                                        }
-                                        const isValid = await trigger(fieldsToValidate);
+                                        const stepFields: any = {
+                                            0: ["name", "email", "phone"],
+                                            1: ["role", "password"]
+                                        };
+                                        const isValid = await trigger(stepFields[stepperProps.activeStep]);
                                         if (isValid) {
                                             if (stepperProps.isLastStep) {
                                                 handleSubmit(onSubmit)();
@@ -235,9 +294,9 @@ export function CustomerForm({
                                             }
                                         }
                                     }}
-                                    className="w-full sm:w-auto"
+                                    className="w-full sm:w-auto rounded-xl h-12 font-bold shadow-lg shadow-primary/20 px-8"
                                 >
-                                    {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar') : 'Siguiente'}
+                                    {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar Usuario') : 'Siguiente'}
                                 </Button>
                             </div>
                         </DialogFooter>
