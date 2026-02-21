@@ -18,22 +18,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { SlidersHorizontal, PlusCircle, Trash2 } from 'lucide-react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { DataTablePagination } from '@/components/ui/data-table/data-table-pagination';
+import { DataTable } from '@/components/ui/data-table/data-table';
 import {
   useReactTable,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  flexRender,
   ColumnFiltersState,
   SortingState,
   VisibilityState,
@@ -43,8 +34,6 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
-import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
 import type { CouponStatus } from '@/lib/definitions';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useProductContext } from '@/context/ProductContext';
@@ -247,14 +236,11 @@ export default function CouponsPage() {
 
   if(isLoading && coupons.length === 0) {
     return (
-       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">
-            <h2 className="text-3xl font-bold tracking-tight">Cupones</h2>
+       <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+            <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Cupones</h2>
             <div className="flex items-center space-x-2">
-                <Button disabled>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Crear Cupón
-                </Button>
+                <Button disabled className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" />Crear Cupón</Button>
             </div>
         </div>
         <DataTableSkeleton columnCount={9} />
@@ -263,11 +249,11 @@ export default function CouponsPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">
-        <h2 className="text-3xl font-bold tracking-tight">Cupones</h2>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Cupones</h2>
         <div className="flex items-center space-x-2">
-          <Button onClick={handleAddCoupon}>
+          <Button onClick={handleAddCoupon} className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all transform hover:-translate-y-1">
             <PlusCircle className="mr-2 h-4 w-4" />
             Crear Cupón
           </Button>
@@ -284,9 +270,13 @@ export default function CouponsPage() {
         categories={categories}
       />
       
-       <div className="space-y-4">
-        {/* Toolbar */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+      <DataTable 
+        table={table} 
+        columns={tableColumns} 
+        data={coupons} 
+        isLoading={isLoading} 
+        toolbar={
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex flex-col md:flex-row flex-1 items-center space-y-2 md:space-y-0 md:space-x-2 w-full">
                 <Input
                     placeholder="Filtrar por código, descripción..."
@@ -294,29 +284,30 @@ export default function CouponsPage() {
                     onChange={(event) =>
                         setFilters(prev => ({...prev, search: event.target.value }))
                     }
-                    className="h-8 w-full md:w-[250px]"
+                    className="h-10 rounded-xl w-full md:w-[300px] border-none bg-background shadow-sm"
                 />
                  <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-full md:w-auto px-3 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-medium">
+                    <Button variant="ghost" className="h-10 w-full md:w-auto px-4 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-bold rounded-xl">
                       <SlidersHorizontal className="h-4 w-4" />
                       Estado
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Filtrar por estado</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                  <DropdownMenuContent align="end" className="rounded-2xl p-2 border-none shadow-2xl">
+                    <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-3 py-2">Filtrar por estado</DropdownMenuLabel>
+                    <DropdownMenuSeparator className="bg-muted/50" />
                     <DropdownMenuCheckboxItem
                         checked={filters.status.length === 0}
                         onCheckedChange={() => setFilters(prev => ({...prev, status: []}))}
+                        className="rounded-xl my-1"
                     >
                         Ver todos
                     </DropdownMenuCheckboxItem>
-                    <DropdownMenuSeparator />
+                    <DropdownMenuSeparator className="bg-muted/50" />
                     {statusOptions.map(status => (
                        <DropdownMenuCheckboxItem
                           key={status}
-                          className="capitalize"
+                          className="capitalize rounded-xl my-1"
                           checked={filters.status.includes(status)}
                           onCheckedChange={(checked) => {
                               setFilters(prev => ({
@@ -335,22 +326,22 @@ export default function CouponsPage() {
                  {table.getFilteredSelectedRowModel().rows.length > 0 && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="destructive" className="h-8">
+                        <Button variant="destructive" className="h-10 rounded-xl px-4 font-bold shadow-lg shadow-destructive/10 bg-destructive hover:bg-destructive/90 transition-all transform hover:-translate-y-0.5 ml-2">
                           <Trash2 className="mr-2 h-4 w-4" />
                           Eliminar ({table.getFilteredSelectedRowModel().rows.length})
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent>
+                      <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl">
                         <AlertDialogHeader>
-                          <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                          <AlertDialogDescription>
+                          <AlertDialogTitle className="font-headline text-2xl">¿Estás seguro?</AlertDialogTitle>
+                          <AlertDialogDescription className="text-sm leading-relaxed">
                             Esta acción eliminará permanentemente {table.getFilteredSelectedRowModel().rows.length} cupones.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogFooter className="gap-2">
+                          <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted/50 font-bold">Cancelar</AlertDialogCancel>
                           <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
+                            className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20"
                             onClick={handleBulkDelete}
                             disabled={isDeleting}
                           >
@@ -361,64 +352,9 @@ export default function CouponsPage() {
                     </AlertDialog>
                   )}
             </div>
-            <DataTableViewOptions table={table} />
-        </div>
-
-        {/* Table */}
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableHead>
-                    )
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: pagination.pageSize }).map((_, i) => (
-                  <TableRow key={i}>
-                      {tableColumns.map((col, j) => (
-                          <TableCell key={`${i}-${j}`}><Skeleton className="h-5 w-full" /></TableCell>
-                      ))}
-                  </TableRow>
-                ))
-              ) : table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.original.id}
-                    data-state={row.getIsSelected() && "selected"}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={tableColumns.length} className="h-24 text-center">
-                    No hay resultados.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-         <DataTablePagination table={table} />
-      </div>
+          </div>
+        }
+      />
     </div>
   );
 }

@@ -58,18 +58,18 @@ export default function LoyaltyHistoryPage() {
     state: { pagination, sorting, rowSelection },
   });
 
-  if (isLoading) {
+  if (isLoading && history.length === 0) {
     return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
-        <h2 className="text-3xl font-bold tracking-tight">Historial de Puntos de Lealtad</h2>
+      <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Historial de Puntos</h2>
         <DataTableSkeleton columnCount={5} />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <h2 className="text-3xl font-bold tracking-tight">Historial de Puntos de Lealtad</h2>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Historial de Puntos</h2>
       <DataTable table={table} columns={columns} data={history} isLoading={isLoading} />
     </div>
   );

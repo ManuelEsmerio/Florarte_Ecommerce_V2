@@ -29,12 +29,9 @@ import {
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
 import { SlidersHorizontal } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHeader, TableRow, TableHead } from '@/components/ui/table';
-import { DataTablePagination } from '@/components/ui/data-table/data-table-pagination';
+import { DataTable } from '@/components/ui/data-table/data-table';
 import { useToast } from '@/hooks/use-toast';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
-import { Skeleton } from '@/components/ui/skeleton';
-import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
 import { useAuth } from '@/context/AuthContext';
 import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -170,52 +167,53 @@ export default function OrdersPage() {
 
   if (isLoading && orders.length === 0) {
     return (
-      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-        <div className="flex items-center justify-between space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight">Pedidos</h2>
-        </div>
+      <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Pedidos</h2>
         <DataTableSkeleton columnCount={7} />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Pedidos</h2>
-      </div>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Pedidos</h2>
       
-      <div className="space-y-4">
-        {/* Toolbar */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+      <DataTable 
+        table={table} 
+        columns={tableColumns} 
+        data={orders} 
+        isLoading={isLoading}
+        toolbar={
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex flex-col md:flex-row flex-1 items-center space-y-2 md:space-y-0 md:space-x-2 w-full">
                 <Input
                     placeholder="Filtrar por ID, cliente, email..."
                     value={searchTerm}
                     onChange={(event) => setSearchTerm(event.target.value)}
-                    className="h-8 w-full md:w-[250px]"
+                    className="h-10 rounded-xl w-full md:w-[300px] border-none bg-background shadow-sm"
                 />
                  <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-full md:w-auto px-3 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-medium">
+                    <Button variant="ghost" className="h-10 w-full md:w-auto px-4 bg-background border-none shadow-sm text-muted-foreground hover:text-primary hover:bg-primary/5 active:bg-primary/10 transition-all flex items-center gap-2 font-bold rounded-xl">
                       <SlidersHorizontal className="h-4 w-4" />
                       Estado
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Filtrar por estado</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                  <DropdownMenuContent align="end" className="rounded-2xl p-2 border-none shadow-2xl">
+                    <DropdownMenuLabel className="text-[10px] uppercase tracking-widest font-bold px-3 py-2">Filtrar por estado</DropdownMenuLabel>
+                    <DropdownMenuSeparator className="bg-muted/50" />
                     <DropdownMenuCheckboxItem
                         checked={statusFilter.length === 0}
                         onCheckedChange={() => setStatusFilter([])}
+                        className="rounded-xl my-1"
                     >
                         Ver todos
                     </DropdownMenuCheckboxItem>
-                     <DropdownMenuSeparator />
+                     <DropdownMenuSeparator className="bg-muted/50" />
                     {statusOptions.map(status => (
                        <DropdownMenuCheckboxItem
                           key={status}
-                          className="capitalize"
+                          className="capitalize rounded-xl my-1"
                           checked={statusFilter.includes(status)}
                           onCheckedChange={(checked) => {
                               setStatusFilter(prev => 
@@ -230,66 +228,10 @@ export default function OrdersPage() {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-
             </div>
-            <DataTableViewOptions table={table} />
-        </div>
-
-        {/* Table */}
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableHead>
-                    )
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                  Array.from({ length: pagination.pageSize }).map((_, i) => (
-                    <TableRow key={i}>
-                        {table.getAllColumns().map(col => (
-                            <TableCell key={col.id}><Skeleton className="h-5 w-full" /></TableCell>
-                        ))}
-                    </TableRow>
-                  ))
-              ) : table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.original.id}
-                    data-state={row.getIsSelected() && "selected"}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={tableColumns.length} className="h-24 text-center">
-                    No hay resultados.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-         <DataTablePagination table={table} />
-      </div>
+          </div>
+        }
+      />
     </div>
   );
 }

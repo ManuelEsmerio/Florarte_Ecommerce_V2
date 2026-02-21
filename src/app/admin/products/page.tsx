@@ -1,3 +1,4 @@
+
 // src/app/admin/products/page.tsx
 'use client';
 
@@ -250,10 +251,10 @@ export default function ProductsPage() {
 
   if (isLoading || isContextLoading) {
     return (
-       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">
-            <h2 className="text-3xl font-bold tracking-tight">Productos</h2>
-            <div className="flex items-center space-x-2"><Button disabled><PlusCircle className="mr-2 h-4 w-4" />Agregar Producto</Button></div>
+       <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+            <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Productos</h2>
+            <div className="flex items-center space-x-2"><Button disabled className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" />Agregar Producto</Button></div>
         </div>
         <DataTableSkeleton columnCount={8} />
       </div>
@@ -261,10 +262,15 @@ export default function ProductsPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-2 md:space-y-0">
-        <h2 className="text-3xl font-bold tracking-tight">Productos</h2>
-        <div className="flex items-center space-x-2"><Button onClick={handleAddProduct}><PlusCircle className="mr-2 h-4 w-4" />Agregar Producto</Button></div>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Productos</h2>
+        <div className="flex items-center space-x-2">
+          <Button onClick={handleAddProduct} className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all transform hover:-translate-y-1">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Agregar Producto
+          </Button>
+        </div>
       </div>
       
       <ProductForm isOpen={isFormOpen} onOpenChange={setIsFormOpen} onSave={handleSaveProduct} product={selectedProduct} isCopyMode={isCopyMode} categories={categories} occasions={occasions} tags={tags} isSaving={isSaving} />

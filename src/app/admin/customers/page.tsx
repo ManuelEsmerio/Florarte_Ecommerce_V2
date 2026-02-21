@@ -3,7 +3,7 @@
 
 import { User, columns } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { CustomerForm } from './customer-form';
@@ -23,7 +23,6 @@ import {
 import { DataTableToolbar } from './customer-table-toolbar';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { DataTableViewOptions } from '@/components/ui/data-table/data-table-view-options';
 import { CustomerDetailModal } from './customer-detail-modal';
 
 
@@ -220,14 +219,11 @@ export default function CustomersPage() {
   
   if (isLoading && users.length === 0) {
     return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
+      <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
         <div className="flex items-center justify-between space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight">Usuarios</h2>
+            <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Usuarios</h2>
             <div className="flex items-center space-x-2">
-                <Button disabled>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Crear Usuario
-                </Button>
+                <Button disabled className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" />Crear Usuario</Button>
             </div>
         </div>
         <DataTableSkeleton columnCount={5} />
@@ -236,11 +232,11 @@ export default function CustomersPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex items-center justify-between space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Usuarios</h2>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Usuarios</h2>
         <div className="flex items-center space-x-2">
-          <Button onClick={handleAddUser}>
+          <Button onClick={handleAddUser} className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all transform hover:-translate-y-1">
             <PlusCircle className="mr-2 h-4 w-4" />
             Crear Usuario
           </Button>
@@ -260,45 +256,50 @@ export default function CustomersPage() {
             user={selectedUser}
         />
       )}
-       <div className="space-y-4">
+      
+      <DataTable 
+        table={table} 
+        columns={tableColumns} 
+        data={users} 
+        isLoading={isLoading} 
+        toolbar={
           <div className="flex items-center justify-between">
             <DataTableToolbar 
                 table={table}
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}
             />
-            <DataTableViewOptions table={table} />
+            {table.getFilteredSelectedRowModel().rows.length > 0 && (
+              <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm" className="h-8 rounded-xl px-4 font-bold shadow-lg shadow-destructive/10 bg-destructive hover:bg-destructive/90 transition-all transform hover:-translate-y-0.5">
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Eliminar ({table.getFilteredSelectedRowModel().rows.length})
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="font-headline text-2xl">¿Estás seguro?</AlertDialogTitle>
+                      <AlertDialogDescription className="text-sm leading-relaxed">
+                        Esta acción eliminará permanentemente {table.getFilteredSelectedRowModel().rows.length} usuarios. No puedes eliminar tu propia cuenta en este proceso.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="gap-2">
+                      <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted/50 font-bold">Cancelar</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20"
+                        onClick={handleBulkDelete}
+                        disabled={isDeleting}
+                      >
+                        {isDeleting ? "Eliminando..." : "Sí, eliminar"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+            )}
           </div>
-          {table.getFilteredSelectedRowModel().rows.length > 0 && (
-             <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="sm" className="h-8">
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Eliminar ({table.getFilteredSelectedRowModel().rows.length})
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Esta acción eliminará permanentemente {table.getFilteredSelectedRowModel().rows.length} usuarios. No puedes eliminar tu propia cuenta en este proceso.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <AlertDialogAction
-                      className="bg-destructive hover:bg-destructive/90"
-                      onClick={handleBulkDelete}
-                      disabled={isDeleting}
-                    >
-                      {isDeleting ? "Eliminando..." : "Sí, eliminar"}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-          )}
-          <DataTable table={table} columns={tableColumns} data={users} isLoading={isLoading} />
-      </div>
+        }
+      />
     </div>
   );
 }

@@ -18,6 +18,7 @@ import {
 import { DataTablePagination } from "./data-table-pagination"
 import { Skeleton } from "../skeleton"
 import type { ColumnDef } from "@tanstack/react-table"
+import { cn } from "@/lib/utils"
 
 interface DataTableProps<TData> {
   table: TanstackTable<TData>;
@@ -25,25 +26,31 @@ interface DataTableProps<TData> {
   data: TData[];
   toolbar?: React.ReactNode;
   isLoading?: boolean;
+  className?: string;
 }
 
 export function DataTable<TData>({
   table,
   columns,
   toolbar,
-  isLoading
+  isLoading,
+  className
 }: DataTableProps<TData>) {
   return (
-    <div className="space-y-4">
-      {toolbar}
-      <div className="rounded-md border">
+    <div className={cn("space-y-6", className)}>
+      {toolbar && (
+        <div className="animate-fade-in">
+          {toolbar}
+        </div>
+      )}
+      <div className="rounded-[2.5rem] border border-border/50 bg-background dark:bg-zinc-900/50 shadow-xl overflow-hidden animate-fade-in-up">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-slate-50 dark:bg-white/5">
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow key={headerGroup.id} className="hover:bg-transparent border-none">
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead key={header.id} className="h-14 px-6 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -59,10 +66,10 @@ export function DataTable<TData>({
           <TableBody>
             {isLoading ? (
                Array.from({ length: table.getState().pagination.pageSize }).map((_, i) => (
-                  <TableRow key={i}>
-                      {columns.map(col => (
-                          <TableCell key={(col as any).id || (col as any).accessorKey}>
-                            <Skeleton className="h-5 w-full" />
+                  <TableRow key={i} className="border-b-border/50">
+                      {columns.map((col, j) => (
+                          <TableCell key={j} className="px-6 py-4">
+                            <Skeleton className="h-5 w-full rounded-md" />
                           </TableCell>
                       ))}
                   </TableRow>
@@ -72,9 +79,10 @@ export function DataTable<TData>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  className="hover:bg-primary/5 transition-colors border-b-border/50 last:border-none"
                 >
                   {row.getVisibleCells().map((cell: any) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="px-6 py-4">
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext()
@@ -87,9 +95,9 @@ export function DataTable<TData>({
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="h-24 text-center"
+                  className="h-32 text-center text-muted-foreground font-medium"
                 >
-                  No hay resultados.
+                  No se encontraron resultados en esta colección.
                 </TableCell>
               </TableRow>
             )}

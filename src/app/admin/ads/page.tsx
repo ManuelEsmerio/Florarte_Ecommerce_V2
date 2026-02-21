@@ -1,3 +1,4 @@
+
 // src/app/admin/ads/page.tsx
 'use client';
 
@@ -110,7 +111,6 @@ export default function AdsPage() {
     
     const isEditing = !!data.id;
     const url = isEditing ? `/api/admin/announcements/${data.id}` : '/api/admin/announcements';
-    // FormData con PUT/POST necesita un manejo especial en Next.js, a menudo se usa POST para simplicidad
     const method = 'POST';
 
     try {
@@ -128,7 +128,7 @@ export default function AdsPage() {
 
   const tableColumns = useMemo(
     () => columns({ onEdit: handleEdit, onDelete: handleDelete, onToggleActive: handleToggleActive, isDeletingId, updatingStatusId }),
-    [isDeletingId, updatingStatusId]
+    [isDeletingId, updatingStatusId, handleEdit, handleDelete, handleToggleActive]
   );
 
   const table = useReactTable({
@@ -146,9 +146,10 @@ export default function AdsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
+      <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-3xl font-bold tracking-tight">Anuncios</h2>
+          <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Anuncios</h2>
+          <Button disabled className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" />Crear Anuncio</Button>
         </div>
         <DataTableSkeleton columnCount={7} />
       </div>
@@ -156,22 +157,26 @@ export default function AdsPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Anuncios</h2>
-        <Button onClick={handleAdd}>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Anuncios</h2>
+        <Button onClick={handleAdd} className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all transform hover:-translate-y-1">
           <PlusCircle className="mr-2 h-4 w-4" />
           Crear Anuncio
         </Button>
       </div>
       <AdForm isOpen={isFormOpen} onOpenChange={setIsFormOpen} onSave={handleSave} ad={selectedAd} isSaving={isSaving} />
-      <DataTable table={table} columns={tableColumns} data={announcements} isLoading={isLoading} 
+      <DataTable 
+        table={table} 
+        columns={tableColumns} 
+        data={announcements} 
+        isLoading={isLoading} 
         toolbar={
              <Input
                 placeholder="Filtrar por título..."
                 value={(table.getColumn("title")?.getFilterValue() as string) ?? ""}
                 onChange={(event) => table.getColumn("title")?.setFilterValue(event.target.value)}
-                className="h-8 w-[150px] lg:w-[250px]"
+                className="h-10 rounded-xl w-full md:w-[300px] border-none bg-background shadow-sm"
             />
         }
       />

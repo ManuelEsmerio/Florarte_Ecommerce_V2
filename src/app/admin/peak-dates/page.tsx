@@ -19,7 +19,7 @@ import { DateRange } from 'react-day-picker';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn, parseToUTCDate } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 
@@ -40,11 +40,11 @@ const DateRangePicker = ({
                     id="date"
                     variant={"outline"}
                     className={cn(
-                    "w-[250px] justify-start text-left font-normal h-8",
-                    !date && "text-muted-foreground"
+                    "w-[280px] justify-start text-left font-bold h-10 rounded-xl border-none bg-background shadow-sm text-muted-foreground",
+                    date && "text-foreground"
                     )}
                 >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <CalendarIcon className="mr-2 h-4 w-4 text-primary" />
                     {date?.from ? (
                     date.to ? (
                         <>
@@ -55,11 +55,11 @@ const DateRangePicker = ({
                         format(date.from, "LLL dd, y", { locale: es })
                     )
                     ) : (
-                    <span>Filtrar por fecha...</span>
+                    <span>Filtrar por rango de fechas...</span>
                     )}
                 </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
+                <PopoverContent className="w-auto p-0 rounded-3xl border-none shadow-2xl" align="start">
                 <Calendar
                     initialFocus
                     mode="range"
@@ -207,7 +207,7 @@ export default function PeakDatesPage() {
 
   const tableColumns = useMemo(
       () => columns({ onEdit: handleEdit, onDelete: handleDelete, onToggleRestriction: handleToggleRestriction, isDeletingId, updatingRestrictionId }), 
-      [isDeletingId, updatingRestrictionId, handleToggleRestriction]
+      [handleEdit, handleDelete, isDeletingId, updatingRestrictionId, handleToggleRestriction]
   );
 
 
@@ -225,13 +225,10 @@ export default function PeakDatesPage() {
 
   if (isLoading && allPeakDates.length === 0) {
     return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
+      <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
         <div className="flex items-center justify-between">
-            <h2 className="text-3xl font-bold tracking-tight">Fechas Pico</h2>
-            <Button disabled>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Agregar Fecha Pico
-            </Button>
+            <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Fechas Pico</h2>
+            <Button disabled className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" />Agregar Fecha Pico</Button>
         </div>
         <DataTableSkeleton columnCount={5} />
       </div>
@@ -239,10 +236,10 @@ export default function PeakDatesPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Fechas Pico</h2>
-        <Button onClick={handleAdd}>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Fechas Pico</h2>
+        <Button onClick={handleAdd} className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all transform hover:-translate-y-1">
           <PlusCircle className="mr-2 h-4 w-4" />
           Agregar Fecha Pico
         </Button>

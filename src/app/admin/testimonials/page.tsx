@@ -1,3 +1,4 @@
+
 // src/app/admin/testimonials/page.tsx
 'use client';
 
@@ -22,26 +23,13 @@ export default function TestimonialsPage() {
   }, [isContextLoading]);
   
   const handleUpdateStatus = useCallback(async (id: number, status: TestimonialStatus) => {
-    // This is a simulation, in a real app you would call an API endpoint.
-    // const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
-    // if (testimonialIndex > -1) {
-    //     allTestimonials[testimonialIndex].status = status;
-        toast({ title: '¡Estado Actualizado! (Simulación)', description: `El testimonio ha sido ${status === 'aprobado' ? 'aprobado' : 'rechazado'}.`});
+        toast({ title: '¡Estado Actualizado! (Simulación)', description: `El testimonio ha sido ${status === 'approved' ? 'aprobado' : 'rechazado'}.`});
         await fetchAppData();
-    // } else {
-    //     toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
-    // }
   }, [fetchAppData, toast]);
   
   const handleDelete = useCallback(async (id: number) => {
-    //  const testimonialIndex = allTestimonials.findIndex(t => t.id === id);
-    //  if (testimonialIndex > -1) {
-    //      allTestimonials.splice(testimonialIndex, 1);
          toast({ title: '¡Eliminado! (Simulación)', description: 'El testimonio ha sido eliminado.'});
          await fetchAppData();
-    //  } else {
-    //     toast({ title: 'Error', description: 'Testimonio no encontrado', variant: 'destructive'});
-    //  }
   }, [fetchAppData, toast]);
 
 
@@ -58,17 +46,17 @@ export default function TestimonialsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
-        <h2 className="text-3xl font-bold tracking-tight">Gestión de Testimonios</h2>
+      <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Gestión de Testimonios</h2>
         <DataTableSkeleton columnCount={7} />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Gestión de Testimonios</h2>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Gestión de Testimonios</h2>
       </div>
       <DataTable table={table} columns={tableColumns} data={testimonials} isLoading={isLoading} />
     </div>

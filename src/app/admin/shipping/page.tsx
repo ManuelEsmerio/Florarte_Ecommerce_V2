@@ -101,7 +101,7 @@ export default function ShippingPage() {
     }
   };
 
-  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [isDeletingId]);
+  const tableColumns = useMemo(() => columns({ onEdit: handleEdit, onDelete: handleDelete, isDeletingId }), [handleEdit, handleDelete, isDeletingId]);
 
   const table = useReactTable({
     data: shippingZones,
@@ -115,15 +115,12 @@ export default function ShippingPage() {
     state: { pagination, sorting, rowSelection },
   });
 
-  if (isLoading) {
+  if (isLoading && shippingZones.length === 0) {
     return (
-      <div className="flex-1 space-y-4 p-8 pt-6">
+      <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
         <div className="flex items-center justify-between">
-            <h2 className="text-3xl font-bold tracking-tight">Zonas de Envío</h2>
-            <Button disabled>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Agregar Zona
-            </Button>
+            <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Zonas de Envío</h2>
+            <Button disabled className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" />Agregar Zona</Button>
         </div>
         <DataTableSkeleton columnCount={4} />
       </div>
@@ -131,13 +128,15 @@ export default function ShippingPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-8 pt-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Zonas de Envío</h2>
-        <Button onClick={handleAdd}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Agregar Zona
-        </Button>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Zonas de Envío</h2>
+        <div className="flex items-center space-x-2">
+          <Button onClick={handleAdd} className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all transform hover:-translate-y-1">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Agregar Zona
+          </Button>
+        </div>
       </div>
       <ShippingZoneForm
         isOpen={isFormOpen}
