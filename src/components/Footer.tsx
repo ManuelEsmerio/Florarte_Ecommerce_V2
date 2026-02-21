@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -60,6 +60,11 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
   const pathname = usePathname();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const form = useForm<NewsletterFormValues>({
     resolver: zodResolver(newsletterSchema),
@@ -147,7 +152,7 @@ export function Footer() {
             <p className="text-sm mb-6 leading-relaxed">Suscríbete para recibir ofertas exclusivas y consejos de cuidado floral.</p>
             
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3" suppressHydrationWarning>
                 <FormField
                   control={form.control}
                   name="email"
@@ -157,6 +162,7 @@ export function Footer() {
                         <Input 
                           placeholder="Tu correo electrónico" 
                           {...field} 
+                          disabled={isSubmitting || !mounted}
                           className="h-12 rounded bg-slate-100 dark:bg-white/5 border-none focus:ring-2 focus:ring-primary/50 text-slate-900 dark:text-white"
                         />
                       </FormControl>
@@ -166,7 +172,7 @@ export function Footer() {
                 />
                 <Button 
                   type="submit" 
-                  loading={isSubmitting}
+                  loading={isSubmitting || !mounted}
                   className="w-full h-12 bg-primary hover:bg-primary/90 text-white font-medium rounded transition-all shadow-lg shadow-primary/20 active:scale-[0.98]"
                 >
                   Suscribirse

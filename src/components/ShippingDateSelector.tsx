@@ -79,7 +79,8 @@ export function ShippingDateSelector() {
         if (!mounted) return 'Cargando fecha...';
         if (!deliveryDate || deliveryDate.includes('No especificada')) return 'Selecciona una fecha';
         try {
-            const date = new Date(deliveryDate.replace(/-/g, '/'));
+            const dateString = deliveryDate.includes('T') ? deliveryDate : `${deliveryDate}T12:00:00`;
+            const date = new Date(dateString);
             return format(date, 'PPP', { locale: es });
         } catch (e) {
             return deliveryDate;
@@ -89,7 +90,7 @@ export function ShippingDateSelector() {
     return (
         <div className="container mx-auto px-4">
             <div className="group bg-card p-5 md:p-8 rounded-[2rem] shadow-2xl border border-border/50 relative z-20 transition-all duration-300 overflow-hidden">
-                {/* Decoración de Flor en la parte superior con animación - Ahora completamente visible */}
+                {/* Decoración de Flor en la parte superior con animación */}
                 <div className="absolute top-4 right-4 opacity-50 pointer-events-none -z-10 transition-transform duration-700 group-hover:rotate-12 group-hover:scale-110">
                     <Flower2 className="w-12 h-12 md:w-16 md:h-16 text-primary" />
                 </div>

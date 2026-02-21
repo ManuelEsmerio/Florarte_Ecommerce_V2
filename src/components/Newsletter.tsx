@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { Send, Flower2, Sparkles, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -20,7 +20,12 @@ type NewsletterFormValues = z.infer<typeof newsletterSchema>;
 export function Newsletter() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const form = useForm<NewsletterFormValues>({
     resolver: zodResolver(newsletterSchema),
@@ -89,7 +94,7 @@ export function Newsletter() {
                 </div>
               ) : (
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" suppressHydrationWarning>
                     <div className="space-y-2">
                       <label className="text-xs font-bold uppercase tracking-widest text-white/70 ml-1">Tu Correo Electrónico</label>
                       <FormField
@@ -101,7 +106,7 @@ export function Newsletter() {
                               <Input
                                 placeholder="ejemplo@correo.com"
                                 {...field}
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || !mounted}
                                 className="h-14 rounded-2xl bg-white border-none text-slate-900 placeholder:text-slate-400 focus:ring-4 focus:ring-black/10 transition-all text-lg font-medium"
                               />
                             </FormControl>
@@ -113,7 +118,7 @@ export function Newsletter() {
                     
                     <Button
                       type="submit"
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || !mounted}
                       className="w-full h-16 bg-zinc-900 hover:bg-black text-white rounded-2xl text-lg font-bold shadow-2xl transition-all active:scale-[0.98] group flex items-center justify-center gap-3 mt-4"
                     >
                       {isSubmitting ? (
