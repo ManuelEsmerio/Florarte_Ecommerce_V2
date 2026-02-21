@@ -30,10 +30,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff, UserCircle, KeyRound, Dices } from 'lucide-react';
+import { Eye, EyeOff, UserCircle, KeyRound, Dices, ArrowRight } from 'lucide-react';
 import type { User } from '@/lib/definitions';
 import { Stepper } from '@/components/ui/stepper';
+import { cn } from '@/lib/utils';
 
 const generatePassword = (length = 12) => {
     const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
@@ -70,7 +70,6 @@ interface CustomerFormProps {
 
 const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
     const { control, watch, setValue } = useFormContext<z.infer<typeof customerSchema>>();
-    const generatePasswordFlag = watch('generatePassword');
     const [showPassword, setShowPassword] = useState(false);
 
     const handleGenerate = () => {
@@ -81,26 +80,26 @@ const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
     return (
         <>
             <Stepper.Step index={0}>
-                 <div className="space-y-6 py-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                 <div className="space-y-5 py-2 animate-in fade-in slide-in-from-right-4 duration-300">
                     <FormField control={control} name="name" render={({ field }) => (
-                        <FormItem className="space-y-2">
+                        <FormItem className="space-y-1.5">
                             <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Nombre Completo</FormLabel>
-                            <FormControl><Input placeholder="Juan Pérez" {...field} className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
+                            <FormControl><Input placeholder="Juan Pérez" {...field} className="h-12 md:h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <FormField control={control} name="email" render={({ field }) => (
-                            <FormItem className="space-y-2">
+                            <FormItem className="space-y-1.5">
                                 <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Correo Electrónico</FormLabel>
-                                <FormControl><Input type="email" placeholder="cliente@ejemplo.com" {...field} className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
+                                <FormControl><Input type="email" placeholder="cliente@ejemplo.com" {...field} className="h-12 md:h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )} />
                         <FormField control={control} name="phone" render={({ field }) => (
-                            <FormItem className="space-y-2">
+                            <FormItem className="space-y-1.5">
                                 <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Teléfono (Opcional)</FormLabel>
-                                <FormControl><Input type="tel" placeholder="3312345678" {...field} className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
+                                <FormControl><Input type="tel" placeholder="3312345678" {...field} className="h-12 md:h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium" /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )} />
@@ -108,16 +107,16 @@ const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
                 </div>
             </Stepper.Step>
             <Stepper.Step index={1}>
-                <div className="space-y-6 py-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                <div className="space-y-5 py-2 animate-in fade-in slide-in-from-right-4 duration-300">
                     <FormField control={control} name="password" render={({ field }) => (
-                        <FormItem className="space-y-2">
+                        <FormItem className="space-y-1.5">
                             <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Contraseña</FormLabel>
                             <div className="relative group">
                                 <FormControl>
                                     <Input 
                                         type={showPassword ? 'text' : 'password'} 
                                         {...field} 
-                                        className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium pr-24" 
+                                        className="h-12 md:h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium pr-24" 
                                     />
                                 </FormControl>
                                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -125,7 +124,7 @@ const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
                                         type="button" 
                                         variant="ghost" 
                                         size="icon" 
-                                        className="h-10 w-10 text-muted-foreground hover:text-primary rounded-lg"
+                                        className="h-9 w-9 text-muted-foreground hover:text-primary rounded-lg"
                                         onClick={() => setShowPassword(!showPassword)}
                                     >
                                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -134,7 +133,7 @@ const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
                                         type="button" 
                                         variant="ghost" 
                                         size="icon" 
-                                        className="h-10 w-10 text-muted-foreground hover:text-primary rounded-lg"
+                                        className="h-9 w-9 text-muted-foreground hover:text-primary rounded-lg"
                                         onClick={handleGenerate}
                                         title="Generar contraseña"
                                     >
@@ -143,16 +142,16 @@ const StepperForm = ({ isEditing }: { isEditing: boolean }) => {
                                 </div>
                             </div>
                             <FormMessage />
-                            {isEditing && <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-2 ml-1">Déjalo en blanco para mantener la actual</p>}
+                            {isEditing && <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1.5 ml-1">Déjalo en blanco para mantener la actual</p>}
                         </FormItem>
                     )} />
                     
                     <FormField control={control} name="role" render={({ field }) => (
-                        <FormItem className="space-y-2">
+                        <FormItem className="space-y-1.5">
                             <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Rol de Usuario</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl>
-                                    <SelectTrigger className="h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium">
+                                    <SelectTrigger className="h-12 md:h-14 rounded-xl bg-muted/30 border-none focus:ring-2 focus:ring-primary/20 font-medium">
                                         <SelectValue placeholder="Selecciona un rol" />
                                     </SelectTrigger>
                                 </FormControl>
@@ -224,7 +223,7 @@ export function CustomerForm({
   
   const steps = [
     { label: "Información", icon: <UserCircle className="w-5 h-5"/> },
-    { label: "Acceso y Roles", icon: <KeyRound className="w-5 h-5"/> }
+    { label: "Acceso", icon: <KeyRound className="w-5 h-5"/> }
   ];
 
   return (
@@ -232,12 +231,12 @@ export function CustomerForm({
         if (!open && isSaving) return;
         onOpenChange(open);
     }}>
-      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-background">
-        <DialogHeader className="p-8 md:p-10 pb-0">
-          <DialogTitle className="font-headline text-3xl md:text-4xl font-bold">
+      <DialogContent className="w-[95vw] sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] md:rounded-[2.5rem] bg-background">
+        <DialogHeader className="p-6 md:p-10 pb-0">
+          <DialogTitle className="font-headline text-2xl md:text-4xl font-bold">
             {isEditing ? 'Editar Perfil' : 'Nuevo Usuario'}
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground font-medium">
+          <DialogDescription className="text-muted-foreground font-medium text-xs md:text-sm">
             {isEditing ? `Modifica los datos de ${user?.name}` : 'Completa los pasos para integrar un nuevo miembro.'}
           </DialogDescription>
         </DialogHeader>
@@ -247,13 +246,13 @@ export function CustomerForm({
                 <Stepper initialStep={0} steps={steps}>
                 {(stepperProps) => (
                     <div className="flex flex-col">
-                        <div className="px-8 md:px-10 pt-6 pb-4 border-b border-border/50">
+                        <div className="px-4 md:px-10 pt-6 pb-4 border-b border-border/50">
                             <Stepper.Navigation />
                         </div>
-                        <div className="flex-grow overflow-y-auto px-8 md:px-10 py-8 min-h-[350px]">
+                        <div className="flex-grow overflow-y-auto px-6 md:px-10 py-6 md:py-8 min-h-[300px] max-h-[60vh]">
                             <StepperForm isEditing={isEditing} />
                         </div>
-                        <DialogFooter className="px-8 md:px-10 py-8 bg-muted/20 border-t border-border/50 flex flex-col sm:flex-row sm:justify-between items-center gap-4">
+                        <DialogFooter className="px-6 md:px-10 py-6 md:py-8 bg-muted/20 border-t border-border/50 flex flex-col-reverse sm:flex-row sm:justify-between items-center gap-3">
                             <Button 
                                 type="button" 
                                 variant="ghost" 
@@ -263,7 +262,7 @@ export function CustomerForm({
                             >
                                 Cancelar
                             </Button>
-                            <div className='flex flex-col sm:flex-row gap-3 w-full sm:w-auto'>
+                            <div className='flex flex-col-reverse sm:flex-row gap-3 w-full sm:w-auto'>
                                 {!stepperProps.isFirstStep && (
                                     <Button 
                                         type="button" 
@@ -294,9 +293,10 @@ export function CustomerForm({
                                             }
                                         }
                                     }}
-                                    className="w-full sm:w-auto rounded-xl h-12 font-bold shadow-lg shadow-primary/20 px-8"
+                                    className="w-full sm:w-auto rounded-xl h-12 font-bold shadow-lg shadow-primary/20 px-8 bg-primary hover:bg-primary/90 text-white"
                                 >
-                                    {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar Usuario') : 'Siguiente'}
+                                    {stepperProps.isLastStep ? (isSaving ? 'Guardando...' : 'Guardar') : 'Siguiente'}
+                                    {!stepperProps.isLastStep && <ArrowRight className="ml-2 h-4 w-4" />}
                                 </Button>
                             </div>
                         </DialogFooter>
