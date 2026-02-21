@@ -45,7 +45,7 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, useState, Suspense } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import {
@@ -104,6 +104,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isClient, setIsClient] = useState(false);
   const { state: sidebarState } = useSidebar();
+  const isCollapsed = sidebarState === 'collapsed';
   
   useEffect(() => {
     setIsClient(true);
@@ -151,12 +152,10 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
       },
   ]
 
-  const adminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
-
   return (
       <div className='flex min-h-screen bg-white dark:bg-zinc-950 text-foreground transition-colors duration-500'>
         <Sidebar className="border-r-border/50">
-          <SidebarHeader className="p-6">
+          <SidebarHeader className={cn("p-6 transition-all duration-300", isCollapsed && "p-2")}>
              <div className="flex flex-col items-center text-center">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -164,7 +163,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                     <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full scale-75 opacity-0 group-hover:opacity-100 transition-all duration-500" />
                     <Avatar className={cn(
                         "h-20 w-20 border-4 border-background shadow-lg transition-all duration-500 group-hover:scale-105 relative",
-                        sidebarState === 'collapsed' && "h-10 w-10 border-2"
+                        isCollapsed && "h-10 w-10 border-2"
                     )}>
                       <AvatarImage src={user.profilePic || undefined} />
                       <AvatarFallback className="bg-primary text-white font-bold text-2xl">
@@ -195,7 +194,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
               </DropdownMenu>
                <div className={cn(
                   "transition-all duration-300 transform",
-                  sidebarState === 'collapsed' ? "opacity-0 h-0 scale-90 pointer-events-none" : "opacity-100 h-auto scale-100"
+                  isCollapsed ? "opacity-0 h-0 scale-90 pointer-events-none" : "opacity-100 h-auto scale-100"
                )}>
                 <span className="text-lg font-bold font-headline block leading-tight">{user.name}</span>
                 <span className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
@@ -205,7 +204,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
             </div>
           </SidebarHeader>
           <SidebarSeparator className="bg-border/30 mx-4" />
-          <SidebarContent className="px-4">
+          <SidebarContent className={cn("px-4", isCollapsed && "px-2")}>
             <SidebarMenu>
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.label}>
@@ -215,12 +214,13 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                     tooltip={item.label}
                     className={cn(
                         "rounded-xl transition-all duration-300 font-bold text-xs uppercase tracking-widest h-11 px-4",
-                        pathname === item.href ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-slate-500 hover:text-primary hover:bg-primary/5"
+                        pathname === item.href ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-slate-500 hover:text-primary hover:bg-primary/5",
+                        isCollapsed && "px-0 justify-center"
                     )}
                   >
                     <Link href={item.href}>
-                      <item.icon className={cn("h-4 w-4", pathname === item.href ? "text-white" : "text-slate-400")} />
-                      <span className="data-[state=collapsed]:hidden">{item.label}</span>
+                      <item.icon className={cn("h-5 w-5 shrink-0", pathname === item.href ? "text-white" : "text-slate-400")} />
+                      {!isCollapsed && <span>{item.label}</span>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -230,11 +230,18 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                  <SidebarSubMenu key={item.label}>
                     <SidebarSubMenuTrigger 
                         tooltip={item.label}
-                        className="rounded-xl transition-all duration-300 font-bold text-xs uppercase tracking-widest h-11 px-4 text-slate-500 hover:text-primary hover:bg-primary/5"
+                        className={cn(
+                            "rounded-xl transition-all duration-300 font-bold text-xs uppercase tracking-widest h-11 px-4 text-slate-500 hover:text-primary hover:bg-primary/5",
+                            isCollapsed && "px-0 justify-center"
+                        )}
                     >
-                        <item.icon className="h-4 w-4 text-slate-400" />
-                        <span className="data-[state=collapsed]:hidden">{item.label}</span>
-                        <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-300 data-[state=collapsed]:hidden data-[state=open]:rotate-180" />
+                        <item.icon className={cn("h-5 w-5 shrink-0 text-slate-400")} />
+                        {!isCollapsed && (
+                            <>
+                                <span className="ml-2">{item.label}</span>
+                                <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-300 data-[state=open]:rotate-180" />
+                            </>
+                        )}
                     </SidebarSubMenuTrigger>
                     <SidebarSubMenuContent>
                         {item.subItems.map(subItem => (
@@ -259,17 +266,20 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                )}
             </SidebarMenu>
           </SidebarContent>
-          <SidebarFooter className="p-4">
+          <SidebarFooter className={cn("p-4 transition-all duration-300", isCollapsed && "p-2")}>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
                   tooltip="Ver Tienda"
-                  className="rounded-xl h-12 px-4 font-bold text-xs uppercase tracking-widest border border-border/50 hover:bg-slate-50"
+                  className={cn(
+                      "rounded-xl h-12 px-4 font-bold text-xs uppercase tracking-widest border border-border/50 hover:bg-slate-50",
+                      isCollapsed && "px-0 justify-center"
+                  )}
                 >
                   <Link href="/">
-                    <Home className="h-4 w-4 text-slate-400" />
-                    <span className="data-[state=collapsed]:hidden">Ver Tienda</span>
+                    <Home className="h-5 w-5 shrink-0 text-slate-400" />
+                    {!isCollapsed && <span>Ver Tienda</span>}
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
