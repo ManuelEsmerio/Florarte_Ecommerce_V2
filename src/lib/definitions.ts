@@ -1,3 +1,4 @@
+
 // src/lib/definitions.ts
 
 /**
@@ -47,7 +48,7 @@ export type User = {
 };
 
 export type CreateUserDTO = {
-  uid: string;
+  uid?: string;
   name: string;
   email: string;
   role: 'customer' | 'admin' | 'delivery';
@@ -220,9 +221,9 @@ export interface Coupon {
 // --- Tipos de Zona de Envío ---
 export interface ShippingZone {
   id: number;
-  postalCode: string;
+  postal_code: string;
   locality: string;
-  shippingCost: number;
+  shipping_cost: number;
 }
 
 // --- Tipos de Lealtad ---

@@ -1,13 +1,28 @@
 
 // src/repositories/userRepository.ts
 import { allUsers } from '@/lib/data/user-data';
-import type { DbUser } from '@/lib/definitions';
+import type { DbUser, User } from '@/lib/definitions';
 
 export const userRepository = {
-  async findAllForAdmin(filters: any) {
+  async findAllForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string, roles: string[] }) {
     return allUsers.filter(u => {
-        if (filters.status === 'active') return !u.is_deleted;
-        if (filters.status === 'deleted') return !!u.is_deleted;
+        // Filtro de estado
+        if (filters.status === 'active' && u.is_deleted) return false;
+        if (filters.status === 'deleted' && !u.is_deleted) return false;
+        
+        // Filtro de búsqueda (nombre o email)
+        if (filters.searchTerm) {
+            const term = filters.searchTerm.toLowerCase();
+            const matchesName = u.name.toLowerCase().includes(term);
+            const matchesEmail = u.email.toLowerCase().includes(term);
+            if (!matchesName && !matchesEmail) return false;
+        }
+        
+        // Filtro de roles
+        if (filters.roles.length > 0 && !filters.roles.includes(u.role)) {
+            return false;
+        }
+
         return true;
     }) as any[];
   },
@@ -17,7 +32,7 @@ export const userRepository = {
   },
 
   async findByEmail(email: string) {
-    return allUsers.find(u => u.email === email && !u.is_deleted) || null;
+    return allUsers.find(u => u.email.toLowerCase() === email.toLowerCase() && !u.is_deleted) || null;
   },
   
   async findById(id: number) {
@@ -30,7 +45,7 @@ export const userRepository = {
   },
 
   async create(data: any) {
-    const newId = Math.max(...allUsers.map(u => u.id)) + 1;
+    const newId = Math.max(...allUsers.map(u => u.id), 0) + 1;
     const newUser = { ...data, id: newId, created_at: new Date().toISOString() };
     allUsers.push(newUser);
     return newId;
@@ -38,11 +53,17 @@ export const userRepository = {
 
   async update(id: number, data: any) {
     const user = allUsers.find(u => u.id === id);
-    if (user) Object.assign(user, data);
+    if (user) {
+        Object.assign(user, data);
+        user.updated_at = new Date().toISOString();
+    }
   },
   
   async softDelete(id: number) {
     const user = allUsers.find(u => u.id === id);
-    if (user) user.is_deleted = true;
+    if (user) {
+        user.is_deleted = true;
+        user.updated_at = new Date().toISOString();
+    }
   },
 };
