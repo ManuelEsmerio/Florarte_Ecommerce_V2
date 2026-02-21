@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -43,7 +42,7 @@ import {
   User, 
   Mail, 
   ShieldCheck, 
-  AssignmentInd,
+  ClipboardCheck,
   Lock
 } from 'lucide-react';
 import type { User as UserType } from '@/lib/definitions';
@@ -246,7 +245,7 @@ const Step2_Security = ({ isEditing, setStep }: { isEditing: boolean, setStep: (
             <section className="bg-primary/5 dark:bg-primary/5 rounded-[1.5rem] border border-primary/10 p-6 md:p-8 space-y-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-primary">
-                        <AssignmentInd className="w-5 h-5" />
+                        <ClipboardCheck className="w-5 h-5" />
                         <h3 className="font-bold text-foreground">Resumen de Datos (Paso 1)</h3>
                     </div>
                     <button 
@@ -286,7 +285,13 @@ export function CustomerForm({
   onSave,
   user,
   isSaving,
-}: CustomerFormProps) {
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSave: (data: FormValues) => void;
+  user: UserType | null;
+  isSaving: boolean;
+}) {
   const isEditing = !!user;
 
   const form = useForm<FormValues>({
