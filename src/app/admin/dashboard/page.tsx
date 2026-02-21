@@ -1,9 +1,10 @@
+
 // src/app/admin/dashboard/page.tsx
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, DollarSign, ShoppingCart, ArrowRight, Package, TrendingUp, TrendingDown, Minus, UserPlus, PackageSearch, Ticket, Sparkles } from 'lucide-react';
+import { Users, DollarSign, ShoppingCart, ArrowRight, Package, TrendingUp, TrendingDown, Minus, UserPlus, PackageSearch, Ticket, Sparkles, PlusCircle } from 'lucide-react';
 import {
   Table,
   TableBody,
