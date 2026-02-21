@@ -59,10 +59,10 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     
-    // En modo demo, simplemente generamos un UID falso
-    const fakeFirebaseUid = `demo_uid_${uuidv4()}`;
+    // En modo demo, simplemente generamos un UID local
+    const localUid = `user_${uuidv4()}`;
 
-    const newUser = await userService.createUserByAdmin({ ...body, firebase_uid: fakeFirebaseUid }, session.dbId);
+    const newUser = await userService.createUserByAdmin({ ...body, uid: localUid }, session.dbId);
     
     return successResponse(newUser, 201);
 
