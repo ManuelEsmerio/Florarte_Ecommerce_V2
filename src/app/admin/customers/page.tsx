@@ -1,4 +1,3 @@
-
 'use client';
 
 import { User, columns } from './columns';
@@ -25,9 +24,10 @@ import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleto
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { CustomerDetailModal } from './customer-detail-modal';
 
+// Importación directa para el modo prototipo
+import { allUsers } from '@/lib/data/user-data';
 
 export default function CustomersPage() {
-  const { user: currentUser, apiFetch } = useAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -47,25 +47,19 @@ export default function CustomersPage() {
   ]);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const fetchUsers = useCallback(async () => {
+  // En el prototipo, cargamos los datos una sola vez
+  const loadUsers = useCallback(() => {
       setIsLoading(true);
-      try {
-          const statusFilter = columnFilters.find(f => f.id === 'is_deleted')?.value || 'active';
-          const roleFilters = columnFilters.find(f => f.id === 'role')?.value as string[] || [];
-          const response = await apiFetch(`/api/admin/users?status=${statusFilter}&search=${searchTerm}&roles=${roleFilters.join(',')}`);
-          if (!response.ok) throw new Error('Failed to fetch users');
-          const data = await response.json();
-          setUsers(data.data);
-      } catch (error) {
-          toast({ title: "Error", description: "No se pudieron cargar los usuarios.", variant: "destructive" });
-      } finally {
+      // Simulamos un pequeño delay para mantener la sensación de carga
+      setTimeout(() => {
+          setUsers([...allUsers] as any);
           setIsLoading(false);
-      }
-  }, [apiFetch, toast, columnFilters, searchTerm]);
+      }, 300);
+  }, []);
 
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    loadUsers();
+  }, [loadUsers]);
 
 
   const handleAddUser = () => {
@@ -89,26 +83,23 @@ export default function CustomersPage() {
 
   const handleDeleteUser = async (id: number) => {
     setIsDeletingId(id);
-    try {
-        const response = await apiFetch(`/api/admin/users/${id}`, { method: 'DELETE' });
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message);
+    // Simulación de borrado en memoria
+    setTimeout(() => {
+        const userIndex = allUsers.findIndex(u => u.id === id);
+        if (userIndex > -1) {
+            (allUsers[userIndex] as any).is_deleted = true;
+            toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente del sistema local.', variant: 'success' });
+            loadUsers();
         }
-        toast({ title: '¡Usuario Eliminado!', description: 'El usuario ha sido eliminado correctamente.', variant: 'success' });
-        await fetchUsers();
-    } catch (error: any) {
-        toast({ title: 'Error', description: error.message || 'No se pudo eliminar el usuario.', variant: 'destructive'});
-    } finally {
         setIsDeletingId(null);
-    }
+    }, 500);
   };
   
   const handleSendCredentials = async (user: User) => {
     setIsSendingCredentialsFor(user.id);
     await new Promise(resolve => setTimeout(resolve, 1000));
     toast({
-        title: '¡Enlace Enviado! (Simulación)',
+        title: '¡Enlace Enviado!',
         description: `Se ha enviado un correo para restablecer la contraseña a ${user.email}.`,
         variant: 'success'
     });
@@ -122,7 +113,7 @@ export default function CustomersPage() {
     onSendCredentials: handleSendCredentials,
     isSendingCredentialsFor,
     isDeletingId,
-  }), [isSendingCredentialsFor, isDeletingId]);
+  }), [isSendingCredentialsFor, isDeletingId, handleEditUser, handleDeleteUser]);
 
   const table = useReactTable({
     data: users,
@@ -140,8 +131,10 @@ export default function CustomersPage() {
       sorting,
       rowSelection,
       columnFilters,
-      columnVisibility
+      columnVisibility,
+      globalFilter: searchTerm,
     },
+    onGlobalFilterChange: setSearchTerm,
   });
 
   const handleBulkDelete = async () => {
@@ -149,72 +142,41 @@ export default function CustomersPage() {
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     const selectedIds = selectedRows.map(row => row.original.id);
     
-    if (selectedIds.length === 0) {
-      setIsDeleting(false);
-      return;
-    }
-
-    try {
-      const response = await apiFetch(`/api/admin/users`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userIds: selectedIds }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message);
-      }
-
-      toast({ title: '¡Usuarios Eliminados!', description: result.message, variant: 'success' });
-      table.resetRowSelection();
-      
-      await fetchUsers();
-
-    } catch (error: any) {
-      toast({ title: 'Error en la eliminación masiva', description: error.message, variant: 'destructive' });
-    } finally {
-      setIsDeleting(false);
-    }
+    setTimeout(() => {
+        selectedIds.forEach(id => {
+            const index = allUsers.findIndex(u => u.id === id);
+            if(index > -1) (allUsers[index] as any).is_deleted = true;
+        });
+        toast({ title: '¡Usuarios Eliminados!', description: 'Los usuarios seleccionados han sido marcados como eliminados.', variant: 'success' });
+        table.resetRowSelection();
+        loadUsers();
+        setIsDeleting(false);
+    }, 800);
   };
 
 
-  const handleSaveUser = async (userData: Partial<User & { password?: string }>) => {
+  const handleSaveUser = async (userData: any) => {
     setIsSaving(true);
-    
-    const isEditing = !!selectedUser;
-    const url = isEditing ? `/api/admin/users/${selectedUser.id}` : '/api/admin/users';
-    const method = isEditing ? 'PUT' : 'POST';
-
-    try {
-        const response = await apiFetch(url, {
-            method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(userData),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.message);
+    setTimeout(() => {
+        const isEditing = !!selectedUser;
+        if (isEditing) {
+            const index = allUsers.findIndex(u => u.id === selectedUser.id);
+            if (index > -1) allUsers[index] = { ...allUsers[index], ...userData };
+        } else {
+            const newId = Math.max(...allUsers.map(u => u.id)) + 1;
+            allUsers.push({ ...userData, id: newId, is_deleted: false, created_at: new Date().toISOString() });
         }
 
         toast({
           title: isEditing ? '¡Usuario Actualizado!' : '¡Usuario Creado!',
-          description: `El usuario ${userData.name} ha sido guardado.`,
           variant: 'success'
         });
         
         setIsFormOpen(false);
         setSelectedUser(null);
-        await fetchUsers();
-
-    } catch (error: any) {
-        toast({ title: 'Error', description: error.message || 'No se pudo guardar el usuario.', variant: 'destructive'});
-    } finally {
+        loadUsers();
         setIsSaving(false);
-    }
+    }, 600);
   };
   
   if (isLoading && users.length === 0) {
@@ -272,7 +234,7 @@ export default function CustomersPage() {
             {table.getFilteredSelectedRowModel().rows.length > 0 && (
               <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" className="h-8 rounded-xl px-4 font-bold shadow-lg shadow-destructive/10 bg-destructive hover:bg-destructive/90 transition-all transform hover:-translate-y-0.5">
+                    <Button variant="destructive" size="sm" className="h-8 rounded-xl px-4 font-bold shadow-lg shadow-destructive/10 bg-destructive hover:bg-destructive/90 transition-all transform hover:-translate-y-0.5 ml-2">
                       <Trash2 className="mr-2 h-4 w-4" />
                       Eliminar ({table.getFilteredSelectedRowModel().rows.length})
                     </Button>
@@ -281,11 +243,11 @@ export default function CustomersPage() {
                     <AlertDialogHeader>
                       <AlertDialogTitle className="font-headline text-2xl">¿Estás seguro?</AlertDialogTitle>
                       <AlertDialogDescription className="text-sm leading-relaxed">
-                        Esta acción eliminará permanentemente {table.getFilteredSelectedRowModel().rows.length} usuarios. No puedes eliminar tu propia cuenta en este proceso.
+                        Esta acción eliminará de la vista a {table.getFilteredSelectedRowModel().rows.length} usuarios.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-2">
-                      <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted/50 font-bold">Cancelar</AlertDialogCancel>
+                      <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted font-bold text-foreground">Cancelar</AlertDialogCancel>
                       <AlertDialogAction
                         className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20"
                         onClick={handleBulkDelete}

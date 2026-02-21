@@ -1,5 +1,3 @@
-
-// src/app/admin/orders/page.tsx
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -32,135 +30,83 @@ import { SlidersHorizontal } from 'lucide-react';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { useToast } from '@/hooks/use-toast';
 import { DataTableSkeleton } from '@/components/ui/data-table/data-table-skeleton';
+import { useProductContext } from '@/context/ProductContext';
 import { useAuth } from '@/context/AuthContext';
-import { handleApiResponse } from '@/utils/handleApiResponse';
-import { useDebounce } from '@/hooks/use-debounce';
 
 export default function OrdersPage() {
-  const { apiFetch } = useAuth();
+  const { orders, isLoading, fetchAppData } = useProductContext();
+  const { allUsers } = useAuth(); // Repartidores se filtran de aquí en un caso real
   const { toast } = useToast();
-  
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [deliveryDrivers, setDeliveryDrivers] = useState<DeliveryUser[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   
   const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
-  const [totalRows, setTotalRows] = useState(0);
   const [isSendingUpdateFor, setIsSendingUpdateFor] = useState<number | null>(null);
   
   const [searchTerm, setSearchTerm] = useState('');
-  const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const params = new URLSearchParams();
-      params.append('search', debouncedSearchTerm);
-      params.append('status', statusFilter.join(','));
-      params.append('page', (pagination.pageIndex + 1).toString());
-      params.append('limit', pagination.pageSize.toString());
-      
-      const res = await apiFetch(`/api/admin/orders?${params.toString()}`);
-      const data = await handleApiResponse(res, { orders: [], total: 0 });
-      setOrders(data.orders);
-      setTotalRows(data.total);
+  // Simulación de repartidores (filtrados de la lista de usuarios con rol 'delivery')
+  const deliveryDrivers = useMemo(() => {
+      // En el prototipo, buscamos los usuarios que tengan rol de repartidor
+      return []; // Por ahora vacío si no hay datos de repartidores en AuthContext
+  }, []);
 
-    } catch (error: any) {
-      toast({ title: 'Error al cargar pedidos', description: error.message, variant: 'destructive' });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiFetch, toast, debouncedSearchTerm, statusFilter, pagination]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-
-  const fetchDeliveryDrivers = useCallback(async () => {
-    try {
-        const res = await apiFetch(`/api/admin/users?roles=delivery`);
-        const data = await handleApiResponse(res, { data: [] });
-        setDeliveryDrivers(data.data);
-    } catch(err: any) {
-        toast({ title: 'Error al cargar repartidores', description: err.message, variant: 'destructive'});
-    }
-  }, [apiFetch, toast]);
-
-  useEffect(() => {
-    fetchDeliveryDrivers();
-  }, [fetchDeliveryDrivers]);
-
-  const handleUpdateStatus = useCallback(async (orderId: number, newStatus: OrderStatus, payload: { deliveryDriverId?: number, deliveryNotes?: string }) => {
-    try {
-      const response = await apiFetch(`/api/admin/orders/${orderId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus, ...payload }),
-      });
-      await handleApiResponse(response);
-      toast({
+  const handleUpdateStatus = useCallback(async (orderId: number, newStatus: OrderStatus, payload: any) => {
+    // Simulación de actualización local
+    toast({
         title: '¡Estado Actualizado!',
-        description: `El pedido ORD${String(orderId).padStart(4, '0')} ha sido actualizado.`,
+        description: `El pedido ORD${String(orderId).padStart(4, '0')} ha cambiado a ${newStatus}.`,
         variant: 'success'
-      });
-      fetchData(); 
-    } catch (error: any) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
-    }
-  }, [fetchData, toast, apiFetch]);
+    });
+    // En un prototipo real, actualizaríamos el estado global o el archivo local
+  }, [toast]);
 
   const handleCancelOrder = useCallback(async (orderId: number) => {
-    try {
-        await handleUpdateStatus(orderId, 'cancelado', {});
-        toast({ title: 'Pedido Cancelado', description: 'El pedido ha sido cancelado con éxito.', variant: 'success' });
-    } catch (error) {
-    }
-  }, [handleUpdateStatus, toast]);
+    await handleUpdateStatus(orderId, 'cancelado', {});
+  }, [handleUpdateStatus]);
 
   const handleSendUpdate = useCallback(async (order: Order) => {
     setIsSendingUpdateFor(order.id);
     await new Promise(resolve => setTimeout(resolve, 1000));
-    toast({ title: 'Correo enviado (Simulación)', description: `Se ha reenviado la actualización de estado a ${order.customerEmail}`, variant: 'success' });
+    toast({ title: 'Correo enviado (Simulación)', description: `Actualización enviada a ${order.customerEmail}`, variant: 'success' });
     setIsSendingUpdateFor(null);
   }, [toast]);
   
   const tableColumns = useMemo(() => columns({ 
     onUpdateStatus: handleUpdateStatus, 
     onCancelOrder: handleCancelOrder, 
-    deliveryDrivers,
+    deliveryDrivers: [] as any, // Mock
     onSendUpdate: handleSendUpdate,
     isSendingUpdateFor,
-  }), [handleUpdateStatus, handleCancelOrder, deliveryDrivers, handleSendUpdate, isSendingUpdateFor]);
-
+  }), [handleUpdateStatus, handleCancelOrder, handleSendUpdate, isSendingUpdateFor]);
 
   const table = useReactTable({
     data: orders,
     columns: tableColumns,
-    pageCount: Math.ceil(totalRows / pagination.pageSize),
-    onPaginationChange: setPagination,
-    onSortingChange: setSorting,
-    onColumnVisibilityChange: setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
-    manualPagination: true,
-    manualFiltering: true,
-    manualSorting: true,
     state: {
-      pagination,
       sorting,
       columnVisibility,
+      columnFilters: statusFilter.length > 0 ? [{ id: 'status', value: statusFilter }] : [],
+      globalFilter: searchTerm,
+      pagination
     },
+    onSortingChange: setSorting,
+    onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange: setPagination,
+    onGlobalFilterChange: setSearchTerm,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
   });
 
   const statusOptions: OrderStatus[] = ['pendiente', 'procesando', 'en_reparto', 'completado', 'cancelado'];
   const statusTranslations: { [key in OrderStatus]: string } = {
     'pendiente': 'Pendiente',
     'procesando': 'En Proceso',
-    'en_reparto': 'En Reparto',
+    'en_reparto': 'En Camino',
     'completado': 'Completado',
     'cancelado': 'Cancelado',
   }

@@ -3,13 +3,17 @@
 
 import React, { createContext, useContext, useState, ReactNode, useCallback, useEffect, useRef } from 'react';
 import type { Product, ProductCategory, Occasion, Tag, Order, Testimonial } from '@/lib/definitions';
-import { handleApiResponse } from '@/utils/handleApiResponse';
 import { useToast } from '@/hooks/use-toast';
 import { usePathname } from 'next/navigation';
 import { useAuth } from './AuthContext';
 
-// Este contexto ahora se usa principalmente para el panel de administración,
-// para compartir datos entre sus páginas sin recargas constantes.
+// Importación directa de datos mock para el prototipo
+import { allProducts } from '@/lib/data/product-data';
+import { productCategories } from '@/lib/data/categories-data';
+import { allOccasions } from '@/lib/data/occasion-data';
+import { allTags } from '@/lib/data/tag-data';
+import { allOrders } from '@/lib/data/order-data';
+import { testimonials as allTestimonials } from '@/lib/data/testimonials-data';
 
 interface ProductContextType {
   products: Product[];
@@ -26,7 +30,6 @@ const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
-  const { apiFetch } = useAuth();
   const pathname = usePathname();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
@@ -47,40 +50,29 @@ export const ProductProvider = ({ children }: { children: ReactNode }) => {
 
     setIsLoading(true);
     try {
-        const [productsRes, ordersRes] = await Promise.all([
-            apiFetch('/api/admin/products'),
-            // Ajusta esta llamada para paginación si es necesario, o déjala para obtener todos los pedidos
-            apiFetch('/api/admin/orders?page=1&limit=9999'),
-        ]);
-        
-        const productsData = await handleApiResponse(productsRes);
-        const ordersData = await handleApiResponse(ordersRes);
-
-        setProducts(productsData.products || []);
-        setCategories(productsData.categories || []);
-        setOccasions(productsData.occasions || []);
-        setTags(productsData.tags || []);
-        setOrders(ordersData.orders || []);
-        // Testimonials ya no se carga aquí, cada componente lo hace por su cuenta.
+        // En modo prototipo, cargamos directamente de los archivos de datos
+        setProducts([...allProducts]);
+        setCategories([...productCategories]);
+        setOccasions([...allOccasions]);
+        setTags([...allTags]);
+        setOrders([...allOrders]);
+        setTestimonials([...allTestimonials]);
 
     } catch (error: any) {
       toast({
-        title: "Error al cargar datos del panel",
-        description: error.message || "No se pudieron obtener los datos necesarios.",
+        title: "Error al cargar datos locales",
+        description: "No se pudieron obtener los datos de prueba.",
         variant: "destructive",
       });
     } finally {
       setIsLoading(false);
     }
-  }, [toast, pathname, apiFetch]);
+  }, [toast, pathname]);
   
   useEffect(() => {
     if (pathname.startsWith('/admin') && !fetchInitiated.current) {
         fetchInitiated.current = true;
         fetchAppData();
-    }
-    if (!pathname.startsWith('/admin')) {
-        fetchInitiated.current = false;
     }
   }, [pathname, fetchAppData]);
 

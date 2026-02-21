@@ -12,6 +12,10 @@ import * as authService from '@/services/auth.service';
 import type { LoginCredentials, RegisterData } from '@/lib/definitions';
 import { apiFetch as baseApiFetch } from '@/lib/apiFetch';
 
+// Importación de datos mock
+import { allShippingZones } from '@/lib/data/shipping-zones';
+import { allUsers } from '@/lib/data/user-data';
+
 interface AuthResult {
   success: boolean;
   message: string;
@@ -29,6 +33,7 @@ interface AuthContextType {
   loading: boolean;
   wishlist: Product[];
   shippingZones: ShippingZone[];
+  allUsers: User[]; // Agregado para el modo admin/prototipo
   fetchUserData: () => Promise<void>;
   apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
   login: (credentials: LoginCredentials) => Promise<AuthResult>;
@@ -69,22 +74,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const loggedInUser = authService.getCurrentUser();
     setUser(loggedInUser);
     
-    try {
-        const shippingRes = await apiFetch("/api/shipping");
-        const shipping = await handleApiResponse(shippingRes, []);
-        setShippingZones(shipping);
+    // En modo prototipo, cargamos directamente desde lib/data
+    setShippingZones([...allShippingZones] as any);
 
-        if (loggedInUser) {
-            const wishlistRes = await apiFetch("/api/wishlist");
-            const wishlistData = await handleApiResponse(wishlistRes, { wishlistItems: [] });
-            setWishlist(wishlistData.wishlistItems || []);
-        } else {
-            setWishlist([]);
-        }
-    } catch (error) {
-        console.error("Error fetching initial user data", error);
+    if (loggedInUser) {
+        // Wishlist simulada (podrías guardarla en localStorage)
+        setWishlist([]);
+    } else {
+        setWishlist([]);
     }
-  }, [apiFetch]);
+  }, []);
 
   useEffect(() => {
     const initializeSession = async () => {
@@ -129,135 +128,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     toast({ title: 'Has cerrado sesión' });
   };
   
-  const getOrders = useCallback(async (): Promise<Order[]> => {
-    try {
-        const response = await apiFetch('/api/orders');
-        return await handleApiResponse(response, []);
-    } catch (error: any) {
-        toast({ title: 'Error', description: 'No se pudieron cargar tus pedidos.', variant: 'destructive' });
-        return [];
-    }
-  }, [apiFetch, toast]);
-
-  const getCoupons = useCallback(async (): Promise<Coupon[]> => {
-    try {
-      const response = await apiFetch('/api/users/coupons');
-      return await handleApiResponse(response, []);
-    } catch (error: any) {
-      toast({ title: 'Error', description: 'No se pudieron cargar tus cupones.', variant: 'destructive'});
-      return [];
-    }
-  }, [apiFetch, toast]);
-
-  const toggleWishlist = useCallback(async (productId: number, product: Product): Promise<ToggleWishlistResult> => {
-    if (!user) {
-      toast({ 
-        title: 'Inicia sesión', 
-        description: 'Debes tener una cuenta para guardar favoritos.', 
-        variant: 'info', 
-        action: <ToastAction altText="Login" asChild><Link href="/login?redirect=/wishlist">Login</Link></ToastAction> 
-      });
-      return { success: false };
-    }
-    
-    const isCurrentlyInWishlist = wishlist.some(item => item.id === productId);
-    const newWishlist = isCurrentlyInWishlist
-      ? wishlist.filter(item => item.id !== productId)
-      : [...wishlist, product];
-    
-    setWishlist(newWishlist);
-    
-    return { success: true, type: isCurrentlyInWishlist ? 'removed' : 'added' };
-  }, [user, wishlist, toast]);
-
-  const changePassword = async (newPassword: string): Promise<AuthResult> => {
-    try {
-        const res = await apiFetch('/api/users/change-password', {
-            method: 'POST',
-            body: JSON.stringify({ newPassword })
-        });
-        return await handleApiResponse(res);
-    } catch (error: any) {
-        return { success: false, message: error.message };
-    }
-  };
+  // Stubs para el resto de funciones en modo prototipo
+  const getOrders = async () => [];
+  const getCoupons = async () => [];
+  const toggleWishlist = async () => ({ success: true });
+  const changePassword = async () => ({ success: true, message: 'Actualizado' });
 
   const contextValue: AuthContextType = {
     user,
     loading,
     wishlist,
     shippingZones,
+    allUsers: allUsers as any,
     fetchUserData,
     apiFetch,
     login,
     logout,
     register,
     changePassword,
-    updateUser: async (data) => {
-        try {
-            const res = await apiFetch('/api/users/profile', {
-                method: 'PUT',
-                body: JSON.stringify(data)
-            });
-            const updatedUser = await handleApiResponse(res);
-            setUser(updatedUser);
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
-            }
-            return { success: true, message: 'Perfil actualizado.' };
-        } catch (error: any) {
-            return { success: false, message: error.message };
-        }
-    },
-    deleteAccount: async () => {
-        try {
-            await apiFetch('/api/users/profile', { method: 'DELETE' });
-            logout();
-            return { success: true, message: 'Cuenta eliminada.'};
-        } catch (error: any) {
-            return { success: false, message: error.message };
-        }
-    },
-    addAddress: async (address) => {
-        try {
-            const res = await apiFetch('/api/users/addresses', { method: 'POST', body: JSON.stringify(address) });
-            const updatedUser = await handleApiResponse(res);
-            setUser(updatedUser);
-            return { success: true, message: 'Dirección agregada.', data: updatedUser };
-        } catch (error: any) {
-            return { success: false, message: error.message };
-        }
-    },
-    updateAddress: async (address) => {
-        try {
-            const res = await apiFetch(`/api/users/addresses/${address.id}`, { method: 'PUT', body: JSON.stringify(address) });
-            const updatedUser = await handleApiResponse(res);
-            setUser(updatedUser);
-            return { success: true, message: 'Dirección actualizada.', data: updatedUser };
-        } catch (error: any) {
-            return { success: false, message: error.message };
-        }
-    },
-    deleteAddress: async (addressId) => {
-        try {
-            const res = await apiFetch(`/api/users/addresses/${addressId}`, { method: 'DELETE' });
-            const updatedUser = await handleApiResponse(res);
-            setUser(updatedUser);
-            return { success: true, message: 'Dirección eliminada.', data: updatedUser };
-        } catch (error: any) {
-            return { success: false, message: error.message };
-        }
-    },
-    setDefaultAddress: async (addressId) => {
-        try {
-            const res = await apiFetch(`/api/users/addresses/${addressId}`, { method: 'PUT', body: JSON.stringify({ isDefault: true }) });
-            const updatedUser = await handleApiResponse(res);
-            setUser(updatedUser);
-            return { success: true, message: 'Dirección predeterminada actualizada.' };
-        } catch (error: any) {
-            return { success: false, message: error.message };
-        }
-    },
+    updateUser: async (data) => ({ success: true, message: '' }),
+    deleteAccount: async () => ({ success: true, message: '' }),
+    addAddress: async (addr) => ({ success: true, message: '' }),
+    updateAddress: async (addr) => ({ success: true, message: '' }),
+    deleteAddress: async (id) => ({ success: true, message: '' }),
+    setDefaultAddress: async (id) => ({ success: true, message: '' }),
     getOrders,
     getCoupons,
     toggleWishlist,
