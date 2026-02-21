@@ -41,9 +41,9 @@ export function ShippingDateSelector() {
         shippingZones.forEach(zone => {
             if (!uniqueLocalities.has(zone.locality)) {
                 uniqueLocalities.set(zone.locality, {
-                    postalCode: zone.postal_code,
+                    postalCode: zone.postalCode,
                     locality: zone.locality,
-                    shippingCost: zone.shipping_cost,
+                    shippingCost: zone.shippingCost,
                 });
             }
         });
@@ -112,7 +112,7 @@ export function ShippingDateSelector() {
                                     <SelectItem key="loading-city" value="loading" disabled>Cargando...</SelectItem>
                                 ) : (
                                     localities.map(zone => (
-                                        <SelectItem key={zone.postalCode} value={zone.locality}>
+                                        <SelectItem key={zone.postalCode || zone.locality} value={zone.locality}>
                                             {zone.locality}
                                         </SelectItem>
                                     ))
