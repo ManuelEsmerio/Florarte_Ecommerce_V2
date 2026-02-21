@@ -1,7 +1,4 @@
-
-
 // src/app/admin/layout.tsx
-
 'use client';
 
 import {
@@ -64,7 +61,7 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { ProductProvider } from '@/context/ProductContext';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-
+import { Isotype } from '@/components/icons/Isotype';
 
 function PageLoader() {
   const pathname = usePathname();
@@ -100,7 +97,6 @@ function PageLoader() {
     />
   );
 }
-
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -155,188 +151,186 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
       },
   ]
 
-  const allAdminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
-  
-  const adminLinks = allAdminLinks.filter(link => link.href !== pathname);
+  const adminLinks = [{ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }];
 
   return (
-      <>
-          <div className='flex min-h-screen bg-background text-foreground'>
-            <Sidebar>
-              <SidebarHeader>
-                 <div className="flex flex-col items-center p-4 text-center">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Avatar className={cn(
-                          "mb-2 h-16 w-16 cursor-pointer transition-all duration-300",
-                          sidebarState === 'collapsed' && "h-10 w-10 mb-0"
-                      )}>
-                        <AvatarImage src={user.profilePic} />
-                        <AvatarFallback>
-                          {user.name.charAt(0).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>
-                        Hola, {user.name.split(' ')[0]}
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      {adminLinks.map((link) => (
-                        <DropdownMenuItem key={link.href} asChild>
-                          <Link href={link.href}>
-                            <link.icon className="mr-2 h-4 w-4" />
-                            <span>{link.label}</span>
-                          </Link>
-                        </DropdownMenuItem>
-                      ))}
-                      <DropdownMenuItem
-                        onClick={logout}
-                        className="text-destructive focus:bg-destructive focus:text-destructive-foreground"
-                      >
-                        <LogOut className="mr-2 h-4 w-4" />
-                        <span>Cerrar Sesión</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                   <div className={cn(
-                      "transition-opacity duration-200",
-                      sidebarState === 'collapsed' && "opacity-0 h-0 invisible"
-                   )}>
-                    <span className="text-base font-semibold">{user.name}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {user.email}
-                    </span>
+      <div className='flex min-h-screen bg-white dark:bg-zinc-950 text-foreground transition-colors duration-500'>
+        <Sidebar className="border-r-border/50">
+          <SidebarHeader className="p-6">
+             <div className="flex flex-col items-center text-center">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <div className="relative group cursor-pointer mb-4">
+                    <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full scale-75 opacity-0 group-hover:opacity-100 transition-all duration-500" />
+                    <Avatar className={cn(
+                        "h-20 w-20 border-4 border-background shadow-lg transition-all duration-500 group-hover:scale-105 relative",
+                        sidebarState === 'collapsed' && "h-10 w-10 border-2"
+                    )}>
+                      <AvatarImage src={user.profilePic || undefined} />
+                      <AvatarFallback className="bg-primary text-white font-bold text-2xl">
+                        {user.name.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
                   </div>
-                </div>
-                <SidebarSeparator />
-              </SidebarHeader>
-              <SidebarContent>
-                <SidebarMenu>
-                  {menuItems.map((item) => (
-                    <SidebarMenuItem key={item.label}>
-                      <SidebarMenuButton
-                        isActive={pathname === item.href}
-                        asChild
-                        tooltip={item.label}
-                      >
-                        <Link href={item.href}>
-                          <item.icon className="h-5 w-5" />
-                          <span className="data-[state=collapsed]:hidden">{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                   <SidebarSeparator />
-                   {advancedMenuItems.map((item) => 
-                     <SidebarSubMenu key={item.label} >
-                        <SidebarSubMenuTrigger tooltip={item.label}>
-                            <item.icon className="h-5 w-5" />
-                            <span className="data-[state=collapsed]:hidden">{item.label}</span>
-                            <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-200 data-[state=collapsed]:hidden data-[state=open]:rotate-180" />
-                        </SidebarSubMenuTrigger>
-                        <SidebarSubMenuContent>
-                            {item.subItems.map(subItem => (
-                                <SidebarMenuItem key={subItem.href}>
-                                     <SidebarMenuButton isActive={pathname === subItem.href} asChild>
-                                        <Link href={subItem.href}>
-                                            <subItem.icon className="mr-2 h-4 w-4" />
-                                            {subItem.label}
-                                        </Link>
-                                     </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            ))}
-                        </SidebarSubMenuContent>
-                    </SidebarSubMenu>
-                   )}
-                </SidebarMenu>
-              </SidebarContent>
-              <SidebarFooter>
-                <SidebarSeparator />
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      tooltip="Ver Tienda"
-                    >
-                      <Link href="/">
-                        <Home />
-                        <span className="data-[state=collapsed]:hidden">Ver Tienda</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      onClick={logout}
-                      tooltip="Cerrar Sesión"
-                      className="bg-destructive/90 text-destructive-foreground hover:bg-destructive hover:text-secondary"
-                    >
-                      <LogOut />
-                      <span className="data-[state=collapsed]:hidden">Cerrar Sesión</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarFooter>
-            </Sidebar>
-            <div className="flex w-full flex-col">
-              <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                <SidebarTrigger className="sm:hidden" />
-                <div className="hidden items-center gap-2 md:flex">
-                  <SidebarTrigger />
-                  <h1 className="font-headline text-xl font-bold">
-                    Florarte Admin
-                  </h1>
-                </div>
-
-                <div className="ml-auto flex items-center gap-2 md:gap-4">
-                  <ThemeCustomizer />
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="relative">
-                        <Avatar className="h-8 w-8">
-                          <AvatarImage src={user.profilePic} />
-                          <AvatarFallback>
-                            {user.name.charAt(0).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>
-                        Hola, {user.name.split(' ')[0]}
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      {adminLinks.map(link => (
-                         <DropdownMenuItem key={link.href} asChild>
-                            <Link href={link.href}>
-                            <link.icon className="mr-2 h-4 w-4" />
-                            <span>{link.label}</span>
-                            </Link>
-                        </DropdownMenuItem>
-                      ))}
-                      <DropdownMenuItem
-                        onClick={logout}
-                        className="text-destructive focus:bg-destructive focus:text-destructive-foreground"
-                      >
-                        <LogOut className="mr-2 h-4 w-4" />
-                        <span>Cerrar Sesión</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </header>
-              <main className="flex-1 overflow-auto bg-background">{children}</main>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="rounded-2xl border-none shadow-2xl p-2 min-w-[200px]">
+                  <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-3 py-2">
+                    Administrador
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-muted/50" />
+                  <DropdownMenuItem className="rounded-xl my-1 py-2 font-medium" asChild>
+                    <Link href="/admin/profile">
+                      <UserIcon className="mr-2 h-4 w-4" />
+                      <span>Mi Perfil</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={logout}
+                    className="rounded-xl my-1 py-2 font-medium text-destructive focus:bg-destructive focus:text-white"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Cerrar Sesión</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+               <div className={cn(
+                  "transition-all duration-300 transform",
+                  sidebarState === 'collapsed' ? "opacity-0 h-0 scale-90 pointer-events-none" : "opacity-100 h-auto scale-100"
+               )}>
+                <span className="text-lg font-bold font-headline block leading-tight">{user.name}</span>
+                <span className="block text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
+                  {user.email}
+                </span>
+              </div>
             </div>
-          </div>
-      </>
+          </SidebarHeader>
+          <SidebarSeparator className="bg-border/30 mx-4" />
+          <SidebarContent className="px-4">
+            <SidebarMenu>
+              {menuItems.map((item) => (
+                <SidebarMenuItem key={item.label}>
+                  <SidebarMenuButton
+                    isActive={pathname === item.href}
+                    asChild
+                    tooltip={item.label}
+                    className={cn(
+                        "rounded-xl transition-all duration-300 font-bold text-xs uppercase tracking-widest h-11 px-4",
+                        pathname === item.href ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-slate-500 hover:text-primary hover:bg-primary/5"
+                    )}
+                  >
+                    <Link href={item.href}>
+                      <item.icon className={cn("h-4 w-4", pathname === item.href ? "text-white" : "text-slate-400")} />
+                      <span className="data-[state=collapsed]:hidden">{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+               <SidebarSeparator className="my-4 bg-border/30" />
+               {advancedMenuItems.map((item) => 
+                 <SidebarSubMenu key={item.label}>
+                    <SidebarSubMenuTrigger 
+                        tooltip={item.label}
+                        className="rounded-xl transition-all duration-300 font-bold text-xs uppercase tracking-widest h-11 px-4 text-slate-500 hover:text-primary hover:bg-primary/5"
+                    >
+                        <item.icon className="h-4 w-4 text-slate-400" />
+                        <span className="data-[state=collapsed]:hidden">{item.label}</span>
+                        <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-300 data-[state=collapsed]:hidden data-[state=open]:rotate-180" />
+                    </SidebarSubMenuTrigger>
+                    <SidebarSubMenuContent>
+                        {item.subItems.map(subItem => (
+                            <SidebarMenuItem key={subItem.href}>
+                                 <SidebarMenuButton 
+                                    isActive={pathname === subItem.href} 
+                                    asChild
+                                    className={cn(
+                                        "rounded-xl transition-all duration-300 font-bold text-[10px] uppercase tracking-widest h-10 px-4",
+                                        pathname === subItem.href ? "bg-slate-900 text-white shadow-lg" : "text-slate-400 hover:text-primary"
+                                    )}
+                                 >
+                                    <Link href={subItem.href}>
+                                        <subItem.icon className="mr-2 h-3.5 w-3.5" />
+                                        {subItem.label}
+                                    </Link>
+                                 </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        ))}
+                    </SidebarSubMenuContent>
+                </SidebarSubMenu>
+               )}
+            </SidebarMenu>
+          </SidebarContent>
+          <SidebarFooter className="p-4">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip="Ver Tienda"
+                  className="rounded-xl h-12 px-4 font-bold text-xs uppercase tracking-widest border border-border/50 hover:bg-slate-50"
+                >
+                  <Link href="/">
+                    <Home className="h-4 w-4 text-slate-400" />
+                    <span className="data-[state=collapsed]:hidden">Ver Tienda</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
+        </Sidebar>
+
+        <div className="flex w-full flex-col">
+          <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b border-border/50 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl px-6">
+            <SidebarTrigger className="h-10 w-10 rounded-full hover:bg-slate-100" />
+            <div className="hidden md:flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/20">
+                <Isotype className="h-6 w-6 brightness-0 invert" />
+              </div>
+              <h1 className="font-headline text-2xl font-bold tracking-tight">
+                Florarte <span className="text-primary italic">Admin</span>
+              </h1>
+            </div>
+
+            <div className="ml-auto flex items-center gap-4">
+              <ThemeCustomizer />
+              <div className="h-8 w-px bg-border/50 hidden sm:block" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full relative group">
+                    <div className="absolute inset-0 bg-primary/10 rounded-full scale-0 group-hover:scale-100 transition-transform" />
+                    <Avatar className="h-8 w-8 relative border border-border/50">
+                      <AvatarImage src={user.profilePic || undefined} />
+                      <AvatarFallback className="bg-primary/5 text-primary text-[10px] font-bold">
+                        {user.name.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="rounded-2xl border-none shadow-2xl p-2 min-w-[200px]">
+                  <DropdownMenuLabel className="font-bold text-sm px-3 py-2">
+                    Hola, {user.name.split(' ')[0]}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-muted/50" />
+                  <DropdownMenuItem className="rounded-xl font-medium" asChild>
+                    <Link href="/admin/profile">
+                        <UserIcon className="mr-2 h-4 w-4" /> Perfil
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={logout}
+                    className="rounded-xl font-medium text-destructive focus:bg-destructive focus:text-white"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" /> Cerrar Sesión
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
+          <main className="flex-1 overflow-auto">{children}</main>
+        </div>
+      </div>
   );
 }
 
-const AdminLayout = ({
-  children,
-}: {
-  children: React.ReactNode;
-}) => {
+const AdminLayout = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const savedTheme = localStorage.getItem('admin-color-theme') || 'theme-default';
     document.body.className.split(' ').forEach(c => {
