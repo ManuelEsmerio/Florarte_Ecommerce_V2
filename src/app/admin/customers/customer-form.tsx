@@ -30,7 +30,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Eye, EyeOff, UserCircle, KeyRound, Dices, ArrowRight, X, ChevronDown, CheckCircle, User, Mail, ShieldCheck, AssignmentInd, ArrowBack } from 'lucide-react';
+import { 
+  Eye, 
+  EyeOff, 
+  UserCircle, 
+  KeyRound, 
+  Dices, 
+  ArrowRight, 
+  X, 
+  ChevronDown, 
+  CheckCircle, 
+  User, 
+  Mail, 
+  ShieldCheck, 
+  AssignmentInd,
+  Lock
+} from 'lucide-react';
 import type { User as UserType } from '@/lib/definitions';
 import { Stepper } from '@/components/ui/stepper';
 import { cn } from '@/lib/utils';
@@ -62,25 +77,20 @@ const customerSchema = z.object({
 
 type FormValues = z.infer<typeof customerSchema>;
 
-interface CustomerFormProps {
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-  onSave: (data: any) => void;
-  user: UserType | null;
-  isSaving: boolean;
-}
-
-const CustomProgressHeader = ({ activeStep, totalSteps }: { activeStep: number, totalSteps: number }) => {
+const CustomProgressHeader = ({ activeStep, totalSteps, title }: { activeStep: number, totalSteps: number, title: string }) => {
     const progress = ((activeStep + 1) / totalSteps) * 100;
     return (
-        <div className="px-8 pt-8 pb-6 border-b border-border/50 dark:border-[#2d2427]">
-            <div className="flex justify-between items-center mb-4">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-primary font-bold">Paso {activeStep + 1} de {totalSteps}</span>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{progress}% Completado</span>
+        <div className="p-8 border-b border-border/50 dark:border-white/5">
+            <div className="flex justify-between items-end mb-4">
+                <div>
+                    <span className="text-primary text-[10px] md:text-xs font-bold uppercase tracking-widest">Paso 0{activeStep + 1} de 0{totalSteps}</span>
+                    <h2 className="text-xl md:text-2xl font-bold text-foreground mt-1 font-headline">{title}</h2>
+                </div>
+                <span className="text-muted-foreground text-xs md:text-sm font-medium">Completado: {Math.round(progress)}%</span>
             </div>
-            <div className="w-full bg-muted dark:bg-[#2d2427] h-1.5 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-primary/10 rounded-full overflow-hidden">
                 <div 
-                    className="bg-primary h-full rounded-full transition-all duration-500 ease-in-out shadow-[0_0_10px_rgba(244,37,106,0.5)]" 
+                    className="h-full bg-primary transition-all duration-500 ease-in-out shadow-[0_0_10px_rgba(244,37,106,0.5)]" 
                     style={{ width: `${progress}%` }}
                 />
             </div>
@@ -93,20 +103,20 @@ const Step1_Info = () => {
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
             <div className="mb-10 text-center">
-                <h1 className="font-headline text-4xl md:text-5xl mb-3 text-foreground tracking-tight">Información Básica</h1>
-                <p className="text-muted-foreground font-medium text-sm md:text-base px-4">Ingrese la información esencial para el perfil del usuario.</p>
+                <h1 className="serif-title text-3xl md:text-5xl mb-3 text-foreground tracking-tight font-headline">Información Básica</h1>
+                <p className="text-muted-foreground font-medium text-sm px-4 leading-relaxed">Ingrese la información esencial para el perfil del usuario.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="col-span-full">
                     <FormField control={control} name="name" render={({ field }) => (
-                        <FormItem className="space-y-2.5">
+                        <FormItem className="space-y-2">
                             <FormLabel className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-5">Nombre Completo</FormLabel>
                             <FormControl>
                                 <Input 
                                     placeholder="Ej. Alejandro Valenzuela" 
                                     {...field} 
-                                    className="w-full h-14 md:h-16 bg-muted/30 dark:bg-[#0a0a0a]/50 border-border/50 dark:border-[#2d2427] rounded-full px-8 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
+                                    className="w-full h-14 md:h-16 bg-muted/30 dark:bg-black/30 border-border/50 dark:border-white/5 rounded-full px-8 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
                                 />
                             </FormControl>
                             <FormMessage className="ml-5" />
@@ -115,14 +125,14 @@ const Step1_Info = () => {
                 </div>
 
                 <FormField control={control} name="email" render={({ field }) => (
-                    <FormItem className="space-y-2.5">
+                    <FormItem className="space-y-2">
                         <FormLabel className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-5">Correo Electrónico</FormLabel>
                         <FormControl>
                             <Input 
                                 type="email" 
                                 placeholder="correo@florarte.com" 
                                 {...field} 
-                                className="w-full h-14 md:h-16 bg-muted/30 dark:bg-[#0a0a0a]/50 border-border/50 dark:border-[#2d2427] rounded-full px-8 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
+                                className="w-full h-14 md:h-16 bg-muted/30 dark:bg-black/30 border-border/50 dark:border-white/5 rounded-full px-8 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
                             />
                         </FormControl>
                         <FormMessage className="ml-5" />
@@ -130,14 +140,14 @@ const Step1_Info = () => {
                 )} />
 
                 <FormField control={control} name="phone" render={({ field }) => (
-                    <FormItem className="space-y-2.5">
+                    <FormItem className="space-y-2">
                         <FormLabel className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-5">Teléfono</FormLabel>
                         <FormControl>
                             <Input 
                                 type="tel" 
-                                placeholder="+52 33 0000 0000" 
+                                placeholder="+52 000 000 0000" 
                                 {...field} 
-                                className="w-full h-14 md:h-16 bg-muted/30 dark:bg-[#0a0a0a]/50 border-border/50 dark:border-[#2d2427] rounded-full px-8 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
+                                className="w-full h-14 md:h-16 bg-muted/30 dark:bg-black/30 border-border/50 dark:border-white/5 rounded-full px-8 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
                             />
                         </FormControl>
                         <FormMessage className="ml-5" />
@@ -146,15 +156,15 @@ const Step1_Info = () => {
 
                 <div className="col-span-full">
                     <FormField control={control} name="role" render={({ field }) => (
-                        <FormItem className="space-y-2.5">
+                        <FormItem className="space-y-2">
                             <FormLabel className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-5">Rol del Usuario</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl>
-                                    <SelectTrigger className="w-full h-14 md:h-16 bg-muted/30 dark:bg-[#0a0a0a]/50 border-border/50 dark:border-[#2d2427] rounded-full px-8 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none">
+                                    <SelectTrigger className="w-full h-14 md:h-16 bg-muted/30 dark:bg-black/30 border-border/50 dark:border-white/5 rounded-full px-8 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none">
                                         <SelectValue placeholder="Seleccionar rol administrativo..." />
                                     </SelectTrigger>
                                 </FormControl>
-                                <SelectContent className="rounded-2xl border-none shadow-2xl p-2">
+                                <SelectContent className="rounded-[1.5rem] border-none shadow-2xl p-2 bg-background">
                                     <SelectItem value="admin" className="rounded-xl py-3 font-medium">Administrador General</SelectItem>
                                     <SelectItem value="delivery" className="rounded-xl py-3 font-medium">Repartidor Especializado</SelectItem>
                                     <SelectItem value="customer" className="rounded-xl py-3 font-medium">Cliente Premium</SelectItem>
@@ -182,19 +192,19 @@ const Step2_Security = ({ isEditing, setStep }: { isEditing: boolean, setStep: (
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
             <div className="mb-10 text-center">
-                <h1 className="font-headline text-4xl md:text-5xl mb-3 text-foreground tracking-tight">Seguridad y Confirmación</h1>
-                <p className="text-muted-foreground font-medium text-sm md:text-base px-4">Establezca las credenciales de acceso y revise el resumen.</p>
+                <h1 className="serif-title text-3xl md:text-5xl mb-3 text-foreground tracking-tight font-headline">Seguridad y Confirmación</h1>
+                <p className="text-muted-foreground font-medium text-sm px-4 leading-relaxed">Establezca las credenciales de acceso y revise el resumen.</p>
             </div>
 
             <section className="space-y-6">
                 <div className="flex items-center gap-2 text-primary px-4">
-                    <KeyRound className="w-5 h-5" />
+                    <Lock className="w-5 h-5" />
                     <h3 className="font-bold text-lg text-foreground">Credenciales de Acceso</h3>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FormField control={control} name="password" render={({ field }) => (
-                        <FormItem className="space-y-2.5">
+                        <FormItem className="space-y-2">
                             <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-5">Nueva Contraseña</FormLabel>
                             <div className="relative group">
                                 <FormControl>
@@ -202,7 +212,7 @@ const Step2_Security = ({ isEditing, setStep }: { isEditing: boolean, setStep: (
                                         type={showPassword ? 'text' : 'password'} 
                                         placeholder="••••••••"
                                         {...field} 
-                                        className="w-full h-14 md:h-16 bg-muted/30 dark:bg-[#0a0a0a]/50 border-border/50 dark:border-[#2d2427] rounded-full px-8 pr-20 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
+                                        className="w-full h-14 md:h-16 bg-muted/30 dark:bg-black/30 border-border/50 dark:border-white/5 rounded-full px-8 pr-24 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
                                     />
                                 </FormControl>
                                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -233,11 +243,11 @@ const Step2_Security = ({ isEditing, setStep }: { isEditing: boolean, setStep: (
                 </div>
             </section>
 
-            <section className="bg-primary/5 dark:bg-primary/5 rounded-[2rem] border border-primary/10 p-6 md:p-8 space-y-6">
+            <section className="bg-primary/5 dark:bg-primary/5 rounded-[1.5rem] border border-primary/10 p-6 md:p-8 space-y-6">
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3 text-primary">
-                        <User className="w-5 h-5" />
-                        <h3 className="font-bold text-foreground">Resumen de Datos</h3>
+                    <div className="flex items-center gap-2 text-primary">
+                        <AssignmentInd className="w-5 h-5" />
+                        <h3 className="font-bold text-foreground">Resumen de Datos (Paso 1)</h3>
                     </div>
                     <button 
                         type="button"
@@ -250,15 +260,15 @@ const Step2_Security = ({ isEditing, setStep }: { isEditing: boolean, setStep: (
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                     <div className="space-y-1.5">
-                        <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-[0.2em]">Nombre Completo</p>
+                        <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Nombre Completo</p>
                         <p className="text-sm text-foreground font-bold truncate">{watchedValues.name || 'No especificado'}</p>
                     </div>
                     <div className="space-y-1.5">
-                        <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-[0.2em]">Correo Electrónico</p>
+                        <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Correo Electrónico</p>
                         <p className="text-sm text-foreground font-bold truncate">{watchedValues.email || 'No especificado'}</p>
                     </div>
                     <div className="space-y-1.5">
-                        <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-[0.2em]">Rol Asignado</p>
+                        <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Rol Asignado</p>
                         <div className="flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(244,37,106,0.5)]"></span>
                             <p className="text-sm text-foreground font-bold capitalize">{watchedValues.role}</p>
@@ -322,8 +332,8 @@ export function CustomerForm({
   };
   
   const steps = [
-    { label: "Información" },
-    { label: "Seguridad" }
+    { label: "Información Básica" },
+    { label: "Seguridad y Confirmación" }
   ];
 
   return (
@@ -331,18 +341,21 @@ export function CustomerForm({
         if (!open && isSaving) return;
         onOpenChange(open);
     }}>
-      <DialogContent className="w-[95vw] sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-background dark:bg-[#1a1a1a] flex flex-col max-h-[95vh] font-sans">
-        {/* Decorative Background Glows */}
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px] pointer-events-none -z-10"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px] pointer-events-none -z-10"></div>
-
+      <DialogContent 
+        className="w-[95vw] sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-xl bg-background dark:bg-[#1a1a1a] flex flex-col max-h-[95vh] font-sans"
+        hideCloseButton={true}
+      >
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden relative z-10">
                 <Stepper initialStep={0} steps={steps}>
                 {({ activeStep, isFirstStep, isLastStep, nextStep, prevStep, setStep }) => (
                     <div className="flex flex-col h-full overflow-hidden">
                         
-                        <CustomProgressHeader activeStep={activeStep} totalSteps={steps.length} />
+                        <CustomProgressHeader 
+                            activeStep={activeStep} 
+                            totalSteps={steps.length} 
+                            title={steps[activeStep].label}
+                        />
 
                         <div className="flex-1 overflow-y-auto px-6 md:px-12 py-10 min-h-0 custom-scrollbar">
                             <Stepper.Step index={0}>
@@ -353,30 +366,29 @@ export function CustomerForm({
                             </Stepper.Step>
                         </div>
 
-                        <DialogFooter className="px-8 md:px-12 py-8 bg-muted/20 dark:bg-black/20 border-t border-border/50 dark:border-[#2d2427] shrink-0 flex flex-col gap-4 sm:flex-row sm:justify-between items-center mt-auto">
-                            <button 
-                                type="button" 
-                                variant="ghost" 
-                                onClick={() => onOpenChange(false)} 
-                                disabled={isSaving} 
-                                className="w-full sm:w-auto px-8 py-3 text-sm font-bold text-muted-foreground hover:text-foreground transition-all order-2 sm:order-1"
-                            >
-                                Cancelar
-                            </button>
+                        <DialogFooter className="px-8 md:px-12 py-8 bg-muted/20 dark:bg-black/20 border-t border-border/50 dark:border-white/5 shrink-0 flex flex-col gap-4 sm:flex-row sm:justify-between items-center mt-auto">
+                            {isFirstStep ? (
+                                <button 
+                                    type="button" 
+                                    onClick={() => onOpenChange(false)} 
+                                    disabled={isSaving} 
+                                    className="w-full sm:w-auto px-8 py-3 text-sm font-bold text-muted-foreground hover:text-foreground transition-all order-2 sm:order-1"
+                                >
+                                    Cancelar
+                                </button>
+                            ) : (
+                                <button 
+                                    type="button" 
+                                    onClick={prevStep} 
+                                    disabled={isSaving} 
+                                    className="flex items-center justify-center gap-2 text-muted-foreground hover:text-foreground transition-all group font-bold text-sm px-4 order-2 sm:order-1"
+                                >
+                                    <ArrowBack className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+                                    <span>Volver al paso anterior</span>
+                                </button>
+                            )}
                             
                             <div className='flex flex-col sm:flex-row gap-4 w-full sm:w-auto order-1 sm:order-2'>
-                                {!isFirstStep && (
-                                    <button 
-                                        type="button" 
-                                        onClick={prevStep} 
-                                        disabled={isSaving} 
-                                        className="flex items-center justify-center gap-2 text-muted-foreground hover:text-foreground transition-all group font-bold text-sm px-4"
-                                    >
-                                        <ArrowBack className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
-                                        Atrás
-                                    </button>
-                                )}
-                                
                                 <Button
                                     type="button"
                                     loading={isSaving && isLastStep}
@@ -395,11 +407,19 @@ export function CustomerForm({
                                             }
                                         }
                                     }}
-                                    className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold shadow-lg shadow-primary/25 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95 flex items-center justify-center gap-3 border-none group"
+                                    className="w-full sm:w-auto h-14 md:h-16 px-10 rounded-full font-bold shadow-lg shadow-primary/25 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95 flex items-center justify-center gap-2 border-none group"
                                 >
-                                    {isLastStep ? (isSaving ? 'Guardando...' : 'Crear Usuario') : 'Siguiente'}
-                                    {!isLastStep && <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />}
-                                    {isLastStep && !isSaving && <CheckCircle className="w-5 h-5" />}
+                                    {isLastStep ? (
+                                        <>
+                                            <PlusCircle className="w-5 h-5" />
+                                            {isSaving ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Crear Usuario')}
+                                        </>
+                                    ) : (
+                                        <>
+                                            Siguiente
+                                            <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                                        </>
+                                    )}
                                 </Button>
                             </div>
                         </DialogFooter>
