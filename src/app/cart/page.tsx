@@ -167,6 +167,7 @@ export default function CartPage() {
   }
 
   const formatDateLabel = (dateString?: string | null): string => {
+    if (!isClient) return 'Cargando...';
     if (!dateString || dateString.includes('No especificada')) return 'Selecciona una fecha';
     try {
       const safeDate = new Date(dateString.replace(/-/g, '/'));
@@ -221,7 +222,17 @@ export default function CartPage() {
     return finalTotal < 0 ? 0 : finalTotal;
   }, [subtotal, shippingCost, discountAmount]);
 
-  if (!isClient) return null;
+  if (!isClient) return (
+    <div className="flex min-h-screen flex-col bg-background font-sans">
+      <Header />
+      <main className="flex-grow bg-secondary/20">
+        <div className="container mx-auto px-4 md:px-6 py-6 md:py-12 max-w-5xl w-full pb-32">
+            <CartPageSkeleton />
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans">

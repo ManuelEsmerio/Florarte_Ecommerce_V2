@@ -35,6 +35,7 @@ export function DeliveryDateTimeModal({
   currentTimeSlot,
   onSave,
 }: DeliveryDateTimeModalProps) {
+  const [mounted, setMounted] = useState(false);
   const form = useForm<ModalFormValues>({
     resolver: zodResolver(modalSchema),
     defaultValues: {
@@ -51,6 +52,7 @@ export function DeliveryDateTimeModal({
   const maxDate = useMemo(() => addDays(today, 14), [today]);
 
   useEffect(() => {
+    setMounted(true);
     if (isOpen) {
         const initialDate = currentDate ? parseISO(currentDate) : undefined;
         if (initialDate && isValid(initialDate)) {
@@ -84,9 +86,9 @@ export function DeliveryDateTimeModal({
   };
 
   const formattedSelectedDate = useMemo(() => {
-    if (!watchedDate) return 'No seleccionada';
+    if (!mounted || !watchedDate) return 'No seleccionada';
     return format(watchedDate, "EEEE, d 'de' MMMM", { locale: es });
-  }, [watchedDate]);
+  }, [watchedDate, mounted]);
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>

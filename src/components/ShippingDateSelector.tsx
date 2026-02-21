@@ -29,8 +29,10 @@ export function ShippingDateSelector() {
     
     const [city, setCity] = useState<string>('');
     const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
+    const [mounted, setMounted] = useState(false);
     
     useEffect(() => {
+        setMounted(true);
         setCity(selectedCity?.locality || '');
     }, [selectedCity]);
 
@@ -74,6 +76,7 @@ export function ShippingDateSelector() {
     };
 
     const formattedDate = useMemo(() => {
+        if (!mounted) return 'Cargando fecha...';
         if (!deliveryDate || deliveryDate.includes('No especificada')) return 'Selecciona una fecha';
         try {
             const date = new Date(deliveryDate.replace(/-/g, '/'));
@@ -81,7 +84,7 @@ export function ShippingDateSelector() {
         } catch (e) {
             return deliveryDate;
         }
-    }, [deliveryDate]);
+    }, [deliveryDate, mounted]);
     
     return (
         <div className="container mx-auto px-4">

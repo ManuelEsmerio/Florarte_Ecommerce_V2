@@ -23,12 +23,14 @@ export function DeliveryDateModal({
   onSave,
 }: DeliveryDateModalProps) {
   const [date, setDate] = useState<Date | undefined>();
+  const [mounted, setMounted] = useState(false);
 
   // Definir los límites de fecha (Hoy hasta 2 semanas en el futuro)
   const today = useMemo(() => startOfToday(), []);
   const maxDate = useMemo(() => addDays(today, 14), [today]);
 
   useEffect(() => {
+    setMounted(true);
     if (isOpen) {
       if (currentDate && !currentDate.includes('No especificada')) {
         try {
@@ -55,9 +57,9 @@ export function DeliveryDateModal({
   };
 
   const formattedSelectedDate = useMemo(() => {
-    if (!date) return 'No seleccionada';
+    if (!mounted || !date) return 'No seleccionada';
     return format(date, "EEEE, d 'de' MMMM", { locale: es });
-  }, [date]);
+  }, [date, mounted]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
