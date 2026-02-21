@@ -8,27 +8,35 @@ import type { User } from '@/lib/definitions';
 export async function POST(req: NextRequest) {
   try {
     const { name, email, password } = await req.json();
-    if (!name || !email || !password) return errorHandler(new Error('Todos los campos son requeridos.'), 400);
+    if (!name || !email || !password) {
+        return errorHandler(new Error('Todos los campos son requeridos.'), 400);
+    }
 
-    if (allUsers.find(u => u.email === email)) {
+    const emailLower = email.toLowerCase();
+    if (allUsers.find(u => u.email.toLowerCase() === emailLower)) {
         return errorHandler(new Error('El correo electrónico ya está registrado.'), 409);
     }
 
-    const newUser: User = {
+    const newUser: any = {
         id: allUsers.length + 1,
         uid: uuidv4(),
         name,
-        email,
+        email: emailLower,
+        password,
         role: 'customer',
         loyalty_points: 0,
+        is_deleted: false,
         created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        addresses: [],
     };
 
-    // Esto solo añade el usuario a la lista en memoria para la sesión actual del servidor.
     allUsers.push(newUser);
     
-    // Devolvemos el nuevo usuario para que el frontend lo pueda usar para "iniciar sesión".
-    return successResponse(newUser, 201);
+    // Rematamos la contraseña antes de devolver al cliente
+    const { password: _, ...userSafe } = newUser;
+    
+    return successResponse(userSafe, 201);
     
   } catch (error) {
     return errorHandler(error, 500);

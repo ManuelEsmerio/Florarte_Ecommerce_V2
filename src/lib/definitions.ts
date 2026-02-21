@@ -11,11 +11,11 @@ export interface ApiResponse<T> {
 }
 
 /**
- * Representa la estructura de un usuario tal como se almacena en la base de datos.
+ * Representa la estructura de un usuario tal como se almacena en la base de datos local.
  */
 export type DbUser = {
   id: number;
-  firebase_uid: string;
+  uid: string;
   name: string;
   email: string;
   phone?: string | null;
@@ -23,8 +23,8 @@ export type DbUser = {
   profile_pic_url?: string | null;
   loyalty_points: number;
   is_deleted: boolean;
-  created_at: Date;
-  updated_at: Date;
+  created_at: string;
+  updated_at: string;
 };
 
 /**
@@ -47,7 +47,7 @@ export type User = {
 };
 
 export type CreateUserDTO = {
-  firebase_uid: string;
+  uid: string;
   name: string;
   email: string;
   role: 'customer' | 'admin' | 'delivery';

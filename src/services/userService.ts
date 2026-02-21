@@ -6,80 +6,75 @@ import { mapDbUserToUser, mapDbAddressToAddress } from '../mappers/userMapper';
 import type { User, CreateUserDTO, UpdateUserDTO, Address } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 import { saveProfilePicture } from './file.service';
-// import { dbWithAudit } from '@/lib/db';
-import { couponService } from './couponService';
+import { v4 as uuidv4 } from 'uuid';
 
-const dbWithAudit = async <T>(userId: number, fn: () => Promise<T>): Promise<T> => fn();
-
+/**
+ * Servicio de Usuario (Modo Demo)
+ * Gestiona todas las operaciones relacionadas con usuarios utilizando el repositorio local.
+ */
 export const userService = {
 
   async getAllUsersForAdmin(filters: { status: 'active' | 'deleted' | 'all', searchTerm: string, roles: string[], from?: string, to?: string }): Promise<User[]> {
     const dbUsers = await userRepository.findAllForAdmin(filters);
-    const users = dbUsers.map(mapDbUserToUser);
-    return users;
+    return dbUsers.map(mapDbUserToUser);
   },
 
-  async loginUser(decodedToken: any): Promise<User> {
-    const { uid } = decodedToken;
-    const dbUser = await userRepository.findByFirebaseUid(uid);
+  async loginUser(credentials: { email: string }): Promise<User> {
+    const dbUser = await userRepository.findByEmail(credentials.email);
 
     if (!dbUser || dbUser.is_deleted) {
-      throw new Error('Usuario no encontrado o inactivo en nuestra base de datos.');
+      throw new Error('Usuario no encontrado o inactivo.');
     }
 
     const user = await this.getUserById(dbUser.id);
-    if (!user) throw new Error('No se pudieron obtener los detalles completos del usuario.');
+    if (!user) throw new Error('No se pudieron obtener los detalles del usuario.');
 
     return user;
   },
 
-  async registerUser(decodedToken: any, nameFromForm?: string): Promise<User> {
-    const { uid, email, name, picture } = decodedToken;
-    if (!uid || !email) throw new Error('Token de Firebase inválido para registro.');
-
-    const existingUser = await userRepository.findByEmail(email);
+  async registerUser(data: { email: string, name: string, password?: string }): Promise<User> {
+    const existingUser = await userRepository.findByEmail(data.email);
     if (existingUser) {
-      throw new Error(`El correo ${email} ya está registrado.`);
+      throw new Error(`El correo ${data.email} ya está registrado.`);
     }
 
-    const userToCreate: CreateUserDTO = {
-      firebase_uid: uid,
-      email,
-      name: nameFromForm || name || email.split('@')[0] || 'Nuevo Usuario',
+    const userToCreate: any = {
+      uid: uuidv4(),
+      email: data.email,
+      name: data.name,
+      password: data.password || 'password123',
       role: 'customer',
       profile_pic_url: null,
+      loyalty_points: 0,
+      is_deleted: false,
     };
 
-    const newUserId = await dbWithAudit(0, () => // 0 for system/self-registration
-      userRepository.create(userToCreate)
-    );
+    const newUserId = await userRepository.create(userToCreate);
     const newUser = await userRepository.findById(newUserId);
-    if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
+    if (!newUser) throw new Error('Error al crear el usuario.');
 
     return mapDbUserToUser(newUser);
   },
 
   async createUserByAdmin(data: CreateUserDTO, creatorId: number): Promise<User> {
-    const { email, name, role, firebase_uid, profile_pic_url } = data;
-
-    const existingUser = await userRepository.findByEmail(email);
+    const existingUser = await userRepository.findByEmail(data.email);
     if (existingUser) {
-      throw new Error(`El correo ${email} ya está en uso.`);
+      throw new Error(`El correo ${data.email} ya está en uso.`);
     }
 
-    const userToCreate: CreateUserDTO = {
-      firebase_uid,
-      email,
-      name,
-      role: role || 'customer',
-      profile_pic_url: profile_pic_url || null,
+    const userToCreate: any = {
+      uid: data.uid || uuidv4(),
+      email: data.email,
+      name: data.name,
+      role: data.role || 'customer',
+      profile_pic_url: data.profile_pic_url || null,
+      loyalty_points: 0,
+      is_deleted: false,
     };
 
-    const newUserId = await dbWithAudit(creatorId, () =>
-      userRepository.create(userToCreate)
-    );
+    const newUserId = await userRepository.create(userToCreate);
     const newUser = await userRepository.findById(newUserId);
-    if (!newUser) throw new Error('Fallo crítico al crear el usuario en la base de datos.');
+    if (!newUser) throw new Error('Error al crear el usuario.');
 
     return mapDbUserToUser(newUser);
   },
@@ -88,16 +83,18 @@ export const userService = {
     const user = await userRepository.findById(userId);
     if (!user) throw new Error("Usuario no encontrado.");
 
-    const updatePayload: Partial<User> = {
+    const updatePayload: any = {
       name: data.name,
       email: data.email,
       phone: data.phone,
       role: data.role
     };
 
-    await dbWithAudit(editorId, () =>
-      userRepository.update(userId, updatePayload)
-    );
+    if (data.password) {
+        updatePayload.password = data.password;
+    }
+
+    await userRepository.update(userId, updatePayload);
     const updatedUser = await this.getUserById(userId);
     if (!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
 
@@ -127,11 +124,11 @@ export const userService = {
     if (data.email && data.email !== user.email) {
       const existing = await userRepository.findByEmail(data.email);
       if (existing && existing.id !== userId) {
-        throw new Error("El correo electrónico ya está en uso por otra cuenta.");
+        throw new Error("El correo electrónico ya está en uso.");
       }
     }
 
-    let publicProfileUrl: string | undefined = undefined;
+    let profileUrl: string | undefined = undefined;
     if (data.profilePic && data.profilePic.startsWith('data:image')) {
       const base64Data = data.profilePic.split(',')[1];
       const buffer = Buffer.from(base64Data, 'base64');
@@ -140,27 +137,21 @@ export const userService = {
         name: `profile-${userId}.webp`,
         type: 'image/webp'
       } as any as File;
-      publicProfileUrl = await saveProfilePicture(file, userId);
+      profileUrl = await saveProfilePicture(file, userId);
     }
 
-    const dataToUpdate: Partial<UpdateUserDTO & { profile_pic_url?: string }> = {
+    const dataToUpdate: any = {
       name: data.name,
       email: data.email,
       phone: data.phone,
     };
 
-    if (publicProfileUrl) {
-      dataToUpdate.profile_pic_url = publicProfileUrl;
+    if (profileUrl) {
+      dataToUpdate.profile_pic_url = profileUrl;
     }
 
-    Object.keys(dataToUpdate).forEach(key => (dataToUpdate as UpdateUserDTO)[key as keyof UpdateUserDTO] === undefined && delete (dataToUpdate as UpdateUserDTO)[key as keyof UpdateUserDTO]);
-
-    if (Object.keys(dataToUpdate).length > 0) {
-      await dbWithAudit(userId, () =>
-        userRepository.update(userId, dataToUpdate)
-      );
-    }
-
+    await userRepository.update(userId, dataToUpdate);
+    
     const updatedUser = await this.getUserById(userId);
     if (!updatedUser) throw new Error("No se pudo obtener el usuario actualizado.");
 
@@ -168,9 +159,18 @@ export const userService = {
   },
 
   async addOrUpdateAddress(userId: number, address: Partial<Address>): Promise<User> {
-    const addressData = { ...address, user_id: userId };
+    // En modo demo manejamos las direcciones directamente en el objeto del usuario en memoria
+    const user = await userRepository.findById(userId);
+    if (!user) throw new Error("Usuario no encontrado");
 
-    await dbWithAudit(userId, () => addressRepository.upsert(addressData as Address & { user_id: number }));
+    if (!user.addresses) user.addresses = [];
+
+    if (address.id && address.id > 0) {
+        user.addresses = user.addresses.map(a => a.id === address.id ? { ...a, ...address } : a);
+    } else {
+        const newAddress = { ...address, id: Date.now(), user_id: userId } as Address;
+        user.addresses.push(newAddress);
+    }
 
     const updatedUser = await this.getUserById(userId);
     if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
@@ -179,7 +179,10 @@ export const userService = {
   },
 
   async deleteAddress(userId: number, addressId: number): Promise<User> {
-    await dbWithAudit(userId, () => addressRepository.softDelete(addressId));
+    const user = await userRepository.findById(userId);
+    if (user && user.addresses) {
+        user.addresses = user.addresses.filter(a => a.id !== addressId);
+    }
 
     const updatedUser = await this.getUserById(userId);
     if (!updatedUser) throw new Error('No se pudo obtener el usuario actualizado.');
@@ -188,16 +191,7 @@ export const userService = {
   },
 
   async deleteUser(userId: number, deleterId?: number): Promise<void> {
-    const effectiveDeleterId = deleterId !== undefined ? deleterId : userId;
-    
-    const user = await userRepository.findById(userId);
-    if (!user) {
-      throw new Error("Usuario no encontrado para eliminar.");
-    }
-
-    await dbWithAudit(effectiveDeleterId, () =>
-      userRepository.softDelete(userId)
-    );
+    await userRepository.softDelete(userId);
   },
 
   async bulkDeleteUsers(userIds: number[], deleterId: number): Promise<{ deletedCount: number, errors: string[] }> {
@@ -209,38 +203,26 @@ export const userService = {
         await this.deleteUser(userId, deleterId);
         deletedCount++;
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : String(error);
-        console.error(`Error eliminando usuario ${userId}:`, errorMsg);
-        errors.push(`Usuario ID ${userId}: ${errorMsg}`);
+        errors.push(`Usuario ID ${userId}: Error`);
       }
     }
     return { deletedCount, errors };
   },
 
   async redeemLoyaltyPoints(userId: number, quantity: number): Promise<{ coupons_created: number, new_coupon_ids: number[] }> {
-    if (quantity < 1) {
-      throw new Error("La cantidad de cupones a canjear debe ser al menos 1.");
-    }
-
     const user = await userRepository.findById(userId);
-    if (!user) {
-      throw new Error("Usuario no encontrado.");
-    }
+    if (!user) throw new Error("Usuario no encontrado.");
 
     const pointsNeeded = quantity * 3000;
     if (user.loyalty_points < pointsNeeded) {
-      throw new Error("No tienes suficientes puntos para este canje.");
+      throw new Error("Puntos insuficientes.");
     }
     
-    const result = await dbWithAudit(userId, () => 
-        loyaltyRepository.redeemPoints(userId, pointsNeeded)
-    );
-
-    const newCouponIds = (result.message || '').split(',').map(Number).filter(Boolean);
-
+    user.loyalty_points -= pointsNeeded;
+    
     return {
-        coupons_created: result.coupons_created,
-        new_coupon_ids: newCouponIds
+        coupons_created: quantity,
+        new_coupon_ids: [Date.now()]
     };
   },
 };

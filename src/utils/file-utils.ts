@@ -2,9 +2,10 @@
 
 /**
  * Constructs the public URL for a file stored in the /public directory or an external URL.
- * Ensures the path is always absolute for client-side routing.
- * @param relativePath The path to the file relative to the /public directory (e.g., "images/products/123/image.webp") or a full URL.
- * @returns The publicly accessible URL path (e.g., "/images/products/123/image.webp") or an empty string.
+ * En modo demo, simplemente devuelve la ruta relativa para ser servida desde la carpeta public.
+ *
+ * @param relativePath La ruta relativa desde /public (ej. 'images/products/1/file.webp') o una URL completa.
+ * @returns La URL pública accesible (ej. '/images/products/1/file.webp').
  */
 export function getPublicUrlForPath(relativePath: string | null | undefined): string {
     if (!relativePath) {
@@ -23,6 +24,6 @@ export function getPublicUrlForPath(relativePath: string | null | undefined): st
         return pathStr;
     }
 
-    // Si no comienza con una barra, la añadimos.
+    // Si no comienza con una barra, la añadimos para que sea relativa a la raíz del sitio.
     return `/${pathStr}`;
 }

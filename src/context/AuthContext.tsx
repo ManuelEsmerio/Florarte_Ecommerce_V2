@@ -1,7 +1,7 @@
 // src/context/AuthContext.tsx
 'use client';
 
-import { createContext, useContext, useState, ReactNode, useEffect, useCallback, useRef } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Order, Product, Address, ShippingZone, Coupon, User } from '@/lib/definitions';
@@ -68,26 +68,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchUserData = useCallback(async (): Promise<void> => {
     const loggedInUser = authService.getCurrentUser();
     setUser(loggedInUser);
-    if (loggedInUser) {
-      try {
-        const [wishlistRes, shippingRes] = await Promise.all([
-          apiFetch("/api/wishlist"),
-          apiFetch("/api/shipping"),
-        ]);
-        const wishlistData = await handleApiResponse(wishlistRes, { wishlistItems: [] });
-        const shipping = await handleApiResponse(shippingRes, []);
-        setWishlist(wishlistData.wishlistItems || []);
-        setShippingZones(shipping);
-      } catch (error) {
-        console.error("Error fetching initial user data", error);
-      }
-    } else {
-      setWishlist([]);
-      try {
+    
+    try {
         const shippingRes = await apiFetch("/api/shipping");
         const shipping = await handleApiResponse(shippingRes, []);
         setShippingZones(shipping);
-      } catch(e) {}
+
+        if (loggedInUser) {
+            const wishlistRes = await apiFetch("/api/wishlist");
+            const wishlistData = await handleApiResponse(wishlistRes, { wishlistItems: [] });
+            setWishlist(wishlistData.wishlistItems || []);
+        } else {
+            setWishlist([]);
+        }
+    } catch (error) {
+        console.error("Error fetching initial user data", error);
     }
   }, [apiFetch]);
 
@@ -156,10 +151,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const toggleWishlist = useCallback(async (productId: number, product: Product): Promise<ToggleWishlistResult> => {
     if (!user) {
-      toast({ title: 'Inicia sesión para guardar tus favoritos', variant: 'destructive', action: <ToastAction altText="Login" asChild><Link href="/login?redirect=/wishlist">Login</Link></ToastAction> });
+      toast({ 
+        title: 'Inicia sesión', 
+        description: 'Debes tener una cuenta para guardar favoritos.', 
+        variant: 'info', 
+        action: <ToastAction altText="Login" asChild><Link href="/login?redirect=/wishlist">Login</Link></ToastAction> 
+      });
       return { success: false };
     }
-    // Lógica simulada de wishlist
+    
     const isCurrentlyInWishlist = wishlist.some(item => item.id === productId);
     const newWishlist = isCurrentlyInWishlist
       ? wishlist.filter(item => item.id !== productId)
@@ -171,8 +171,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, wishlist, toast]);
 
   const changePassword = async (newPassword: string): Promise<AuthResult> => {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    return { success: true, message: 'Contraseña actualizada (simulado)' };
+    try {
+        const res = await apiFetch('/api/users/change-password', {
+            method: 'POST',
+            body: JSON.stringify({ newPassword })
+        });
+        return await handleApiResponse(res);
+    } catch (error: any) {
+        return { success: false, message: error.message };
+    }
   };
 
   const contextValue: AuthContextType = {
@@ -187,57 +194,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register,
     changePassword,
     updateUser: async (data) => {
-        if (user) {
-            const updatedUser = { ...user, ...data };
+        try {
+            const res = await apiFetch('/api/users/profile', {
+                method: 'PUT',
+                body: JSON.stringify(data)
+            });
+            const updatedUser = await handleApiResponse(res);
             setUser(updatedUser);
-            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
-            return { success: true, message: 'Perfil actualizado (simulado)' };
+            if (typeof window !== 'undefined') {
+                localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
+            }
+            return { success: true, message: 'Perfil actualizado.' };
+        } catch (error: any) {
+            return { success: false, message: error.message };
         }
-        return { success: false, message: 'Usuario no autenticado' };
     },
-    deleteAccount: async () => { logout(); return { success: true, message: 'Eliminado (simulado)'}; },
-    addAddress: async (address) => {
-        if (user) {
-            const newAddress = { ...address, id: Date.now() };
-            const updatedUser = { ...user, addresses: [...(user.addresses || []), newAddress] };
-            setUser(updatedUser);
-            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
-            return { success: true, message: 'Dirección agregada (simulada)', data: updatedUser };
+    deleteAccount: async () => {
+        try {
+            await apiFetch('/api/users/profile', { method: 'DELETE' });
+            logout();
+            return { success: true, message: 'Cuenta eliminada.'};
+        } catch (error: any) {
+            return { success: false, message: error.message };
         }
-        return { success: false, message: 'Usuario no autenticado' };
+    },
+    addAddress: async (address) => {
+        try {
+            const res = await apiFetch('/api/users/addresses', { method: 'POST', body: JSON.stringify(address) });
+            const updatedUser = await handleApiResponse(res);
+            setUser(updatedUser);
+            return { success: true, message: 'Dirección agregada.', data: updatedUser };
+        } catch (error: any) {
+            return { success: false, message: error.message };
+        }
     },
     updateAddress: async (address) => {
-        if (user && user.addresses) {
-            const updatedAddresses = user.addresses.map(a => a.id === address.id ? address : a);
-            const updatedUser = { ...user, addresses: updatedAddresses };
+        try {
+            const res = await apiFetch(`/api/users/addresses/${address.id}`, { method: 'PUT', body: JSON.stringify(address) });
+            const updatedUser = await handleApiResponse(res);
             setUser(updatedUser);
-            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
-            return { success: true, message: 'Dirección actualizada (simulada)', data: updatedUser };
+            return { success: true, message: 'Dirección actualizada.', data: updatedUser };
+        } catch (error: any) {
+            return { success: false, message: error.message };
         }
-        return { success: false, message: 'Usuario no autenticado' };
     },
     deleteAddress: async (addressId) => {
-        if (user && user.addresses) {
-            const updatedAddresses = user.addresses.filter(a => a.id !== addressId);
-            const updatedUser = { ...user, addresses: updatedAddresses };
+        try {
+            const res = await apiFetch(`/api/users/addresses/${addressId}`, { method: 'DELETE' });
+            const updatedUser = await handleApiResponse(res);
             setUser(updatedUser);
-            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
-            return { success: true, message: 'Dirección eliminada (simulada)', data: updatedUser };
+            return { success: true, message: 'Dirección eliminada.', data: updatedUser };
+        } catch (error: any) {
+            return { success: false, message: error.message };
         }
-        return { success: false, message: 'Usuario no autenticado' };
     },
     setDefaultAddress: async (addressId) => {
-        if (user && user.addresses) {
-            const updatedAddresses = user.addresses.map(a => ({
-                ...a,
-                isDefault: a.id === addressId
-            }));
-            const updatedUser = { ...user, addresses: updatedAddresses };
+        try {
+            const res = await apiFetch(`/api/users/addresses/${addressId}`, { method: 'PUT', body: JSON.stringify({ isDefault: true }) });
+            const updatedUser = await handleApiResponse(res);
             setUser(updatedUser);
-            localStorage.setItem('florarte_user_session', JSON.stringify(updatedUser));
-            return { success: true, message: 'Dirección predeterminada actualizada (simulada)' };
+            return { success: true, message: 'Dirección predeterminada actualizada.' };
+        } catch (error: any) {
+            return { success: false, message: error.message };
         }
-        return { success: false, message: 'Usuario no autenticado' };
     },
     getOrders,
     getCoupons,
