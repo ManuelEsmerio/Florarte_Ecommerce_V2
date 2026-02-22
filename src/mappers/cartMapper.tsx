@@ -1,2 +1,1 @@
-// Redundant file neutralized. Use cartMapper.ts
-export {};
+export * from './cartMapper';

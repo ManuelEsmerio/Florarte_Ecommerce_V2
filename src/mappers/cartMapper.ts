@@ -3,17 +3,6 @@ import type { CartItem } from '@/lib/definitions';
 import { getPublicUrlForPath } from '@/utils/file-utils';
 
 /**
- * Pasa el valor del timeSlot tal como viene de la BD.
- * El formato para la UI se hará en el frontend.
- * @param timeSlot El rango de tiempo de la BD.
- * @returns El rango de tiempo de la BD.
- */
-function passThroughTimeSlot(timeSlot: string | null | undefined): string {
-    if (!timeSlot) return 'No especificado';
-    return timeSlot;
-}
-
-/**
  * Mapea una fila del resultado del SP sp_Cart_GetContents a un objeto CartItem.
  * @param dbItem - El objeto de la fila de la base de datos.
  * @returns Un objeto CartItem para usar en el frontend.
