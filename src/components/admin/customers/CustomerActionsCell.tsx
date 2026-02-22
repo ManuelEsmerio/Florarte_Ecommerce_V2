@@ -1,7 +1,8 @@
+
 // src/components/admin/customers/CustomerActionsCell.tsx
 'use client';
 
-import { MoreHorizontal, Loader2, Send, Eye, LogOut } from 'lucide-react';
+import { MoreVertical, Loader2, Send, Eye, Edit2, Key, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import type { User } from '@/lib/definitions';
 import type { ColumnsProps } from '@/app/admin/customers/columns';
+import { cn } from '@/lib/utils';
 
 export const CustomerActionsCell = ({
   row,
@@ -40,80 +42,110 @@ export const CustomerActionsCell = ({
   const isSending = isSendingCredentialsFor === user.id;
   const isDeleting = isDeletingId === user.id;
 
+  const MenuItem = ({ icon: Icon, label, onClick, variant = 'default', disabled = false }: any) => (
+    <DropdownMenuItem
+      onSelect={(e) => {
+        e.preventDefault();
+        onClick?.();
+      }}
+      disabled={disabled}
+      className={cn(
+        "menu-item-hover w-full px-4 py-3 flex items-center gap-3 transition-all relative cursor-pointer group/item rounded-none",
+        variant === 'destructive' ? "hover:bg-destructive/10" : "hover:bg-white/5"
+      )}
+    >
+      <div className={cn(
+          "indicator absolute left-0 w-1 h-0 opacity-0 rounded-r-full transition-all duration-300",
+          variant === 'destructive' ? "bg-destructive" : "bg-primary"
+      )} />
+      <Icon className={cn(
+          "w-4 h-4 transition-colors",
+          variant === 'destructive' ? "text-destructive/60 group-hover/item:text-destructive" : "text-slate-400 group-hover/item:text-primary"
+      )} />
+      <span className={cn(
+          "text-sm font-medium transition-colors",
+          variant === 'destructive' ? "text-destructive/80 group-hover/item:text-destructive" : "text-slate-300 group-hover/item:text-white"
+      )}>
+        {label}
+      </span>
+    </DropdownMenuItem>
+  );
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
-          <span className="sr-only">Abrir menú</span>
-          {isDeleting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <MoreHorizontal className="h-4 w-4" />
-          )}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => onViewDetails(user)}>
-          <Eye className="mr-2 h-4 w-4" />
-          Ver Detalle
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onEdit(user)} disabled={user.is_deleted}>
-          Editar
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => {
-            navigator.clipboard.writeText(user.email);
-            toast({ title: '¡Correo copiado al portapapeles!' });
-          }}
+    <div className="text-right relative">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-9 w-9 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all shadow-sm" 
+            disabled={isDeleting}
+          >
+            <span className="sr-only">Abrir menú</span>
+            {isDeleting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <MoreVertical className="h-5 w-5" />
+            )}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent 
+          align="end" 
+          className="w-64 glass-menu rounded-2xl overflow-hidden py-2 border-none shadow-2xl animate-in fade-in zoom-in duration-200 origin-top-right p-0"
         >
-          Copiar Email
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => onSendCredentials(user)}
-          disabled={user.is_deleted || isSending}
-        >
-          {isSending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Send className="mr-2 h-4 w-4" />
-          )}
-          {isSending ? 'Enviando...' : 'Enviar Credenciales'}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <DropdownMenuItem
-              className="text-destructive focus:bg-destructive/90 focus:text-destructive-foreground"
-              onSelect={(e) => e.preventDefault()}
-              disabled={user.is_deleted}
-            >
-              Eliminar
-            </DropdownMenuItem>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                ¿Estás seguro de que quieres eliminar este usuario?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                Esta acción no se puede deshacer. El usuario{' '}
-                <span className="font-medium">{user.name}</span> será
-                eliminado permanentemente.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction
-                className="bg-destructive hover:bg-destructive/90"
-                onClick={() => onDelete(user.id)}
-              >
-                Sí, eliminar
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <MenuItem 
+            icon={Eye} 
+            label="Ver Detalles" 
+            onClick={() => onViewDetails(user)} 
+          />
+          <MenuItem 
+            icon={Edit2} 
+            label="Editar Registro" 
+            onClick={() => onEdit(user)} 
+            disabled={user.is_deleted} 
+          />
+          <MenuItem 
+            icon={Key} 
+            label={isSending ? "Enviando..." : "Restablecer Acceso"} 
+            onClick={() => onSendCredentials(user)} 
+            disabled={user.is_deleted || isSending}
+          />
+          
+          <div className="my-1 border-t border-primary/10 mx-4" />
+          
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <div className="w-full">
+                <MenuItem 
+                  icon={Trash2} 
+                  label="Eliminar Usuario" 
+                  variant="destructive"
+                  disabled={user.is_deleted} 
+                />
+              </div>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="font-headline text-2xl">
+                  ¿Confirmar eliminación?
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                  Esta acción desactivará permanentemente a <span className="font-bold text-foreground">{user.name}</span>. No podrá volver a iniciar sesión.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="gap-2">
+                <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted font-bold">Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20 text-white"
+                  onClick={() => onDelete(user.id)}
+                >
+                  Sí, eliminar
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 };
