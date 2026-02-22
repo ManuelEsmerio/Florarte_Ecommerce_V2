@@ -1,11 +1,10 @@
-
 'use client';
 
 import { User, columns } from './columns';
 import { DataTable } from '@/components/ui/data-table/data-table';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Trash2, UserPlus } from 'lucide-react';
+import { PlusCircle, Trash2 } from 'lucide-react';
 import { CustomerForm } from './customer-form';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
@@ -216,80 +215,67 @@ export default function CustomersPage() {
   }
 
   return (
-    <div className="flex-1 space-y-10 p-6 md:p-10 pt-6">
-      <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 animate-fade-in">
-        <div>
-          <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-2 text-foreground">Gestión de Usuarios</h1>
-          <p className="text-slate-500 dark:text-primary/60 font-medium">Panel administrativo de fidelidad y registros premium.</p>
+    <div className="flex-1 space-y-8 p-6 md:p-10 pt-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0">
+        <h2 className="text-4xl font-bold font-headline tracking-tight text-slate-900 dark:text-white">Usuarios</h2>
+        <div className="flex items-center space-x-2">
+          {table.getFilteredSelectedRowModel().rows.length > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-destructive/10">
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Eliminar ({table.getFilteredSelectedRowModel().rows.length})
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta acción desactivará permanentemente a {table.getFilteredSelectedRowModel().rows.length} usuarios.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">
+                    Sí, eliminar
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          <Button onClick={handleAddUser} className="rounded-2xl h-11 px-6 font-bold shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Crear Usuario
+          </Button>
         </div>
-        <Button 
-          onClick={handleAddUser} 
-          className="bg-primary hover:bg-primary/90 text-white px-8 h-14 rounded-2xl font-bold flex items-center gap-3 shadow-xl shadow-primary/20 transition-all transform hover:-translate-y-1 active:scale-95 group"
-        >
-          <UserPlus className="w-5 h-5 group-hover:scale-110 transition-transform" />
-          Nuevo Usuario
-        </Button>
       </div>
 
-      <CustomerForm
-        isOpen={isFormOpen}
-        onOpenChange={setIsFormOpen}
-        onSave={handleSaveUser}
-        user={selectedUser}
-        isSaving={isSaving}
+      <DataTableToolbar table={table} searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
+      
+      <DataTable
+        table={table}
+        columns={tableColumns}
+        data={users}
+        isLoading={isLoading}
       />
-      {selectedUser && (
-        <CustomerDetailModal
-            isOpen={isDetailModalOpen}
-            onOpenChange={setIsDetailModalOpen}
-            user={selectedUser}
+
+      {isFormOpen && (
+        <CustomerForm
+          isOpen={isFormOpen}
+          onOpenChange={setIsFormOpen}
+          onSave={handleSaveUser}
+          user={selectedUser}
+          isSaving={isSaving}
         />
       )}
-      
-      <DataTable 
-        table={table} 
-        columns={tableColumns} 
-        data={users} 
-        isLoading={isLoading} 
-        className="backdrop-blur-sm"
-        toolbar={
-          <div className="flex items-center justify-between">
-            <DataTableToolbar 
-                table={table}
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-            />
-            {table.getFilteredSelectedRowModel().rows.length > 0 && (
-              <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" className="h-10 rounded-xl px-4 font-bold shadow-lg shadow-destructive/10 bg-destructive hover:bg-destructive/90 transition-all transform hover:-translate-y-0.5 ml-2">
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Eliminar ({table.getFilteredSelectedRowModel().rows.length})
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl">
-                    <AlertDialogHeader>
-                      <AlertDialogTitle className="font-headline text-2xl">¿Estás seguro?</AlertDialogTitle>
-                      <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
-                        Esta acción desactivará a {table.getFilteredSelectedRowModel().rows.length} usuarios del sistema. Podrán ser reactivados después.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter className="gap-2">
-                      <AlertDialogCancel className="rounded-2xl h-12 border-none bg-muted font-bold text-foreground">Cancelar</AlertDialogCancel>
-                      <AlertDialogAction
-                        className="bg-destructive hover:bg-destructive/90 rounded-2xl h-12 font-bold shadow-lg shadow-destructive/20 text-white"
-                        onClick={handleBulkDelete}
-                        disabled={isDeleting}
-                      >
-                        {isDeleting ? "Eliminando..." : "Sí, desactivar"}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-            )}
-          </div>
-        }
-      />
+
+      {selectedUser && isDetailModalOpen && (
+        <CustomerDetailModal
+          isOpen={isDetailModalOpen}
+          onOpenChange={setIsDetailModalOpen}
+          user={selectedUser}
+        />
+      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 import { productService } from '@/services/productService';
 
 interface RouteParams {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 /**
@@ -13,7 +13,7 @@ interface RouteParams {
  */
 export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
-    const { slug } = params;
+    const { slug } = await params;
     
     // Obtener el producto principal para analizar sus etiquetas y ocasiones
     const mainProduct = await productService.getCompleteProductDetailsBySlug(slug);
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     
     return successResponse({ complements: complementProducts });
   } catch (error) {
-    console.error(`[API_COMPLEMENTS_GET_ERROR] Slug: ${params.slug}`, error);
+    console.error(`[API_COMPLEMENTS_GET_ERROR] Slug: ${initialParams.slug}`, error);
     return errorHandler(error);
   }
 }

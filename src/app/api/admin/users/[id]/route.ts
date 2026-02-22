@@ -7,7 +7,7 @@ import { ZodError } from 'zod';
 import { userRepository } from '@/repositories/userRepository';
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -16,12 +16,13 @@ interface RouteParams {
  */
 export async function PUT(req: NextRequest, { params }: RouteParams) {
   try {
+    const { id: idParam } = await params;
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
       return errorHandler(new Error('Acceso denegado.'), 401);
     }
     
-    const userIdToUpdate = parseInt(params.id, 10);
+    const userIdToUpdate = parseInt(idParam, 10);
     const body = await req.json();
     
     const userToUpdate = await userRepository.findById(userIdToUpdate);
@@ -46,7 +47,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (error instanceof Error && error.message.includes('ya está en uso')) {
       return errorHandler(error, 409); // Conflict
     }
-    console.error(`[API_ADMIN_USER_UPDATE_ERROR] ID: ${params.id}`, error);
+    console.error(`[API_ADMIN_USER_UPDATE_ERROR] ID: ${idParam}`, error);
     return errorHandler(error);
   }
 }
@@ -57,12 +58,13 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
  */
 export async function DELETE(req: NextRequest, { params }: RouteParams) {
   try {
+    const { id: idParam } = await params;
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
       return errorHandler(new Error('Acceso denegado.'), 401);
     }
     
-    const userIdToDelete = parseInt(params.id, 10);
+    const userIdToDelete = parseInt(idParam, 10);
     if (userIdToDelete === session.dbId) {
       return errorHandler(new Error('No puedes eliminar tu propia cuenta.'), 400);
     }
@@ -75,7 +77,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
 
     return successResponse({ message: 'Usuario eliminado correctamente (borrado lógico).' });
   } catch (error) {
-    console.error(`[API_ADMIN_USER_DELETE_ERROR] ID: ${params.id}`, error);
+    console.error(`[API_ADMIN_USER_DELETE_ERROR] ID: ${idParam}`, error);
     return errorHandler(error);
   }
 }

@@ -6,7 +6,7 @@ import { userService } from '@/services/userService';
 import { categoryService } from '@/services/categoryService';
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -15,13 +15,14 @@ interface RouteParams {
  */
 export async function PUT(req: NextRequest, { params }: RouteParams) {
   try {
+    const { id: idParam } = await params;
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) return errorHandler(new Error('Acceso denegado.'), 401);
 
     const user = await userService.getUserById(session.dbId);
     if (user?.role !== 'admin') return errorHandler(new Error('Acceso prohibido.'), 403);
 
-    const categoryId = parseInt(params.id, 10);
+    const categoryId = parseInt(idParam, 10);
     const { show_on_home } = await req.json();
 
     if (typeof show_on_home !== 'boolean') {
@@ -32,7 +33,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
 
     return successResponse({ message: 'Visibilidad actualizada correctamente.' });
   } catch (error) {
-    console.error(`[API_ADMIN_CATEGORIES_TOGGLE_ERROR] ID: ${params.id}`, error);
+    console.error(`[API_ADMIN_CATEGORIES_TOGGLE_ERROR] ID: ${idParam}`, error);
     return errorHandler(error);
   }
 }

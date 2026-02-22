@@ -4,19 +4,14 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { orderService } from '@/services/orderService';
-import { ZodError } from 'zod';
 import { OrderStatus } from '@/lib/definitions';
 
-
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
-/**
- * GET /api/admin/orders/[id]
- * Obtiene los detalles completos de un pedido para el panel de administración.
- */
 export async function GET(req: NextRequest, { params }: RouteParams) {
+  const { id: idParam } = await params;
   try {
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
@@ -27,7 +22,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       return errorHandler(new Error('Acceso prohibido.'), 403);
     }
 
-    const orderId = parseInt(params.id, 10);
+    const orderId = parseInt(idParam, 10);
     const order = await orderService.getOrderDetails(orderId);
 
     if (!order) {
@@ -36,16 +31,13 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
     return successResponse(order);
   } catch (error) {
-    console.error(`[API_ADMIN_ORDER_GET_ERROR] ID: ${params.id}`, error);
+    console.error(`[API_ADMIN_ORDER_GET_ERROR] ID: ${idParam}`, error);
     return errorHandler(error);
   }
 }
 
-/**
- * PUT /api/admin/orders/[id]
- * Actualiza el estado de un pedido.
- */
 export async function PUT(req: NextRequest, { params }: RouteParams) {
+    const { id: idParam } = await params;
     try {
         const session: UserSession | null = await getDecodedToken(req);
         if (!session?.dbId) {
@@ -56,10 +48,9 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
             return errorHandler(new Error('Acceso prohibido.'), 403);
         }
 
-        const orderId = parseInt(params.id, 10);
+        const orderId = parseInt(idParam, 10);
         const body = await req.json();
 
-        // Validar que el código de estado sea uno de los permitidos
         const validStatusCodes: OrderStatus[] = ['procesando', 'en_reparto', 'completado', 'cancelado'];
         if (!body.status || !validStatusCodes.includes(body.status)) {
             return errorHandler(new Error('Código de estado no válido.'), 400);
@@ -79,10 +70,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
         return successResponse({ message: 'Estado del pedido actualizado correctamente.' });
 
     } catch (error) {
-        if (error instanceof ZodError) {
-            return errorHandler(error, 400);
-        }
-        console.error(`[API_ADMIN_ORDER_UPDATE_ERROR] ID: ${params.id}`, error);
+        console.error(`[API_ADMIN_ORDER_UPDATE_ERROR] ID: ${idParam}`, error);
         return errorHandler(error);
   }
 }

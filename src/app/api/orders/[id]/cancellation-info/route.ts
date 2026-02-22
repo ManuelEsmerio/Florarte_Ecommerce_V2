@@ -6,7 +6,7 @@ import { orderService } from '@/services/orderService';
 import { getCancellationInfo } from '@/lib/business-logic/order-logic';
 
 interface RouteParams {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 /**
@@ -15,12 +15,13 @@ interface RouteParams {
  */
 export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
+    const { id: idParam } = await params;
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
       return errorHandler(new Error('Acceso denegado.'), 401);
     }
 
-    const orderId = parseInt(params.id, 10);
+    const orderId = parseInt(idParam, 10);
     const order = await orderService.getOrderDetails(orderId);
 
     if (!order) {
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
     return successResponse(cancellationInfo);
   } catch (error) {
-    console.error(`[API_CANCELLATION_INFO_ERROR] ID: ${params.id}`, error);
+    console.error(`[API_CANCELLATION_INFO_ERROR] ID: ${idParam}`, error);
     return errorHandler(error);
   }
 }

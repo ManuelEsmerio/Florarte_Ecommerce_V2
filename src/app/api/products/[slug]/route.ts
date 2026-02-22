@@ -4,21 +4,18 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { productService } from '@/services/productService';
-import type { ProductStatus } from '@/lib/definitions';
-import { ZodError } from 'zod';
 
 interface RouteParams {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
-
 
 /**
  * GET /api/products/[slug]
  * Endpoint público para obtener los detalles de un producto por su slug.
  */
 export async function GET(req: NextRequest, { params }: RouteParams) {
+  const { slug } = await params;
   try {
-    const { slug } = params;
     const product = await productService.getCompleteProductDetailsBySlug(slug);
 
     if (!product || product.status === 'oculto' || product.status === 'borrador') {
@@ -41,7 +38,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       complementProducts
     });
   } catch (error) {
-    console.error(`[API_PRODUCT_GET_ERROR] Slug: ${params.slug}`, error);
+    console.error(`[API_PRODUCT_GET_ERROR] Slug: ${slug}`, error);
     return errorHandler(error);
   }
 }

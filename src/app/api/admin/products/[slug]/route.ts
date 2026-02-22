@@ -4,19 +4,18 @@ import { successResponse, errorHandler } from '@/utils/api-utils';
 import { getDecodedToken, UserSession } from '@/utils/auth';
 import { userService } from '@/services/userService';
 import { productService } from '@/services/productService';
-import type { ProductStatus } from '@/lib/definitions';
 import { ZodError } from 'zod';
 
 interface RouteParams {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
-
 
 /**
  * GET /api/admin/products/[slug]
  * Endpoint protegido para obtener los detalles completos de un producto.
  */
 export async function GET(req: NextRequest, { params }: RouteParams) {
+  const { slug } = await params;
   try {
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
@@ -27,7 +26,6 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       return errorHandler(new Error('Acceso prohibido.'), 403);
     }
 
-    const { slug } = params;
     const product = await productService.getCompleteProductDetailsBySlug(slug);
 
     if (!product) {
@@ -36,17 +34,17 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
     return successResponse(product);
   } catch (error) {
-    console.error(`[API_ADMIN_PRODUCT_GET_ERROR] Slug: ${params.slug}`, error);
+    console.error(`[API_ADMIN_PRODUCT_GET_ERROR] Slug: ${slug}`, error);
     return errorHandler(error);
   }
 }
-
 
 /**
  * PUT /api/admin/products/[slug]
  * Endpoint protegido para actualizar un producto.
  */
 export async function PUT(req: NextRequest, { params }: RouteParams) {
+  const { slug } = await params;
   try {
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
@@ -57,9 +55,6 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       return errorHandler(new Error('Acceso prohibido.'), 403);
     }
 
-    const { slug } = params;
-    
-    // Check if it's a simple status update (from toggle) or a full form update
     const contentType = req.headers.get('content-type');
     if (contentType?.includes('application/json')) {
         const body = await req.json();
@@ -78,7 +73,6 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     
     const productData = JSON.parse(productDataString);
     
-    // Capturar todas las imágenes y asociarlas a sus variantes
     const imageFiles: { main: File[], variants: { index: number, files: File[] }[] } = {
         main: formData.getAll('images') as File[],
         variants: []
@@ -109,10 +103,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (error instanceof ZodError) {
       return errorHandler(error, 400);
     }
-    if (error instanceof SyntaxError) { // JSON.parse error
-      return errorHandler(new Error('Los datos del producto tienen un formato JSON inválido.'), 400);
-    }
-    console.error(`[API_ADMIN_PRODUCT_UPDATE_ERROR] Slug: ${params.slug}`, error);
+    console.error(`[API_ADMIN_PRODUCT_UPDATE_ERROR] Slug: ${slug}`, error);
     return errorHandler(error);
   }
 }
@@ -122,6 +113,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
  * Endpoint protegido para realizar un borrado lógico de un producto.
  */
 export async function DELETE(req: NextRequest, { params }: RouteParams) {
+  const { slug } = await params;
   try {
     const session: UserSession | null = await getDecodedToken(req);
     if (!session?.dbId) {
@@ -132,16 +124,15 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
       return errorHandler(new Error('Acceso prohibido.'), 403);
     }
 
-    const { slug } = params;
     const success = await productService.softDeleteProduct(slug, session.dbId);
 
     if (!success) {
       return errorHandler(new Error('No se pudo eliminar el producto.'), 404);
     }
 
-    return successResponse({ message: 'Producto eliminado correctamente (borrado lógico).' });
+    return successResponse({ message: 'Producto eliminado correctamente.' });
   } catch (error) {
-    console.error(`[API_ADMIN_PRODUCT_DELETE_ERROR] Slug: ${params.slug}`, error);
+    console.error(`[API_ADMIN_PRODUCT_DELETE_ERROR] Slug: ${slug}`, error);
     return errorHandler(error);
   }
 }
