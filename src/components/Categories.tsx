@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -27,9 +28,9 @@ export function Categories({ categories, isLoading }: CategoriesProps) {
 
   return (
     <section className="bg-secondary/20 py-12 md:py-20 overflow-hidden">
-      <div className="container mx-auto px-4">
+      <div className="max-w-7xl mx-auto px-4">
          <div className="text-center mb-10 md:mb-16 animate-fade-in-up">
-            <h2 className="text-2xl md:text-4xl font-bold font-headline mb-4">Explora Nuestras Colecciones</h2>
+            <h2 className="text-2xl md:text-4xl font-bold font-headline mb-4 text-slate-900 dark:text-white">Explora Nuestras Colecciones</h2>
             <p className="text-muted-foreground text-sm md:text-lg max-w-2xl mx-auto">Entregas el mismo día, de lunes a domingo, en Tequila y toda la Región Valles.</p>
          </div>
         
@@ -72,8 +73,10 @@ export function Categories({ categories, isLoading }: CategoriesProps) {
               ))
             )}
           </CarouselContent>
-          <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden lg:flex transition-opacity duration-300 opacity-0 group-hover:opacity-100" />
-          <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2 hidden lg:flex transition-opacity duration-300 opacity-0 group-hover:opacity-100" />
+          <div className="hidden lg:flex items-center justify-center gap-4 mt-8">
+            <CarouselPrevious className="static translate-y-0" />
+            <CarouselNext className="static translate-y-0" />
+          </div>
         </Carousel>
       </div>
     </section>

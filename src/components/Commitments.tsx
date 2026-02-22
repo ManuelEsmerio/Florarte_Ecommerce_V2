@@ -1,3 +1,4 @@
+
 // src/components/Commitments.tsx
 
 import { Flower2, Truck, Gift } from 'lucide-react';
@@ -24,7 +25,7 @@ const commitmentItems = [
 export function Commitments() {
   return (
     <section className="bg-background py-16">
-      <div className="mx-auto px-4 md:px-6">
+      <div className="max-w-7xl mx-auto px-4 md:px-6">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold font-headline text-foreground">
             Compromisos
@@ -34,15 +35,15 @@ export function Commitments() {
           {commitmentItems.map((item, index) => (
             <Card
               key={index}
-              className="bg-card"
+              className="bg-card border-none shadow-sm hover:shadow-md transition-shadow"
             >
               <CardContent className="flex flex-col md:flex-row items-center text-center md:text-left gap-6 p-6">
-                <div className="flex-shrink-0">{item.icon}</div>
+                <div className="flex-shrink-0 p-3 bg-primary/5 rounded-2xl">{item.icon}</div>
                 <div className="space-y-1">
                   <h3 className="text-lg font-bold text-foreground">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {item.description}
                   </p>
                 </div>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -33,10 +34,10 @@ export function Occasions({ occasions, isLoading }: OccasionsProps) {
 
   return (
     <section className="bg-background py-16 md:py-24 overflow-hidden">
-      <div className="container mx-auto px-4">
+      <div className="max-w-7xl mx-auto px-4">
         <div className="text-center mb-12 animate-fade-in-up">
-            <h2 className="text-3xl md:text-5xl font-bold font-headline mb-4">Regala Momentos</h2>
-            <p className="text-muted-foreground text-sm md:text-lg">Diseñamos sentimientos para cada historia que quieras contar.</p>
+            <h2 className="text-3xl md:text-5xl font-bold font-headline mb-4 text-slate-900 dark:text-white">Regala Momentos</h2>
+            <p className="text-muted-foreground text-sm md:text-lg max-w-2xl mx-auto">Diseñamos sentimientos para cada historia que quieras contar.</p>
         </div>
         
         <Carousel
@@ -64,14 +65,16 @@ export function Occasions({ occasions, isLoading }: OccasionsProps) {
                             />
                             <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                         </div>
-                        <h3 className="text-lg md:text-xl font-bold font-headline group-hover:text-primary transition-colors duration-300">{occasion.name}</h3>
+                        <h3 className="text-lg md:text-xl font-bold font-headline group-hover:text-primary transition-colors duration-300 text-slate-800 dark:text-slate-200">{occasion.name}</h3>
                     </Link>
                 </CarouselItem>
                 ))
             )}
           </CarouselContent>
-          <CarouselPrevious className="absolute -left-4 top-1/2 -translate-y-1/2 hidden lg:flex" />
-          <CarouselNext className="absolute -right-4 top-1/2 -translate-y-1/2 hidden lg:flex" />
+          <div className="hidden lg:flex items-center justify-center gap-4 mt-8">
+            <CarouselPrevious className="static translate-y-0" />
+            <CarouselNext className="static translate-y-0" />
+          </div>
         </Carousel>
       </div>
     </section>

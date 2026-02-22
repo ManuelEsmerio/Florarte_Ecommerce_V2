@@ -171,7 +171,7 @@ const Header = () => {
       "sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm transition-all duration-300",
       isScrolled ? 'border-b border-border shadow-sm' : 'border-b border-transparent'
     )}>
-      <div className="mx-auto flex h-20 items-center justify-between px-4 md:px-6">
+      <div className="max-w-7xl mx-auto flex h-20 items-center justify-between px-4 md:px-6">
         <Link
           href="/"
           className="text-primary transition-transform duration-300 hover:scale-105 active:scale-95"
