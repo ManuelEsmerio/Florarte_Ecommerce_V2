@@ -19,6 +19,10 @@ const config = {
       },
     },
     extend: {
+       screens: {
+        '3xl': '1920px',
+        '4xl': '2560px',
+      },
        fontFamily: {
         sans: ['var(--font-sans)'],
         headline: ['var(--font-headline)'],

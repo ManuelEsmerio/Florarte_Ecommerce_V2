@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Menu, User, LogOut, LayoutDashboard, Search, Heart, Ticket, UserCircle, ShoppingBag, Gem, LogIn, UserPlus, PhoneCall, ShieldCheck, FileText, Scale } from 'lucide-react';
+import { Menu, User, LogOut, LayoutDashboard, Search, Heart, Ticket, UserCircle, ShoppingBag, Gem, LogIn, UserPlus, PhoneCall, ShieldCheck, FileText, Scale, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import {
   DropdownMenu,
@@ -171,21 +171,21 @@ const Header = () => {
       "sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm transition-all duration-300",
       isScrolled ? 'border-b border-border shadow-sm' : 'border-b border-transparent'
     )}>
-      <div className="max-w-7xl mx-auto flex h-20 items-center justify-between px-4 md:px-6">
+      <div className="max-w-[1800px] mx-auto flex h-20 items-center justify-between px-4 md:px-8 lg:px-12">
         <Link
           href="/"
           className="text-primary transition-transform duration-300 hover:scale-105 active:scale-95"
           aria-label="Ir a la página de inicio"
         >
-          <Isotype className="h-12 w-auto" />
+          <Isotype className="h-12 md:h-14 w-auto" />
         </Link>
-        <nav className="hidden items-center space-x-6 md:flex">
+        <nav className="hidden items-center space-x-8 md:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className={cn(
-                "link-underline text-sm font-medium transition-all duration-300 hover:text-primary",
+                "link-underline text-sm lg:text-base font-medium transition-all duration-300 hover:text-primary",
                 isLinkActive(link.href) ? 'text-primary' : 'text-foreground/80'
               )}
             >
@@ -193,7 +193,7 @@ const Header = () => {
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center space-x-2 md:flex">
+        <div className="hidden items-center space-x-4 md:flex">
           {isClient && (
             <>
               <SearchDialog />
@@ -348,9 +348,5 @@ const Header = () => {
     </header>
   );
 };
-
-const RefreshCw = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
-);
 
 export default Header;

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -96,7 +97,7 @@ export function Footer() {
       "bg-background dark:bg-zinc-950 text-slate-600 dark:text-slate-400 pt-16 pb-8 border-t border-slate-200 dark:border-white/5 font-sans transition-colors duration-300",
       pathname !== '/' && "max-md:hidden"
     )}>
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+      <div className="max-w-[1800px] mx-auto px-6 lg:px-8">
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-12 mb-16">
           {/* Brand Info */}
           <div className="col-span-2 lg:col-span-4 space-y-8">

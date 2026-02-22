@@ -46,7 +46,7 @@ import { useSearchParams } from 'next/navigation';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 const PRODUCT_LIMIT = 999; 
-const ITEMS_PER_PAGE = 16;
+const ITEMS_PER_PAGE = 20; // Aumentado para pantallas grandes
 
 interface CategoryPageClientProps {
   categorySlug?: string | null;
@@ -149,7 +149,7 @@ export function CategoryPageClient({
     setSelectedCategories([]);
     setSelectedOccasions(initialOccasionSlug ? [initialOccasionSlug] : []);
     setSelectedTags([]);
-    setVisibleCount(ITEMS_PER_PAGE); // Reset count on category change
+    setVisibleCount(ITEMS_PER_PAGE); 
   }, [maxPrice, currentCategory, subcategories, pageType, currentOccasion, initialOccasionSlug]);
   
   const filteredClientProducts = useMemo(() => {
@@ -419,7 +419,7 @@ export function CategoryPageClient({
 
   return (
     <>
-      <div className="container mx-auto px-4 py-6 md:px-6 md:py-12">
+      <div className="max-w-[1800px] mx-auto px-4 py-6 md:px-8 lg:px-12 md:py-12">
            <Breadcrumb className="mb-6 md:mb-10 hidden md:flex">
                 <BreadcrumbList>
                     <BreadcrumbItem><BreadcrumbLink href="/">Inicio</BreadcrumbLink></BreadcrumbItem>
@@ -437,7 +437,7 @@ export function CategoryPageClient({
             {isLoading ? (
               <Skeleton className="h-10 w-2/3 mx-auto md:mx-0 mb-3" />
             ) : (
-              <h1 className="text-3xl md:text-5xl font-bold tracking-tight font-headline mb-3 text-center md:text-left animate-fade-in-up">
+              <h1 className="text-3xl md:text-5xl 3xl:text-7xl font-bold tracking-tight font-headline mb-3 text-center md:text-left animate-fade-in-up">
                 {pageTitle}
               </h1>
             )}
@@ -445,7 +445,7 @@ export function CategoryPageClient({
             {isLoading ? (
               <Skeleton className="h-4 w-full mt-2" />
             ) : (
-              <p className="text-muted-foreground text-sm md:text-lg max-w-3xl text-center md:text-left mx-auto md:mx-0 leading-relaxed">
+              <p className="text-muted-foreground text-sm md:text-lg 3xl:text-xl max-w-4xl text-center md:text-left mx-auto md:mx-0 leading-relaxed">
                 {pageDescription}
               </p>
             )}
@@ -489,19 +489,19 @@ export function CategoryPageClient({
                     </SheetContent>
                   </Sheet>
               </div>
-              <div className="hidden md:block text-sm font-bold text-muted-foreground">
+              <div className="hidden md:block text-sm font-bold text-muted-foreground uppercase tracking-widest">
                 {isLoading ? <Skeleton className="h-5 w-24" /> : `${filteredClientProducts.length} arreglos encontrados`}
               </div>
           </div>
 
         <div className="min-h-[400px]">
              {isLoading ? (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
-                    {Array.from({ length: 8 }).map((_, index) => <ProductCardSkeleton key={index} />)}
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 3xl:grid-cols-5 gap-4 md:gap-8 lg:gap-10">
+                    {Array.from({ length: 10 }).map((_, index) => <ProductCardSkeleton key={index} />)}
                 </div>
              ) : itemsWithAds.length > 0 ? (
                 <>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 3xl:grid-cols-5 gap-4 md:gap-8 lg:gap-10">
                     {itemsWithAds.map((item, index) => 
                         'isAd' in item && item.isAd ? (
                             <AdCard key={`ad-${index}`} ad={item.adDetails} className="hidden lg:flex" />

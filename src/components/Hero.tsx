@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -56,7 +57,7 @@ export const Hero = () => {
           <CarouselContent>
             {slides.map((slide, index) => (
               <CarouselItem key={index}>
-                <div className="relative h-[60vh] lg:h-[75vh]">
+                <div className="relative h-[60vh] lg:h-[75vh] 3xl:h-[80vh]">
                   <Image
                     src={slide.src}
                     alt={slide.alt}
@@ -66,14 +67,14 @@ export const Hero = () => {
                     data-ai-hint={slide.dataAiHint}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 md:from-black/40" />
-                  <div className="relative z-10 h-full container mx-auto px-4 flex flex-col items-center justify-center text-center pb-32 md:pb-0">
-                    <h1 className="text-2xl sm:text-5xl md:text-6xl font-bold font-headline leading-tight mb-2 md:mb-4 animate-fade-in-up text-white text-shadow-lg max-w-4xl">
+                  <div className="relative z-10 h-full max-w-[1800px] mx-auto px-4 md:px-8 flex flex-col items-center justify-center text-center pb-32 md:pb-0">
+                    <h1 className="text-2xl sm:text-5xl md:text-6xl 3xl:text-8xl font-bold font-headline leading-tight mb-2 md:mb-4 animate-fade-in-up text-white text-shadow-lg max-w-5xl">
                       {slide.title}
                     </h1>
-                    <p className="text-sm sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-6 md:mb-8 animate-fade-in-up text-shadow-md px-4" style={{ animationDelay: '150ms' }}>
+                    <p className="text-sm sm:text-lg md:text-xl 3xl:text-2xl text-white/90 max-w-2xl 3xl:max-w-4xl mx-auto mb-6 md:mb-8 animate-fade-in-up text-shadow-md px-4 font-medium" style={{ animationDelay: '150ms' }}>
                       {slide.description}
                     </p>
-                    <Button asChild size="lg" className="h-11 md:h-14 px-8 rounded-2xl font-bold text-base md:text-lg animate-fade-in-up active:scale-95 transition-all shadow-xl" style={{ animationDelay: '300ms' }}>
+                    <Button asChild size="lg" className="h-11 md:h-14 3xl:h-16 3xl:px-12 px-8 rounded-2xl font-bold text-base md:text-lg 3xl:text-xl animate-fade-in-up active:scale-95 transition-all shadow-xl shadow-primary/20" style={{ animationDelay: '300ms' }}>
                       <Link href={slide.buttonLink}>{slide.buttonText}</Link>
                     </Button>
                   </div>
@@ -81,18 +82,20 @@ export const Hero = () => {
               </CarouselItem>
             ))}
           </CarouselContent>
-          <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
-          <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden md:flex" />
+          <CarouselPrevious className="absolute left-8 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden 2xl:flex h-12 w-12" />
+          <CarouselNext className="absolute right-8 top-1/2 -translate-y-1/2 z-20 text-white bg-black/20 hover:bg-black/40 border-white/20 hidden 2xl:flex h-12 w-12" />
         </Carousel>
 
         {/* Card positioned relative to Carousel area */}
         <div className="absolute bottom-0 left-0 w-full z-30 transform translate-y-1/2">
-          <ShippingDateSelector />
+          <div className="max-w-[1800px] mx-auto px-4 md:px-8">
+            <ShippingDateSelector />
+          </div>
         </div>
       </div>
 
       {/* Increased Spacer to ensure next section is clear of the absolute card */}
-      <div className="h-64 md:h-48 lg:h-56 bg-background transition-all duration-300" />
+      <div className="h-64 md:h-48 lg:h-56 3xl:h-64 bg-background transition-all duration-300" />
     </section>
   );
 };
