@@ -37,7 +37,8 @@ import {
   PlusCircle, 
   Mail, 
   ClipboardCheck,
-  Lock
+  Lock,
+  User as UserIcon
 } from 'lucide-react';
 import type { User as UserType } from '@/lib/definitions';
 import { Stepper } from '@/components/ui/stepper';
@@ -158,9 +159,9 @@ const Step1_Info = () => {
                                     </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-[1.5rem] border-none shadow-2xl p-2 bg-background">
-                                    <SelectItem value="admin" className="rounded-xl py-3 font-medium">Administrador General</SelectItem>
-                                    <SelectItem value="delivery" className="rounded-xl py-3 font-medium">Repartidor Especializado</SelectItem>
-                                    <SelectItem value="customer" className="rounded-xl py-3 font-medium">Cliente Premium</SelectItem>
+                                    <SelectItem value="admin" className="rounded-xl py-3 font-medium cursor-pointer">Administrador General</SelectItem>
+                                    <SelectItem value="delivery" className="rounded-xl py-3 font-medium cursor-pointer">Repartidor Especializado</SelectItem>
+                                    <SelectItem value="customer" className="rounded-xl py-3 font-medium cursor-pointer">Cliente Premium</SelectItem>
                                 </SelectContent>
                             </Select>
                             <FormMessage className="ml-5" />
@@ -208,12 +209,12 @@ const Step2_Security = ({ isEditing, setStep }: { isEditing: boolean, setStep: (
                                         className="w-full h-14 md:h-16 bg-muted/30 dark:bg-black/30 border-border/50 dark:border-white/5 rounded-full px-8 pr-24 focus:ring-2 focus:ring-primary/20 font-medium text-base transition-all outline-none" 
                                     />
                                 </FormControl>
-                                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
                                     <Button 
                                         type="button" 
                                         variant="ghost" 
                                         size="icon" 
-                                        className="h-10 w-10 text-muted-foreground hover:text-primary rounded-full"
+                                        className="h-10 w-10 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-full transition-all active:scale-90"
                                         onClick={() => setShowPassword(!showPassword)}
                                     >
                                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -222,7 +223,7 @@ const Step2_Security = ({ isEditing, setStep }: { isEditing: boolean, setStep: (
                                         type="button" 
                                         variant="ghost" 
                                         size="icon" 
-                                        className="h-10 w-10 text-muted-foreground hover:text-primary rounded-full"
+                                        className="h-10 w-10 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-full transition-all active:scale-90"
                                         onClick={handleGenerate}
                                     >
                                         <Dices className="h-4 w-4" />
@@ -442,7 +443,6 @@ export function CustomerForm({
   );
 }
 
-// Icono auxiliar para el botón atrás
 const ArrowBack = ({ className }: { className?: string }) => (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
 );
